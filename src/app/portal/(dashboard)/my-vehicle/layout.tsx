@@ -82,6 +82,15 @@ export default function MyVehicleLayout({ children }: { children: React.ReactNod
   const searchParams = useSearchParams()
   const isCatalogPage = pathname === '/portal/my-vehicle/catalog'
   const isRoutesPage = pathname === '/portal/my-vehicle/routes'
+  // 983: real bug this exposed — an equipment fleet's own bound employee-
+  // driver (not the owner) got bounced to /portal/drive, a bus/route-only
+  // screen with nothing equipment-related on it at all, same as every
+  // other my-vehicle page below. Unlike those, the equipment pages are
+  // already correctly driver-safe server-side (can_manage_vehicle covers
+  // the bound driver) and client-side (both show their own "not an
+  // operator" copy when there's really no vehicle) — so, same precedent
+  // as isRoutesPage/isCatalogPage above, they're exempted from that redirect.
+  const isEquipmentPage = pathname.startsWith('/portal/my-vehicle/equipment')
   const catalogByIdVehicleId = isCatalogPage ? searchParams.get('vehicle') : null
   const [fleetOnlyNoOwnVehicle, setFleetOnlyNoOwnVehicle] = useState(false)
   const bypassChrome = !!catalogByIdVehicleId || fleetOnlyNoOwnVehicle
@@ -125,7 +134,7 @@ export default function MyVehicleLayout({ children }: { children: React.ReactNod
         // the two exactly.
         const { data: managed } = await supabase.rpc('my_managed_fleet')
         const isOwner = !!(managed as { is_owner: boolean } | null)?.is_owner
-        if (!isOwner) {
+        if (!isOwner && !isEquipmentPage) {
           router.replace('/portal/drive')
           return
         }

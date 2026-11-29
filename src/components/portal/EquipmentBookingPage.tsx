@@ -344,7 +344,7 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
     // mentioned. The actual fee (if any) shows on the card afterward.
     let message = t('vp.confirmCancelEquipment')
     if (b.status === 'accepted' && b.scheduled_date) {
-      const scheduledAt = new Date(`${b.scheduled_date}T${b.scheduled_time || '00:00'}:00`)
+      const scheduledAt = new Date(`${b.scheduled_date}T${(b.scheduled_time ?? '00:00').slice(0, 5)}:00`)
       const hoursLeft = (scheduledAt.getTime() - Date.now()) / 3600000
       if (hoursLeft < 24 && b.mobilization_fee_pkr > 0) {
         message = t('vp.confirmCancelLateFeeWarning').replace('{amount}', fmt(b.mobilization_fee_pkr))
