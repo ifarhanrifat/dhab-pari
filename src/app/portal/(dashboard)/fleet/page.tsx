@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation } from 'lucide-react'
+import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -130,6 +130,14 @@ export default function FleetDashboardPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [fleetName, setFleetName] = useState('')
   const [isOwner, setIsOwner] = useState(false)
+  // Real leak found live, 2026-11-30: this dashboard (schedule board, live
+  // map, and the quick-link cards below) was built for bus/route fleets
+  // and shown unconditionally — a machinery-only fleet saw a route
+  // schedule widget and links to Bus Management/Chalan/Fare Requests with
+  // nothing real behind any of them. A fleet with no vehicles yet at all
+  // still sees everything, since it hasn't committed to either kind.
+  const [hasRouteVehicles, setHasRouteVehicles] = useState(true)
+  const [hasEquipmentVehicles, setHasEquipmentVehicles] = useState(true)
   const [newFleetName, setNewFleetName] = useState('')
   const [creating, setCreating] = useState(false)
   const [schedule, setSchedule] = useState<ScheduleCard[]>([])
@@ -187,6 +195,11 @@ export default function FleetDashboardPage() {
       setDocAlerts((docData ?? []) as DocAlert[])
       setChannels(channelData as typeof channels)
       setLivePins((pinsData ?? []) as LivePin[])
+      const { data: vehRows } = await supabase.from('vehicles').select('offers_machinery, offers_tractor, offers_loader').eq('fleet_id', f.fleet_id)
+      const rows = (vehRows ?? []) as { offers_machinery: boolean; offers_tractor: boolean; offers_loader: boolean }[]
+      const isEquipment = (r: typeof rows[number]) => r.offers_machinery || r.offers_tractor || r.offers_loader
+      setHasRouteVehicles(rows.length === 0 || rows.some((r) => !isEquipment(r)))
+      setHasEquipmentVehicles(rows.length === 0 || rows.some(isEquipment))
     }
     setLoading(false)
   }
@@ -371,9 +384,16 @@ export default function FleetDashboardPage() {
           <Link href="/portal/fleet/reports" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] bg-white font-sans text-[11px] font-bold text-[#334155]">
             <Bus size={12} /> {t('mv.fleetPLHeading')}
           </Link>
-          <Link href="/portal/my-vehicle/routes" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
-            <Plus size={12} /> {t('mv.postRouteBtn')}
-          </Link>
+          {hasRouteVehicles && (
+            <Link href="/portal/my-vehicle/routes" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+              <Plus size={12} /> {t('mv.postRouteBtn')}
+            </Link>
+          )}
+          {hasEquipmentVehicles && (
+            <Link href="/portal/fleet/machinery" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+              <Plus size={12} /> {t('mv.addMachineBtn')}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -529,6 +549,7 @@ export default function FleetDashboardPage() {
           chips, and List/Map toggle — real reference shared live
           (EasyBus "Schedule" page), adapted to our own real states
           rather than inventing On Time/Delayed data we don't track. */}
+      {hasRouteVehicles && (
       <FleetPanel>
         <FleetPanelHead icon={<Bus size={14} />} title={t('mv.scheduleHeading')} description={t('mv.panelDesc.schedule')}
           action={<>
@@ -851,8 +872,15 @@ export default function FleetDashboardPage() {
           </div>
         )}
       </FleetPanel>
+      )}
 
-      {/* Quick links to the occasional-use owner tools. */}
+      {/* Quick links to the occasional-use owner tools. Real leak found
+          live, 2026-11-30: every card below used to show unconditionally
+          — a machinery-only fleet saw Booking Counters/Bus Management/
+          Chalan/Fare Requests/Drivers with nothing real behind any of
+          them, and had no Machinery card at all despite that being the
+          one tool it actually needed (parity with "Bus Management" for
+          a route fleet). Gated the same way as the schedule panel above. */}
       <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b] -mb-1">{t('mv.panelDesc.quickLinks')}</p>
       <div className="grid grid-cols-2 gap-2">
         <Link href="/portal/fleet/staff" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
@@ -860,26 +888,41 @@ export default function FleetDashboardPage() {
           <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fleetStaffHeading')}</span>
           <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
         </Link>
-        <Link href="/portal/fleet/counters" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
-          <Building2 size={16} className="text-[#166534] shrink-0" />
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.bookingCountersHeading')}</span>
-          <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/fleet/vehicles" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
-          <Bus size={16} className="text-[#166534] shrink-0" />
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.busManagementHeading')}</span>
-          <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/fleet/chalan" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
-          <Ticket size={16} className="text-[#166534] shrink-0" />
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.chalanHeading')}</span>
-          <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/fleet/drivers" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
-          <IdCard size={16} className="text-[#166534] shrink-0" />
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.driverRosterHeading')}</span>
-          <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
+        {hasRouteVehicles && (
+          <Link href="/portal/fleet/counters" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Building2 size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.bookingCountersHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
+        {hasRouteVehicles && (
+          <Link href="/portal/fleet/vehicles" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Bus size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.busManagementHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
+        {hasEquipmentVehicles && (
+          <Link href="/portal/fleet/machinery" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Construction size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fleetMachineryHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
+        {hasRouteVehicles && (
+          <Link href="/portal/fleet/chalan" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Ticket size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.chalanHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
+        {hasRouteVehicles && (
+          <Link href="/portal/fleet/drivers" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <IdCard size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.driverRosterHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
         {isOwner && (
           <Link href="/portal/fleet/invite" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
             <UserPlus size={16} className="text-[#166534] shrink-0" />
@@ -887,11 +930,13 @@ export default function FleetDashboardPage() {
             <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
           </Link>
         )}
-        <Link href="/portal/fleet/fare-requests" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
-          <Receipt size={16} className="text-[#166534] shrink-0" />
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fareRequestsHeading')}</span>
-          <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
+        {hasRouteVehicles && (
+          <Link href="/portal/fleet/fare-requests" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Receipt size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fareRequestsHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
       </div>
     </div>
   )

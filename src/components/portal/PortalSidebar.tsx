@@ -139,34 +139,51 @@ const menuItems: MenuEntry[] = [
 // already has. Modeled on SAFAR's reference admin dashboard's grouped
 // sidebar structure, but built as children of THIS drawer's existing
 // group mechanism rather than a second, separate sidebar component.
-const fleetChildren = (fleetName?: string | null): LeafItem[] => [
+// Real leak found live, 2026-11-30: this list used to be unconditional —
+// a fleet that only ever added machinery (via /portal/fleet/machinery's
+// own self-service "Add a machine", same pattern as a bus fleet's "Add a
+// bus") still saw every bus/route-only item below (Routes, Route
+// Library, Terminals, Vehicles aka "Bus Management", Chalan, Fare
+// Requests, Rentals & Charters, etc.) — real noise with nothing behind
+// it for that fleet. `hasRoute`/`hasEquipment` come from the fleet's own
+// vehicles (any offers_machinery/tractor/loader vehicle counts as
+// equipment, everything else as a route/passenger vehicle); a fleet with
+// no vehicles yet at all sees both clusters, since either "Add a bus" or
+// "Add a machine" is still how it gets its first vehicle.
+const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean): LeafItem[] => [
   // Workspace — matches the mockup's own first cluster exactly
   // (Overview / Live fleet map / Schedules & dispatch).
   { href: '/portal/fleet', label: fleetName || 'Overview', tKey: 'portal.myFleetNamed', icon: LayoutDashboard, sectionTKey: 'mv.navSectionWorkspace' },
-  { href: '/portal/fleet/live-map', label: 'Live Map', tKey: 'mv.liveMapHeading', icon: Radio },
-  { href: '/portal/fleet/dispatch', label: 'Dispatch', tKey: 'mv.dispatchBoardHeading', icon: Send },
+  ...(hasRoute ? [
+    { href: '/portal/fleet/live-map', label: 'Live Map', tKey: 'mv.liveMapHeading', icon: Radio },
+    { href: '/portal/fleet/dispatch', label: 'Dispatch', tKey: 'mv.dispatchBoardHeading', icon: Send },
+  ] as LeafItem[] : []),
   // Network & fleet — the mockup's "Routes & stops" is really two real
   // dhab-pari screens (the per-vehicle editor + the fleet-wide
   // library), and "Drivers" is its own real roster here.
-  { href: '/portal/my-vehicle/routes', label: 'Routes', tKey: 'mv.manageRoutesBtn', icon: Route, sectionTKey: 'mv.navSectionNetworkFleet' },
-  { href: '/portal/fleet/routes', label: 'Route Library', tKey: 'mv.routeLibraryHeading', icon: Milestone },
-  { href: '/portal/fleet/counters', label: 'Terminals', tKey: 'mv.bookingCountersHeading', icon: Building2 },
-  { href: '/portal/fleet/terminal-schedule', label: 'Terminal Schedule', tKey: 'mv.terminalScheduleHeading', icon: Clock },
-  { href: '/portal/fleet/vehicles', label: 'Vehicles', tKey: 'mv.busManagementHeading', icon: Car },
-  { href: '/portal/fleet/drivers', label: 'Drivers', tKey: 'mv.driverRosterHeading', icon: IdCard },
-  { href: '/portal/fleet/roster', label: 'Job Calendar', tKey: 'mv.jobCalendarHeading', icon: CalendarDays },
-  { href: '/portal/fleet/maintenance', label: 'Maintenance & Fuel', tKey: 'mv.maintenanceHeading', icon: Wrench },
+  ...(hasRoute ? [
+    { href: '/portal/my-vehicle/routes', label: 'Routes', tKey: 'mv.manageRoutesBtn', icon: Route, sectionTKey: 'mv.navSectionNetworkFleet' },
+    { href: '/portal/fleet/routes', label: 'Route Library', tKey: 'mv.routeLibraryHeading', icon: Milestone },
+    { href: '/portal/fleet/counters', label: 'Terminals', tKey: 'mv.bookingCountersHeading', icon: Building2 },
+    { href: '/portal/fleet/terminal-schedule', label: 'Terminal Schedule', tKey: 'mv.terminalScheduleHeading', icon: Clock },
+    { href: '/portal/fleet/vehicles', label: 'Vehicles', tKey: 'mv.busManagementHeading', icon: Car },
+    { href: '/portal/fleet/drivers', label: 'Drivers', tKey: 'mv.driverRosterHeading', icon: IdCard },
+    { href: '/portal/fleet/roster', label: 'Job Calendar', tKey: 'mv.jobCalendarHeading', icon: CalendarDays },
+    { href: '/portal/fleet/maintenance', label: 'Maintenance & Fuel', tKey: 'mv.maintenanceHeading', icon: Wrench },
+  ] as LeafItem[] : []),
   // People & commerce.
   { href: '/portal/fleet/staff', label: 'Staff', tKey: 'mv.fleetStaffHeading', icon: Users2, sectionTKey: 'mv.navSectionPeopleCommerce' },
-  { href: '/portal/fleet/bookings', label: 'Bookings', tKey: 'mv.fleetBookingsHeading', icon: Ticket },
-  { href: '/portal/fleet/machinery', label: 'Machinery', tKey: 'mv.fleetMachineryHeading', icon: Construction },
-  { href: '/portal/fleet/chalan', label: 'Chalan', tKey: 'mv.chalanHeading', icon: ClipboardList },
-  // 2026-11-18: real gap from the sidebar audit — fare-requests is a
-  // real, working page (860) that had no nav entry anywhere, only a
-  // quick-link card on the Dashboard.
-  { href: '/portal/fleet/fare-requests', label: 'Fare Requests', tKey: 'mv.fareRequestsHeading', icon: Receipt },
-  { href: '/portal/fleet/offers', label: 'Offers & Amenities', tKey: 'mv.offersHeading', icon: Sparkles },
-  { href: '/portal/fleet/rentals', label: 'Rentals & Charters', tKey: 'mv.rentalsHeading', icon: CalendarClock },
+  ...(hasRoute ? [{ href: '/portal/fleet/bookings', label: 'Bookings', tKey: 'mv.fleetBookingsHeading', icon: Ticket }] as LeafItem[] : []),
+  ...(hasEquipment ? [{ href: '/portal/fleet/machinery', label: 'Machinery', tKey: 'mv.fleetMachineryHeading', icon: Construction }] as LeafItem[] : []),
+  ...(hasRoute ? [
+    { href: '/portal/fleet/chalan', label: 'Chalan', tKey: 'mv.chalanHeading', icon: ClipboardList },
+    // 2026-11-18: real gap from the sidebar audit — fare-requests is a
+    // real, working page (860) that had no nav entry anywhere, only a
+    // quick-link card on the Dashboard.
+    { href: '/portal/fleet/fare-requests', label: 'Fare Requests', tKey: 'mv.fareRequestsHeading', icon: Receipt },
+    { href: '/portal/fleet/offers', label: 'Offers & Amenities', tKey: 'mv.offersHeading', icon: Sparkles },
+    { href: '/portal/fleet/rentals', label: 'Rentals & Charters', tKey: 'mv.rentalsHeading', icon: CalendarClock },
+  ] as LeafItem[] : []),
   { href: '/portal/fleet/invite', label: 'Invite a Driver', tKey: 'mv.inviteDriverHeading', icon: UserPlus },
   // Finance & control.
   { href: '/portal/fleet/expenses', label: 'Expenses', tKey: 'mv.fleetExpensesHeading', icon: Fuel, sectionTKey: 'mv.navSectionFinanceControl' },
@@ -192,6 +209,11 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   const [hasFleet, setHasFleet] = useState(false)
   const [fleetName, setFleetName] = useState('')
   const [fleetRoleLabel, setFleetRoleLabel] = useState('')
+  // Default true for both — an empty/unresolved fleet shows every item
+  // rather than flashing a stripped-down nav before the vehicles query
+  // below resolves.
+  const [fleetHasRouteVehicles, setFleetHasRouteVehicles] = useState(true)
+  const [fleetHasEquipment, setFleetHasEquipment] = useState(true)
   const [hasManagedFunds, setHasManagedFunds] = useState(false)
   // 2026-11-18: from the sidebar audit — the mockup's "Live fleet map
   // (12)" / "Schedules & dispatch (4)" nav badges are live-looking
@@ -269,6 +291,13 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
             .filter((r) => r.is_active && r.runs_today).length
           setFleetLiveCounts({ transmitting, departuresToday })
         })
+        supabase.from('vehicles').select('offers_machinery, offers_tractor, offers_loader').eq('fleet_id', managedFleetId)
+          .then(({ data }) => {
+            const rows = (data ?? []) as { offers_machinery: boolean; offers_tractor: boolean; offers_loader: boolean }[]
+            const isEquipment = (r: typeof rows[number]) => r.offers_machinery || r.offers_tractor || r.offers_loader
+            setFleetHasEquipment(rows.length === 0 || rows.some(isEquipment))
+            setFleetHasRouteVehicles(rows.length === 0 || rows.some((r) => !isEquipment(r)))
+          })
       } else {
         setFleetLiveCounts(null)
       }
@@ -333,7 +362,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName) }
+        const group: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -348,7 +377,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // independently visible.
   if (hasFleet && hasOwnVehicle) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -430,7 +459,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               <ArrowLeftCircle size={15} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{t('nav.backToPortalMenu')}</span>
             </Link>
-            {fleetChildren(fleetName).map((item, idx) => {
+            {fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
               const count = badges[item.href.split('/')[2] ?? ''] ?? 0
