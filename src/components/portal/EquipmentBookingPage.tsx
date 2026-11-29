@@ -21,7 +21,7 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Wrench, Tractor, Truck, MapPin, Loader2, AlertCircle, CheckCircle2, Ban, RotateCcw } from 'lucide-react'
+import { Wrench, Tractor, Truck, MapPin, Loader2, AlertCircle, CheckCircle2, Ban, RotateCcw, LocateFixed, CalendarClock } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
@@ -55,6 +55,7 @@ interface Vehicle {
   machinery_hourly_rate_pkr: number | null; machinery_hourly_rate_min_pkr: number | null; machinery_min_hours: number | null; machinery_mobilization_fee_pkr: number | null
   loader_trip_rate_pkr: number | null; tractor_services: TractorService[] | null; cover_url: string | null; avg_rating: number | null
   shared_from_other_village: boolean; owner_village_name: string | null
+  distance_km: number | null; has_accepted_job_on_date: boolean | null
 }
 // A vehicle's real per-unit rate, by its own kind — used for the hero's
 // "from" stat, each card's price line, and the rate-card table, so all
@@ -68,7 +69,7 @@ interface RateOffer { id: string; proposed_rate_pkr: number; counter_rate_pkr: n
 interface Booking {
   id: string; kind: Kind; service_key: string | null; site_address: string; site_lat: number | null; site_lng: number | null; material: string | null
   requested_hours: number | null; status: string; rate_pkr: number; mobilization_fee_pkr: number
-  actual_hours: number | null; total_amount_pkr: number | null
+  actual_hours: number | null; total_amount_pkr: number | null; cancellation_fee_pkr: number | null
   requested_at: string; started_at: string | null; ended_at: string | null; pin: string | null
   notes: string | null; payment_method: string
   pickup_address: string | null; pickup_lat: number | null; pickup_lng: number | null; trip_count: number
@@ -120,6 +121,17 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
 
+  // Real gap: the browse list had no way to sort by distance or check a
+  // specific date before tapping into a listing — a flat list of every
+  // machine regardless of how far it has to travel or whether it's
+  // already booked that day. Both are opt-in (no surprise location
+  // prompt on page load), and the date check is informational only — an
+  // accepted job elsewhere on that day doesn't necessarily block a
+  // different job the same day, so it flags, never hides, a result.
+  const [myLoc, setMyLoc] = useState<{ lat: number; lng: number } | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [filterDate, setFilterDate] = useState('')
+
   const [openVehicle, setOpenVehicle] = useState<Vehicle | null>(null)
   const [hours, setHours] = useState(1)
   const [serviceKey, setServiceKey] = useState('')
@@ -147,8 +159,20 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
   const [proposing, setProposing] = useState(false)
 
   const loadVehicles = () => Promise.all(KINDS.map((k) =>
-    supabase.rpc('equipment_bookable_vehicles', { p_kind: k }).then(({ data }) => ((data ?? []) as Omit<Vehicle, 'kind'>[]).map((v) => ({ ...v, kind: k })))
+    supabase.rpc('equipment_bookable_vehicles', {
+      p_kind: k, p_lat: myLoc?.lat ?? null, p_lng: myLoc?.lng ?? null, p_date: filterDate || null,
+    }).then(({ data }) => ((data ?? []) as Omit<Vehicle, 'kind'>[]).map((v) => ({ ...v, kind: k })))
   )).then((lists) => setVehicles(lists.flat()))
+
+  const findMe = () => {
+    if (!navigator.geolocation) { toast.error(t('vp.locationUnavailableError')); return }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setMyLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocating(false) },
+      () => { toast.error(t('vp.locationDeniedError')); setLocating(false) },
+      { timeout: 10000 },
+    )
+  }
   const loadBookings = () => supabase.rpc('my_equipment_bookings').then(({ data }) => { const rows = (data ?? []) as Booking[]; setBookings(rows); return rows })
   const jobFacts = (kind: Kind, h: number | null, trips: number, date: string | null) => [
     ...(date ? [date] : []),
@@ -175,6 +199,15 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
+
+  // Re-fetch (not on the very first render — that's the effect above)
+  // whenever the booker opts into a location or picks a date to check.
+  const [filtersReady, setFiltersReady] = useState(false)
+  useEffect(() => {
+    if (!filtersReady) { setFiltersReady(true); return }
+    loadVehicles()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myLoc, filterDate])
 
   useEffect(() => {
     if (tab !== 'mine' || !bookings.some((b) => b.status === 'in_progress')) return
@@ -304,9 +337,21 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
     loadBookings()
   }
 
-  const cancelBooking = async (id: string) => {
-    if (!confirm(t('vp.confirmCancelEquipment'))) return
-    const { error } = await supabase.rpc('cancel_equipment_booking', { p_booking_id: id })
+  const cancelBooking = async (b: Booking) => {
+    // Preview only — the backend (983) is the real authority on the fee
+    // and its 24h cutoff; this is a same-default client estimate so the
+    // booker isn't surprised by a charge the confirm dialog never
+    // mentioned. The actual fee (if any) shows on the card afterward.
+    let message = t('vp.confirmCancelEquipment')
+    if (b.status === 'accepted' && b.scheduled_date) {
+      const scheduledAt = new Date(`${b.scheduled_date}T${b.scheduled_time || '00:00'}:00`)
+      const hoursLeft = (scheduledAt.getTime() - Date.now()) / 3600000
+      if (hoursLeft < 24 && b.mobilization_fee_pkr > 0) {
+        message = t('vp.confirmCancelLateFeeWarning').replace('{amount}', fmt(b.mobilization_fee_pkr))
+      }
+    }
+    if (!confirm(message)) return
+    const { error } = await supabase.rpc('cancel_equipment_booking', { p_booking_id: b.id })
     if (error) { toast.error(friendlyError(error)); return }
     loadBookings()
   }
@@ -356,6 +401,18 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
             </div>
           </section>
 
+          <div className="flex gap-1.5 items-center flex-wrap">
+            <button onClick={findMe} disabled={locating} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer border disabled:opacity-50"
+              style={{ background: myLoc ? '#166534' : '#fff', color: myLoc ? '#fff' : '#334155', borderColor: myLoc ? '#166534' : '#e5e2d0' }}>
+              <LocateFixed size={13} /> {locating ? t('action.loading') : myLoc ? t('vp.nearMeOnLabel') : t('vp.nearMeBtn')}
+            </button>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#e5e2d0] bg-white">
+              <CalendarClock size={13} className="text-[#64748b] shrink-0" />
+              <input type="date" value={filterDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setFilterDate(e.target.value)}
+                className="text-[12px] font-semibold text-[#334155] bg-transparent outline-none ltr-num" />
+            </div>
+          </div>
+
           <div className="flex gap-1.5 overflow-x-auto -mx-3.5 px-3.5 pb-0.5">
             {catChips.map((c) => {
               const on = cat === c
@@ -404,6 +461,16 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                         <span className="text-[9.5px] text-[#64748b]">{v.kind === 'loader' ? t('vp.baseAmountSuffix') : `/${t('vp.hoursShort')}`}</span>
                       </div>
                       {terms && <p className="text-[9.5px] text-[#475569] truncate">{terms}</p>}
+                      {(v.distance_km != null || v.has_accepted_job_on_date) && (
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {v.distance_km != null && (
+                            <span className="text-[9px] font-semibold text-[#64748b] ltr-num">📍 {v.distance_km}km</span>
+                          )}
+                          {v.has_accepted_job_on_date && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800">{t('vp.busyThatDayBadge')}</span>
+                          )}
+                        </div>
+                      )}
                       {v.shared_from_other_village ? (
                         <div className="mt-auto flex items-center justify-between gap-2">
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800">{t('vp.sharedFromVillageBadge').replace('{village}', v.owner_village_name ?? '')}</span>
@@ -536,8 +603,13 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                     </div>
                   </>
                 )}
+                {b.status === 'cancelled' && !!b.cancellation_fee_pkr && (
+                  <p className="flex items-center gap-1.5 text-[11.5px] mt-2 pt-2 border-t border-[#f1f5f9] ltr-num" style={{ color: '#b45309' }}>
+                    <AlertCircle size={12} /> {t('vp.lateCancellationFeeNote').replace('{amount}', fmt(b.cancellation_fee_pkr))}
+                  </p>
+                )}
                 {(b.status === 'requested' || b.status === 'accepted') && (
-                  <button onClick={() => cancelBooking(b.id)} className="flex items-center gap-1.5 text-[11.5px] font-semibold mt-2 pt-2 border-t border-[#f1f5f9] cursor-pointer" style={{ color: '#b91c1c' }}>
+                  <button onClick={() => cancelBooking(b)} className="flex items-center gap-1.5 text-[11.5px] font-semibold mt-2 pt-2 border-t border-[#f1f5f9] cursor-pointer" style={{ color: '#b91c1c' }}>
                     <Ban size={12} /> {t('vp.cancelBookingBtn')}
                   </button>
                 )}

@@ -9,7 +9,7 @@
 // own "Add a bus" pattern exactly, for machinery instead.
 
 import { useEffect, useState } from 'react'
-import { Construction, Plus, Clock3, CircleDot, Settings2, Trash2 } from 'lucide-react'
+import { Construction, Plus, Clock3, CircleDot, Settings2, Trash2, Wallet, ShieldAlert, PauseCircle, PlayCircle } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -19,16 +19,24 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { BookingLifecycleSheet } from '@/components/mobility/BookingLifecycleSheet'
+import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 
 interface Category { id: string; key: string; name: string }
 interface Driver { id: string; portal_user_id: string; full_name: string }
 interface AvailabilityRow {
   vehicle_id: string; owner_name: string; vehicle_type: string; model: string | null; vehicle_number: string | null
   offers_machinery: boolean; offers_tractor: boolean; offers_loader: boolean
-  status: 'free' | 'in_progress' | 'committed'
+  status: 'free' | 'in_progress' | 'committed' | 'unavailable'
+  unavailable_reason: string | null
   current_booking: { id: string; kind: string; site_address: string; customer_name: string; started_at: string; estimated_free_at: string | null } | null
   next_scheduled: { id: string; kind: string; site_address: string; customer_name: string; scheduled_date: string; scheduled_time: string | null } | null
 }
+interface FinanceData {
+  total_wallet_balance_pkr: number; month_earnings_pkr: number; month_jobs: number
+  per_vehicle: { vehicle_id: string; label: string; month_earnings_pkr: number; month_jobs: number; month_working_days: number }[]
+}
+interface DocStatus { document_type: string; expiry_date: string; file_url: string | null; status: 'valid' | 'expiring_soon' | 'expired' }
+const DOC_TYPES = ['insurance', 'fitness_certificate', 'driver_licence'] as const
 interface RequestRow {
   id: string; vehicle_id: string; vehicle_label: string; kind: string; site_address: string; requested_hours: number | null
   rate_pkr: number; mobilization_fee_pkr: number; customer_name: string; scheduled_date: string | null; scheduled_time: string | null; requested_at: string
@@ -42,8 +50,8 @@ const emptyMachineForm = {
   offers_tractor: false, offers_loader: false, loader_trip_rate_pkr: '',
 }
 
-const STATUS_TONE: Record<string, 'green' | 'blue' | 'amber'> = { free: 'green', in_progress: 'blue', committed: 'amber' }
-const STATUS_KEY: Record<string, string> = { free: 'mv.machineFreeLabel', in_progress: 'mv.machineBusyLabel', committed: 'mv.machineCommittedLabel' }
+const STATUS_TONE: Record<string, 'green' | 'blue' | 'amber' | 'gray'> = { free: 'green', in_progress: 'blue', committed: 'amber', unavailable: 'gray' }
+const STATUS_KEY: Record<string, string> = { free: 'mv.machineFreeLabel', in_progress: 'mv.machineBusyLabel', committed: 'mv.machineCommittedLabel', unavailable: 'mv.machineUnavailableLabel' }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
@@ -72,6 +80,52 @@ export default function FleetMachineryPage() {
   const [services, setServices] = useState<TractorService[]>([])
   const [newService, setNewService] = useState(emptyService)
   const [savingService, setSavingService] = useState(false)
+
+  // 983: fleet-wide finance — hidden rather than erroring when the
+  // caller's own access was restricted by the owner (set_fleet_staff_
+  // finance_access); a flat "you're not authorized" toast on every page
+  // load would be the wrong signal for something the owner did on purpose.
+  const [finance, setFinance] = useState<FinanceData | null>(null)
+
+  // 983: document-expiry tracking, reusing the exact system the bus
+  // fleet already has (vehicle_document_status/set_vehicle_document/
+  // DonationReceiptUpload) — only the DOC_TYPES list differs.
+  const [docsVehicle, setDocsVehicle] = useState<{ vehicle_id: string; label: string } | null>(null)
+  const [docs, setDocs] = useState<DocStatus[]>([])
+  const [docDraftDate, setDocDraftDate] = useState<Record<string, string>>({})
+  const [savingDoc, setSavingDoc] = useState<string | null>(null)
+
+  const loadDocs = async (vehicleId: string) => {
+    const { data } = await supabase.rpc('vehicle_document_status', { p_vehicle_id: vehicleId })
+    setDocs((data ?? []) as DocStatus[])
+  }
+  const openDocs = (vehicleId: string, label: string) => {
+    setDocsVehicle({ vehicle_id: vehicleId, label })
+    setDocDraftDate({})
+    loadDocs(vehicleId)
+  }
+  const saveDoc = async (docType: string) => {
+    if (!docsVehicle) return
+    const date = docDraftDate[docType]
+    if (!date) { toast.error(t('mv.enterExpiryDateError')); return }
+    setSavingDoc(docType)
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: docsVehicle.vehicle_id, p_document_type: docType, p_expiry_date: date })
+    setSavingDoc(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('g.saveChanges'))
+    setDocDraftDate((d) => ({ ...d, [docType]: '' }))
+    loadDocs(docsVehicle.vehicle_id)
+  }
+  const saveDocFile = async (docType: string, path: string) => {
+    if (!docsVehicle || !path) return
+    const existing = docs.find((d) => d.document_type === docType)
+    const expiryDate = existing?.expiry_date ?? docDraftDate[docType]
+    if (!expiryDate) { toast.error(t('mv.enterExpiryDateFirstError')); return }
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: docsVehicle.vehicle_id, p_document_type: docType, p_expiry_date: expiryDate, p_file_url: path })
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.documentUploadedToast'))
+    loadDocs(docsVehicle.vehicle_id)
+  }
 
   const loadServices = async (vehicleId: string) => {
     const { data } = await supabase.from('tractor_services').select('id, service_key, name_en, name_ur, rate_pkr, unit').eq('vehicle_id', vehicleId)
@@ -115,6 +169,11 @@ export default function FleetMachineryPage() {
       setDrivers((drv ?? []) as Driver[])
       setAvailability((avail ?? []) as AvailabilityRow[])
       setRequests((reqs ?? []) as RequestRow[])
+      // Not Promise.all'd with the rest — a restricted staff member
+      // getting this one call denied shouldn't hide the board/requests
+      // above it, just the finance panel this call feeds.
+      const { data: fin, error: finErr } = await supabase.rpc('equipment_fleet_finance', { p_fleet_id: f.fleet_id })
+      setFinance(finErr ? null : (fin as FinanceData))
     }
     setLoading(false)
   }
@@ -172,6 +231,39 @@ export default function FleetMachineryPage() {
         <FleetStat label={t('mv.statPendingRequestsLabel')} value={requests.length} valueClassName={requests.length > 0 ? 'text-[#b45309]' : undefined} />
       </div>
 
+      {finance && (
+        <FleetPanel>
+          <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.financeHeading')} description={t('mv.panelDesc.finance')} />
+          <div className="grid grid-cols-3 gap-2.5 p-3.5 pt-0">
+            <div>
+              <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.fleetWalletBalanceLabel')}</p>
+              <p className={`font-sans text-[15px] font-bold ltr-num ${finance.total_wallet_balance_pkr < 0 ? 'text-[#b91c1c]' : 'text-[#1e293b]'}`}>₨{fmt(finance.total_wallet_balance_pkr)}</p>
+            </div>
+            <div>
+              <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.monthEarningsLabel')}</p>
+              <p className="font-sans text-[15px] font-bold text-[#166534] ltr-num">₨{fmt(finance.month_earnings_pkr)}</p>
+            </div>
+            <div>
+              <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.monthJobsLabel')}</p>
+              <p className="font-sans text-[15px] font-bold text-[#1e293b] ltr-num">{finance.month_jobs}</p>
+            </div>
+          </div>
+          {finance.per_vehicle.length > 0 && (
+            <div className="flex flex-col divide-y divide-[#f1f5f9] border-t border-[#f1f5f9]">
+              {finance.per_vehicle.map((pv) => (
+                <div key={pv.vehicle_id} className="px-3.5 py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{pv.label}</p>
+                    <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.workingDaysLabel').replace('{n}', String(pv.month_working_days))}</p>
+                  </div>
+                  <span className="font-sans text-[12.5px] font-bold text-[#166534] ltr-num shrink-0">₨{fmt(pv.month_earnings_pkr)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </FleetPanel>
+      )}
+
       <FleetPanel>
         <FleetPanelHead icon={<CircleDot size={14} />} title={t('mv.machineryBoardHeading')} description={t('mv.panelDesc.machineryBoard')} />
         {availability.length === 0 ? (
@@ -187,6 +279,9 @@ export default function FleetMachineryPage() {
                   </div>
                   <FleetStatusPill tone={STATUS_TONE[a.status]}>{t(STATUS_KEY[a.status])}</FleetStatusPill>
                 </div>
+                {a.status === 'unavailable' && a.unavailable_reason && (
+                  <p className="font-sans text-[11.5px] text-[#94a3b8] mt-1.5 italic">&ldquo;{a.unavailable_reason}&rdquo;</p>
+                )}
                 {/* Real gap caught live: once a request is accepted it
                     drops off the Requests panel below (status is no
                     longer 'requested'), and this line used to be plain
@@ -209,12 +304,18 @@ export default function FleetMachineryPage() {
                     {t('mv.nextJobLabel')}: {a.next_scheduled.site_address} — {a.next_scheduled.scheduled_date}{a.next_scheduled.scheduled_time ? ` ${a.next_scheduled.scheduled_time.slice(0, 5)}` : ''}
                   </button>
                 )}
-                {a.offers_tractor && (
-                  <button onClick={() => openServices(a.vehicle_id, a.model || a.vehicle_type)}
-                    className="flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
-                    <Settings2 size={11} /> {t('mv.manageServicesBtn')}
+                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                  {a.offers_tractor && (
+                    <button onClick={() => openServices(a.vehicle_id, a.model || a.vehicle_type)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                      <Settings2 size={11} /> {t('mv.manageServicesBtn')}
+                    </button>
+                  )}
+                  <button onClick={() => openDocs(a.vehicle_id, a.model || a.vehicle_type)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                    <ShieldAlert size={11} /> {t('mv.manageDocumentsBtn')}
                   </button>
-                )}
+                </div>
               </div>
             ))}
           </div>
@@ -278,6 +379,41 @@ export default function FleetMachineryPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </MobilityBottomSheet>
+      )}
+
+      {docsVehicle && (
+        <MobilityBottomSheet title={`${t('mv.complianceDocsHeading')} · ${docsVehicle.label}`} onClose={() => setDocsVehicle(null)}>
+          <div className="flex flex-col gap-3">
+            {DOC_TYPES.map((docType) => {
+              const existing = docs.find((d) => d.document_type === docType)
+              return (
+                <div key={docType} className="border border-[#e5e2d0] rounded-xl p-3">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-sans text-[13px] font-semibold text-[#1e293b]">{t(`mv.docType.${docType}`)}</span>
+                    {existing && (
+                      <span className="shrink-0 px-2 py-0.5 rounded-full font-sans text-[9.5px] font-bold"
+                        style={{
+                          background: existing.status === 'expired' ? '#FEF2F2' : existing.status === 'expiring_soon' ? '#FFFBEB' : '#F0FDF4',
+                          color: existing.status === 'expired' ? '#b91c1c' : existing.status === 'expiring_soon' ? '#b45309' : '#166534',
+                        }}>
+                        {existing.status === 'expired' ? t('mv.docStatusExpired') : existing.status === 'expiring_soon' ? t('mv.docStatusExpiringSoon') : t('mv.docStatusValid')}
+                      </span>
+                    )}
+                  </div>
+                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2 ltr-num">{t('mv.expiresOnLabel')}: {existing.expiry_date}</p>}
+                  <div className="flex gap-2 mb-2">
+                    <input type="date" value={docDraftDate[docType] ?? ''} onChange={(e) => setDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
+                      className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                    <button onClick={() => saveDoc(docType)} disabled={savingDoc === docType} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                      {savingDoc === docType ? t('action.loading') : t('action.save')}
+                    </button>
+                  </div>
+                  <DonationReceiptUpload bucket="vehicle_compliance_documents" label={t('mv.uploadDocumentLabel')} required={false} onUpload={(path) => saveDocFile(docType, path)} />
+                </div>
+              )
+            })}
           </div>
         </MobilityBottomSheet>
       )}

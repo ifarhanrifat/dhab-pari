@@ -19,6 +19,7 @@
 // is a separate pre-booking flow and stays here as it was.
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Wrench, X, Check, Loader2, Banknote } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -129,9 +130,16 @@ export default function MyEquipmentBookingsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Wrench size={19} /> {t('vp.myEquipmentBookingsHeading')}</h1>
-        <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.myEquipmentBookingsSubtitle')}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Wrench size={19} /> {t('vp.myEquipmentBookingsHeading')}</h1>
+          <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.myEquipmentBookingsSubtitle')}</p>
+        </div>
+        {ownVehicleId && (
+          <Link href="/portal/my-vehicle/equipment/today" className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[12px] font-bold">
+            {t('vp.todayHeading')}
+          </Link>
+        )}
       </div>
       {fleetVehicles.length > 0 && (
         <div>
