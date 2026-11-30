@@ -39,7 +39,14 @@ interface StaffInvite {
   id: string; invited_phone: string; role: string; code: string; created_at: string; expires_at: string
   redeemed_at: string | null; redeemed_full_name: string | null
 }
-const INVITE_ROLES = ['staff', 'booking_officer', 'terminal_manager', 'accountant', 'other'] as const
+// 986: 'driver' is now a real option here too — for a vehicle the owner
+// already self-added (no admin review needed), this invite directly
+// grants fleet_staff(role='driver') access, no vehicle registration of
+// the operator's own involved. The separate "Invite a Driver" flow
+// below stays for the other real case: someone bringing their OWN new
+// vehicle into the fleet, which does need its own admin-reviewed
+// registration.
+const INVITE_ROLES = ['driver', 'staff', 'booking_officer', 'terminal_manager', 'accountant', 'other'] as const
 interface PayrollSettings {
   pay_frequency: 'monthly' | 'weekly' | 'per_trip'; overtime_calculation: 'hourly_rate' | 'fixed_shift' | 'manual'
   overtime_hourly_rate_pkr: number | null; overtime_fixed_shift_pkr: number | null
@@ -399,12 +406,14 @@ export default function FleetStaffPage() {
                   <Send size={13} /> {adding ? t('action.loading') : t('mv.sendInviteBtn')}
                 </button>
               </div>
-              {/* 888: a driver is onboarding a whole new vehicle through
-                  its own admin-reviewed registration (CNIC, license,
-                  vehicle doc, photo) — kept as its own real flow on
-                  purpose, not collapsed into this one-click invite. */}
+              {/* 986: "Driver" above is for someone who'll operate a
+                  vehicle you already added yourself — no vehicle
+                  registration of their own involved. If instead they're
+                  bringing their OWN new vehicle into the fleet, that
+                  still needs its own admin-reviewed registration — kept
+                  as the separate flow linked below. */}
               <p className="font-sans text-[10.5px] text-[#94a3b8] mt-2">
-                {t('mv.driverUsesOwnFlowHint')} <Link href="/portal/fleet/invite" className="font-semibold text-[#166534] underline underline-offset-2">{t('mv.inviteDriverHeading')}</Link>.
+                {t('mv.driverBringsOwnVehicleHint')} <Link href="/portal/fleet/invite" className="font-semibold text-[#166534] underline underline-offset-2">{t('mv.inviteDriverHeading')}</Link>.
               </p>
               {lastCode && (
                 <div className="mt-2.5 bg-[#F0FDF4] border border-[#bbf7d0] rounded-lg p-3 flex items-center justify-between gap-2">

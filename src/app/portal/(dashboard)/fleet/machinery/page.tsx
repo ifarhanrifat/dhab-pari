@@ -9,7 +9,7 @@
 // own "Add a bus" pattern exactly, for machinery instead.
 
 import { useEffect, useState } from 'react'
-import { Construction, Plus, Clock3, CircleDot, Settings2, Trash2, Wallet, ShieldAlert, PauseCircle, PlayCircle } from 'lucide-react'
+import { Construction, Plus, Clock3, CircleDot, Settings2, Trash2, Wallet, ShieldAlert, PauseCircle, PlayCircle, UserCog } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -125,6 +125,31 @@ export default function FleetMachineryPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.documentUploadedToast'))
     loadDocs(docsVehicle.vehicle_id)
+  }
+
+  // 986: real gap — the primary-driver picker only ever existed on the
+  // "Add a machine" sheet at creation time. A fleet admin who adds a
+  // machine first and hires an operator later (or wants to swap one out)
+  // had no way back into that assignment at all. Reuses the exact same
+  // set_vehicle_primary_driver RPC fleet/vehicles' bus-side picker
+  // already calls, and the same `drivers` list already loaded above —
+  // now also surfaced here, per machine.
+  const [assignDriverVehicle, setAssignDriverVehicle] = useState<{ vehicle_id: string; label: string } | null>(null)
+  const [assignDriverChoice, setAssignDriverChoice] = useState('')
+  const [savingDriver, setSavingDriver] = useState(false)
+  const openAssignDriver = (vehicleId: string, label: string) => {
+    setAssignDriverVehicle({ vehicle_id: vehicleId, label })
+    setAssignDriverChoice('')
+  }
+  const saveAssignDriver = async () => {
+    if (!assignDriverVehicle || !assignDriverChoice) return
+    setSavingDriver(true)
+    const { error } = await supabase.rpc('set_vehicle_primary_driver', { p_vehicle_id: assignDriverVehicle.vehicle_id, p_fleet_staff_id: assignDriverChoice })
+    setSavingDriver(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.driverAssignedToast'))
+    setAssignDriverVehicle(null)
+    load()
   }
 
   const loadServices = async (vehicleId: string) => {
@@ -315,6 +340,10 @@ export default function FleetMachineryPage() {
                     className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
                     <ShieldAlert size={11} /> {t('mv.manageDocumentsBtn')}
                   </button>
+                  <button onClick={() => openAssignDriver(a.vehicle_id, a.model || a.vehicle_type)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                    <UserCog size={11} /> {t('mv.assignDriverBtn')}
+                  </button>
                 </div>
               </div>
             ))}
@@ -415,6 +444,27 @@ export default function FleetMachineryPage() {
               )
             })}
           </div>
+        </MobilityBottomSheet>
+      )}
+
+      {assignDriverVehicle && (
+        <MobilityBottomSheet title={`${t('mv.assignDriverBtn')} · ${assignDriverVehicle.label}`} onClose={() => setAssignDriverVehicle(null)}>
+          {drivers.length === 0 ? (
+            <p className="font-sans text-[12.5px] text-[#94a3b8] text-center py-6">{t('mv.noFleetDriversHint')}</p>
+          ) : (
+            <>
+              <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1.5 uppercase tracking-[0.05em]">{t('mv.primaryDriverLabel')}</label>
+              <select value={assignDriverChoice} onChange={(e) => setAssignDriverChoice(e.target.value)}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-3">
+                <option value="">—</option>
+                {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+              </select>
+              <button onClick={saveAssignDriver} disabled={savingDriver || !assignDriverChoice}
+                className="w-full px-4 py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+                {savingDriver ? t('action.loading') : t('action.save')}
+              </button>
+            </>
+          )}
         </MobilityBottomSheet>
       )}
 
