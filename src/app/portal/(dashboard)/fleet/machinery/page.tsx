@@ -50,6 +50,25 @@ const emptyMachineForm = {
   offers_tractor: false, offers_loader: false, loader_trip_rate_pkr: '',
 }
 
+// Real ask: give the admin a ready set of real, white-background machine
+// photos to pick from when adding a machine, instead of leaving every new
+// listing photo-less (there was previously no photo step on this page at
+// all). Sourced as real Pixabay-licensed photos (free for commercial use,
+// no attribution required) and re-hosted in our own "images" storage
+// bucket under machinery_defaults/ so they don't depend on pixabay.com
+// staying up. Picking one just inserts a normal vehicle_media row with
+// is_cover:true — exactly the same row a manually uploaded photo would
+// create — so nothing downstream needs to know the photo came from a preset.
+const DEFAULT_IMAGE_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/machinery_defaults`
+const DEFAULT_MACHINE_IMAGES: { key: string; url: string; labelKey: string; categoryKeys: string[] }[] = [
+  { key: 'excavator', url: `${DEFAULT_IMAGE_BASE}/excavator.jpg`, labelKey: 'mv.defaultImgExcavator', categoryKeys: ['machinery'] },
+  { key: 'crane', url: `${DEFAULT_IMAGE_BASE}/crane.jpg`, labelKey: 'mv.defaultImgCrane', categoryKeys: ['machinery'] },
+  { key: 'loader_machine', url: `${DEFAULT_IMAGE_BASE}/loader.jpg`, labelKey: 'mv.defaultImgLoaderMachine', categoryKeys: ['machinery'] },
+  { key: 'water_tanker', url: `${DEFAULT_IMAGE_BASE}/water_tanker.png`, labelKey: 'mv.defaultImgWaterTanker', categoryKeys: ['machinery'] },
+  { key: 'loading_truck', url: `${DEFAULT_IMAGE_BASE}/loading_truck.jpg`, labelKey: 'mv.defaultImgLoadingTruck', categoryKeys: ['loader'] },
+  { key: 'tractor', url: `${DEFAULT_IMAGE_BASE}/tractor.png`, labelKey: 'mv.defaultImgTractor', categoryKeys: ['tractor'] },
+]
+
 const STATUS_TONE: Record<string, 'green' | 'blue' | 'amber' | 'gray'> = { free: 'green', in_progress: 'blue', committed: 'amber', unavailable: 'gray' }
 const STATUS_KEY: Record<string, string> = { free: 'mv.machineFreeLabel', in_progress: 'mv.machineBusyLabel', committed: 'mv.machineCommittedLabel', unavailable: 'mv.machineUnavailableLabel' }
 
@@ -71,6 +90,7 @@ export default function FleetMachineryPage() {
   const [showAddMachine, setShowAddMachine] = useState(false)
   const [machineForm, setMachineForm] = useState(emptyMachineForm)
   const [savingMachine, setSavingMachine] = useState(false)
+  const [selectedDefaultImage, setSelectedDefaultImage] = useState<string | null>(null)
 
   // 982: tractor_services RLS now also allows can_manage_vehicle(), so a
   // fleet owner can set a tractor's per-service rates themselves — the
@@ -226,11 +246,15 @@ export default function FleetMachineryPage() {
     })
     setSavingMachine(false)
     if (error) { toast.error(friendlyError(error)); return }
+    if (selectedDefaultImage && typeof newVehicleId === 'string') {
+      await supabase.from('vehicle_media').insert({ vehicle_id: newVehicleId, url: selectedDefaultImage, is_cover: true })
+    }
     toast.success(t('mv.machineAddedToast'))
     setShowAddMachine(false)
     const addedTractor = selectedCategory?.key === 'tractor'
     const addedModel = machineForm.model
     setMachineForm(emptyMachineForm)
+    setSelectedDefaultImage(null)
     load()
     // A brand-new tractor has zero services and can't be booked at all
     // until at least one is added — open that sheet immediately instead
@@ -469,14 +493,30 @@ export default function FleetMachineryPage() {
       )}
 
       {showAddMachine && (
-        <MobilityBottomSheet title={t('mv.addMachineBtn')} onClose={() => setShowAddMachine(false)}>
+        <MobilityBottomSheet title={t('mv.addMachineBtn')} onClose={() => { setShowAddMachine(false); setSelectedDefaultImage(null) }}>
           <FleetFormGrid>
             <FleetFormField label={t('mv.vehicleCategoryLabel')} full>
-              <select value={machineForm.category_id} onChange={(e) => setMachineForm({ ...machineForm, category_id: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+              <select value={machineForm.category_id} onChange={(e) => { setMachineForm({ ...machineForm, category_id: e.target.value }); setSelectedDefaultImage(null) }} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                 <option value="">—</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </FleetFormField>
+            {selectedCategory && DEFAULT_MACHINE_IMAGES.some((d) => d.categoryKeys.includes(selectedCategory.key)) && (
+              <FleetFormField label={t('mv.chooseMachinePhotoLabel')} full>
+                <div className="grid grid-cols-3 gap-2">
+                  {DEFAULT_MACHINE_IMAGES.filter((d) => d.categoryKeys.includes(selectedCategory.key)).map((d) => (
+                    <button key={d.key} type="button" onClick={() => setSelectedDefaultImage(selectedDefaultImage === d.url ? null : d.url)}
+                      className={`rounded-lg border-2 overflow-hidden cursor-pointer bg-white ${selectedDefaultImage === d.url ? 'border-[#166534]' : 'border-[#e5e2d0]'}`}>
+                      <div className="aspect-square flex items-center justify-center overflow-hidden p-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={d.url} alt="" className="w-full h-full object-contain" />
+                      </div>
+                      <p className="font-sans text-[10px] text-center py-1 text-[#64748b]">{t(d.labelKey)}</p>
+                    </button>
+                  ))}
+                </div>
+              </FleetFormField>
+            )}
             <FleetFormField label={t('vr.modelSearchPlaceholder')}>
               <input value={machineForm.model} onChange={(e) => setMachineForm({ ...machineForm, model: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
