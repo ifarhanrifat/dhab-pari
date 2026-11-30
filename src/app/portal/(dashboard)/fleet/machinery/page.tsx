@@ -65,6 +65,9 @@ const DEFAULT_MACHINE_IMAGES: { key: string; url: string; labelKey: string; cate
   { key: 'crane', url: `${DEFAULT_IMAGE_BASE}/crane.jpg`, labelKey: 'mv.defaultImgCrane', categoryKeys: ['machinery'] },
   { key: 'loader_machine', url: `${DEFAULT_IMAGE_BASE}/loader.jpg`, labelKey: 'mv.defaultImgLoaderMachine', categoryKeys: ['machinery'] },
   { key: 'water_tanker', url: `${DEFAULT_IMAGE_BASE}/water_tanker.png`, labelKey: 'mv.defaultImgWaterTanker', categoryKeys: ['machinery'] },
+  { key: 'bulldozer', url: `${DEFAULT_IMAGE_BASE}/bulldozer.png`, labelKey: 'mv.defaultImgBulldozer', categoryKeys: ['machinery'] },
+  { key: 'road_roller', url: `${DEFAULT_IMAGE_BASE}/road_roller.png`, labelKey: 'mv.defaultImgRoadRoller', categoryKeys: ['machinery'] },
+  { key: 'backhoe_loader', url: `${DEFAULT_IMAGE_BASE}/backhoe_loader.png`, labelKey: 'mv.defaultImgBackhoeLoader', categoryKeys: ['machinery'] },
   { key: 'loading_truck', url: `${DEFAULT_IMAGE_BASE}/loading_truck.jpg`, labelKey: 'mv.defaultImgLoadingTruck', categoryKeys: ['loader'] },
   { key: 'tractor', url: `${DEFAULT_IMAGE_BASE}/tractor.png`, labelKey: 'mv.defaultImgTractor', categoryKeys: ['tractor'] },
 ]
