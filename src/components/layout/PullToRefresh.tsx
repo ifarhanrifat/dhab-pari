@@ -19,17 +19,36 @@ const MAX_PULL = 110
 // refresh gives on any native app, now that the service worker caches
 // nothing this is simply what "reload" already gets you for free.
 //
-// Only engages from a touchstart where the page is already scrolled to the
-// very top (document.scrollingElement), so it never fights an ordinary
-// scroll gesture lower on the page — this is a document-level listener, not
-// per-layout, so it works the same whether the current page scrolls via the
-// <body> (public/admin) or an inner container (nothing here currently uses
-// one, but the scrollTop check is what makes that safe either way).
+// Only engages from a touchstart where the relevant scroller is already at
+// the very top, so it never fights an ordinary scroll gesture lower on the
+// page — this is a document-level listener, not per-layout, so it works the
+// same whether the current page scrolls via the <body> (most of public/
+// admin/portal) or an inner container (modals/sheets with their own
+// overflow-y-auto, e.g. the vehicle-registration review dialogs). The
+// "relevant scroller" is found by walking up from the actual touch target
+// to the nearest scrollable ancestor — checking document.scrollingElement
+// alone is wrong whenever the touch lands inside one of those inner
+// containers, since the document itself never moves in that case (its
+// scrollTop stays 0 even while the modal content is scrolled down), which
+// used to make every downward drag inside such a modal look like "already
+// at the top" and get hijacked as a pull-to-refresh instead of scrolling.
+function findScrollParent(node: Element | null): Element {
+  let el = node
+  while (el && el !== document.body && el !== document.documentElement) {
+    const style = getComputedStyle(el)
+    const canScrollY = style.overflowY === 'auto' || style.overflowY === 'scroll'
+    if (canScrollY && el.scrollHeight > el.clientHeight) return el
+    el = el.parentElement
+  }
+  return document.scrollingElement || document.documentElement
+}
+
 export function PullToRefresh() {
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const startY = useRef<number | null>(null)
   const pulling = useRef(false)
+  const scrollTarget = useRef<Element | null>(null)
 
   useEffect(() => {
     // No touch gestures to hook on desktop, and nothing to pull to refresh
@@ -37,11 +56,12 @@ export function PullToRefresh() {
     if (process.env.NODE_ENV !== 'production') return
     if (!('ontouchstart' in window)) return
 
-    const scroller = () => document.scrollingElement || document.documentElement
-
     const onTouchStart = (e: TouchEvent) => {
       if (refreshing) return
-      if (scroller().scrollTop > 0) { startY.current = null; return }
+      const target = e.target instanceof Element ? e.target : null
+      const scroller = findScrollParent(target)
+      scrollTarget.current = scroller
+      if (scroller.scrollTop > 0) { startY.current = null; return }
       startY.current = e.touches[0].clientY
       pulling.current = false
     }
@@ -51,7 +71,8 @@ export function PullToRefresh() {
       const delta = e.touches[0].clientY - startY.current
       if (delta <= 0) { setPull(0); pulling.current = false; return }
       // Still at the top and actually pulling down, not just a stray touch.
-      if (scroller().scrollTop > 0) { startY.current = null; setPull(0); return }
+      const scroller = scrollTarget.current || document.scrollingElement || document.documentElement
+      if (scroller.scrollTop > 0) { startY.current = null; setPull(0); return }
       pulling.current = true
       // Prevent the native overscroll bounce from fighting this gesture —
       // only once we're sure this is a pull (delta > 0), so a normal tap or
