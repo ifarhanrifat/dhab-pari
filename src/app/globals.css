@@ -694,23 +694,26 @@ html[lang='ur'] .rtl-header-row {
    (Ola Cabs — small caps labels, moderate primary text). Cut much harder
    than the old table did (which only trimmed ~20%): roughly 55-70% of
    nominal now, heavier at the top of the scale where the complaint was
-   loudest, lighter near reading-text sizes so body copy stays legible. */
-html[lang='ur'] .text-\[18px\] { font-size: 13px !important; }
-html[lang='ur'] .text-\[19px\] { font-size: 14px !important; }
-html[lang='ur'] .text-\[20px\] { font-size: 14px !important; }
-html[lang='ur'] .text-\[22px\] { font-size: 15px !important; }
-html[lang='ur'] .text-\[23px\] { font-size: 16px !important; }
-html[lang='ur'] .text-\[24px\] { font-size: 17px !important; }
-html[lang='ur'] .text-\[26px\] { font-size: 17px !important; }
-html[lang='ur'] .text-\[28px\] { font-size: 18px !important; }
-html[lang='ur'] .text-\[30px\] { font-size: 19px !important; }
-html[lang='ur'] .text-\[32px\] { font-size: 20px !important; }
-html[lang='ur'] .text-\[34px\] { font-size: 21px !important; }
-html[lang='ur'] .text-\[36px\] { font-size: 22px !important; }
-html[lang='ur'] .text-\[38px\] { font-size: 23px !important; }
-html[lang='ur'] .text-\[40px\] { font-size: 24px !important; }
-html[lang='ur'] .text-\[42px\] { font-size: 24px !important; }
-html[lang='ur'] .text-\[48px\] { font-size: 27px !important; }
+   loudest, lighter near reading-text sizes so body copy stays legible.
+
+   Every value below taken down a further flat 1px, 2026-12-03, per direct
+   instruction after reverting --font-urdu-ui back to Nastaliq. */
+html[lang='ur'] .text-\[18px\] { font-size: 12px !important; }
+html[lang='ur'] .text-\[19px\] { font-size: 13px !important; }
+html[lang='ur'] .text-\[20px\] { font-size: 13px !important; }
+html[lang='ur'] .text-\[22px\] { font-size: 14px !important; }
+html[lang='ur'] .text-\[23px\] { font-size: 15px !important; }
+html[lang='ur'] .text-\[24px\] { font-size: 16px !important; }
+html[lang='ur'] .text-\[26px\] { font-size: 16px !important; }
+html[lang='ur'] .text-\[28px\] { font-size: 17px !important; }
+html[lang='ur'] .text-\[30px\] { font-size: 18px !important; }
+html[lang='ur'] .text-\[32px\] { font-size: 19px !important; }
+html[lang='ur'] .text-\[34px\] { font-size: 20px !important; }
+html[lang='ur'] .text-\[36px\] { font-size: 21px !important; }
+html[lang='ur'] .text-\[38px\] { font-size: 22px !important; }
+html[lang='ur'] .text-\[40px\] { font-size: 23px !important; }
+html[lang='ur'] .text-\[42px\] { font-size: 23px !important; }
+html[lang='ur'] .text-\[48px\] { font-size: 26px !important; }
 
 /* Everything below 18px was never covered at all — this app sets almost
    all of its UI text (labels, buttons, badges, search inputs, table
@@ -723,18 +726,18 @@ html[lang='ur'] .text-\[48px\] { font-size: 27px !important; }
    Raised ~0.5-1px across the board, 2026-10-29: at 390px the old floor
    (9px for 10-11px labels) was below what Noto Sans Arabic stays legible
    at on a phone — tile and chip labels read as specks next to English. */
-html[lang='ur'] .text-\[10px\] { font-size: 9.5px !important; }
-html[lang='ur'] .text-\[10\.5px\] { font-size: 10px !important; }
-html[lang='ur'] .text-\[11px\] { font-size: 10px !important; }
-html[lang='ur'] .text-\[11\.5px\] { font-size: 10.5px !important; }
-html[lang='ur'] .text-\[12px\] { font-size: 11px !important; }
-html[lang='ur'] .text-\[12\.5px\] { font-size: 11.5px !important; }
-html[lang='ur'] .text-\[13px\] { font-size: 12px !important; }
-html[lang='ur'] .text-\[13\.5px\] { font-size: 12px !important; }
-html[lang='ur'] .text-\[14px\] { font-size: 12.5px !important; }
-html[lang='ur'] .text-\[15px\] { font-size: 13.5px !important; }
-html[lang='ur'] .text-\[16px\] { font-size: 13.5px !important; }
-html[lang='ur'] .text-\[17px\] { font-size: 14px !important; }
+html[lang='ur'] .text-\[10px\] { font-size: 8.5px !important; }
+html[lang='ur'] .text-\[10\.5px\] { font-size: 9px !important; }
+html[lang='ur'] .text-\[11px\] { font-size: 9px !important; }
+html[lang='ur'] .text-\[11\.5px\] { font-size: 9.5px !important; }
+html[lang='ur'] .text-\[12px\] { font-size: 10px !important; }
+html[lang='ur'] .text-\[12\.5px\] { font-size: 10.5px !important; }
+html[lang='ur'] .text-\[13px\] { font-size: 11px !important; }
+html[lang='ur'] .text-\[13\.5px\] { font-size: 11px !important; }
+html[lang='ur'] .text-\[14px\] { font-size: 11.5px !important; }
+html[lang='ur'] .text-\[15px\] { font-size: 12.5px !important; }
+html[lang='ur'] .text-\[16px\] { font-size: 12.5px !important; }
+html[lang='ur'] .text-\[17px\] { font-size: 13px !important; }
 
 /* Tailwind's leading-* utilities set line-height on the element itself, so
    they override every Urdu rule above by inheritance. leading-tight's 1.25
