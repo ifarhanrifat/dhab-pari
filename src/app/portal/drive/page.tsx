@@ -826,7 +826,17 @@ function DriveOperationsPageInner() {
     // locks once the bus has departed today — exactly the case for a
     // driver selling a seat mid-route. Pass the currently selected stop
     // desk terminal so a walk-up sale boards where the driver actually is.
-    const { error } = await supabase.rpc('record_manual_booking', {
+    //
+    // Real bug reported live, 2026-12-03: this always called
+    // record_manual_booking regardless of the Outbound/Return tab above
+    // (direction) — record_manual_booking has no direction parameter at
+    // all, so every walk-up sale landed as 'outbound' (manual_ride_
+    // bookings' own column default, 918) even while Return/Wapsi was
+    // selected. That's exactly why a passenger added on the wapsi leg
+    // then showed up on the departure manifest instead. fleet/bookings'
+    // counter-sale screen already branched on direction correctly —
+    // this walk-up form just never did.
+    const { error } = await supabase.rpc(direction === 'return' ? 'record_manual_return_booking' : 'record_manual_booking', {
       p_route_id: routeId, p_travel_date: today(), p_seats: seats,
       p_passenger_name: walkupName, p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
       p_board_stop_id: isOriginSelected ? null : selectedStopKey, p_seat_numbers: seatNumbers,
