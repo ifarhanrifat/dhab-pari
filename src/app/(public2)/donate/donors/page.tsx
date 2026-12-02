@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { ArrowLeft, Heart } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { T } from '@/components/i18n/T'
 import { AllDonorsTable } from '@/components/public/AllDonorsTable'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     title: 'All Donors',
     description: `The complete, transparent record of every verified contribution to ${site.name}.`,

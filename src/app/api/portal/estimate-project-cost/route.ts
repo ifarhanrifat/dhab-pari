@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { GoogleGenAI } from '@google/genai'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 // Rough, non-binding cost estimate for a village project proposal — reuses
 // the same Gemini setup already configured for agenda photo extraction
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+    const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
     const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
     const result = await genAI.models.generateContent({
       model: 'gemini-flash-latest',

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { SITE } from '@/lib/constants'
 import { GraduationCap, Users, CheckCircle2, Heart, ShieldCheck } from 'lucide-react'
 import { ShareButtons } from '@/components/public/ShareButtons'
@@ -38,7 +38,7 @@ const CATEGORY_LABEL_EN: Record<string, string> = {
 export default async function KafalatChildSharePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
 
   const { data: children } = await supabase.rpc('kafalat_children_for_naming')
   const child = ((children ?? []) as NamingChild[]).find((c) => c.code === code)

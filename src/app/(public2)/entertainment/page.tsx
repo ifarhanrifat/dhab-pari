@@ -3,11 +3,12 @@ import { Trophy, Sparkles, MessageSquarePlus, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { T, Bi } from '@/components/i18n/T'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     title: 'Community Corner',
     description: `Sports and community talent from ${site.name} village.`,

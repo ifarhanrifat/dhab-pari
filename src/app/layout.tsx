@@ -12,7 +12,7 @@ import { AppUpdateRequiredModal } from "@/components/layout/AppUpdateRequiredMod
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { SiteProvider } from "@/components/layout/SiteProvider";
 import { getPublicSiteContext } from "@/lib/publicSite";
-import { getCookieTenantId } from "@/lib/tenant";
+import { getEffectiveTenantId } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/constants";
 import "./globals.css";
@@ -24,7 +24,7 @@ import "./globals.css";
 // regardless of how many call sites ask for it.
 const resolveSite = cache(async () => {
   const supabase = await createClient();
-  const tenantId = await getCookieTenantId();
+  const tenantId = await getEffectiveTenantId(supabase);
   return getPublicSiteContext(supabase, tenantId);
 });
 

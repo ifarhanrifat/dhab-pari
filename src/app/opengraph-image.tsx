@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { ImageResponse } from 'next/og'
 
 // Next's opengraph-image convention only allows `alt` as a static string
@@ -14,7 +14,8 @@ export const contentType = 'image/png'
 // there was no og:image at all, so links pasted into Facebook/WhatsApp
 // showed a bare text card.
 export default async function Image() {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return new ImageResponse(
     (
       <div style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0d3b2e', color: 'white' }}>

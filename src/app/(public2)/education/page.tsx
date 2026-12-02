@@ -3,11 +3,12 @@ import { GraduationCap, HeartHandshake, MessageSquarePlus, ArrowRight } from 'lu
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { T, Bi } from '@/components/i18n/T'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     title: 'Education Corner',
     description: `Education support programs in ${site.name}.`,
@@ -24,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // (Kafalat/Wazifa/Zakat, under the real welfare hub) rather than inventing
 // a second, unbacked "scholarship" concept next to them.
 export default async function EducationPage() {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return (
     <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10 min-h-screen">
       <div className="text-center mb-12 max-w-3xl mx-auto">

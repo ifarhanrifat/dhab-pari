@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { createClient, createPublicClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     title: 'About & Committee',
     description: `Meet the ${site.fullName} — village history, vision, mission, and team members.`,
@@ -32,11 +33,12 @@ const initialsColors = [
 
 export default async function AboutPage() {
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const tenantId = await getEffectiveTenantId(supabase)
+  const site = await getPublicSiteContext(supabase, tenantId)
 
   // All three queries in parallel rather than one after another — each
   // was a full database round trip before this page could start rendering.
-  const publicSupabase = await createPublicClient()
+  const publicSupabase = await createPublicClient(tenantId)
   const [{ data: members }, { data: notesRaw }, { data: settings }] = await Promise.all([
     supabase
       .from('committee_members')

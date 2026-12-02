@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 // Next.js serves this at /manifest.webmanifest and links it automatically —
 // no <link rel="manifest"> needed in the layout. Async so the installed
@@ -9,7 +9,8 @@ import { getCookieTenantId } from '@/lib/tenant'
 // used to hardcode SITE.name, always "Dhab Pari", regardless of which
 // committee's subdomain someone installed the app from).
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     name: `${site.name} — ${site.shortCommittee}`,
     short_name: site.name,

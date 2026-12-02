@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 // Per-child metadata so a shared /kafalat/[code] link shows the actual
 // child's name and progress when pasted into WhatsApp/Facebook, not the
@@ -10,7 +10,7 @@ import { getCookieTenantId } from '@/lib/tenant'
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   const { data: children } = await supabase.rpc('kafalat_children_for_naming')
   const child = ((children ?? []) as { code: string; first_name: string; this_year_requirement: number; already_named: number }[])
     .find((c) => c.code === code)

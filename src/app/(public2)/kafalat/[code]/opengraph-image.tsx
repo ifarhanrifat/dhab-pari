@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 // Next's opengraph-image convention only allows `alt` as a static string
 // export (no per-request function) -- genuinely can't be made tenant-aware.
@@ -17,7 +17,7 @@ export const contentType = 'image/png'
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   const { data: children } = await supabase.rpc('kafalat_children_for_naming')
   const child = ((children ?? []) as {
     code: string; first_name: string; current_class: string | null; is_orphan: boolean

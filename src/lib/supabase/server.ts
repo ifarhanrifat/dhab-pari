@@ -42,10 +42,16 @@ export async function createClient() {
  * (migration 622) and a logged-in villager matched nothing on those tables
  * until 773, so the homepage's committee announcement vanished for anyone
  * signed in to the app.
+ *
+ * `tenantIdOverride` lets a caller who already resolved the session's own
+ * tenant (getEffectiveTenantId — see src/lib/tenant.ts) pass it through
+ * explicitly, since this client reads as anon and so can never resolve it
+ * itself via my_tenant_id(). Omitted (undefined), it falls back to the
+ * Host-header cookie exactly as before, unchanged for every existing caller.
  */
-export async function createPublicClient() {
+export async function createPublicClient(tenantIdOverride?: string | null) {
   const cookieStore = await cookies()
-  const tenantId = cookieStore.get('x-tenant-id')?.value
+  const tenantId = tenantIdOverride !== undefined ? (tenantIdOverride ?? undefined) : cookieStore.get('x-tenant-id')?.value
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

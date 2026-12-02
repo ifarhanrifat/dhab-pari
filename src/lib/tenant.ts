@@ -26,6 +26,28 @@ export async function getRequestTenantId(): Promise<string> {
   return (await getCookieTenantId()) ?? DEFAULT_TENANT_ID
 }
 
+// Real bug, reported 2026-12-02 with screenshots: a logged-in portal user
+// (tenant_id correctly set to their own village) still saw dhab-pari's own
+// branding, name and committee announcement on every public-facing page --
+// name appeared nowhere. Root cause: every one of those pages resolves
+// "which village" purely from the x-tenant-id cookie (set by proxy.ts from
+// the request's Host header), which has zero awareness of who's logged in
+// -- on the shared/default domain (how a bare username+password login, or
+// the native app's fixed-URL wrapper, normally reaches the site) there's no
+// per-tenant subdomain and so no cookie, silently falling back to dhab-pari.
+// This is the session-aware alternative: my_tenant_id() (already used by
+// every RLS policy's own coalesce() chain) reads auth.uid() directly, so it
+// correctly returns null for a logged-out visitor -- falling through to the
+// exact same cookie-based behavior as before -- and the real tenant for an
+// authenticated one, regardless of which domain/subdomain the request
+// happened to arrive on.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getEffectiveTenantId(client: SupabaseClient<any, any, any>): Promise<string | null> {
+  const { data: sessionTenantId } = await client.rpc('my_tenant_id')
+  if (sessionTenantId) return sessionTenantId as string
+  return await getCookieTenantId()
+}
+
 // White-labeling helper — every outbound email names the real tenant
 // instead of the global SITE constant (which would always say "Dhab
 // Pari" regardless of whose account the email is actually about). Falls

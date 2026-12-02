@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { createClient, createPublicClient } from '@/lib/supabase/server'
 import { getPaymentAccount } from '@/lib/paymentAccounts'
 import { getPublicSiteContext, getCardImages } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { Home2 } from '@/components/home2/Home2'
 import { welfareCardContentKeys } from '@/lib/welfareCardContent'
 
@@ -36,11 +36,21 @@ interface HomepageStats {
 
 export default async function HomePage() {
   const supabase = await createClient()
+  // Real gap found 2026-12-02, reported with screenshots: a logged-in
+  // portal user on a non-default tenant saw dhab-pari's own branding and
+  // committee note here, with their real village's name appearing nowhere
+  // -- getCookieTenantId() only reads the Host-header subdomain cookie,
+  // which is absent on the shared/default domain a plain portal login
+  // normally reaches the site through. getEffectiveTenantId() prefers the
+  // authenticated session's own tenant (my_tenant_id()) when one exists,
+  // falling through to the exact same cookie-based resolution for a
+  // logged-out visitor -- see src/lib/tenant.ts for the full reasoning.
+  const tenantId = await getEffectiveTenantId(supabase)
   // Real gap found 2026-10-08: a water-supply-only tenant's homepage
   // still rendered every donor/welfare section unconditionally (stats
   // row, Welfare & Education cards, Sadqa board, Ongoing Projects) --
   // same class of bug as the header/footer nav, fixed the same day.
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, tenantId)
 
   const [projectsRes, newsRes, videosRes, donorsRes, statsRes, jobsRes, volunteersRes, achievementsRes, bloodRes,
          needsRes, kafalatRes, wazifaRes, sadqaRes, committeeNotesRes, welfareContentRes, careerCountsRes, paymentAccount, classifiedsRes] = await Promise.all([
@@ -138,8 +148,11 @@ export default async function HomePage() {
     (async () => {
       for (let attempt = 1; attempt <= 2; attempt++) {
         // Public client: read as anon so a visitor logged into the portal
-        // sees the same announcement as everyone else (see createPublicClient).
-        const res = await (await createPublicClient()).from('committee_notes').select('id, body_en, body_ur, release_date, linked_project_id, link_url, link_label_en, link_label_ur, projects(title, title_ur, display_name)')
+        // sees the announcement whether or not they're signed in (see
+        // createPublicClient) -- but still scoped to THEIR real tenant
+        // (tenantId, resolved above), not whatever the Host-header cookie
+        // alone would say, now that createPublicClient accepts an override.
+        const res = await (await createPublicClient(tenantId)).from('committee_notes').select('id, body_en, body_ur, release_date, linked_project_id, link_url, link_label_en, link_label_ur, projects(title, title_ur, display_name)')
           .eq('is_published', true).order('created_at', { ascending: false }).limit(6)
         if (!res.error) return res
         if (attempt === 2) { console.error('Homepage committee_notes query failed twice', res.error); return res }
@@ -266,7 +279,7 @@ export default async function HomePage() {
   // project/classifieds/video photos, read from their own existing
   // columns above) -- this is the one lookup for those few
   // site_card_images slots (migration 642).
-  const cardImages = await getCardImages(supabase, await getCookieTenantId(), [
+  const cardImages = await getCardImages(supabase, tenantId, [
     'welfare_1', 'welfare_2', 'welfare_3', 'welfare_4',
     'mentor_1', 'mentor_2', 'mentor_3', 'mentor_4',
     'fund_available', 'fund_drives', 'fund_month', 'fund_households',

@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { T } from '@/components/i18n/T'
 import { shapeUrduLines } from '@/lib/ogArabicShape'
 
@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   const { data: project } = await supabase.from('projects')
     .select('title, display_name, category, budget_pkr, status, proposal_image_url, after_image_url, before_image_url').eq('id', id).maybeSingle()
 

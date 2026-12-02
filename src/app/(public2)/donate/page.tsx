@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 import { getPaymentAccount } from '@/lib/paymentAccounts'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getPublicSiteContext(await createClient(), await getCookieTenantId())
+  const supabase = await createClient()
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return {
     title: 'Donate',
     description: `Support ${site.name} village growth — donate via bank transfer.`,
@@ -27,7 +28,7 @@ import { TotalRaisedBadge, ViewAllDonorsLink } from '@/components/public/DonorsH
 
 export default async function DonatePage() {
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
 
   // donors_public (migration 116) — not the raw `donors` table, which is
   // staff-only now that it carries WhatsApp numbers, father's names, and

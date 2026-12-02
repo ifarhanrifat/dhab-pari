@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
-import { getCookieTenantId } from '@/lib/tenant'
+import { getEffectiveTenantId } from '@/lib/tenant'
 
 // Per-project metadata so a shared /projects/[id] link shows the real
 // project (not the generic "Village Projects" list title/description) when
@@ -12,7 +12,7 @@ import { getCookieTenantId } from '@/lib/tenant'
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const site = await getPublicSiteContext(supabase, await getCookieTenantId())
+  const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   const { data: project } = await supabase.from('projects').select('title, display_name, description, budget_pkr').eq('id', id).maybeSingle()
 
   if (!project) return { title: 'Project Not Found' }
