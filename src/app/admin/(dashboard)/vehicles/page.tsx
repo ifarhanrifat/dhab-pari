@@ -1386,57 +1386,66 @@ function AdminVehiclesInner() {
                   optionally set a min/max band here and the owner can then
                   self-set their own rate within it (set_own_machinery_rate,
                   driver's vehicle page) -- leave the band blank and it
-                  stays fully admin-only exactly like today. */}
-              <div className="pt-2 border-t border-dp-outline-variant/60">
-                <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_machinery} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_machinery: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersMachineryLabel')}</span></label>
-                <div className="grid grid-cols-3 gap-2">
-                  <input type="number" value={vehicleForm.machinery_hourly_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRatePlaceholder')} />
-                  <input type="number" value={vehicleForm.machinery_min_hours ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_min_hours: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryMinHoursPlaceholder')} />
-                  <input type="number" value={vehicleForm.machinery_mobilization_fee_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_mobilization_fee_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryMobilizationPlaceholder')} />
-                </div>
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.machineryRateHint')}</p>
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  <input type="number" value={vehicleForm.machinery_hourly_rate_min_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_min_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRateBandMinPlaceholder')} />
-                  <input type="number" value={vehicleForm.machinery_hourly_rate_max_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_max_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRateBandMaxPlaceholder')} />
-                </div>
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.machineryRateBandHint')}</p>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_loader} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_loader: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersLoaderLabel')}</span></label>
-                <input type="number" value={vehicleForm.loader_trip_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, loader_trip_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.loaderRatePlaceholder')} />
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.loaderRateHint')}</p>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_tractor} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_tractor: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersTractorLabel')}</span></label>
-                {editingVehicle ? (
-                  <div className="bg-dp-surface-container rounded-lg p-3">
-                    <p className="font-sans text-[12.5px] font-bold text-dp-on-surface mb-1">{t('mk.tractorServicesLabel')}</p>
-                    <p className="font-sans text-[11px] text-dp-on-surface-variant mb-2">{t('mk.tractorServicesHint')}</p>
-                    <div className="space-y-1.5 mb-2">
-                      {tractorServices.map((s) => (
-                        <div key={s.id} className="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5">
-                          <span className="font-sans text-[12.5px] text-dp-on-surface truncate">{s.name_en} / {s.name_ur}</span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-sans text-[12.5px] font-bold text-dp-secondary ltr-num">{fmt(s.rate_pkr)}</span>
-                            <button onClick={() => deleteTractorService(s.id)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={12} /></button>
-                          </div>
-                        </div>
-                      ))}
-                      {tractorServices.length === 0 && <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('mk.noTractorServicesYet')}</p>}
+                  stays fully admin-only exactly like today.
+                  Mirror of the passenger-field gate above: these 3
+                  toggles used to show on every vehicle regardless of
+                  category, meaning an admin adding a plain Bus saw
+                  "Offers Machinery/Loader/Tractor Services" checkboxes
+                  and rate inputs that make no sense on it. */}
+              {isEquipmentCategory && (
+                <>
+                  <div className="pt-2 border-t border-dp-outline-variant/60">
+                    <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_machinery} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_machinery: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersMachineryLabel')}</span></label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input type="number" value={vehicleForm.machinery_hourly_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRatePlaceholder')} />
+                      <input type="number" value={vehicleForm.machinery_min_hours ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_min_hours: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryMinHoursPlaceholder')} />
+                      <input type="number" value={vehicleForm.machinery_mobilization_fee_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_mobilization_fee_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryMobilizationPlaceholder')} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <input value={newTractorService.name_en} onChange={(e) => setNewTractorService({ ...newTractorService, name_en: e.target.value })} placeholder={t('mk.tractorServiceNamePlaceholder')} className="input-field flex-1 min-w-[110px]" />
-                      <input value={newTractorService.name_ur} onChange={(e) => setNewTractorService({ ...newTractorService, name_ur: e.target.value })} placeholder={t('mk.tractorServiceNameUrPlaceholder')} className="input-field flex-1 min-w-[110px]" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
-                      <input type="number" value={newTractorService.rate_pkr || ''} onChange={(e) => setNewTractorService({ ...newTractorService, rate_pkr: +e.target.value })} placeholder={t('mk.tractorServiceRatePlaceholder')} className="input-field w-28" />
-                      <button onClick={saveTractorService} disabled={savingTractorService} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('mk.addTractorServiceBtn')}</button>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.machineryRateHint')}</p>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <input type="number" value={vehicleForm.machinery_hourly_rate_min_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_min_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRateBandMinPlaceholder')} />
+                      <input type="number" value={vehicleForm.machinery_hourly_rate_max_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, machinery_hourly_rate_max_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.machineryRateBandMaxPlaceholder')} />
                     </div>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.machineryRateBandHint')}</p>
                   </div>
-                ) : (
-                  <p className="font-sans text-[11px] text-dp-on-surface-variant">{t('mk.tractorServicesHint')}</p>
-                )}
-              </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_loader} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_loader: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersLoaderLabel')}</span></label>
+                    <input type="number" value={vehicleForm.loader_trip_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, loader_trip_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.loaderRatePlaceholder')} />
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.loaderRateHint')}</p>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 cursor-pointer mb-1.5"><input type="checkbox" checked={vehicleForm.offers_tractor} onChange={(e) => setVehicleForm({ ...vehicleForm, offers_tractor: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px] font-semibold">{t('mk.offersTractorLabel')}</span></label>
+                    {editingVehicle ? (
+                      <div className="bg-dp-surface-container rounded-lg p-3">
+                        <p className="font-sans text-[12.5px] font-bold text-dp-on-surface mb-1">{t('mk.tractorServicesLabel')}</p>
+                        <p className="font-sans text-[11px] text-dp-on-surface-variant mb-2">{t('mk.tractorServicesHint')}</p>
+                        <div className="space-y-1.5 mb-2">
+                          {tractorServices.map((s) => (
+                            <div key={s.id} className="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5">
+                              <span className="font-sans text-[12.5px] text-dp-on-surface truncate">{s.name_en} / {s.name_ur}</span>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="font-sans text-[12.5px] font-bold text-dp-secondary ltr-num">{fmt(s.rate_pkr)}</span>
+                                <button onClick={() => deleteTractorService(s.id)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={12} /></button>
+                              </div>
+                            </div>
+                          ))}
+                          {tractorServices.length === 0 && <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('mk.noTractorServicesYet')}</p>}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <input value={newTractorService.name_en} onChange={(e) => setNewTractorService({ ...newTractorService, name_en: e.target.value })} placeholder={t('mk.tractorServiceNamePlaceholder')} className="input-field flex-1 min-w-[110px]" />
+                          <input value={newTractorService.name_ur} onChange={(e) => setNewTractorService({ ...newTractorService, name_ur: e.target.value })} placeholder={t('mk.tractorServiceNameUrPlaceholder')} className="input-field flex-1 min-w-[110px]" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                          <input type="number" value={newTractorService.rate_pkr || ''} onChange={(e) => setNewTractorService({ ...newTractorService, rate_pkr: +e.target.value })} placeholder={t('mk.tractorServiceRatePlaceholder')} className="input-field w-28" />
+                          <button onClick={saveTractorService} disabled={savingTractorService} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('mk.addTractorServiceBtn')}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="font-sans text-[11px] text-dp-on-surface-variant">{t('mk.tractorServicesHint')}</p>
+                    )}
+                  </div>
+                </>
+              )}
 
               <div className="pt-2 border-t border-dp-outline-variant/60">
                 <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('cm.modeLabel')}</label>
