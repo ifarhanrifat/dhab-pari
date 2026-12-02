@@ -24,7 +24,7 @@ interface Request {
   wants_delivers: boolean; wants_hourly: boolean; wants_shadi: boolean; wants_out_of_city: boolean; wants_night_booking: boolean
   status: 'pending' | 'approved' | 'rejected'; is_village_resident: boolean | null; rejection_reason: string | null
   created_at: string; reviewed_at: string | null; submitter_name: string; submitter_mobile: string | null
-  category_id: string | null; category_name: string | null; category_name_ur: string | null; category_emoji: string | null
+  category_id: string | null; category_key: string | null; category_name: string | null; category_name_ur: string | null; category_emoji: string | null
   category_vehicle_kind: string | null; category_min_cc: number | null; category_max_cc: number | null
   category_per_km_pkr: number | null; category_out_of_city_per_km_pkr: number | null
   category_hourly_rate_pkr: number | null; category_hourly_included_km: number | null; category_hourly_overage_per_km_pkr: number | null
@@ -140,8 +140,16 @@ export default function AdminVehicleRegistrationsPage() {
                   <p className="col-span-2"><span className="text-dp-on-surface-variant">{t('vr.addressPlaceholder')}:</span> <span className="font-semibold">{r.address}</span></p>
                   <p><span className="text-dp-on-surface-variant">{t('vr.modelPlaceholder')}:</span> <span className="font-semibold">{r.model ?? '—'}</span></p>
                   <p><span className="text-dp-on-surface-variant">{t('vr.colorPlaceholder')}:</span> <span className="font-semibold">{r.color ?? '—'}</span></p>
-                  <p><span className="text-dp-on-surface-variant">{t('vr.totalSeatsPlaceholder')}:</span> <span className="font-semibold ltr-num">{r.total_seats}</span></p>
-                  <p><span className="text-dp-on-surface-variant">{t('mv.hasAcLabel')}:</span> <span className="font-semibold">{r.has_ac ? t('g.yes') : t('g.no')}</span></p>
+                  {/* Meaningless on a pending machinery/tractor/loader
+                      request — admin_approve_vehicle_registration (989)
+                      hardcodes seats=1/AC=false for this group regardless
+                      of what's shown here. */}
+                  {!['machinery', 'tractor', 'loader'].includes(r.category_key ?? '') && (
+                    <>
+                      <p><span className="text-dp-on-surface-variant">{t('vr.totalSeatsPlaceholder')}:</span> <span className="font-semibold ltr-num">{r.total_seats}</span></p>
+                      <p><span className="text-dp-on-surface-variant">{t('mv.hasAcLabel')}:</span> <span className="font-semibold">{r.has_ac ? t('g.yes') : t('g.no')}</span></p>
+                    </>
+                  )}
                   {r.category_vehicle_kind && ['car', 'rickshaw', 'bike'].includes(r.category_vehicle_kind) && (
                     <>
                       {r.engine_cc != null && <p><span className="text-dp-on-surface-variant">{t('vreg.engineCcLabel')}:</span> <span className="font-semibold ltr-num">{r.engine_cc}cc</span></p>}

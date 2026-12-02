@@ -156,6 +156,10 @@ export default function VehicleRegisterPage() {
   const selectedCategory = form.vehicle_kind
     ? (categories.find((c) => c.id === resolvedCategoryId) ?? null)
     : (categories.find((c) => c.id === form.category_id) ?? null)
+  // Same gate as the admin + fleet forms: seats/AC are meaningless on a
+  // machine — self-service machinery vehicles never set them either
+  // (create_fleet_vehicle_direct hardcodes seats=1 for this category group).
+  const isEquipmentCategory = ['machinery', 'tractor', 'loader'].includes(selectedCategory?.key ?? '')
 
   const submit = async () => {
     const hasSimplePick = !form.vehicle_kind && !!form.category_id
@@ -390,12 +394,15 @@ export default function VehicleRegisterPage() {
           <input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder={t('vr.colorPlaceholder')} className={inputCls} />
           <input value={form.vehicle_number} onChange={(e) => setForm({ ...form, vehicle_number: e.target.value })} placeholder={t('vr.vehicleNumberPlaceholder')} className={inputCls} />
         </div>
-        <input type="number" min={1} value={form.total_seats || ''} onChange={(e) => setForm({ ...form, total_seats: +e.target.value })} placeholder={t('vr.totalSeatsPlaceholder')} className={inputCls} />
+        {!isEquipmentCategory && (
+          <input type="number" min={1} value={form.total_seats || ''} onChange={(e) => setForm({ ...form, total_seats: +e.target.value })} placeholder={t('vr.totalSeatsPlaceholder')} className={inputCls} />
+        )}
         {/* Cars already have their own AC/non-AC toggle above (it's
             what decides the category) — this stays only for every
             other kind, where AC is just a vehicle fact, not a
-            category-resolving one. */}
-        {form.vehicle_kind !== 'car' && (
+            category-resolving one. Machinery/tractor/loader never had
+            AC to begin with. */}
+        {form.vehicle_kind !== 'car' && !isEquipmentCategory && (
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={form.has_ac} onChange={(e) => setForm({ ...form, has_ac: e.target.checked })} className="accent-[#166534]" />
           <span className="font-sans text-[13.5px] text-[#1e293b]">{t('mv.hasAcLabel')}</span>
@@ -411,22 +418,30 @@ export default function VehicleRegisterPage() {
         <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.driverPhotoLabel')} onUpload={(path) => setForm({ ...form, driver_photo_url: path })} />
       </div>
 
-      <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.05em] mb-2">{t('vr.servicesHeading')}</p>
-      <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 mb-6 flex flex-col gap-2.5">
-        <p className="font-sans text-[11.5px] text-[#64748b] mb-1 leading-relaxed">{t('vr.servicesHint')}</p>
-        {([
-          ['wants_delivers', 'vr.wantsDeliversLabel'],
-          ['wants_hourly', 'vr.wantsHourlyLabel'],
-          ['wants_shadi', 'vr.wantsShadiLabel'],
-          ['wants_out_of_city', 'vr.wantsOutOfCityLabel'],
-          ['wants_night_booking', 'vr.wantsNightBookingLabel'],
-        ] as const).map(([key, labelKey]) => (
-          <label key={key} className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.checked })} className="accent-[#166534]" />
-            <span className="font-sans text-[13.5px] text-[#1e293b]">{t(labelKey)}</span>
-          </label>
-        ))}
-      </div>
+      {/* Delivery/hourly-rental/shadi/out-of-city/night-booking are all
+          passenger-or-goods ride-hailing concepts — a crane or tractor
+          offers none of them; it has its own separate equipment-booking
+          system entirely. */}
+      {!isEquipmentCategory && (
+        <>
+          <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.05em] mb-2">{t('vr.servicesHeading')}</p>
+          <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 mb-6 flex flex-col gap-2.5">
+            <p className="font-sans text-[11.5px] text-[#64748b] mb-1 leading-relaxed">{t('vr.servicesHint')}</p>
+            {([
+              ['wants_delivers', 'vr.wantsDeliversLabel'],
+              ['wants_hourly', 'vr.wantsHourlyLabel'],
+              ['wants_shadi', 'vr.wantsShadiLabel'],
+              ['wants_out_of_city', 'vr.wantsOutOfCityLabel'],
+              ['wants_night_booking', 'vr.wantsNightBookingLabel'],
+            ] as const).map(([key, labelKey]) => (
+              <label key={key} className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.checked })} className="accent-[#166534]" />
+                <span className="font-sans text-[13.5px] text-[#1e293b]">{t(labelKey)}</span>
+              </label>
+            ))}
+          </div>
+        </>
+      )}
 
 
       <button onClick={submit} disabled={submitting} className="w-full flex items-center justify-center gap-1.5 py-3 bg-[#166534] text-white rounded-xl font-sans text-[14px] font-semibold cursor-pointer disabled:opacity-50">
