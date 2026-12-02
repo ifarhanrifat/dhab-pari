@@ -37,7 +37,10 @@ import { useDriverJobsBadge } from '@/components/mobility/DriverJobsBadgeContext
 import { getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import { CityReturnDemandCard } from '@/components/mobility/CityReturnDemandCard'
 
-interface Vehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string; is_online: boolean; total_seats: number }
+interface Vehicle {
+  id: string; owner_name: string; vehicle_type: string; vehicle_number: string; is_online: boolean; total_seats: number
+  offers_machinery: boolean; offers_tractor: boolean; offers_loader: boolean
+}
 interface Summary {
   today_earnings_pkr: number; today_jobs_count: number; pending_bookings_count: number
   avg_rating: number | null; balance_pkr: number; commission_mode: string; lumpsum_fee_pkr: number | null; commission_pct: number
@@ -82,7 +85,7 @@ export default function MyVehicleHomePage() {
 
   useEffect(() => {
     if (!user) return
-    const VEHICLE_FIELDS = 'id, owner_name, vehicle_type, vehicle_number, is_online, total_seats'
+    const VEHICLE_FIELDS = 'id, owner_name, vehicle_type, vehicle_number, is_online, total_seats, offers_machinery, offers_tractor, offers_loader'
     Promise.all([
       supabase.from('vehicles').select(VEHICLE_FIELDS).eq('portal_user_id', user.id).maybeSingle(),
       supabase.from('cities').select('id, name, name_ur').eq('is_active', true).order('display_order'),
@@ -168,6 +171,14 @@ export default function MyVehicleHomePage() {
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!vehicle) return null // layout's own guard already handled the no-vehicle case
 
+  // A machine has no vehicle_service_offers rows, which otherwise made
+  // rideEligible default true below — so a route-posting pitch and the
+  // Adda/Trips/Weekend grid were showing on an excavator's own home
+  // screen. Neither applies to equipment, which already has its own
+  // fleet-wide screens (or the rate card on /my-vehicle/vehicle) for a
+  // solo owner-operator.
+  const hasEquipment = vehicle.offers_machinery || vehicle.offers_tractor || vehicle.offers_loader
+
   return (
     <div className="flex flex-col gap-3">
       <section className="rounded-2xl text-white p-3.5 flex flex-col gap-2.5" style={{ background: 'linear-gradient(to right,#005A36,#166534)', border: '1px solid rgba(212,175,55,.2)' }}>
@@ -219,7 +230,7 @@ export default function MyVehicleHomePage() {
           If a route already exists, create_vehicle_route_self (844+)
           blocks a second one anyway, so the summary card below takes
           over instead of showing these. */}
-      {rideEligible && !myActiveRoute && (
+      {rideEligible && !myActiveRoute && !hasEquipment && (
         <div className="grid grid-cols-2 gap-2.5">
           <Link href="/portal/my-vehicle/routes?mode=monthly" className="flex flex-col gap-2 rounded-2xl p-3.5 text-white" style={{ background: 'linear-gradient(135deg,#D4AF37,#b8932c)' }}>
             <span className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center"><CalendarDays size={18} /></span>
@@ -288,21 +299,27 @@ export default function MyVehicleHomePage() {
         </Link>
       )}
 
-      <p className="font-sans text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748b] mt-1">{t('vp.moreServicesHeading')}</p>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Link href="/portal/my-vehicle/adda" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Bus size={16} className="text-[#166534]" /></span>
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.adda')}</span>
-        </Link>
-        <Link href="/portal/my-vehicle/trips" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Users2 size={16} className="text-[#166534]" /></span>
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.trips')}</span>
-        </Link>
-        <Link href="/portal/my-vehicle/weekend" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><CalendarClock size={16} className="text-[#166534]" /></span>
-          <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.weekend')}</span>
-        </Link>
-      </div>
+      {/* Adda (bus-stand queue) / Trips / Weekend are all passenger-seat
+          concepts — none apply to a standalone machine. */}
+      {!hasEquipment && (
+        <>
+          <p className="font-sans text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748b] mt-1">{t('vp.moreServicesHeading')}</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link href="/portal/my-vehicle/adda" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Bus size={16} className="text-[#166534]" /></span>
+              <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.adda')}</span>
+            </Link>
+            <Link href="/portal/my-vehicle/trips" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Users2 size={16} className="text-[#166534]" /></span>
+              <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.trips')}</span>
+            </Link>
+            <Link href="/portal/my-vehicle/weekend" className="flex flex-col gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><CalendarClock size={16} className="text-[#166534]" /></span>
+              <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.tab.weekend')}</span>
+            </Link>
+          </div>
+        </>
+      )}
     </div>
   )
 }

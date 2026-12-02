@@ -149,7 +149,10 @@ export default function MyVehicleVehiclePage() {
           <span dir="ltr" className="shrink-0 font-sans text-[12px] font-bold px-2 py-0.5 border-2 border-[#005A36] rounded-[5px] text-[#005A36]">{vehicle.vehicle_number}</span>
         </div>
         <dl className="grid grid-cols-2 gap-y-1.5 text-[13px] font-sans">
-          <dt className="text-[#64748b]">{t('vp.seatsLabel')}</dt><dd className="text-end font-semibold text-[#1e293b]">{vehicle.total_seats ?? '—'}</dd>
+          {/* Seats is hardcoded to 1 for a machine (create_fleet_vehicle_direct) — showing it here is meaningless noise, not a real fact about the machine. */}
+          {!hasEquipment && (
+            <><dt className="text-[#64748b]">{t('vp.seatsLabel')}</dt><dd className="text-end font-semibold text-[#1e293b]">{vehicle.total_seats ?? '—'}</dd></>
+          )}
           <dt className="text-[#64748b]">{t('vp.registeredOnLabel')}</dt><dd className="text-end font-semibold text-[#1e293b]">{new Date(vehicle.created_at).toLocaleDateString('en-GB')}</dd>
         </dl>
 
@@ -283,26 +286,35 @@ export default function MyVehicleVehiclePage() {
 
       <p className="font-sans text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748b] mt-1">{t('vp.vehicleSettingsHeading')}</p>
       <div className="flex flex-col gap-2">
-        <Link href="/portal/my-vehicle/delivery" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Package size={16} className="text-[#166534]" /></span>
-          <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.delivery')}</span>
-          <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/my-vehicle/weekend" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><CalendarClock size={16} className="text-[#166534]" /></span>
-          <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.weekend')}</span>
-          <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/my-vehicle/catalog" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><ShoppingBag size={16} className="text-[#166534]" /></span>
-          <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.catalog')}</span>
-          <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
-        <Link href="/portal/my-vehicle/routes" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
-          <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><RouteIcon size={16} className="text-[#166534]" /></span>
-          <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.routes')}</span>
-          <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
-        </Link>
+        {/* Delivery/Weekend/Catalog/Routes are all passenger- or goods-
+            vehicle concepts (goods delivery, weekend passenger-sharing,
+            the shadi/hourly rental catalog, fixed routes) — none apply
+            to a standalone machine, which already has its own rate
+            adjuster above and its fleet-wide screens if it's in a fleet. */}
+        {!hasEquipment && (
+          <>
+            <Link href="/portal/my-vehicle/delivery" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Package size={16} className="text-[#166534]" /></span>
+              <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.delivery')}</span>
+              <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+            </Link>
+            <Link href="/portal/my-vehicle/weekend" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><CalendarClock size={16} className="text-[#166534]" /></span>
+              <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.weekend')}</span>
+              <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+            </Link>
+            <Link href="/portal/my-vehicle/catalog" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><ShoppingBag size={16} className="text-[#166534]" /></span>
+              <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.catalog')}</span>
+              <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+            </Link>
+            <Link href="/portal/my-vehicle/routes" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
+              <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><RouteIcon size={16} className="text-[#166534]" /></span>
+              <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.routes')}</span>
+              <ChevronRight size={16} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+            </Link>
+          </>
+        )}
         <Link href="/portal/my-vehicle/ilan" className="flex items-center gap-3 bg-white border border-[#e5e2d0] rounded-2xl p-3">
           <span className="shrink-0 w-9 h-9 rounded-full bg-[#F9F9F6] flex items-center justify-center"><Megaphone size={16} className="text-[#166534]" /></span>
           <span className="flex-1 font-sans text-[13px] font-semibold text-[#1e293b]">{t('mv.tab.ilan')}</span>

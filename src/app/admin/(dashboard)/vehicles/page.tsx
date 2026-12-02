@@ -219,6 +219,12 @@ function AdminVehiclesInner() {
     setVehicleForm((f) => ({ ...f, category_id: c.id, vehicle_type: c.name, per_km_pkr: f.per_km_pkr == null ? c.per_km_pkr : f.per_km_pkr }))
   }
   const selectedVehicleCategory = categories.find((c) => c.id === vehicleForm.category_id) ?? null
+  // Seats/AC/service-classes/per-km/hourly/shadi/rental-tier are all
+  // passenger-vehicle concepts — meaningless on a crane or tractor, and
+  // total_seats/has_ac specifically get silently overwritten anyway
+  // (create_fleet_vehicle_direct hardcodes seats=1 for this category
+  // group, same key list used everywhere else this session).
+  const isEquipmentCategory = ['machinery', 'tractor', 'loader'].includes(selectedVehicleCategory?.key ?? '')
 
   const [rates, setRates] = useState<TypeRate[]>([])
   const [showRates, setShowRates] = useState(false)
@@ -1010,8 +1016,15 @@ function AdminVehiclesInner() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{v.total_seats} {t('mk.seatsLabel')}</span>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{routeCountByVehicle[v.id] ?? 0} {t('mk.routesCount')}</span>
+                  {/* Seats/Routes are meaningless on a machine — seats is
+                      hardcoded to 1 and it never runs a route — same
+                      category list used everywhere else this session. */}
+                  {!(v.offers_machinery || v.offers_tractor || v.offers_loader) && (
+                    <>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{v.total_seats} {t('mk.seatsLabel')}</span>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{routeCountByVehicle[v.id] ?? 0} {t('mk.routesCount')}</span>
+                    </>
+                  )}
                   {v.commission_mode === 'monthly_lumpsum' && <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">{t('cm.lumpsumBadge')}</span>}
                   {v.is_online && <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> {t('mk.onlineBadge')}</span>}
                   {trustByVehicle[v.id] && (() => {
@@ -1242,114 +1255,127 @@ function AdminVehiclesInner() {
 
               <div className="grid grid-cols-2 gap-3">
                 <input value={vehicleForm.vehicle_number} onChange={(e) => setVehicleForm({ ...vehicleForm, vehicle_number: e.target.value })} placeholder={t('mk.vehicleNumberPlaceholder')} className="input-field" />
-                <input type="number" value={vehicleForm.total_seats || ''} onChange={(e) => setVehicleForm({ ...vehicleForm, total_seats: +e.target.value })} className="input-field" placeholder={t('mk.totalSeatsLabel')} />
+                {!isEquipmentCategory && (
+                  <input type="number" value={vehicleForm.total_seats || ''} onChange={(e) => setVehicleForm({ ...vehicleForm, total_seats: +e.target.value })} className="input-field" placeholder={t('mk.totalSeatsLabel')} />
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <input value={vehicleForm.color} onChange={(e) => setVehicleForm({ ...vehicleForm, color: e.target.value })} placeholder={t('mv.colorPlaceholder')} className="input-field" />
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={vehicleForm.has_ac} onChange={(e) => setVehicleForm({ ...vehicleForm, has_ac: e.target.checked })} className="accent-dp-secondary" />
-                  <span className="font-sans text-[13.5px] text-dp-on-surface">{t('mv.hasAcLabel')}</span>
-                </label>
+                {!isEquipmentCategory && (
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={vehicleForm.has_ac} onChange={(e) => setVehicleForm({ ...vehicleForm, has_ac: e.target.checked })} className="accent-dp-secondary" />
+                    <span className="font-sans text-[13.5px] text-dp-on-surface">{t('mv.hasAcLabel')}</span>
+                  </label>
+                )}
               </div>
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={vehicleForm.is_active} onChange={(e) => setVehicleForm({ ...vehicleForm, is_active: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('mk.vehicleActiveLabel')}</span></label>
-              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={vehicleForm.night_booking_enabled} onChange={(e) => setVehicleForm({ ...vehicleForm, night_booking_enabled: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('af.nightBookingLabel')}</span></label>
-              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={vehicleForm.allows_out_of_city} onChange={(e) => setVehicleForm({ ...vehicleForm, allows_out_of_city: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('mk.allowsOutOfCityLabel')}</span></label>
-              <p className="font-sans text-[11px] text-dp-on-surface-variant -mt-1.5">{t('mk.allowsOutOfCityHint')}</p>
-              {serviceClasses.length > 0 && (
-                <div>
-                  <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mk.serviceClassesLabel')}</label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {serviceClasses.map((sc) => {
-                      const on = vehicleClassIds.includes(sc.id)
-                      return (
-                        <button key={sc.id} type="button"
-                          onClick={() => setVehicleClassIds((ids) => ids.includes(sc.id) ? ids.filter((x) => x !== sc.id) : [...ids, sc.id])}
-                          className={`px-2.5 py-1.5 rounded-full text-[12px] font-sans font-semibold cursor-pointer transition-colors ${on ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant border border-dp-outline-variant'}`}>
-                          {isUrdu && sc.name_ur ? sc.name_ur : sc.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.serviceClassesHint')}</p>
-                </div>
-              )}
-              <div>
-                <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.perKmRateLabel')}</label>
-                <input type="number" value={vehicleForm.per_km_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, per_km_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder="0" />
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.perKmRateHint')}</p>
-              </div>
-
-              {/* Hourly rental / shadi rates — deliberately admin-only,
-                  unlike per_km_pkr above: a bigger, less-frequent
-                  transaction worth more oversight, confirmed directly. */}
-              <div className="pt-2 border-t border-dp-outline-variant/60">
-                <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.hourlyRateLabel')}</label>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <input type="number" value={vehicleForm.hourly_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.hourlyRatePlaceholder')} />
-                  </div>
-                  <div>
-                    <input type="number" value={vehicleForm.hourly_included_km ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_included_km: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.includedKmPlaceholder')} />
-                  </div>
-                  <div>
-                    <input type="number" value={vehicleForm.hourly_overage_per_km_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_overage_per_km_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.overageRatePlaceholder')} />
-                  </div>
-                </div>
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.hourlyRateHint')}</p>
-              </div>
-
-              <div>
-                <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.shadiRateLabel')}</label>
-                <input type="number" value={vehicleForm.shadi_full_day_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, shadi_full_day_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.shadiRatePlaceholder')} />
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.shadiRateHint')}</p>
-              </div>
-
-              <div className="pt-2 border-t border-dp-outline-variant/60">
-                {/* 838: the three per-vehicle rental inputs that used to
-                    sit here (rental_base_pkr / per_km / wait_hour) are
-                    retired — nothing has priced from them since 787;
-                    every Hourly/Rental booking is matched and priced by
-                    the rental category below via its fare card
-                    (Marketplace Reference). Columns kept for history. */}
-                <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.rentalRateLabel')}</label>
-                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.rentalRateFromTierNote')}</p>
-                <div className="mt-2">
-                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('vp.yourRentalTierLabel')}</label>
-                  <select value={vehicleForm.rental_tier} onChange={(e) => setVehicleForm({ ...vehicleForm, rental_tier: e.target.value })} className="input-field">
-                    <option value="">—</option>
-                    <option value="small_ac">{t('vp.rentalTier.small_ac')}</option>
-                    <option value="small_non_ac">{t('vp.rentalTier.small_non_ac')}</option>
-                    <option value="big_ac">{t('vp.rentalTier.big_ac')}</option>
-                    <option value="big_non_ac">{t('vp.rentalTier.big_non_ac')}</option>
-                    <option value="suv">{t('vp.rentalTier.suv')}</option>
-                    <option value="luxury">{t('vp.rentalTier.luxury')}</option>
-                    <option value="van">{t('vp.rentalTier.van')}</option>
-                    <option value="hiace">{t('vp.rentalTier.hiace')}</option>
-                    <option value="coaster">{t('vp.rentalTier.coaster')}</option>
-                    <option value="bus">{t('vp.rentalTier.bus')}</option>
-                  </select>
-                </div>
-                {/* Real ask, 2026-11-03: "there is no model year picker
-                    for the rider... we can choose a model year" — 787
-                    broadcasts an hourly/rental request to vehicles of a
-                    matching model_year first, falling back to the
-                    whole category otherwise. Nothing to match against
-                    without this on file. */}
-                <div className="mt-2">
-                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.modelYearLabel')}</label>
-                  <select value={vehicleForm.model_year ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, model_year: e.target.value ? Number(e.target.value) : null })} className="input-field">
-                    <option value="">—</option>
-                    {MODEL_YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                  {selectedFareGuide && (
-                    <div className="mt-2 rounded-lg bg-dp-surface-variant/40 p-2.5 font-sans text-[11.5px] text-dp-on-surface-variant leading-[1.7]">
-                      <p className="font-semibold text-dp-on-surface mb-0.5">{t('mk.suggestedRateHeading')}</p>
-                      <p>{t('mk.suggestedHourlyLine').replace('{rate}', String(selectedFareGuide.hourly_rate_pkr)).replace('{km}', String(selectedFareGuide.hourly_included_km_per_hour)).replace('{over}', String(selectedFareGuide.hourly_overage_per_km_pkr))}</p>
-                      <p>{t('mk.suggestedRentalLine').replace('{base}', String(selectedFareGuide.rental_base_pkr)).replace('{perkm}', String(selectedFareGuide.rental_per_km_pkr)).replace('{wait}', String(selectedFareGuide.rental_wait_hour_pkr))}</p>
+              {/* Night booking / out-of-city / service classes / per-km /
+                  hourly / shadi / rental-tier are all passenger-trip
+                  concepts a crane or tractor never has — self-service
+                  machinery registration (create_fleet_vehicle_direct)
+                  never touches any of these columns either. */}
+              {!isEquipmentCategory && (
+                <>
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={vehicleForm.night_booking_enabled} onChange={(e) => setVehicleForm({ ...vehicleForm, night_booking_enabled: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('af.nightBookingLabel')}</span></label>
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={vehicleForm.allows_out_of_city} onChange={(e) => setVehicleForm({ ...vehicleForm, allows_out_of_city: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('mk.allowsOutOfCityLabel')}</span></label>
+                  <p className="font-sans text-[11px] text-dp-on-surface-variant -mt-1.5">{t('mk.allowsOutOfCityHint')}</p>
+                  {serviceClasses.length > 0 && (
+                    <div>
+                      <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mk.serviceClassesLabel')}</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {serviceClasses.map((sc) => {
+                          const on = vehicleClassIds.includes(sc.id)
+                          return (
+                            <button key={sc.id} type="button"
+                              onClick={() => setVehicleClassIds((ids) => ids.includes(sc.id) ? ids.filter((x) => x !== sc.id) : [...ids, sc.id])}
+                              className={`px-2.5 py-1.5 rounded-full text-[12px] font-sans font-semibold cursor-pointer transition-colors ${on ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant border border-dp-outline-variant'}`}>
+                              {isUrdu && sc.name_ur ? sc.name_ur : sc.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.serviceClassesHint')}</p>
                     </div>
                   )}
-                </div>
-              </div>
+                  <div>
+                    <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.perKmRateLabel')}</label>
+                    <input type="number" value={vehicleForm.per_km_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, per_km_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder="0" />
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.perKmRateHint')}</p>
+                  </div>
+
+                  {/* Hourly rental / shadi rates — deliberately admin-only,
+                      unlike per_km_pkr above: a bigger, less-frequent
+                      transaction worth more oversight, confirmed directly. */}
+                  <div className="pt-2 border-t border-dp-outline-variant/60">
+                    <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.hourlyRateLabel')}</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <input type="number" value={vehicleForm.hourly_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.hourlyRatePlaceholder')} />
+                      </div>
+                      <div>
+                        <input type="number" value={vehicleForm.hourly_included_km ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_included_km: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.includedKmPlaceholder')} />
+                      </div>
+                      <div>
+                        <input type="number" value={vehicleForm.hourly_overage_per_km_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, hourly_overage_per_km_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.overageRatePlaceholder')} />
+                      </div>
+                    </div>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.hourlyRateHint')}</p>
+                  </div>
+
+                  <div>
+                    <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.shadiRateLabel')}</label>
+                    <input type="number" value={vehicleForm.shadi_full_day_rate_pkr ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, shadi_full_day_rate_pkr: e.target.value === '' ? null : +e.target.value })} className="input-field" placeholder={t('mk.shadiRatePlaceholder')} />
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.shadiRateHint')}</p>
+                  </div>
+
+                  <div className="pt-2 border-t border-dp-outline-variant/60">
+                    {/* 838: the three per-vehicle rental inputs that used to
+                        sit here (rental_base_pkr / per_km / wait_hour) are
+                        retired — nothing has priced from them since 787;
+                        every Hourly/Rental booking is matched and priced by
+                        the rental category below via its fare card
+                        (Marketplace Reference). Columns kept for history. */}
+                    <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mk.rentalRateLabel')}</label>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('mk.rentalRateFromTierNote')}</p>
+                    <div className="mt-2">
+                      <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('vp.yourRentalTierLabel')}</label>
+                      <select value={vehicleForm.rental_tier} onChange={(e) => setVehicleForm({ ...vehicleForm, rental_tier: e.target.value })} className="input-field">
+                        <option value="">—</option>
+                        <option value="small_ac">{t('vp.rentalTier.small_ac')}</option>
+                        <option value="small_non_ac">{t('vp.rentalTier.small_non_ac')}</option>
+                        <option value="big_ac">{t('vp.rentalTier.big_ac')}</option>
+                        <option value="big_non_ac">{t('vp.rentalTier.big_non_ac')}</option>
+                        <option value="suv">{t('vp.rentalTier.suv')}</option>
+                        <option value="luxury">{t('vp.rentalTier.luxury')}</option>
+                        <option value="van">{t('vp.rentalTier.van')}</option>
+                        <option value="hiace">{t('vp.rentalTier.hiace')}</option>
+                        <option value="coaster">{t('vp.rentalTier.coaster')}</option>
+                        <option value="bus">{t('vp.rentalTier.bus')}</option>
+                      </select>
+                    </div>
+                    {/* Real ask, 2026-11-03: "there is no model year picker
+                        for the rider... we can choose a model year" — 787
+                        broadcasts an hourly/rental request to vehicles of a
+                        matching model_year first, falling back to the
+                        whole category otherwise. Nothing to match against
+                        without this on file. */}
+                    <div className="mt-2">
+                      <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.modelYearLabel')}</label>
+                      <select value={vehicleForm.model_year ?? ''} onChange={(e) => setVehicleForm({ ...vehicleForm, model_year: e.target.value ? Number(e.target.value) : null })} className="input-field">
+                        <option value="">—</option>
+                        {MODEL_YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                      {selectedFareGuide && (
+                        <div className="mt-2 rounded-lg bg-dp-surface-variant/40 p-2.5 font-sans text-[11.5px] text-dp-on-surface-variant leading-[1.7]">
+                          <p className="font-semibold text-dp-on-surface mb-0.5">{t('mk.suggestedRateHeading')}</p>
+                          <p>{t('mk.suggestedHourlyLine').replace('{rate}', String(selectedFareGuide.hourly_rate_pkr)).replace('{km}', String(selectedFareGuide.hourly_included_km_per_hour)).replace('{over}', String(selectedFareGuide.hourly_overage_per_km_pkr))}</p>
+                          <p>{t('mk.suggestedRentalLine').replace('{base}', String(selectedFareGuide.rental_base_pkr)).replace('{perkm}', String(selectedFareGuide.rental_per_km_pkr)).replace('{wait}', String(selectedFareGuide.rental_wait_hour_pkr))}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* Machinery / tractor / loader — the 3 verticals imported
                   from the new "Dhab Pari Mobility" design. Tractor/loader
