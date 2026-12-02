@@ -501,45 +501,28 @@ select.input-field {
 }
 
 /* --- Urdu as the interface language ---------------------------------------
-   SUPERSEDES this whole block's original reasoning below: it was written for
-   Nastaliq (calligraphic, sloped baseline, deep descenders), which is no
-   longer the UI-chrome font as of 2026-09-24 (--font-urdu-ui now resolves to
-   Noto Sans Arabic — see that variable's own comment). A plain upright sans
-   doesn't have Nastaliq's descender-clipping problem, so the generous
-   line-heights and padding-bottom compensations below are dialed back
-   toward normal values, not removed outright (Arabic-script diacritics
-   still sit a little outside a pure-Latin line box, just nowhere near as far
-   as Nastaliq's). Sizes are also brought down further, per a real report
-   (with screenshots) that app chrome still read as oversized on top of the
-   font itself feeling wrong.
+   Nastaliq is a calligraphic face: its baseline slopes and its descenders
+   drop far below where a Latin font would sit. At Latin metrics the bottom
+   of every Urdu line gets cut off — the "sidebar/floating-button text is
+   cut off top and bottom" report, 2026-12-03, right after --font-urdu-ui
+   was reverted from Noto Sans Arabic back to Nastaliq without restoring the
+   line-height/padding room its descenders need (the 2026-09-24 commit had
+   relaxed these specifically because Sans Arabic doesn't drop descenders
+   nearly as far). Restored to this block's original Nastaliq-era values —
+   font-size (0.85em, plus every text-[Npx] override table) deliberately
+   untouched per explicit direction to only change spacing, never size.
 
-   Original reasoning kept for historical context on the fixed-height-box
-   clipping problem this was solving before the font swap:
-     Nastaliq is a calligraphic face: its baseline slopes and its descenders
-     drop far below where a Latin font would sit. At Latin metrics the
-     bottom of every Urdu line was being cut off.
-
-   The clipping this was fighting only ever happened inside a FIXED-height
-   box — a button, an input, a table row, a heading sitting on its own
-   line — and every one of those already gets its own dedicated
-   line-height below. This body-level rule is the catch-all UNDER those —
-   it's what a plain <p>/<div>/<span> inherits
-   when nothing more specific applies, which in practice means every
-   ordinary paragraph and multi-line description in the app. Free-flowing
-   text like that was never actually at risk of clipping (it has no fixed
-   height to be cut off by — the box just grows), so it never needed
-   2.3's worth of room; it just inherited the same number picked for a
-   genuinely tight single-line table cell. The visible result: a normal
-   two-line transaction description rendered nearly 3x as tall as it
-   needed to, reading as "the whole app has giant fonts" even though the
-   font-size itself was already scaled down (0.92em above, plus the
-   heading down-scales further below) — it was the SPACING, not the
-   size. 1.65 is generous enough that Nastaliq lines still don't collide
-   in ordinary flowing text, without the bloat. */
+   The clipping this fights only ever happens inside a FIXED-height box — a
+   button, an input, a table row, a heading sitting on its own line — and
+   every one of those gets its own dedicated line-height below. This
+   body-level rule is the catch-all UNDER those; free-flowing text (a plain
+   paragraph) has no fixed height to be cut off by, so it never needed as
+   much room as a tight single-line control, but still needs enough that
+   consecutive Nastaliq lines don't collide. */
 html[lang='ur'] body {
   font-family: var(--font-urdu-ui);
   font-size: 0.85em;
-  line-height: 1.4;
+  line-height: 1.65;
 }
 
 html[lang='ur'] .font-sans,
@@ -548,53 +531,39 @@ html[lang='ur'] .font-heading {
 }
 
 /* Controls have fixed heights; give the descenders room rather than letting
-   them be clipped by overflow.
-
-   Same correction as the body rule above, one level down. 2.1 was picked
-   for a BARE single-line control, where line-height is the only thing
-   holding the box open. But almost every button, nav row and link in this
-   app already carries its own explicit padding (py-2 / py-2.5 / py-3 from
-   the utility classes, or .filter-btn's fixed h-11) — so 2.1 wasn't
-   opening a box that would otherwise collapse, it was stacking on top of
-   padding that had already done the job. Measured result: sidebar nav rows
-   at 49px each and the donor list's action buttons at ~85px, roughly
-   double their English-mode height, which is why the admin drawer showed
-   only 11 of ~40 destinations and the donor list fit 3 rows a screen.
-
-   Noto Sans Arabic doesn't drop descenders anywhere near as far as
-   Nastaliq did — a small pad is kept for its diacritics, not eliminated,
-   but the multiplier comes back down near a normal control line-height. */
+   them be clipped by overflow. Restored to the pre-2026-09-24 Nastaliq
+   value (was dialed down for Noto Sans Arabic, which doesn't drop
+   descenders nearly as far) — see this block's header comment. 1.75 clears
+   Nastaliq's descenders comfortably on these shorter, tighter strings. */
 html[lang='ur'] button,
 html[lang='ur'] label,
 html[lang='ur'] a {
-  line-height: 1.4;
+  line-height: 1.75;
 }
 
-/* Inputs keep a touch more room than buttons: text sits inside a hard
-   border here, so overhang reads as a rendering fault rather than as
-   ordinary spacing. */
+/* Inputs keep more room than buttons: text sits inside a hard border here,
+   so a descender crossing it reads as a rendering fault rather than as
+   ordinary overhang. */
 html[lang='ur'] input,
 html[lang='ur'] select,
 html[lang='ur'] textarea {
-  line-height: 1.4;
+  line-height: 1.7;
 }
 
-/* Table cells: a ledger is a scanning surface, how many rows land in one
-   view is the feature — Noto Sans Arabic needs nowhere near Nastaliq's
-   room to stay legible at a normal row height. */
+/* Table cells: the worst case for clipping, hence the more generous number —
+   a ledger row is tight and single-line to begin with. */
 html[lang='ur'] th,
 html[lang='ur'] td {
-  line-height: 1.5;
+  line-height: 1.9;
   vertical-align: middle;
 }
 
-/* Headings sit on their own line and can afford to breathe, but not a full
-   blank line's worth on top of the layout's own margin. 1.3 is the normal
-   display-type ratio for an upright sans. */
+/* Headings sit on their own line and can afford to breathe — 1.5 is the
+   ratio that still clears Nastaliq's descenders at heading sizes. */
 html[lang='ur'] h1,
 html[lang='ur'] h2,
 html[lang='ur'] h3 {
-  line-height: 1.3;
+  line-height: 1.5;
 }
 
 /* The small diacritic pads for the rules above live in the base layer, so
@@ -607,30 +576,35 @@ html[lang='ur'] h3 {
 @layer base {
   /* :where() rather than the plain selectors: the CSS minifier merges rules
      with identical selectors, and merged them straight back into the
-     unlayered rules above, out of this layer. */
+     unlayered rules above, out of this layer. Padding values restored to
+     their pre-2026-09-24 Nastaliq originals, same reasoning as the
+     line-heights above. */
   :where(html[lang='ur'] button, html[lang='ur'] label, html[lang='ur'] a) {
-    padding-bottom: 0.05em;
+    padding-bottom: 0.15em;
   }
   :where(html[lang='ur'] input, html[lang='ur'] select, html[lang='ur'] textarea) {
-    padding-top: 0.15em;
-    padding-bottom: 0.2em;
+    padding-top: 0.35em;
+    padding-bottom: 0.45em;
   }
   :where(html[lang='ur'] th, html[lang='ur'] td) {
-    padding-top: 0.2em;
-    padding-bottom: 0.25em;
+    padding-top: 0.35em;
+    padding-bottom: 0.45em;
   }
   :where(html[lang='ur'] h1, html[lang='ur'] h2, html[lang='ur'] h3) {
-    padding-bottom: 0.1em;
+    padding-bottom: 0.2em;
   }
 }
 
-/* Anything the app pins to an exact pixel height could still clip a tall
-   diacritic. Let those grow instead of hiding it. */
+/* Anything the app pins to an exact pixel height will clip Nastaliq. Let
+   those grow instead of hiding half the word — min-height restored to its
+   pre-2026-09-24 value, same reasoning as the rules above (this is what
+   actually fixes a floating circular/pill button whose label was clipping
+   top and bottom). */
 html[lang='ur'] .h-9,
 html[lang='ur'] .h-8,
 html[lang='ur'] .h-10 {
   height: auto;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
 }
 
 /* Numbers, money, account codes, voucher numbers, phone numbers and dates stay
