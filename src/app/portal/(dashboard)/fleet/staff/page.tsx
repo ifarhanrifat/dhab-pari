@@ -46,7 +46,7 @@ interface StaffInvite {
 // below stays for the other real case: someone bringing their OWN new
 // vehicle into the fleet, which does need its own admin-reviewed
 // registration.
-const INVITE_ROLES = ['driver', 'staff', 'booking_officer', 'terminal_manager', 'accountant', 'other'] as const
+const INVITE_ROLES = ['driver', 'staff', 'manager', 'booking_officer', 'terminal_manager', 'accountant', 'other'] as const
 interface PayrollSettings {
   pay_frequency: 'monthly' | 'weekly' | 'per_trip'; overtime_calculation: 'hourly_rate' | 'fixed_shift' | 'manual'
   overtime_hourly_rate_pkr: number | null; overtime_fixed_shift_pkr: number | null
@@ -488,6 +488,7 @@ export default function FleetStaffPage() {
               <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] shrink-0">
                 <option value="">{t('mv.allRolesOption')}</option>
                 <option value="staff">{t('mv.role.staff')}</option>
+                <option value="manager">{t('mv.role.manager')}</option>
                 <option value="booking_officer">{t('mv.role.booking_officer')}</option>
                 <option value="terminal_manager">{t('mv.role.terminal_manager')}</option>
                 <option value="accountant">{t('mv.role.accountant')}</option>
@@ -514,6 +515,7 @@ export default function FleetStaffPage() {
                   </div>
                   <select value={s.role} onChange={(e) => setRole(s.id, e.target.value)} className="mt-1.5 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
                     <option value="staff">{t('mv.role.staff')}</option>
+                    <option value="manager">{t('mv.role.manager')}</option>
                     <option value="booking_officer">{t('mv.role.booking_officer')}</option>
                     <option value="terminal_manager">{t('mv.role.terminal_manager')}</option>
                     <option value="accountant">{t('mv.role.accountant')}</option>
