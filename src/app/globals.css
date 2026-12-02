@@ -203,19 +203,13 @@
      system font happens to be installed. Naming the real families
      directly skips that injected fallback.
 
-     SUPERSEDES this variable's old fallback (Nastaliq): a real report
-     with screenshots (2026-09-24) showed app chrome -- headings, buttons,
-     form labels, the Chart of Accounts title -- reading as oversized,
-     unreadable calligraphy next to a plain reference app (Ola Cabs).
-     Nastaliq is a display/book script with deliberately diagonal,
-     ascending-descending strokes; no font-size number makes that compact
-     or legible as interface chrome, which is exactly why the prior
-     line-height/size tuning further down this file never fixed the
-     complaint. Noto Sans Arabic is upright and non-cursive, the same
-     choice most Urdu-language apps make for interface text — Nastaliq is
-     kept everywhere else (--font-urdu, .urdu-text, printed receipts) for
-     the contexts where its character is actually wanted. */
-  --font-urdu-ui: 'Source Sans 3', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+     REVERTED back to Nastaliq per explicit direction (2026-12-03) — the
+     2026-09-24 swap to Noto Sans Arabic (kept below for history) is
+     undone for the typeface only; every font-size/line-height correction
+     added alongside that swap (search this file for "2026-09-24") is
+     deliberately left exactly as-is, not re-widened back to the older
+     Nastaliq-era numbers. */
+  --font-urdu-ui: 'Source Sans 3', 'Noto Nastaliq Urdu', ui-sans-serif, system-ui, sans-serif;
 
   --radius: 0.5rem;
   --background: #E1F5EE;
