@@ -933,7 +933,7 @@ function DriveOperationsPageInner() {
   const currentRoute = routes.find((r) => r.id === routeId)
 
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3 p-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }}>
       <DriverShuffleFloatingButton />
 
       {/* 2026-11-20: real ask — "I need popup module to display these
@@ -1401,9 +1401,17 @@ function DriveOperationsPageInner() {
           profile link) and /portal/profile (password change) already
           exist and already work; they were just unreachable from this
           one dead-end screen. */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Wrapped in its own card, 2026-12-04: this row used to sit as bare
+          text directly under the system status bar (no safe-area padding
+          anywhere on this standalone screen, no background band like
+          every other portal page's sticky header gets from
+          (dashboard)/layout.tsx) — real report, looked broken/unfinished
+          next to the rest of the app. Padding moved to the shared outer
+          wrapper above; this card now gives the title row the same visual
+          weight as every FleetPanel below it instead of floating loose. */}
+      <div className="flex items-center justify-between gap-2 bg-white border border-[#e5e2d0] rounded-2xl px-3.5 py-3">
         <h1 className="font-bold text-[20px] text-dp-primary flex items-center gap-2"><Bus size={19} /> SAFAR Driver</h1>
-        <Link href="/portal/account" aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white border border-[#e5e2d0] flex items-center justify-center text-[#166534] cursor-pointer">
+        <Link href="/portal/account" aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-[#f8f7f2] border border-[#e5e2d0] flex items-center justify-center text-[#166534] cursor-pointer">
           <UserCog size={17} />
         </Link>
       </div>
@@ -1451,14 +1459,32 @@ function DriveOperationsPageInner() {
               <p className="font-sans text-[12px] text-[#94a3b8] text-center py-5">{t('dr.noRouteAssignedHint')}</p>
             ) : (
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
+                {/* Real gap found live, 2026-12-04: this card used to be
+                    plain read-only text — origin/destination and a
+                    departure time, nothing tappable. A driver had no cue
+                    here at all that starting the trip is even a thing to
+                    do on this screen, let alone how: the real "روٹ شروع
+                    کریں" button only exists on the Trip tab, discoverable
+                    only by separately tapping that tab first. Each row is
+                    now a button that jumps straight to Trip with this
+                    route already selected — same setRouteId+setTab('trip')
+                    the ?route= deep-link handler above already uses, so
+                    the Trip tab's own gating (chalan loaded, stake check,
+                    already-started vs not) decides what actually shows;
+                    this just makes the destination tappable instead of
+                    inert. */}
                 {routes.map((r) => (
-                  <div key={r.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <button key={r.id} type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-2 w-full text-start cursor-pointer active:bg-[#f8f7f2]">
                     <div className="min-w-0">
                       <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{r.origin} → {r.destination}</p>
                       <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${r.departure_time.slice(0, 5)}` : ''}</p>
                     </div>
-                    {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
-                  </div>
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
+                      <span className="flex items-center gap-1 font-sans text-[11px] font-bold text-[#166534]"><Play size={12} /> {t('dr.goToTripTabHint')}</span>
+                    </div>
+                  </button>
                 ))}
               </div>
             )}
