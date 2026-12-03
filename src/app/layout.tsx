@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cache } from "react";
-import { Inter, Noto_Nastaliq_Urdu, Noto_Naskh_Arabic, Noto_Sans_Arabic } from "next/font/google";
+import { Inter, Noto_Nastaliq_Urdu, Noto_Naskh_Arabic } from "next/font/google";
 import { Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { FloatingWhatsAppButton } from "@/components/layout/FloatingWhatsAppButton";
@@ -33,9 +33,9 @@ const resolveSite = cache(async () => {
 // new design's own font choice -- feeding the SAME --font-source-sans
 // CSS variable both font-sans and font-heading already resolved to
 // (globals.css), so every existing font-sans/font-heading class picks
-// it up with no call-site changes. Urdu fonts (Nastaliq for prose, Noto
-// Sans Arabic for compact UI chrome, Naskh for the Quran verse) are
-// deliberately untouched -- explicit instruction to keep them as-is.
+// it up with no call-site changes. Nastaliq is used both for prose/
+// printed documents and (per a later revert) UI chrome; Naskh is only
+// for the Quran verse.
 const inter = Inter({
   variable: "--font-source-sans",
   subsets: ["latin"],
@@ -63,22 +63,6 @@ const notoNaskhArabic = Noto_Naskh_Arabic({
   subsets: ["arabic"],
   weight: ["400", "700"],
   preload: false,
-});
-
-// Real report (2026-09-24), with screenshots: Urdu buttons/headings/labels
-// across the app looked "huge" and "garbage" even after a prior session's
-// careful line-height/font-size tuning for Nastaliq. Root cause wasn't
-// primarily size -- it's that Nastaliq is a calligraphic book/display
-// script (deliberately diagonal, ascending/descending strokes) being used
-// for compact interface chrome it was never designed for; no font-size
-// number fixes that. This is a plain, upright, non-cursive Arabic-script
-// UI face (same family Google/Meta/most Pakistani fintech apps use for
-// Urdu app chrome) -- Nastaliq stays for prose/printed documents where its
-// character is wanted, this one takes over buttons/labels/nav/headings.
-const notoSansArabic = Noto_Sans_Arabic({
-  variable: "--font-noto-sans-arabic",
-  subsets: ["arabic"],
-  weight: ["400", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -163,7 +147,7 @@ export default async function RootLayout({
       // `dir` — an earlier build did, and a browser holding that bundle could
       // leave the shell rotated with the sidebar stranded on the right.
       dir="ltr"
-      className={`${inter.variable} ${notoNastaliq.variable} ${notoNaskhArabic.variable} ${notoSansArabic.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${notoNastaliq.variable} ${notoNaskhArabic.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Wraps everything — public site, portal and admin — so a committee

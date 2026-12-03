@@ -19,7 +19,17 @@ export default function RouteDetailPage() {
   const router = useRouter()
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-16">
+    // pb-40, not the usual pb-16: this standalone page (unlike the
+    // RouteBookingSheet popup most bookings go through, which stacks
+    // above everything at z-100) renders at the same level as the
+    // portal's global FloatingBookingsHub (z-70, bottom-right, visible
+    // whenever the rider already has any pending/active booking) --
+    // confirmed live that the hub's pill can sit directly on top of
+    // this page's own w-full "Book Seats" button and swallow the tap
+    // (Chromium's own hit-testing, not just a visual overlap) whenever
+    // that button scrolls into the hub's fixed bottom band. Extra
+    // bottom padding keeps the page's own primary action clear of it.
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-40">
       <button onClick={() => router.push('/portal/marketplace')} className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold hover:underline cursor-pointer mb-4">
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}
       </button>
