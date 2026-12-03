@@ -655,6 +655,40 @@ html[lang='ur'] .rtl-header-row {
   flex-direction: row-reverse;
 }
 
+/* Tailwind's leading-* utilities set line-height on the element itself, so
+   they override every Urdu rule above by inheritance — a component that
+   opts into leading-tight escapes the body/td/heading numbers entirely.
+   That is fine for the loose end of the scale (leading-relaxed lands
+   around 1.8 in practice, which measures comfortably for Nastaliq), but
+   leading-tight's 1.25 is a Latin ratio: it assumes ink stays inside the
+   em box. Nastaliq's does not — its baseline slopes and its descenders
+   drop well below — so any leading-tight text that actually WRAPS has its
+   lines physically overlapping. Restored to the pre-2026-09-24 values
+   (the Noto-Sans-Arabic-era 1.15/1.3/1.4 were never readjusted back when
+   --font-urdu-ui reverted to Nastaliq, so every leading-tight/-snug/-none
+   caption had gone back to overlapping until this) after a live report of
+   near-touching, cramped Urdu lines across cards app-wide (2026-12-03).
+
+   Placed BEFORE the text-[Npx] tables below, deliberately: a real
+   follow-up screenshot (2026-12-03, same day) showed a popup/floating-hub
+   label — text-[9.5px] combined with leading-none, the common pattern in
+   every bottom-sheet and badge in this app — still having its ascender
+   loops sliced off at a container edge. Root cause was cascade order, not
+   a missing value: these three rules and the text-[Npx] tables below all
+   have equal specificity (one attribute selector + one class) and both
+   sides carry !important, so whichever block comes LAST in the file wins
+   outright on any element wearing both classes — and with leading-* listed
+   after the tables, it was silently overriding the tables' own
+   size-aware, more generous 1.6/1.9 ratios back down to 1.45/1.5/1.6
+   every time a component combined the two (which is most of them). The
+   tables' ratios are the ones actually tuned per font-size for Nastaliq
+   headroom, so they must win when both are present — hence this block now
+   sits first, and only decides line-height for elements that carry a
+   leading-* class with NO text-[Npx] arbitrary size at all. */
+html[lang='ur'] .leading-none { line-height: 1.45 !important; }
+html[lang='ur'] .leading-tight { line-height: 1.5 !important; }
+html[lang='ur'] .leading-snug { line-height: 1.6 !important; }
+
 /* Page and section headings set with Tailwind's arbitrary text-[Npx]
    utilities — an arbitrary utility sets an absolute font-size that
    overrides inheritance, so body's own 0.85em above never reaches them.
@@ -742,23 +776,6 @@ html[lang='ur'] .text-\[15\.5px\] { font-size: 12.5px !important; line-height: 1
 html[lang='ur'] .text-\[16px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[16\.5px\] { font-size: 13px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[17px\] { font-size: 13px !important; line-height: 1.9 !important; }
-
-/* Tailwind's leading-* utilities set line-height on the element itself, so
-   they override every Urdu rule above by inheritance — a component that
-   opts into leading-tight escapes the body/td/heading numbers entirely.
-   That is fine for the loose end of the scale (leading-relaxed lands
-   around 1.8 in practice, which measures comfortably for Nastaliq), but
-   leading-tight's 1.25 is a Latin ratio: it assumes ink stays inside the
-   em box. Nastaliq's does not — its baseline slopes and its descenders
-   drop well below — so any leading-tight text that actually WRAPS has its
-   lines physically overlapping. Restored to the pre-2026-09-24 values
-   (the Noto-Sans-Arabic-era 1.15/1.3/1.4 were never readjusted back when
-   --font-urdu-ui reverted to Nastaliq, so every leading-tight/-snug/-none
-   caption had gone back to overlapping until this) after a live report of
-   near-touching, cramped Urdu lines across cards app-wide (2026-12-03). */
-html[lang='ur'] .leading-none { line-height: 1.45 !important; }
-html[lang='ur'] .leading-tight { line-height: 1.5 !important; }
-html[lang='ur'] .leading-snug { line-height: 1.6 !important; }
 
 /* The section-title accent bar (::before) is always first in the DOM, so
    it always rendered before the heading text — fine left-to-right,

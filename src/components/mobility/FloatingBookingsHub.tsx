@@ -726,7 +726,7 @@ export function FloatingBookingsHub() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] leading-none" style={{ color: labelColor(it) }}>
-          {it.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : ''}{it.state === 'ongoing' ? t('cm.ongoingFabRiderLabel') : t(`dock.state.${it.state}`)}
+          {it.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : ''}{it.state === 'ongoing' ? t(it.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${it.state}`)}
         </span>
         <span className="block font-sans text-[13px] font-semibold text-[#0f172a] truncate leading-tight mt-0.5"><bdi>{it.label}</bdi></span>
         {it.dateLabel && <span className="block font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">{it.dateLabel}</span>}
@@ -766,7 +766,7 @@ export function FloatingBookingsHub() {
           <span className="shrink-0 w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-[14px]">{primary.emoji}</span>
           <span className="min-w-0 text-start">
             <span className="block font-sans text-[10px] font-bold uppercase tracking-[0.05em] text-white/70 leading-none">
-              {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.state === 'ongoing' ? t('cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`))}
+              {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.state === 'ongoing' ? t(primary.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`))}
             </span>
             <span className="block font-sans text-[12px] font-bold truncate leading-tight mt-0.5">{primary.label}</span>
             {/* Real ask, 2026-11-24: a single-item chip (the common case —
@@ -804,7 +804,12 @@ export function FloatingBookingsHub() {
                 <ChevronDown size={16} />
               </button>
             </div>
-            <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-y-auto">
+            {/* pt-1: this is a real overflow-y-auto clip boundary sitting flush
+                against the first row with zero top clearance — the Urdu
+                label line-height fix (globals.css) stops the ascender
+                overshoot at its source, but this still costs nothing as a
+                buffer against the exact failure mode confirmed live. */}
+            <div className="px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-y-auto">
               {items.map((it) => <Row key={it.key} it={it} />)}
             </div>
           </div>
