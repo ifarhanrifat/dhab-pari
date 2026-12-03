@@ -671,23 +671,38 @@ html[lang='ur'] .rtl-header-row {
    loudest, lighter near reading-text sizes so body copy stays legible.
 
    Every value below taken down a further flat 1px, 2026-12-03, per direct
-   instruction after reverting --font-urdu-ui back to Nastaliq. */
-html[lang='ur'] .text-\[18px\] { font-size: 12px !important; }
-html[lang='ur'] .text-\[19px\] { font-size: 13px !important; }
-html[lang='ur'] .text-\[20px\] { font-size: 13px !important; }
-html[lang='ur'] .text-\[22px\] { font-size: 14px !important; }
-html[lang='ur'] .text-\[23px\] { font-size: 15px !important; }
-html[lang='ur'] .text-\[24px\] { font-size: 16px !important; }
-html[lang='ur'] .text-\[26px\] { font-size: 16px !important; }
-html[lang='ur'] .text-\[28px\] { font-size: 17px !important; }
-html[lang='ur'] .text-\[30px\] { font-size: 18px !important; }
-html[lang='ur'] .text-\[32px\] { font-size: 19px !important; }
-html[lang='ur'] .text-\[34px\] { font-size: 20px !important; }
-html[lang='ur'] .text-\[36px\] { font-size: 21px !important; }
-html[lang='ur'] .text-\[38px\] { font-size: 22px !important; }
-html[lang='ur'] .text-\[40px\] { font-size: 23px !important; }
-html[lang='ur'] .text-\[42px\] { font-size: 23px !important; }
-html[lang='ur'] .text-\[48px\] { font-size: 26px !important; }
+   instruction after reverting --font-urdu-ui back to Nastaliq.
+
+   line-height added to every rule below, same date: a real screenshot
+   showed a wrapped heading's lines nearly touching (loops/dots from one
+   line crowding the line above) even though body's own 1.65 should have
+   inherited down to it — these cards set text-[Npx] directly with no
+   leading-* class, and 1.65 alone isn't generous enough for Nastaliq at
+   these sizes in practice (confirmed by the same screenshot). 1.6 here,
+   matching the restored leading-snug ratio just below, rather than
+   th/td's 1.9 — these are headings, not dense tabular cells. */
+html[lang='ur'] .text-\[18px\] { font-size: 12px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[19px\] { font-size: 13px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[20px\] { font-size: 13px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[21px\] { font-size: 13.5px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[22px\] { font-size: 14px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[23px\] { font-size: 15px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[24px\] { font-size: 16px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[25px\] { font-size: 16px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[26px\] { font-size: 16px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[27px\] { font-size: 16.5px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[28px\] { font-size: 17px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[29px\] { font-size: 17.5px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[30px\] { font-size: 18px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[31px\] { font-size: 18.5px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[32px\] { font-size: 19px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[33px\] { font-size: 19.5px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[34px\] { font-size: 20px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[36px\] { font-size: 21px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[38px\] { font-size: 22px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[40px\] { font-size: 23px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[42px\] { font-size: 23px !important; line-height: 1.6 !important; }
+html[lang='ur'] .text-\[48px\] { font-size: 26px !important; line-height: 1.6 !important; }
 
 /* Everything below 18px was never covered at all — this app sets almost
    all of its UI text (labels, buttons, badges, search inputs, table
@@ -699,29 +714,51 @@ html[lang='ur'] .text-\[48px\] { font-size: 26px !important; }
    hurt legibility rather than fix the "too big" complaint.
    Raised ~0.5-1px across the board, 2026-10-29: at 390px the old floor
    (9px for 10-11px labels) was below what Noto Sans Arabic stays legible
-   at on a phone — tile and chip labels read as specks next to English. */
-html[lang='ur'] .text-\[10px\] { font-size: 8.5px !important; }
-html[lang='ur'] .text-\[10\.5px\] { font-size: 9px !important; }
-html[lang='ur'] .text-\[11px\] { font-size: 9px !important; }
-html[lang='ur'] .text-\[11\.5px\] { font-size: 9.5px !important; }
-html[lang='ur'] .text-\[12px\] { font-size: 10px !important; }
-html[lang='ur'] .text-\[12\.5px\] { font-size: 10.5px !important; }
-html[lang='ur'] .text-\[13px\] { font-size: 11px !important; }
-html[lang='ur'] .text-\[13\.5px\] { font-size: 11px !important; }
-html[lang='ur'] .text-\[14px\] { font-size: 11.5px !important; }
-html[lang='ur'] .text-\[15px\] { font-size: 12.5px !important; }
-html[lang='ur'] .text-\[16px\] { font-size: 12.5px !important; }
-html[lang='ur'] .text-\[17px\] { font-size: 13px !important; }
+   at on a phone — tile and chip labels read as specks next to English.
+
+   line-height added to every rule below, 2026-12-03: same real-screenshot
+   finding as the heading table above — these are the sizes a card's own
+   stat/chip/body text actually uses, almost always with no leading-*
+   class at all, so they'd been falling back to body's 1.65 (or, if
+   nested inside some other component's own tighter wrapper, to whatever
+   that set instead). 1.9 here, matching th/td's already-proven ratio —
+   this range is dense interface text, same category, not headings. */
+html[lang='ur'] .text-\[8px\] { font-size: 6.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[8\.5px\] { font-size: 7px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[9px\] { font-size: 7.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[9\.5px\] { font-size: 8px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[10px\] { font-size: 8.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[10\.5px\] { font-size: 9px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[11px\] { font-size: 9px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[11\.5px\] { font-size: 9.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[12px\] { font-size: 10px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[12\.5px\] { font-size: 10.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[13px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[13\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[14px\] { font-size: 11.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[14\.5px\] { font-size: 12px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[15px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[15\.5px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[16px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[16\.5px\] { font-size: 13px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[17px\] { font-size: 13px !important; line-height: 1.9 !important; }
 
 /* Tailwind's leading-* utilities set line-height on the element itself, so
-   they override every Urdu rule above by inheritance. leading-tight's 1.25
-   Latin ratio was colliding with Nastaliq's sloped baseline and deep
-   descenders on wrapped text — Noto Sans Arabic doesn't have that problem
-   (see --font-urdu-ui), so these come back down much closer to Tailwind's
-   own defaults, just a touch of headroom for Arabic-script diacritics. */
-html[lang='ur'] .leading-none { line-height: 1.15 !important; }
-html[lang='ur'] .leading-tight { line-height: 1.3 !important; }
-html[lang='ur'] .leading-snug { line-height: 1.4 !important; }
+   they override every Urdu rule above by inheritance — a component that
+   opts into leading-tight escapes the body/td/heading numbers entirely.
+   That is fine for the loose end of the scale (leading-relaxed lands
+   around 1.8 in practice, which measures comfortably for Nastaliq), but
+   leading-tight's 1.25 is a Latin ratio: it assumes ink stays inside the
+   em box. Nastaliq's does not — its baseline slopes and its descenders
+   drop well below — so any leading-tight text that actually WRAPS has its
+   lines physically overlapping. Restored to the pre-2026-09-24 values
+   (the Noto-Sans-Arabic-era 1.15/1.3/1.4 were never readjusted back when
+   --font-urdu-ui reverted to Nastaliq, so every leading-tight/-snug/-none
+   caption had gone back to overlapping until this) after a live report of
+   near-touching, cramped Urdu lines across cards app-wide (2026-12-03). */
+html[lang='ur'] .leading-none { line-height: 1.45 !important; }
+html[lang='ur'] .leading-tight { line-height: 1.5 !important; }
+html[lang='ur'] .leading-snug { line-height: 1.6 !important; }
 
 /* The section-title accent bar (::before) is always first in the DOM, so
    it always rendered before the heading text — fine left-to-right,
