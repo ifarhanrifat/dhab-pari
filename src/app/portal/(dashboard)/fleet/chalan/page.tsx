@@ -518,10 +518,13 @@ export default function FleetChalanPage() {
         <input type="date" value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="shrink-0 w-full sm:w-[150px] px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
       </div>
 
+      {/* Segmented control, matching the same fix on /portal/drive --
+          one rounded track with the active side filled, not two
+          independently bordered buttons that read as unrelated controls. */}
       {currentRoute?.is_two_way && (
-        <div className="flex gap-2">
-          <button onClick={() => setDirection('outbound')} className={`flex-1 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer ${direction === 'outbound' ? 'bg-[#166534] text-white' : 'border border-[#e5e2d0] text-[#64748b]'}`}>{t('mv.directionOutboundTab')}</button>
-          <button onClick={() => setDirection('return')} className={`flex-1 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer ${direction === 'return' ? 'bg-[#166534] text-white' : 'border border-[#e5e2d0] text-[#64748b]'}`}>{t('mv.directionReturnTab')}</button>
+        <div className="flex p-1 bg-[#F1F5F9] rounded-full">
+          <button onClick={() => setDirection('outbound')} className={`flex-1 py-1.5 rounded-full font-sans text-[12px] font-bold cursor-pointer transition-colors ${direction === 'outbound' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#64748b]'}`}>{t('mv.directionOutboundTab')}</button>
+          <button onClick={() => setDirection('return')} className={`flex-1 py-1.5 rounded-full font-sans text-[12px] font-bold cursor-pointer transition-colors ${direction === 'return' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#64748b]'}`}>{t('mv.directionReturnTab')}</button>
         </div>
       )}
 

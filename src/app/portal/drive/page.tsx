@@ -1529,10 +1529,16 @@ function DriveOperationsPageInner() {
               {routes.map((r) => <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {r.origin} → {r.destination}</option>)}
             </select>
           )}
+          {/* Segmented control, not two independent buttons -- real gap
+              found live, 2026-12-04: a gap-2 row of two separately
+              bordered/filled buttons reads as two unrelated controls, not
+              one outbound/return toggle. One rounded track with the active
+              side filled is the same affordance every other binary switch
+              in the app already uses. */}
           {currentRoute?.is_two_way && (
-            <div className="flex gap-2">
-              <button onClick={() => setDirection('outbound')} className={`flex-1 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer ${direction === 'outbound' ? 'bg-[#166534] text-white' : 'border border-[#e5e2d0] text-[#64748b]'}`}>{t('mv.directionOutboundTab')}</button>
-              <button onClick={() => setDirection('return')} className={`flex-1 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer ${direction === 'return' ? 'bg-[#166534] text-white' : 'border border-[#e5e2d0] text-[#64748b]'}`}>{t('mv.directionReturnTab')}</button>
+            <div className="flex p-1 bg-[#F1F5F9] rounded-full">
+              <button onClick={() => setDirection('outbound')} className={`flex-1 py-1.5 rounded-full font-sans text-[12px] font-bold cursor-pointer transition-colors ${direction === 'outbound' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#64748b]'}`}>{t('mv.directionOutboundTab')}</button>
+              <button onClick={() => setDirection('return')} className={`flex-1 py-1.5 rounded-full font-sans text-[12px] font-bold cursor-pointer transition-colors ${direction === 'return' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#64748b]'}`}>{t('mv.directionReturnTab')}</button>
             </div>
           )}
 
@@ -1542,11 +1548,17 @@ function DriveOperationsPageInner() {
             <p className="font-sans text-[12px] text-[#94a3b8] text-center py-8">{t('mv.noScheduleYetHint')}</p>
           ) : (
             <>
-              <FleetPanelBody className="grid grid-cols-3 gap-2 bg-white border border-[#e5e2d0] rounded-2xl p-2.5">
+              {/* FleetKpiRow, not an extra bordered FleetPanelBody wrapper --
+                  real gap found live: each FleetStat tile already draws its
+                  own card border, so wrapping all three in a second
+                  bg-white/border/rounded box nested them card-in-card-in-
+                  card. Matches exactly how the Cash and Pay tabs below
+                  already lay out their own stat rows. */}
+              <FleetKpiRow cols={3}>
                 <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} />
                 <FleetStat label={t('mv.unconfirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_unconfirmed_count} valueClassName="text-[#92400e]" />
                 <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[#1e293b]" />
-              </FleetPanelBody>
+              </FleetKpiRow>
 
               {chalan.run_started_at && !chalan.run_ended_at ? (
                 <button onClick={() => setShowTripPopup(true)} className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#102a36] text-white cursor-pointer">
