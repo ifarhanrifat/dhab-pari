@@ -42,18 +42,28 @@ const inter = Inter({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// preload: false on the three faces below -- each is used on only a few
-// screens (Nastaliq: printed receipts/documents; Naskh: the homepage ayah;
-// mono: account codes), but by default next/font preloads every font on
-// every page, so a phone on a slow connection downloaded all of them
-// before anything rendered. They still load (font-display: swap) the
-// moment a page actually uses them.
+// Nastaliq is preloaded (unlike Naskh/mono below) because the 2026-12-03
+// revert (globals.css, --font-urdu-ui) made it the main Urdu UI font on
+// every page, not just printed receipts/documents. With preload:false,
+// next/font's default font-display:swap meant the browser rendered Urdu
+// text in the system fallback font (visually close to the old,
+// pre-revert Noto Sans Arabic) on first paint, then swapped to the real
+// Nastaliq webfont once it finished downloading a moment later — a real
+// flash-of-old-font reported live. Preloading puts the font file in a
+// <link rel="preload"> in <head> so it's fetched in parallel with the
+// page instead of discovered after layout, closing that window.
 const notoNastaliq = Noto_Nastaliq_Urdu({
   variable: "--font-noto-nastaliq",
   subsets: ["latin"],
   weight: ["400", "700"],
-  preload: false,
+  preload: true,
 });
+
+// preload: false on these two -- each is still used on only a few screens
+// (Naskh: the homepage ayah; mono: account codes), so by default next/font
+// preloads every font on every page, so a phone on a slow connection
+// downloaded all of them before anything rendered. They still load
+// (font-display: swap) the moment a page actually uses them.
 
 // Quranic Arabic uses a Naskh-style script (proper for a Mushaf quotation),
 // not Nastaliq (that's the Urdu calligraphic style used everywhere else on
