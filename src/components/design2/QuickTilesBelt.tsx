@@ -47,7 +47,16 @@ export function QuickTilesBelt({ tiles }: { tiles: QuickTile[] }) {
         const inner = (
           <>
             <span className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${tile.tint}`}><tile.emoji size={17} /></span>
-            <span className="text-[10.5px] font-semibold text-center leading-tight whitespace-nowrap">{tile.label}</span>
+            {/* whitespace-nowrap removed, 2026-12-04: real overflow found live
+                -- several Urdu labels (e.g. "گاؤں کا روزگار بورڈ", "عطیہ
+                دہندگان - شفافیت") are much longer than the short English
+                fallback text ("Jobs", "Donors") this 84px-wide card was
+                tuned against, so forcing one line ran the text straight
+                out of the card and over its neighbour. w-full lets it wrap
+                within the card's own width instead of its own content
+                width; line-clamp-2 caps it at two lines so every tile in
+                the belt still lines up at the same height. */}
+            <span className="text-[10.5px] font-semibold text-center leading-tight w-full line-clamp-2">{tile.label}</span>
           </>
         )
         const cls = "flex-none w-[84px] mx-1 bg-white border border-dp2-card-border rounded-2xl py-2.5 px-1.5 flex flex-col items-center gap-1.5"

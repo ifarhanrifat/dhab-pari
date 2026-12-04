@@ -52,6 +52,12 @@ const inter = Inter({
 // flash-of-old-font reported live. Preloading puts the font file in a
 // <link rel="preload"> in <head> so it's fetched in parallel with the
 // page instead of discovered after layout, closing that window.
+//
+// subsets lists only "latin" deliberately -- "arabic" is this font's own
+// default subset per next/font's Google Fonts data and is always included
+// regardless of what's listed here (verified: adding it explicitly to this
+// array produces byte-identical generated @font-face rules). Listing it
+// again would be a no-op, not a fix for anything.
 const notoNastaliq = Noto_Nastaliq_Urdu({
   variable: "--font-noto-nastaliq",
   subsets: ["latin"],
@@ -151,7 +157,20 @@ export default async function RootLayout({
   const site = await resolveSite();
   return (
     <html
-      lang="en"
+      // Matches LocaleProvider's own initial state (useState<Locale>('ur')),
+      // not hardcoded "en" as this line used to read. Real bug found live,
+      // 2026-12-04: the server already renders Urdu TEXT by default (that
+      // provider default), but this attribute said "en" until client JS
+      // hydrated and a useEffect corrected it a moment later -- every
+      // html[lang='ur'] rule in globals.css (font-size tables, line-height,
+      // the whole Urdu correction system) plus the browser's own locale-
+      // aware font substitution for Arabic-script glyphs don't apply until
+      // that attribute is right, so every load showed an uncorrected/wrong-
+      // font render of the Urdu text for about a second, then snapped to
+      // the right one the instant hydration ran. Safe to match now because
+      // `dir` is a separate, independently hardcoded attribute below (see
+      // its own comment) -- this was never actually an RTL-mirroring risk.
+      lang="ur"
       // Written on the server so the very first paint is left-to-right. The
       // locale provider updates `lang` for the font, but no longer touches
       // `dir` — an earlier build did, and a browser holding that bundle could
