@@ -236,7 +236,7 @@ export function ProjectsListClient({ projects, voteCounts, commentCounts, receiv
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'}>
+    <div className="max-w-[1200px] mx-auto py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="mb-12">
         <h2 className="font-heading text-[20px] md:text-[33px] font-bold leading-tight md:leading-[41px] text-dp2-primary" style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>

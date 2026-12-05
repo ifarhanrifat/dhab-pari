@@ -36,7 +36,7 @@ export default async function AllDonorsPage() {
   const totalRaised = rows.reduce((sum, d) => sum + Number(d.total_pkr), 0)
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 md:px-10 py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
+    <div className="max-w-[1200px] mx-auto py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
       <Link href="/donate" className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold hover:underline mb-6">
         <ArrowLeft size={16} /> <T k="x.backToDonate" />
       </Link>

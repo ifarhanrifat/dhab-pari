@@ -65,7 +65,7 @@ export default function SuggestionsPage() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10 min-h-screen">
+    <div className="max-w-[1200px] mx-auto py-10 min-h-screen">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="text-center mb-10">

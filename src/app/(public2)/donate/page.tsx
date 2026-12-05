@@ -84,7 +84,7 @@ export default async function DonatePage() {
     // screen, and because the page is RTL that extra width renders as
     // content clipped off the LEFT edge, not a right-scrollbar -- "hidden
     // on the left side" was a precise description of exactly this.
-    <div className="max-w-[1200px] mx-auto px-4 md:px-10 py-8 min-w-0">
+    <div className="max-w-[1200px] mx-auto py-8 min-w-0">
       {/* Hero Quote */}
       <section className="mb-16">
         {/* Real bug, confirmed in both English and Urdu: items-center on a

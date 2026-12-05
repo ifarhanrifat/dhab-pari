@@ -57,7 +57,7 @@ export default function ChandaManagePage() {
   const pendingTotal = pending.reduce((s, p) => s + Number(p.amount), 0)
 
   return (
-    <div className="max-w-[700px] mx-auto px-6 py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+    <div className="max-w-[700px] mx-auto py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       <div className="flex items-center gap-2.5 mb-1.5">
         <Landmark size={24} className="text-dp2-primary-dark" />
         <h1 className="font-heading text-[20px] font-bold text-dp2-primary">{campaign.title}</h1>

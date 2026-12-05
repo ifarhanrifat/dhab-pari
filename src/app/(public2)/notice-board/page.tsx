@@ -50,7 +50,7 @@ export default function NoticeBoardPage() {
   }, [isUrdu])
 
   return (
-    <div className="max-w-[720px] mx-auto px-6 md:px-12 py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+    <div className="max-w-[720px] mx-auto py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       <div className="flex items-center gap-2.5 mb-1.5">
         <Megaphone size={24} className="text-dp2-primary-dark" />
         <h1 className="font-heading text-[20px] md:text-[21px] font-bold text-dp2-primary">{t('nb.pageTitle')}</h1>

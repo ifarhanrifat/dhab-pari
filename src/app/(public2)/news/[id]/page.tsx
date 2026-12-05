@@ -72,7 +72,7 @@ export default async function NewsDetailPage({
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10">
+    <div className="max-w-[1200px] mx-auto py-10">
       {/* Back link */}
       <Link
         href="/news"

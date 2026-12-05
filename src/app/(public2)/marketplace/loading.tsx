@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 
 export default function AccountsLoading() {
   return (
-    <div className="max-w-[1000px] mx-auto px-4 md:px-6 py-8">
+    <div className="max-w-[1000px] mx-auto py-8">
       <Skeleton className="h-10 w-64 mb-2" />
       <Skeleton className="h-5 w-80 mb-6" />
       <Skeleton className="h-12 w-full mb-8" />

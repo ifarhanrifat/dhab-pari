@@ -122,7 +122,7 @@ export default function VideosPage() {
   const rest = filtered.filter((v) => v.id !== hero?.id)
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-12 py-8 md:py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+    <div className="max-w-[1200px] mx-auto py-8 md:py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       {/* Header */}
       <div className="mb-5">
         <h1 className="font-heading text-[20px] md:text-[23px] font-bold leading-snug text-dp2-primary section-title">

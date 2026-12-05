@@ -28,7 +28,7 @@ export default async function EducationPage() {
   const supabase = await createClient()
   const site = await getPublicSiteContext(supabase, await getEffectiveTenantId(supabase))
   return (
-    <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10 min-h-screen">
+    <div className="max-w-[1200px] mx-auto py-10 min-h-screen">
       <div className="text-center mb-12 max-w-3xl mx-auto">
         <div className="inline-flex items-center justify-center p-3 bg-blue-100 rounded-full text-blue-600 mb-4">
           <GraduationCap size={32} />

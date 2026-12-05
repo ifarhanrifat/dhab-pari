@@ -57,7 +57,7 @@ export default async function KafalatChildSharePage({ params }: { params: Promis
   const shareUrl = `https://${SITE.domain}/kafalat/${child.code}`
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10">
+    <div className="max-w-2xl mx-auto py-10">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <div className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden shadow-sm">
         <div className="bg-dp2-primary px-6 py-8 text-center text-white">

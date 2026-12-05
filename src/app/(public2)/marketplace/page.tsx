@@ -116,7 +116,7 @@ export default function MarketplaceLandingPage() {
   }
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 md:px-6 py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
+    <div className="max-w-[1000px] mx-auto py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
         <h1 className="font-heading text-[20px] md:text-[34px] font-bold text-dp2-primary section-title flex items-center gap-2.5">
           <Store size={26} className="text-dp2-primary-dark" /> {dt('heading')}

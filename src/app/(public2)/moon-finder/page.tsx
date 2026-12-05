@@ -312,7 +312,7 @@ export default function MoonFinderPage() {
   const ny = Math.max(-1.4, Math.min(1.4, -deltaAlt / (VFOV / 2)))
 
   return (
-    <div className="max-w-[600px] mx-auto px-6 md:px-12 py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+    <div className="max-w-[600px] mx-auto py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       <div className="flex items-center gap-2.5 mb-1.5">
         <Moon size={24} className="text-dp2-primary-dark" />
         <h1 className="font-heading text-[20px] md:text-[27px] font-bold text-dp2-primary">{t('mf.title')}</h1>

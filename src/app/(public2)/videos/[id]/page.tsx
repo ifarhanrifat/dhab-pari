@@ -27,7 +27,7 @@ export default async function VideoDetailPage({
   if (!video) notFound()
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 md:px-12 py-10">
+    <div className="max-w-[1200px] mx-auto py-10">
       <Link
         href="/videos"
         className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8"

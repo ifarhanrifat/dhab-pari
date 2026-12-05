@@ -390,7 +390,7 @@ export default function ProjectDetailPage() {
     // note), this page was already built entirely on logical properties
     // (ps-/pe-/ms-/me-/border-s-, no ml-/pl-/left-/text-left anywhere), so
     // it's safe to flip as a whole rather than one more scattered dir prop.
-    <div className="max-w-[1000px] mx-auto px-6 md:px-12 py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'}>
+    <div className="max-w-[1000px] mx-auto py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'}>
       <Link href="/projects" className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold hover:underline mb-6"><ArrowLeft size={16} /> {tr('x.allProjects')}</Link>
 
       <div className="mb-8">
