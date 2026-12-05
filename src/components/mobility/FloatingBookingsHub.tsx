@@ -761,23 +761,23 @@ export function FloatingBookingsHub() {
         onPointerDown={drag.onPointerDown} onPointerMove={drag.onPointerMove} onPointerUp={drag.onPointerUp} onPointerCancel={drag.onPointerCancel}
         onClick={() => { if (drag.wasDragged()) return; if (total === 1) openItem(primary); else setListOpen(true) }}>
         <button
-          className="relative flex items-center gap-2 pl-3 pr-4 py-2 rounded-full text-white shadow-lg hover:scale-105 active:scale-95 transition-all max-w-[230px] cursor-grab active:cursor-grabbing"
-          style={{ background: primary.role === 'driver' ? '#1d4ed8' : primary.state === 'ongoing' ? '#166534' : '#0f172a' }}>
-          <span className="shrink-0 w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-[14px]">{primary.emoji}</span>
+          className="relative flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-white shadow-md hover:scale-105 active:scale-95 transition-all max-w-[196px] cursor-grab active:cursor-grabbing"
+          style={{ background: primary.role === 'driver' ? '#1d4ed8' : primary.state === 'ongoing' ? '#166534' : '#334155' }}>
+          <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[12px]">{primary.emoji}</span>
           <span className="min-w-0 text-start">
-            <span className="block font-sans text-[10px] font-bold uppercase tracking-[0.05em] text-white/70 leading-none">
+            <span className="block font-sans text-[9px] font-bold uppercase tracking-[0.04em] text-white/70 leading-none">
               {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.state === 'ongoing' ? t(primary.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`))}
             </span>
-            <span className="block font-sans text-[12px] font-bold truncate leading-tight mt-0.5">{primary.label}</span>
+            <span className="block font-sans text-[11px] font-bold truncate leading-tight mt-0.5">{primary.label}</span>
             {/* Real ask, 2026-11-24: a single-item chip (the common case —
                 no list to open and check) never showed the item's own
                 dateLabel/countdown at all, since those only ever rendered
                 inside the expanded list's Row. Mirrored here, gated to
                 total === 1 so it's never misattributed to the generic
                 "N active bookings" summary label above. */}
-            {total === 1 && primary.dateLabel && <span className="block font-sans text-[10px] text-white/70 leading-tight mt-0.5 ltr-num">{primary.dateLabel}</span>}
+            {total === 1 && primary.dateLabel && <span className="block font-sans text-[9px] text-white/70 leading-tight mt-0.5 ltr-num">{primary.dateLabel}</span>}
             {total === 1 && primary.warningLabel && (
-              <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded-full font-sans text-[9.5px] font-bold leading-none ${primary.warningTone === 'success' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-white/90 text-[#b91c1c]'}`}>
+              <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded-full font-sans text-[9px] font-bold leading-none ${primary.warningTone === 'success' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-white/90 text-[#b91c1c]'}`}>
                 {primary.warningLabel}
               </span>
             )}
@@ -787,7 +787,7 @@ export function FloatingBookingsHub() {
           </span>
           {cornerBadge != null && (
             <span aria-label={primary.badgeCount != null ? t('dock.seatsBookedAlt').replace('{n}', String(cornerBadge)) : undefined}
-              className="absolute -top-1.5 -end-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-[#f59e0b] text-[#0f172a] font-sans text-[11px] font-black flex items-center justify-center shadow-md ltr-num border-2 border-white">
+              className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f59e0b] text-[#0f172a] font-sans text-[10px] font-black flex items-center justify-center shadow-sm ltr-num border-2 border-white">
               {cornerBadge}
             </span>
           )}
