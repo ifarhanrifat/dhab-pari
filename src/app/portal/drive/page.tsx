@@ -27,12 +27,13 @@ import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
+import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useLiveLocation } from '@/hooks/useLiveLocation'
 import { haversineKm } from '@/lib/roadRoute'
@@ -199,6 +200,7 @@ function DriveOperationsPageInner() {
   const requestedRouteId = useSearchParams().get('route')
   const { t } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
+  const site = useSite()
   const supabase = createClient()
 
   const [loading, setLoading] = useState(true)
@@ -1469,6 +1471,58 @@ function DriveOperationsPageInner() {
 
       {tab === 'home' && (
         <>
+          {/* Quick Actions, 2026-12-05: a real gap found by comparing
+              live against a reference driver-app mockup — that app's
+              Dashboard screen has an SOS/Report Issue/Contact Support
+              row and ours had none at all, no safety-net for a driver
+              mid-route beyond the floating WhatsApp button (easy to
+              miss, chat-only). SOS dials Rescue 1122 directly (same
+              number Home2's own emergency-contacts list already uses)
+              behind a confirm so a stray tap mid-drive can't place the
+              call; Report Issue opens a prefilled WhatsApp message to
+              the tenant's own support number (same wa.me pattern as
+              FloatingWhatsAppButton, no new backend); Contact Support
+              is a direct phone call to that same number, a channel the
+              floating chat button doesn't cover. */}
+          <FleetPanel>
+            <FleetPanelHead title={t('dr.quickActionsHeading')} />
+            <FleetPanelBody className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => { if (window.confirm(t('dr.sosConfirmHint'))) window.location.href = 'tel:1122' }}
+                className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
+                style={{ background: '#FEF2F2' }}
+              >
+                <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#c73c3c', color: '#fff' }}><Siren size={18} /></span>
+                <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#b91c1c' }}>{t('dr.sosAlertLabel')}</span>
+              </button>
+              {site.whatsappLink && (
+                <a
+                  href={`${site.whatsappLink}?text=${encodeURIComponent(
+                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${routes[0].origin} → ${routes[0].destination}` : '—')
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
+                  style={{ background: '#FBF2DE' }}
+                >
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#d4a13c', color: '#2a1c05' }}><AlertTriangle size={18} /></span>
+                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#8a6416' }}>{t('dr.reportIssueLabel')}</span>
+                </a>
+              )}
+              {site.whatsapp && (
+                <a
+                  href={`tel:${site.whatsapp.replace(/[^0-9+]/g, '')}`}
+                  className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
+                  style={{ background: '#EFF6FF' }}
+                >
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#2f6fb0', color: '#fff' }}><Phone size={18} /></span>
+                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#1d4ed8' }}>{t('dr.contactSupportLabel')}</span>
+                </a>
+              )}
+            </FleetPanelBody>
+          </FleetPanel>
+
           <FleetPanel>
             <FleetPanelHead icon={<Clock size={14} />} title={t('dr.attendanceHeading')}
               action={attendance?.checked_in ? <FleetStatusPill tone="green">{t('dr.checkedInStatusLabel')}</FleetStatusPill> : undefined} />
