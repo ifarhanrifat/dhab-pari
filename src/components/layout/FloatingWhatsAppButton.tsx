@@ -11,11 +11,20 @@ import { useSite } from '@/components/layout/SiteProvider'
 // vehicle/marketplace screens (2026-11-02 ask) where FloatingBookingsHub
 // already owns that same corner — a driver mid-booking doesn't need a
 // second floating control competing for the same spot.
+//
+// Also hidden on /portal/drive (2026-12-05): real visual bug found live,
+// comparing before/after screenshots of that page's Home tab — this
+// floating circle sat fixed over the scrolling Job Calendar list,
+// permanently covering part of whichever row happened to be underneath
+// it. It's redundant there now too: that page's own Quick Actions row
+// has a "Report Issue" tile that opens this exact same wa.me chat, so
+// there's no loss of functionality, just one less floating control
+// competing with the page's own content.
 export function FloatingWhatsAppButton() {
   const pathname = usePathname()
   const site = useSite()
   if (pathname?.startsWith('/admin')) return null
-  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace')) return null
+  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive')) return null
   // A tenant that hasn't set a WhatsApp number yet gets no floating button
   // at all, rather than a dead link to nowhere.
   if (!site.whatsappLink) return null
