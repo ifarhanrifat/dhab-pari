@@ -179,7 +179,11 @@ export default function PublicBloodPage() {
   return (
     <div className="max-w-[1200px] mx-auto py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       <div className="max-w-2xl mx-auto">
-        <Link href="/" className={`inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8 ${isUrdu ? 'flex-row-reverse' : ''}`}>
+        {/* No flex-row-reverse here -- this already sits inside the page's
+            own dir="rtl" wrapper above, so a plain flex row reverses
+            correctly on its own; adding row-reverse on top double-flips it
+            back to the wrong side (confirmed live, 2026-12-06). */}
+        <Link href="/" className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8">
           <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} />
           {dt('back')}
         </Link>

@@ -475,7 +475,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
 
       <div className="flex items-center justify-between mb-6 print:hidden">
         <Link href="/admin/accounts" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold">
-          <ArrowLeft size={16} /> {t('y.backToChart')}
+          <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('y.backToChart')}
         </Link>
         <div className="flex items-center gap-2">
           {!isParty && (

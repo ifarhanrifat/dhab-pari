@@ -776,7 +776,7 @@ export default function ConnectionsPage() {
         <div className="fixed inset-0 bg-black/50 z-[160] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setItemModalStep('closed')}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
-              <button onClick={() => setItemModalStep('picker')} className="p-1 -ms-1 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><ChevronLeft size={20} /></button>
+              <button onClick={() => setItemModalStep('picker')} className="p-1 -ms-1 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><ChevronLeft size={20} className={isUrdu ? 'rotate-180' : ''} /></button>
               <h2 className="font-heading text-[18px] font-bold text-dp-primary truncate">{editingItemIndex !== null ? t('cn.editItem', 'Edit Item') : (activeItem?.name ?? t('cn.item', 'Item'))}</h2>
             </div>
             <div className="p-5 space-y-4">

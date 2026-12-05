@@ -893,7 +893,7 @@ export default function AdminSettingsPage() {
             onClick={() => setMobileMenuOpen(true)}
             className="md:hidden flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold cursor-pointer mb-1"
           >
-            <ChevronLeft size={17} /> {tr('st.allSettings')}
+            <ChevronLeft size={17} className={isUrdu ? 'rotate-180' : ''} /> {tr('st.allSettings')}
           </button>
           {activeCategory === 'general' && (
             <>

@@ -157,9 +157,12 @@ function DonateSubmitPageInner() {
   return (
     <div className="max-w-[1200px] mx-auto py-10 min-h-screen" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
       <div className="max-w-2xl mx-auto">
+        {/* No flex-row-reverse -- already inside dir="rtl" above, which
+            reverses a plain flex row correctly on its own; row-reverse on
+            top double-flips it back (confirmed live, 2026-12-06). */}
         <Link
           href="/donate"
-          className={`inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8 ${isUrdu ? 'flex-row-reverse' : ''}`}
+          className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8"
         >
           <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} />
           {dt('back')}

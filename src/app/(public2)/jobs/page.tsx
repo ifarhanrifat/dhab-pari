@@ -43,7 +43,7 @@ export default function JobsPage() {
   return (
     <div className="max-w-[1000px] mx-auto py-10 min-h-screen">
       <div className="mb-8">
-        <h1 className={`font-heading text-[20px] md:text-[23px] font-bold leading-[28px] text-slate-800 flex items-center gap-3 ${isUrdu ? 'flex-row-reverse' : ''}`}><Briefcase size={28} className="text-dp2-primary-dark" /> {t('home.jobBoard')}</h1>
+        <h1 className="font-heading text-[20px] md:text-[23px] font-bold leading-[28px] text-slate-800 flex items-center gap-3"><Briefcase size={28} className="text-dp2-primary-dark" /> {t('home.jobBoard')}</h1>
         <p className="text-slate-500 font-sans text-[15px] leading-[26px] max-w-2xl mt-2" dir={isUrdu ? 'rtl' : 'ltr'}>
           {t('x.jobBoardIntro')}{' '}
           <Link href="/portal/post-job" className="text-dp2-primary-dark font-semibold hover:underline">{t('x.postOwnListing')}</Link>.

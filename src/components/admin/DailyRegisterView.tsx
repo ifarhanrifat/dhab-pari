@@ -123,10 +123,14 @@ export function DailyRegisterView({ system, backHref }: DailyRegisterViewProps) 
 
   return (
     <>
-      <div className="flex items-center justify-between mb-6 print:hidden">
+      {/* dir set locally (not just inherited) -- one of this component's two
+          callers (finance/[system]/register) never wraps it in a dir div at
+          all, so without this the back-arrow below was left/LTR-pointing
+          even in Urdu mode regardless of which page rendered it. */}
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center justify-between mb-6 print:hidden">
         {backHref ? (
           <Link href={backHref} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold">
-            <ArrowLeft size={16} /> {t('g.backToTransactions')}
+            <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('g.backToTransactions')}
           </Link>
         ) : <div />}
         <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
