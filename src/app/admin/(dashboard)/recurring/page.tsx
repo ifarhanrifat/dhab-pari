@@ -158,8 +158,8 @@ export default function RecurringPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Repeat size={26} /> {t('a.recurring')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Repeat size={15} /> {t('a.recurring')}
         </h1>
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
@@ -244,7 +244,7 @@ export default function RecurringPage() {
                     </td>
                     <td className="px-4 py-3 text-end">
                       <Link href={poolKindLink[p.pool_kind] ?? '/admin/kafalat'} title={t('rc.manageOnOwnPage')}
-                        className="inline-flex items-center gap-1 text-dp-secondary hover:underline text-[12.5px] font-semibold">
+                        className="inline-flex items-center gap-1 text-dp-secondary hover:underline text-[11px] font-semibold">
                         <ExternalLink size={13} /> {t('rc.manage')}
                       </Link>
                     </td>

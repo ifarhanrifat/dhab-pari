@@ -105,7 +105,7 @@ export default function AdminVehicleRegistrationsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme">
       <div className="mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2"><UserCheck size={26} /> {t('vreg.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><UserCheck size={15} /> {t('vreg.pageTitle')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('vreg.pageSubtitle')}</p>
       </div>
 

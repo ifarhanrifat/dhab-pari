@@ -218,8 +218,8 @@ export default function CollectPaymentPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Truck size={26} /> {t('y.collectPayment')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Truck size={15} /> {t('y.collectPayment')}
         </h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1 flex items-center gap-1.5">
           <MapPin size={13} /> Assigned sectors: {(me.assigned_sectors ?? []).join(', ') || 'None — ask an administrator to assign you a sector'}
@@ -244,7 +244,7 @@ export default function CollectPaymentPage() {
             </p>
             <div className="flex gap-2">
               <input value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} placeholder="0300-1234567" className="input-field !py-2 flex-1" />
-              <button disabled={savingPhone} onClick={savePhone} className="flex items-center gap-1.5 px-3 py-2 bg-amber-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-amber-700 transition-all cursor-pointer disabled:opacity-50 shrink-0">
+              <button disabled={savingPhone} onClick={savePhone} className="flex items-center gap-1.5 px-3 py-2 bg-amber-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-amber-700 transition-all cursor-pointer disabled:opacity-50 shrink-0">
                 <Save size={13} /> {t('action.save')}
               </button>
             </div>
@@ -329,7 +329,7 @@ export default function CollectPaymentPage() {
                 <textarea value={complaintText} onChange={(e) => setComplaintText(e.target.value)} rows={3} className="input-field resize-none" placeholder="Add any details the consumer mentioned..." />
               </div>
               <div className="flex gap-2">
-                <button disabled={savingComplaint} onClick={logComplaint} className="flex-1 flex items-center justify-center gap-2 bg-dp-secondary text-white py-2 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                <button disabled={savingComplaint} onClick={logComplaint} className="flex-1 flex items-center justify-center gap-2 bg-dp-secondary text-white py-2 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={14} /> {savingComplaint ? 'Saving...' : 'Save Complaint'}
                 </button>
                 <button onClick={() => { setShowComplaintForm(false); setComplaintCategory(''); setComplaintText('') }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
@@ -348,7 +348,7 @@ export default function CollectPaymentPage() {
             {lastConsumerMobile && (
               <div>
                 <p className="font-sans text-[12.5px] font-bold text-dp-on-surface mb-2">{t('y.sendReceiptConsumer')}</p>
-                <button onClick={notifyConsumerViaWhatsApp} className="w-full flex items-center gap-1.5 px-2.5 py-1.5 bg-[#25d366] text-white rounded-lg font-sans text-[12px] font-semibold hover:opacity-90 transition-all cursor-pointer">
+                <button onClick={notifyConsumerViaWhatsApp} className="w-full flex items-center gap-1.5 px-2.5 py-1.5 bg-[#25d366] text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer">
                   <MessageCircle size={13} /> {t('y.sendReceiptWa')}
                 </button>
               </div>

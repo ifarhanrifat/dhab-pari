@@ -796,14 +796,14 @@ function AdminVehiclesInner() {
       {!selected ? (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-            <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2"><Bus size={24} /> {t('mk.vehiclesTitle')}</h1>
+            <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Bus size={15} /> {t('mk.vehiclesTitle')}</h1>
             <div className="flex items-center gap-2">
               <button onClick={() => setShowAddaPanel((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('af.addaQueueBtn')}</button>
               <button onClick={() => setShowRates((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.ratesBtn')}</button>
               <button onClick={() => setShowDispatchBands((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.dispatchBandsBtn')}</button>
               <button onClick={() => setShowShareAgreements((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.shareAgreementsBtn')}</button>
               <button onClick={() => setShowNotStarted((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('mv.notStartedBtn')}</button>
-              <button onClick={openNewVehicle} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newVehicleBtn')}</button>
+              <button onClick={openNewVehicle} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newVehicleBtn')}</button>
             </div>
           </div>
 
@@ -811,7 +811,7 @@ function AdminVehiclesInner() {
             <div className="bg-white border border-dp-outline-variant rounded-lg p-4 mb-6">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <p className="font-sans text-[13px] font-bold text-dp-on-surface">{t('af.addaQueueHeading')}</p>
-                <button onClick={openNewAdda} className="flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-dp-secondary hover:underline cursor-pointer"><PlusCircle size={13} /> {t('af.newAddaBtn')}</button>
+                <button onClick={openNewAdda} className="flex items-center gap-1.5 font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer"><PlusCircle size={13} /> {t('af.newAddaBtn')}</button>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {addas.map((a) => {
@@ -908,7 +908,7 @@ function AdminVehiclesInner() {
                   <option value="out_of_city">{t('mk.outOfCity')}</option>
                 </select>
                 <input type="number" value={newRate.commission_pct || ''} onChange={(e) => setNewRate({ ...newRate, commission_pct: +e.target.value })} placeholder="%" className="input-field w-20" />
-                <button onClick={saveRate} disabled={savingRate} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
+                <button onClick={saveRate} disabled={savingRate} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
               </div>
             </div>
           )}
@@ -933,7 +933,7 @@ function AdminVehiclesInner() {
                 <input type="number" value={newBand.min_distance_km || ''} onChange={(e) => setNewBand({ ...newBand, min_distance_km: +e.target.value })} placeholder={t('cm.minKmPlaceholder')} className="input-field w-28" />
                 <input type="number" value={newBand.max_distance_km} onChange={(e) => setNewBand({ ...newBand, max_distance_km: e.target.value === '' ? '' : +e.target.value })} placeholder={t('cm.maxKmPlaceholder')} className="input-field w-28" />
                 <input type="number" value={newBand.commission_pct || ''} onChange={(e) => setNewBand({ ...newBand, commission_pct: +e.target.value })} placeholder="%" className="input-field w-20" />
-                <button onClick={saveBand} disabled={savingBand} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
+                <button onClick={saveBand} disabled={savingBand} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
               </div>
             </div>
           )}
@@ -962,7 +962,7 @@ function AdminVehiclesInner() {
                   <option value="">{t('cm.pickVillageOption')}</option>
                   {otherTenants.map((tn) => <option key={tn.id} value={tn.id}>{isUrdu ? (tn.name_ur ?? tn.name) : tn.name}</option>)}
                 </select>
-                <button onClick={saveShare} disabled={savingShare} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
+                <button onClick={saveShare} disabled={savingShare} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('g.saveChanges')}</button>
               </div>
             </div>
           )}
@@ -1053,7 +1053,7 @@ function AdminVehiclesInner() {
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <div>
               <button onClick={() => setSelected(null)} className="font-sans text-[13px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToVehicles')}</button>
-              <h1 className="font-heading text-[24px] font-bold leading-[32px] text-dp-primary flex items-center gap-2">
+              <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">
                 {selected.owner_name}
                 {trustByVehicle[selected.id] && (() => {
                   const tr = trustByVehicle[selected.id]
@@ -1076,7 +1076,7 @@ function AdminVehiclesInner() {
                   Remove this button once real vehicles are live (deleting a
                   real vehicle should go through blocking, not a hard delete). */}
               <button onClick={() => deleteVehicle(selected)} title={t('mk.deleteVehicleTempNote')} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-red-50 hover:text-dp-error hover:border-dp-error"><Trash2 size={14} /> {t('mk.deleteVehicleBtn')}</button>
-              <button onClick={openNewRoute} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newRouteBtn')}</button>
+              <button onClick={openNewRoute} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newRouteBtn')}</button>
             </div>
           </div>
 
@@ -1179,7 +1179,7 @@ function AdminVehiclesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowVehicleForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingVehicle ? t('mk.editVehicleBtn') : t('mk.newVehicleBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingVehicle ? t('mk.editVehicleBtn') : t('mk.newVehicleBtn')}</h2>
               <button onClick={() => setShowVehicleForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -1244,7 +1244,7 @@ function AdminVehiclesInner() {
                       <div className="flex flex-col gap-1.5 border border-dp-outline-variant rounded-lg p-2.5">
                         <input value={newMake} onChange={(e) => setNewMake(e.target.value)} placeholder={t('vr.newMakePlaceholder')} className="input-field" />
                         <input value={newModel} onChange={(e) => setNewModel(e.target.value)} placeholder={t('vr.newModelPlaceholder')} className="input-field" />
-                        <button type="button" onClick={addNewModel} disabled={addingModel} className="w-full py-2 rounded-lg bg-dp-secondary text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+                        <button type="button" onClick={addNewModel} disabled={addingModel} className="w-full py-2 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50">
                           {addingModel ? t('action.saving') : t('vr.addModelBtn')}
                         </button>
                       </div>
@@ -1437,7 +1437,7 @@ function AdminVehiclesInner() {
                           <input value={newTractorService.name_en} onChange={(e) => setNewTractorService({ ...newTractorService, name_en: e.target.value })} placeholder={t('mk.tractorServiceNamePlaceholder')} className="input-field flex-1 min-w-[110px]" />
                           <input value={newTractorService.name_ur} onChange={(e) => setNewTractorService({ ...newTractorService, name_ur: e.target.value })} placeholder={t('mk.tractorServiceNameUrPlaceholder')} className="input-field flex-1 min-w-[110px]" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
                           <input type="number" value={newTractorService.rate_pkr || ''} onChange={(e) => setNewTractorService({ ...newTractorService, rate_pkr: +e.target.value })} placeholder={t('mk.tractorServiceRatePlaceholder')} className="input-field w-28" />
-                          <button onClick={saveTractorService} disabled={savingTractorService} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('mk.addTractorServiceBtn')}</button>
+                          <button onClick={saveTractorService} disabled={savingTractorService} className="px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('mk.addTractorServiceBtn')}</button>
                         </div>
                       </div>
                     ) : (
@@ -1472,12 +1472,12 @@ function AdminVehiclesInner() {
                 {keeperName ? (
                   <div className="flex items-center justify-between gap-2 bg-dp-secondary-container/40 rounded-lg px-3 py-2">
                     <span className="font-sans text-[13px] text-dp-on-surface truncate">{keeperName}</span>
-                    <button onClick={unlinkKeeper} className="font-sans text-[12px] font-semibold text-dp-error cursor-pointer shrink-0">{t('g.remove')}</button>
+                    <button onClick={unlinkKeeper} className="font-sans text-[11px] font-semibold text-dp-error cursor-pointer shrink-0">{t('g.remove')}</button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <input value={keeperMobile} onChange={(e) => setKeeperMobile(e.target.value)} placeholder={t('sk.keeperMobilePlaceholder')} className="input-field" dir="ltr" />
-                    <button onClick={findKeeper} disabled={linkingKeeper} className="shrink-0 px-3 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-50">{t('sk.linkBtn')}</button>
+                    <button onClick={findKeeper} disabled={linkingKeeper} className="shrink-0 px-3 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-50">{t('sk.linkBtn')}</button>
                   </div>
                 )}
               </div>
@@ -1498,7 +1498,7 @@ function AdminVehiclesInner() {
                 {showAddFleet ? (
                   <div className="flex items-center gap-2 mt-2">
                     <input value={newFleetName} onChange={(e) => setNewFleetName(e.target.value)} placeholder={t('mk.fleetNamePlaceholder')} className="input-field" />
-                    <button onClick={addNewFleet} disabled={addingFleet || !vehicleForm.portal_user_id} className="shrink-0 px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer disabled:opacity-50">{addingFleet ? t('action.saving') : t('action.add')}</button>
+                    <button onClick={addNewFleet} disabled={addingFleet || !vehicleForm.portal_user_id} className="shrink-0 px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{addingFleet ? t('action.saving') : t('action.add')}</button>
                   </div>
                 ) : (
                   <button onClick={() => setShowAddFleet(true)} className="mt-2 font-sans text-[12.5px] font-semibold text-dp-secondary cursor-pointer">+ {t('mk.fleetAddNewBtn')}</button>
@@ -1516,7 +1516,7 @@ function AdminVehiclesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowRouteForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingRoute ? t('mk.editRouteBtn') : t('mk.newRouteBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingRoute ? t('mk.editRouteBtn') : t('mk.newRouteBtn')}</h2>
               <button onClick={() => setShowRouteForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -1588,7 +1588,7 @@ function AdminVehiclesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowAddaForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingAdda ? t('af.editAddaBtn') : t('af.newAddaBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingAdda ? t('af.editAddaBtn') : t('af.newAddaBtn')}</h2>
               <button onClick={() => setShowAddaForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">

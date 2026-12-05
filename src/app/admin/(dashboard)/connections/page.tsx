@@ -504,14 +504,14 @@ export default function ConnectionsPage() {
     // (checked), so nothing fights it.
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="txn-form">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-dp-primary flex items-center gap-2.5">
-          <UserPlus size={28} /> {t('cn.title')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <UserPlus size={15} /> {t('cn.title')}
         </h1>
         <div className="flex items-center gap-2">
           <button onClick={load} title="Refresh" className="p-2.5 border border-dp-outline-variant rounded-lg text-dp-on-surface-variant hover:bg-dp-surface-container-low cursor-pointer transition-all">
             <RefreshCw size={16} />
           </button>
-          <button onClick={openNewRequest} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+          <button onClick={openNewRequest} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
             <PlusCircle size={16} /> {t('cn.newRequest')}
           </button>
         </div>
@@ -572,7 +572,7 @@ export default function ConnectionsPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowForm(false)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92vh] flex flex-col shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{editingRequestId ? t('cn.editRequest', 'Edit Connection Request') : t('cn.newRequest')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingRequestId ? t('cn.editRequest', 'Edit Connection Request') : t('cn.newRequest')}</h2>
               <button onClick={() => setShowForm(false)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
 
@@ -732,7 +732,7 @@ export default function ConnectionsPage() {
               <button onClick={() => setPreviewOpen(true)} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[14px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">
                 <Eye size={16} /> {t('cn.preview')}
               </button>
-              <button disabled={saving} onClick={confirmRequest} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={saving} onClick={confirmRequest} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {saving ? 'Saving...' : 'Confirm'}
               </button>
             </div>
@@ -745,7 +745,7 @@ export default function ConnectionsPage() {
         <div className="fixed inset-0 bg-black/50 z-[160] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setItemModalStep('closed')}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('a.addItem')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('a.addItem')}</h2>
               <button onClick={() => setItemModalStep('closed')} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
             <div className="px-5 pt-4 shrink-0">
@@ -777,7 +777,7 @@ export default function ConnectionsPage() {
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
               <button onClick={() => setItemModalStep('picker')} className="p-1 -ms-1 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><ChevronLeft size={20} className={isUrdu ? 'rotate-180' : ''} /></button>
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary truncate">{editingItemIndex !== null ? t('cn.editItem', 'Edit Item') : (activeItem?.name ?? t('cn.item', 'Item'))}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary truncate">{editingItemIndex !== null ? t('cn.editItem', 'Edit Item') : (activeItem?.name ?? t('cn.item', 'Item'))}</h2>
             </div>
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -797,9 +797,9 @@ export default function ConnectionsPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               {editingItemIndex === null && (
-                <button onClick={saveItemAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[14px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
+                <button onClick={saveItemAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[11px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
               )}
-              <button onClick={saveItemAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
+              <button onClick={saveItemAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
             </div>
           </div>
         </div>
@@ -816,9 +816,9 @@ export default function ConnectionsPage() {
                 flip that could break its column alignment. Left as-is here,
                 flagged rather than guessed at. */}
             <div dir={isUrdu ? 'rtl' : undefined} className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('z.challanPreview')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.challanPreview')}</h2>
               <div className="flex items-center gap-2">
-                <button disabled={printing} onClick={printChallan} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                <button disabled={printing} onClick={printChallan} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
                   <Printer size={14} /> {printing ? 'Preparing...' : 'Print'}
                 </button>
                 <button onClick={() => setPreviewOpen(false)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
@@ -833,7 +833,7 @@ export default function ConnectionsPage() {
               <div ref={challanRef} dir="ltr" className="bg-white p-8" style={{ width: 560 }}>
                 <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-dp-primary">
                   <div>
-                    <h1 className="font-heading text-[22px] font-bold text-dp-primary">{branding?.companyNameEn || site.fullName}</h1>
+                    <h1 className="font-heading text-[14px] font-bold text-dp-primary">{branding?.companyNameEn || site.fullName}</h1>
                     {branding?.companyEmail && <p className="text-[12px] text-dp-on-surface-variant">{branding.companyEmail}</p>}
                   </div>
                   <div className="text-end">
@@ -913,13 +913,13 @@ export default function ConnectionsPage() {
       {cashReceiveTarget && (
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-center justify-center p-4" onClick={() => setCashReceiveTarget(null)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-lg p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[18px] font-bold text-dp-primary mb-1">{t('cn.receiveCash')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('cn.receiveCash')}</h2>
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant mb-4">
               {cashReceiveTarget.consumer_name} — {fmtAmount(cashReceiveTarget.total_amount)}. This will create the consumer (if new), generate a bill, and record the payment as cash.
             </p>
             <div className="flex gap-2">
               <button onClick={() => setCashReceiveTarget(null)} className="flex-1 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={receivingCash} onClick={doCashReceive} className="flex-1 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={receivingCash} onClick={doCashReceive} className="flex-1 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {receivingCash ? 'Processing...' : 'Confirm Receive'}
               </button>
             </div>
@@ -933,7 +933,7 @@ export default function ConnectionsPage() {
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
               <CheckCircle2 size={20} className="text-dp-secondary" />
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('cn.activateAccount')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('cn.activateAccount')}</h2>
             </div>
             <div className="p-5 space-y-4">
               <div className="bg-dp-surface-container-low rounded-lg px-3.5 py-3">
@@ -972,7 +972,7 @@ export default function ConnectionsPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setActivationTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={activating || !activationForm.whatsapp_number.trim()} onClick={doActivate} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
+              <button disabled={activating || !activationForm.whatsapp_number.trim()} onClick={doActivate} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
                 <Wrench size={14} /> {activating ? 'Activating...' : 'Activate'}
               </button>
             </div>

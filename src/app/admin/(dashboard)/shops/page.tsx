@@ -421,8 +421,8 @@ function AdminShopsInner() {
       {!selected ? (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-            <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2"><Store size={24} /> {t('mk.shopsTitle')}</h1>
-            <button onClick={openNewShop} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newShopBtn')}</button>
+            <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Store size={15} /> {t('mk.shopsTitle')}</h1>
+            <button onClick={openNewShop} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newShopBtn')}</button>
           </div>
 
           {loading && <p className="text-center py-8 text-dp-on-surface-variant font-sans text-[14px]"><LoadingDots /></p>}
@@ -468,7 +468,7 @@ function AdminShopsInner() {
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <div>
               <button onClick={() => setSelected(null)} className="font-sans text-[13px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToShops')}</button>
-              <h1 className="font-heading text-[24px] font-bold leading-[32px] text-dp-primary">{isUrdu && selected.name_ur ? selected.name_ur : selected.name}</h1>
+              <h1 className="font-heading text-[14px] font-bold text-dp-primary">{isUrdu && selected.name_ur ? selected.name_ur : selected.name}</h1>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => openEditShop(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editShopBtn')}</button>
@@ -631,7 +631,7 @@ function AdminShopsInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowShopForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingShop ? t('mk.editShopBtn') : t('mk.newShopBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingShop ? t('mk.editShopBtn') : t('mk.newShopBtn')}</h2>
               <button onClick={() => setShowShopForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -693,12 +693,12 @@ function AdminShopsInner() {
                 {keeperName ? (
                   <div className="flex items-center justify-between gap-2 bg-dp-secondary-container/40 rounded-lg px-3 py-2">
                     <span className="font-sans text-[13px] text-dp-on-surface truncate">{keeperName}</span>
-                    <button onClick={unlinkKeeper} className="font-sans text-[12px] font-semibold text-dp-error cursor-pointer shrink-0">{t('g.remove')}</button>
+                    <button onClick={unlinkKeeper} className="font-sans text-[11px] font-semibold text-dp-error cursor-pointer shrink-0">{t('g.remove')}</button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <input value={keeperMobile} onChange={(e) => setKeeperMobile(e.target.value)} placeholder={t('sk.keeperMobilePlaceholder')} className="input-field" dir="ltr" />
-                    <button onClick={findKeeper} disabled={linkingKeeper} className="shrink-0 px-3 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-50">{t('sk.linkBtn')}</button>
+                    <button onClick={findKeeper} disabled={linkingKeeper} className="shrink-0 px-3 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-50">{t('sk.linkBtn')}</button>
                   </div>
                 )}
               </div>
@@ -713,7 +713,7 @@ function AdminShopsInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowProductForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingProduct ? t('mk.editProductBtn') : t('mk.newProductBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingProduct ? t('mk.editProductBtn') : t('mk.newProductBtn')}</h2>
               <button onClick={() => setShowProductForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">

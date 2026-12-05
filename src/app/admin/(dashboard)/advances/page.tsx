@@ -171,11 +171,11 @@ export default function AdvancesPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-dp-primary flex items-center gap-2.5">
-          <HandCoins size={28} /> {t('tx.advancePayments')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <HandCoins size={15} /> {t('tx.advancePayments')}
         </h1>
         {canManage && (
-          <Link href="/admin/finance/water_supply" className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+          <Link href="/admin/finance/water_supply" className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
             <PlusCircle size={16} /> {t('z.newAdvance')}
           </Link>
         )}
@@ -233,7 +233,7 @@ export default function AdvancesPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setSettleTarget(null)}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[92vh] flex flex-col shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('z.settleAdvance')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.settleAdvance')}</h2>
               <button onClick={() => setSettleTarget(null)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -264,7 +264,7 @@ export default function AdvancesPage() {
                   )}
                 </div>
               ))}
-              <button onClick={addSettleLine} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[13.5px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
+              <button onClick={addSettleLine} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
                 <Plus size={15} /> {t('f.addLine')}
               </button>
 
@@ -290,7 +290,7 @@ export default function AdvancesPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant shrink-0">
               <button onClick={() => setSettleTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={settling} onClick={saveSettlement} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={settling} onClick={saveSettlement} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {settling ? t('av.settling') : t('av.confirmSettlement')}
               </button>
             </div>
@@ -303,7 +303,7 @@ export default function AdvancesPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setViewTarget(null)}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('z.advanceDetails')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.advanceDetails')}</h2>
               <button onClick={() => setViewTarget(null)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-3 font-sans text-[13.5px]">
@@ -338,7 +338,7 @@ export default function AdvancesPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setEditTarget(null)}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('z.editAdvance')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.editAdvance')}</h2>
               <button onClick={() => setEditTarget(null)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -369,7 +369,7 @@ export default function AdvancesPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setEditTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={editing} onClick={saveEdit} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={editing} onClick={saveEdit} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {editing ? t('av.saving') : t('av.saveChanges')}
               </button>
             </div>

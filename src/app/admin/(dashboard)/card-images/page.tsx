@@ -54,7 +54,7 @@ export default function CardImagesPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary mb-2">Homepage Images</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-2">Homepage Images</h1>
       <p className="font-sans text-[14px] text-dp-on-surface-variant mb-6 max-w-2xl">
         Photos for the cards on your public homepage that don&apos;t come from another real record (projects, classifieds and videos already have their own photo upload on their own admin pages — this is just the committee logo and the welfare/mentor card thumbnails).
       </p>

@@ -230,12 +230,12 @@ export default function TalentShowcaseAdminPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <Sparkles size={26} className="text-dp-secondary" /> {t('ts.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <Sparkles size={15} className="text-dp-secondary" /> {t('ts.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('ts.blurb')}</p>
         </div>
-        <button onClick={openNew} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+        <button onClick={openNew} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
           <Plus size={15} /> {t('ts.newEntry')}
         </button>
       </div>
@@ -369,7 +369,7 @@ export default function TalentShowcaseAdminPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{editing ? t('ts.editEntry') : t('ts.newEntry')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing ? t('ts.editEntry') : t('ts.newEntry')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <div className="space-y-3">

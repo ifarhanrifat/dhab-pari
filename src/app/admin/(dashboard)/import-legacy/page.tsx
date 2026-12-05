@@ -98,7 +98,7 @@ export default function ImportLegacyPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-3xl">
       <div className="mb-6">
-        <h1 className="font-heading text-[26px] font-bold text-dp-primary flex items-center gap-2"><UploadCloud size={22} className="text-dp-secondary" /> {t('il.title')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><UploadCloud size={15} className="text-dp-secondary" /> {t('il.title')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('il.blurb')}</p>
       </div>
 
@@ -107,7 +107,7 @@ export default function ImportLegacyPage() {
           <input type="file" accept=".db,application/octet-stream" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="text-[13px] font-sans" />
           <button onClick={analyze} disabled={!file || phase === 'analyzing'}
-            className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+            className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             {phase === 'analyzing' ? <><Loader2 size={14} className="animate-spin" /> {t('il.analyzing')}</> : t('il.analyze')}
           </button>
         </div>

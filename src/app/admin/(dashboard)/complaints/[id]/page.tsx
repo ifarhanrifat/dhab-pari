@@ -251,7 +251,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <Link href="/admin/complaints" className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13px] font-semibold hover:underline mb-4">
+      <Link href="/admin/complaints" className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[11px] font-semibold hover:underline mb-4">
         <ArrowLeft size={14} /> {t('cp.back')}
       </Link>
 
@@ -357,7 +357,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
                   <p className="font-sans text-[11px] uppercase tracking-wide text-dp-on-surface-variant">{t('cp.outstanding')}</p>
                   <p className={`font-sans text-[16px] font-bold ${outstanding > 0 ? 'text-dp-error' : 'text-emerald-700'}`}>{outstanding.toLocaleString()}</p>
                 </div>
-                <Link href={`/admin/billing?consumer=${consumerInfo.consumer_id}`} className="text-dp-secondary font-sans text-[12.5px] font-semibold hover:underline">{t('cp.viewBilling')}</Link>
+                <Link href={`/admin/billing?consumer=${consumerInfo.consumer_id}`} className="text-dp-secondary font-sans text-[11px] font-semibold hover:underline">{t('cp.viewBilling')}</Link>
               </div>
 
               {complaint.status !== 'verified' && canVerify && (
@@ -367,7 +367,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
                       <p className="font-sans text-[13px] text-dp-on-surface">
                         {t('cp.waiverActive')} <span className="font-bold">{complaint.waiver_type === 'full' ? 'Full' : `${complaint.waiver_percent}%`}</span> — applied automatically to the pending bill and every future bill while this complaint stays open.
                       </p>
-                      <button disabled={waiverBusy} onClick={clearWaiver} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-red-50 transition-all cursor-pointer disabled:opacity-50 shrink-0">
+                      <button disabled={waiverBusy} onClick={clearWaiver} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-red-50 transition-all cursor-pointer disabled:opacity-50 shrink-0">
                         {t('cp.clearWaiver')}
                       </button>
                     </div>
@@ -386,7 +386,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
                           <input type="number" min={1} max={100} value={waiverPercent} onChange={(e) => setWaiverPercent(+e.target.value)} className="input-field !py-1.5 !text-[13px] w-24" />
                         </div>
                       )}
-                      <button disabled={waiverBusy} onClick={applyWaiver} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                      <button disabled={waiverBusy} onClick={applyWaiver} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                         {waiverBusy ? 'Applying...' : 'Apply Waiver'}
                       </button>
                     </div>
@@ -492,7 +492,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
               {voiceUrl && <p className="font-sans text-[11.5px] text-emerald-700 mt-1">{t('cp.voiceAttached')}</p>}
             </div>
           </div>
-          <button disabled={posting} onClick={postComment} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+          <button disabled={posting} onClick={postComment} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
             <Send size={14} /> {posting ? 'Posting...' : 'Post Update'}
           </button>
         </div>
@@ -505,7 +505,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-        <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-4">{title}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-4">{title}</h2>
         {children}
       </div>
     </div>

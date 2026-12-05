@@ -33,7 +33,7 @@ export default function AdminDeathAnnouncementsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2"><HeartCrack size={26} /> {t('da.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><HeartCrack size={15} /> {t('da.pageTitle')}</h1>
       </div>
       <Link href="/admin/notifications" className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 hover:border-amber-400 transition-all">
         <span className="font-sans text-[13.5px] text-amber-900">{t('al.reviewPendingNote')}</span>

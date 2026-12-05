@@ -146,8 +146,8 @@ export default function AuditLogPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <History size={26} /> {t('z.auditLog')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <History size={15} /> {t('z.auditLog')}
         </h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">
           {t('z.auditLogBlurb')}
@@ -163,10 +163,10 @@ export default function AuditLogPage() {
           <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1.5">{t('tx.to')}</label>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field !py-2 text-[14px]" />
         </div>
-        <button onClick={setCurrentDay} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+        <button onClick={setCurrentDay} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           {t('y.today')}
         </button>
-        <button onClick={setCurrentMonth} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+        <button onClick={setCurrentMonth} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           {t('tx.thisMonth')}
         </button>
         <div>

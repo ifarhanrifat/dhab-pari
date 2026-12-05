@@ -184,7 +184,7 @@ export default async function AdminDashboardPage() {
           this reads as an identity bar now, not a greeting. */}
       <header className="rtl-header-row mb-8 flex flex-row items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="rtl-text font-heading text-[20px] md:text-[32px] font-bold leading-[26px] md:leading-[40px] text-dp-primary truncate">
+          <h1 className="rtl-text font-heading text-[14px] font-bold md: text-dp-primary truncate">
             {displayName}
           </h1>
         </div>
@@ -353,7 +353,7 @@ function SystemSection({ title, icon, accentClass, children }: {
 }) {
   return (
     <section className="mb-10">
-      <h2 className={`rtl-icon-row font-heading text-[20px] font-bold mb-4 flex items-center gap-2 ${accentClass}`}>
+      <h2 className={`rtl-icon-row font-heading text-[14px] font-bold mb-4 flex items-center gap-2 ${accentClass}`}>
         {icon} {title}
       </h2>
       {children}

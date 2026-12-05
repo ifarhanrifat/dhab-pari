@@ -85,26 +85,26 @@ export default function AdminProfilePage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[26px] font-bold text-dp-primary flex items-center gap-2"><UserCog size={22} className="text-dp-secondary" /> {t('ap.myAccount')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><UserCog size={15} className="text-dp-secondary" /> {t('ap.myAccount')}</h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('ap.myAccountSubtitle')}</p>
       </div>
 
       <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md space-y-3">
-        <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><Bell size={18} className="text-dp-secondary" /> {t('ap.pushNotifications')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Bell size={15} className="text-dp-secondary" /> {t('ap.pushNotifications')}</h2>
         <p className="font-sans text-[13px] text-dp-on-surface-variant">{t('ap.pushNotificationsDesc')}</p>
         {permission === 'granted' ? (
           <p className="font-sans text-[13px] font-semibold text-emerald-700">{t('ap.pushEnabledStatus')}</p>
         ) : permission === 'unsupported' ? (
           <p className="font-sans text-[13px] text-dp-on-surface-variant">{t('ap.pushUnsupportedStatus')}</p>
         ) : (
-          <button onClick={subscribe} disabled={subscribing} className="bg-dp-secondary text-white px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+          <button onClick={subscribe} disabled={subscribing} className="bg-dp-secondary text-white px-4 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             {subscribing ? t('p.saving') : t('np.enablePush')}
           </button>
         )}
       </div>
 
       <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6 space-y-4">
-        <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><Mail size={18} className="text-dp-secondary" /> {t('ap.changeEmail')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Mail size={15} className="text-dp-secondary" /> {t('ap.changeEmail')}</h2>
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ap.currentEmail')}</label>
           <input value={currentEmail} disabled className="input-field opacity-60" dir="ltr" />
@@ -119,7 +119,7 @@ export default function AdminProfilePage() {
       </div>
 
       <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6 space-y-4">
-        <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><KeyRound size={18} className="text-dp-secondary" /> {t('p.changePassword')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><KeyRound size={15} className="text-dp-secondary" /> {t('p.changePassword')}</h2>
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('p.currentPassword')}</label>
           <div className="relative">

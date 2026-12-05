@@ -297,8 +297,8 @@ export default function InventoryPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Boxes size={26} /> {t('iv.title')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Boxes size={15} /> {t('iv.title')}
         </h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('iv.subtitle')}</p>
       </div>
@@ -657,7 +657,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowItemForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{tr('iv.addItem')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{tr('iv.addItem')}</h2>
               <button onClick={() => setShowItemForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -695,7 +695,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowServiceForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{tr('iv.addService')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{tr('iv.addService')}</h2>
               <button onClick={() => setShowServiceForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -723,7 +723,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPurchaseFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{tr('iv.recordPurchase')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{tr('iv.recordPurchase')}</h2>
               <button onClick={() => setPurchaseFor(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{purchaseFor.name} · Current stock: {fmt(purchaseFor.quantity_on_hand)} {purchaseFor.unit}</p>
@@ -762,7 +762,7 @@ export default function InventoryPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowAddTemplate(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('z.newConnTemplate')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.newConnTemplate')}</h2>
               <button onClick={() => setShowAddTemplate(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

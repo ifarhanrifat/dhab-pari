@@ -212,7 +212,7 @@ export default function AdminAgriculturePage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2 mb-2"><Sprout size={26} /> {t('agh.adminTitle')}</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-2"><Sprout size={15} /> {t('agh.adminTitle')}</h1>
       <p className="font-sans text-[14px] text-dp-on-surface-variant mb-6">{t('agh.adminIntro')}</p>
 
       <div className="flex gap-2 mb-6 border-b border-dp-outline-variant">
@@ -325,7 +325,7 @@ export default function AdminAgriculturePage() {
       {showSchemeForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowSchemeForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingScheme ? t('agh.editScheme') : t('agh.addScheme')}</h2><button onClick={() => setShowSchemeForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingScheme ? t('agh.editScheme') : t('agh.addScheme')}</h2><button onClick={() => setShowSchemeForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <input placeholder={t('ve.titleEn')} value={schemeForm.title} onChange={(e) => setSchemeForm({ ...schemeForm, title: e.target.value })} className="input-field" />
               <input placeholder={t('ve.titleUr')} value={schemeForm.title_ur} onChange={(e) => setSchemeForm({ ...schemeForm, title_ur: e.target.value })} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
@@ -359,7 +359,7 @@ export default function AdminAgriculturePage() {
       {showDiseaseForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowDiseaseForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingDisease ? t('agh.editDisease') : t('agh.addDisease')}</h2><button onClick={() => setShowDiseaseForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingDisease ? t('agh.editDisease') : t('agh.addDisease')}</h2><button onClick={() => setShowDiseaseForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <input placeholder={t('agh.cropEn')} value={diseaseForm.crop} onChange={(e) => setDiseaseForm({ ...diseaseForm, crop: e.target.value })} className="input-field" />
@@ -383,7 +383,7 @@ export default function AdminAgriculturePage() {
       {showCenterForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowCenterForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingCenter ? t('agh.editCenter') : t('agh.addCenter')}</h2><button onClick={() => setShowCenterForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingCenter ? t('agh.editCenter') : t('agh.addCenter')}</h2><button onClick={() => setShowCenterForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <select value={centerForm.category} onChange={(e) => setCenterForm({ ...centerForm, category: e.target.value })} className="input-field">
                 {HELP_CENTER_CATEGORIES.map((c) => <option key={c} value={c}>{t(`agh.hcCat.${c}`)}</option>)}
@@ -405,7 +405,7 @@ export default function AdminAgriculturePage() {
       {showLivestockForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowLivestockForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{editingLivestock ? t('agh.editLivestock') : t('agh.addLivestock')}</h2><button onClick={() => setShowLivestockForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingLivestock ? t('agh.editLivestock') : t('agh.addLivestock')}</h2><button onClick={() => setShowLivestockForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <input placeholder={t('agh.animalEn')} value={livestockForm.animal} onChange={(e) => setLivestockForm({ ...livestockForm, animal: e.target.value })} className="input-field" />

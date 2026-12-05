@@ -111,8 +111,8 @@ export default function ComplaintsPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-            <MessageSquareWarning size={26} /> {t('g.complaints')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <MessageSquareWarning size={15} /> {t('g.complaints')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('cp.subtitle')}</p>
         </div>
@@ -182,7 +182,7 @@ export default function ComplaintsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('y.registerComplaint')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('y.registerComplaint')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

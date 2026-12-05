@@ -474,27 +474,27 @@ export default function AccountsPage() {
       <div className={`flex gap-2 ${isUrdu ? 'mb-6' : 'mb-4'}`}>
         {access.canWaterSupply && <button
           onClick={() => setTab('water_supply')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[12.5px] py-2.5' : 'text-[12px] py-2'} ${tab === 'water_supply' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'water_supply' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
-          <Droplets size={15} className="shrink-0" />
+          <Droplets size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.waterSupplySystem')}</span>
-          <span className={`shrink-0 text-[10.5px] px-1.5 py-0.5 rounded-full ${tab === 'water_supply' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{waterCount}</span>
+          <span className={`shrink-0 text-[10.5px] ${isUrdu ? 'px-1' : 'px-1.5'} py-0.5 rounded-full ${tab === 'water_supply' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{waterCount}</span>
         </button>}
         {access.canDonorsProjects && <button
           onClick={() => setTab('donors_projects')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[12.5px] py-2.5' : 'text-[12px] py-2'} ${tab === 'donors_projects' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'donors_projects' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
-          <Heart size={15} className="shrink-0" />
+          <Heart size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.donorsProjects')}</span>
-          <span className={`shrink-0 text-[10.5px] px-1.5 py-0.5 rounded-full ${tab === 'donors_projects' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{donorCount}</span>
+          <span className={`shrink-0 text-[10.5px] ${isUrdu ? 'px-1' : 'px-1.5'} py-0.5 rounded-full ${tab === 'donors_projects' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{donorCount}</span>
         </button>}
         {access.canMarketplace && <button
           onClick={() => setTab('marketplace')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[12.5px] py-2.5' : 'text-[12px] py-2'} ${tab === 'marketplace' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'marketplace' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
-          <Store size={15} className="shrink-0" />
+          <Store size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.marketplaceSystem')}</span>
-          <span className={`shrink-0 text-[10.5px] px-1.5 py-0.5 rounded-full ${tab === 'marketplace' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{marketplaceCount}</span>
+          <span className={`shrink-0 text-[10.5px] ${isUrdu ? 'px-1' : 'px-1.5'} py-0.5 rounded-full ${tab === 'marketplace' ? 'bg-white/20 text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{marketplaceCount}</span>
         </button>}
       </div>
 
@@ -662,7 +662,7 @@ export default function AccountsPage() {
 
       <button
         onClick={openAdd}
-        className="fixed bottom-8 end-8 z-30 flex items-center gap-2 px-5 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold shadow-lg hover:bg-dp-primary transition-all cursor-pointer"
+        className="fixed bottom-8 end-8 z-30 flex items-center gap-2 px-5 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold shadow-lg hover:bg-dp-primary transition-all cursor-pointer"
       >
         <PlusCircle size={18} /> {t('ac.addNew')}
       </button>
@@ -678,7 +678,7 @@ export default function AccountsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-start sm:items-center justify-center p-4 overflow-y-auto" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg my-4 sm:my-0 max-h-[calc(100vh-2rem)] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[24px] font-bold text-dp-primary">{editId ? t('ac.editAccountTitle') : t('ac.newAccountTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editId ? t('ac.editAccountTitle') : t('ac.newAccountTitle')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -792,7 +792,7 @@ export default function AccountsPage() {
         <div className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4" onClick={() => setShowHeaderForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('ac.newHeader')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('ac.newHeader')}</h2>
               <button onClick={() => setShowHeaderForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

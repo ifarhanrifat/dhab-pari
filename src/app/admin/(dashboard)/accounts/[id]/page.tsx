@@ -474,7 +474,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
 
       <div className="flex items-center justify-between mb-6 print:hidden">
-        <Link href="/admin/accounts" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold">
+        <Link href="/admin/accounts" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold">
           <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('y.backToChart')}
         </Link>
         <div className="flex items-center gap-2">
@@ -483,7 +483,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
               <PlusCircle size={15} /> {t('y.addManualEntry')}
             </button>
           )}
-          <button disabled={printing} onClick={handlePrintStatement} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+          <button disabled={printing} onClick={handlePrintStatement} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
             <Printer size={15} /> {t('y.printStatement')}
           </button>
         </div>
@@ -506,7 +506,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 Linked to <span className="font-bold">{linkedPortalUser.full_name}</span>
                 <span className="text-dp-on-surface-variant"> · {linkedPortalUser.mobile}</span>
               </p>
-              <button onClick={unlinkPortalUser} className="flex items-center gap-1.5 text-dp-on-surface-variant hover:text-dp-error font-sans text-[12.5px] font-semibold cursor-pointer">
+              <button onClick={unlinkPortalUser} className="flex items-center gap-1.5 text-dp-on-surface-variant hover:text-dp-error font-sans text-[11px] font-semibold cursor-pointer">
                 <Unlink size={13} /> Unlink
               </button>
             </div>
@@ -558,7 +558,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
         <DocumentHeader title={dt(lang, account.system === 'donors_projects' ? 'donorsProjectsSystem' : 'waterSupplySystem')} lang={lang} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="font-heading text-[24px] font-bold text-dp-primary">{accountPrimaryName}</h1>
+            <h1 className="font-heading text-[14px] font-bold text-dp-primary">{accountPrimaryName}</h1>
             {lang === 'ur' && accountSecondaryName && (
               <p className="text-[15px] text-dp-on-surface-variant">
                 {accountSecondaryName}
@@ -814,7 +814,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayBillRow(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('f.receivePayment')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('f.receivePayment')}</h2>
               <button onClick={() => setPayBillRow(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{payBillRow.particular} · Outstanding: {fmtAmount(payOutstanding)}</p>
@@ -853,7 +853,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowManualForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('y.addManualEntry')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('y.addManualEntry')}</h2>
               <button onClick={() => setShowManualForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

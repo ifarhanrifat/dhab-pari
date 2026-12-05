@@ -76,7 +76,7 @@ export default function AdminDisputesPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme">
       <div className="mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2"><Scale size={26} /> {t('dq.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Scale size={15} /> {t('dq.pageTitle')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('dq.pageSubtitle')}</p>
       </div>
 
@@ -129,7 +129,7 @@ export default function AdminDisputesPage() {
                 <textarea value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} placeholder={t('dq.resolutionNotePlaceholder')} className="input-field" rows={2} />
                 <div className="flex gap-2">
                   <button onClick={() => setResolvingId(null)} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
-                  <button onClick={confirmResolve} disabled={saving} className="flex-1 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('dq.resolveBtn')}</button>
+                  <button onClick={confirmResolve} disabled={saving} className="flex-1 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('dq.resolveBtn')}</button>
                 </div>
               </div>
             ) : (

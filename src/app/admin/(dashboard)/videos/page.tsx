@@ -45,7 +45,7 @@ export default function AdminVideosPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary">{t('y.videos')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('y.videos')}</h1>
         <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('y.addVideo')}</button>
       </div>
       <div className="space-y-4">
@@ -58,7 +58,7 @@ export default function AdminVideosPage() {
                 {v.is_featured && <Star size={12} className="text-amber-500 fill-amber-500" />}
                 <span className={`text-[10px] font-bold font-sans ${v.is_published ? 'text-dp-secondary' : 'text-dp-on-surface-variant'}`}>{v.is_published ? t('g.published') : t('y.draft')}</span>
               </div>
-              <h3 className="font-sans text-[16px] font-bold text-dp-on-surface truncate">{v.title}</h3>
+              <h3 className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{v.title}</h3>
               <p className="font-sans text-[12px] text-dp-on-surface-variant">{v.views} {t('vd.viewsSuffix')} · {v.duration_seconds ? `${Math.floor(v.duration_seconds / 60)}m` : '—'}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -71,7 +71,7 @@ export default function AdminVideosPage() {
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[24px] font-bold text-dp-primary">{editing ? t('vd.editVideoTitle') : t('vd.addVideoTitle')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing ? t('vd.editVideoTitle') : t('vd.addVideoTitle')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <div>
                 <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('a.titleEn')}</label>

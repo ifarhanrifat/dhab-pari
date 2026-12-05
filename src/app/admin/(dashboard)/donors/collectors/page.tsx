@@ -165,8 +165,8 @@ export default function DonorCollectorsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Coins size={26} /> {t('y.donorCollectors')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Coins size={15} /> {t('y.donorCollectors')}
         </h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('dcl.subtitle')}</p>
       </div>
@@ -336,7 +336,7 @@ export default function DonorCollectorsPage() {
       {settleFor && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setSettleFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-1">{t('cl.settleWith')} {settleFor.name}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('cl.settleWith')} {settleFor.name}</h2>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{t('cl.currentlyHolding')} {fmt(settleFor.balance)}</p>
             <div className="space-y-4">
               <div>

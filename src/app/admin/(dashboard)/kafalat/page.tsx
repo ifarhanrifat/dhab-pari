@@ -853,8 +853,8 @@ export default function KafalatPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <GraduationCap size={26} className="text-dp-secondary" /> {t('kf.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <GraduationCap size={15} className="text-dp-secondary" /> {t('kf.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('kf.blurb')}</p>
         </div>
@@ -1123,7 +1123,7 @@ export default function KafalatPage() {
       {!loading && tab === 'operations' && (
         <div className="space-y-6">
           <button onClick={printRegister}
-            className="flex items-center gap-2 px-4 py-2 bg-dp-primary text-white rounded-lg font-sans text-[13px] font-semibold hover:opacity-90 cursor-pointer">
+            className="flex items-center gap-2 px-4 py-2 bg-dp-primary text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 cursor-pointer">
             <Printer size={15} /> {t('kf.printRegister')}
           </button>
 
@@ -1411,7 +1411,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => { setShowForm(false); setRegisteringNomination(null) }}>
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('kf.addChild')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.addChild')}</h2>
               <button onClick={() => { setShowForm(false); setRegisteringNomination(null) }} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -1589,7 +1589,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPackageChild(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('kf.packageTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.packageTitle')}</h2>
               <button onClick={() => setPackageChild(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1630,7 +1630,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEndTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('kf.endTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.endTitle')}</h2>
               <button onClick={() => setEndTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1662,7 +1662,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setIssuingUniform(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[17px] font-bold text-dp-primary">{t('kf.issueTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.issueTitle')}</h2>
               <button onClick={() => setIssuingUniform(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1702,7 +1702,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayingDisbursement(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[17px] font-bold text-dp-primary">{t('kf.payTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.payTitle')}</h2>
               <button onClick={() => setPayingDisbursement(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1745,7 +1745,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setReverifyTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('kf.reverify.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.reverify.title')}</h2>
               <button onClick={() => setReverifyTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1858,7 +1858,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setCovering(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
               <button onClick={() => setCovering(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <div className="flex items-start gap-2 bg-dp-surface-container-low rounded-lg px-3.5 py-3 mb-4">
@@ -1885,7 +1885,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayingFee(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[17px] font-bold text-dp-primary">{t('kf.fees.payTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.fees.payTitle')}</h2>
               <button onClick={() => setPayingFee(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1930,7 +1930,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setMonthlyChild(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-heading text-[17px] font-bold text-dp-primary">{t('kf.monthly.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.monthly.title')}</h2>
               <button onClick={() => setMonthlyChild(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -1995,7 +1995,7 @@ export default function KafalatPage() {
                 <div className="mb-2">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-sans text-[11px] font-bold uppercase tracking-wide text-dp-on-surface-variant">{t('kf.monthly.other')}</p>
-                    <button onClick={addOtherRow} className="font-sans text-[12.5px] font-semibold text-dp-secondary cursor-pointer hover:underline">{t('kf.monthly.addOther')}</button>
+                    <button onClick={addOtherRow} className="font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer hover:underline">{t('kf.monthly.addOther')}</button>
                   </div>
                   <div className="space-y-3">
                     {monthlyOthers.map((o, idx) => (
@@ -2054,7 +2054,7 @@ export default function KafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPrintingChild(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('kf.record.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('kf.record.title')}</h2>
               <button onClick={() => setPrintingChild(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">

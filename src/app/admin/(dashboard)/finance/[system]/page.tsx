@@ -1804,7 +1804,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           else on the page keeps the scoped flip. */}
       <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-heading text-[22px] sm:text-[28px] font-bold leading-[28px] sm:leading-[36px] text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
+          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
           {!access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
             <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1 mt-3 w-fit">
               {access.canWaterSupply && (
@@ -1835,7 +1835,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           )}
         </div>
         <div className="shrink-0 flex items-center gap-2">
-          <Link href={`/admin/finance/${system}/register`} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all">
+          <Link href={`/admin/finance/${system}/register`} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all">
             <BookOpen size={15} /> {t('f.dailyRegister')}
           </Link>
         </div>
@@ -1908,7 +1908,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               const cfg = voucherConfig[activeType as VoucherType]
               return (
                 <div className="space-y-4">
-                  <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t(cfg.labelKey, cfg.label)}</h2>
+                  <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t(cfg.labelKey, cfg.label)}</h2>
 
                   {activeType === 'expense' && (
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -2021,7 +2021,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               const over = transferForm.fromProjectId !== '' && transferForm.amount > available
               return (
                 <div className="space-y-4">
-                  <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('pt.title')}</h2>
+                  <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pt.title')}</h2>
                   <p className="font-sans text-[13px] text-dp-on-surface-variant -mt-2">{t('pt.blurb')}</p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2094,7 +2094,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
             {activeType === 'cash_receipt' && (
               <div className="space-y-4">
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('f.cashReceipt')}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('f.cashReceipt')}</h2>
                 <p className="font-sans text-[13px] text-dp-on-surface-variant -mt-2">Pick a consumer, then settle one or several of their outstanding bills in a single receipt.</p>
                 <SearchableField
                   label="Consumer" value={cashReceiptConsumerId} placeholder="Select consumer..."
@@ -2183,7 +2183,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
             {activeType === 'bill' && !editLoading && editingBill && billLockReason && (
               <div className="space-y-4">
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">Edit Bill {editingBill.bill_number}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">Edit Bill {editingBill.bill_number}</h2>
                 <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-4">
                   <p className="font-sans text-[14px] font-semibold text-dp-error mb-1.5">
                     {renderTemplate(t('lock.billPaid'), { receipt: lockedReceipts.join(', ') })}
@@ -2195,7 +2195,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       ))}
                     </div>
                   )}
-                  <Link href={`/admin/invoice/bill/${editingBill.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                  <Link href={`/admin/invoice/bill/${editingBill.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                     <FileText size={13} /> {t('f.viewBillLedger')}
                   </Link>
                 </div>
@@ -2204,7 +2204,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
             {activeType === 'bill' && !editLoading && !(editingBill && billLockReason) && (
               <div className="space-y-4">
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">{editingBill ? `Edit Bill ${editingBill.bill_number}` : 'Generate Bill'}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingBill ? `Edit Bill ${editingBill.bill_number}` : 'Generate Bill'}</h2>
 
                 {editingBill && (
                   <div className="flex items-center justify-between gap-3 bg-dp-secondary/10 border border-dp-secondary/30 rounded-lg px-4 py-3">
@@ -2216,7 +2216,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 {savedBill && (
                   <div className="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
                     <p className="font-sans text-[13.5px] font-semibold text-emerald-900">Bill {savedBill.bill_number} generated successfully</p>
-                    <Link href={`/admin/invoice/bill/${savedBill.id}`} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                    <Link href={`/admin/invoice/bill/${savedBill.id}`} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                       <FileText size={13} /> {t('f.viewSendInvoice')}
                     </Link>
                   </div>
@@ -2344,7 +2344,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           <input type="number" min={0} value={otherChargeAmount || ''} onChange={(e) => setOtherChargeAmount(+e.target.value)} className="input-field !py-2.5 text-[15px]" />
                         </div>
                       </div>
-                      <button onClick={addOtherChargeLine} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer"><Plus size={14} /> {t('f.addCharge')}</button>
+                      <button onClick={addOtherChargeLine} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer"><Plus size={14} /> {t('f.addCharge')}</button>
 
                       <div className="pt-1">
                         <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('f.securityDeposit')}</label>
@@ -2481,7 +2481,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
             {activeType === 'purchase' && (
               <div className="space-y-4">
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('f.purchaseBill')}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('f.purchaseBill')}</h2>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -2558,7 +2558,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
             {activeType === 'donation' && (
               <div className="space-y-4">
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('f.recordDonation')}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('f.recordDonation')}</h2>
 
                 {/* Pick the donor before typing anything else. Most donations
                     are from someone who has given before, and retyping their
@@ -2583,7 +2583,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   </div>
                   <button
                     onClick={startNewDonor}
-                    className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer"
+                    className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer"
                   >
                     <PlusCircle size={15} /> {t('dn.newDonor')}
                   </button>
@@ -2676,7 +2676,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <Clock size={15} className="text-amber-700" />
                   <span className="font-sans text-[14px] font-bold text-amber-900">Pending Approval ({pendingApprovals.length})</span>
                 </span>
-                <Link href="/admin/approvals" className="font-sans text-[12.5px] font-semibold text-dp-secondary hover:underline">{t('f.viewAll')}</Link>
+                <Link href="/admin/approvals" className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline">{t('f.viewAll')}</Link>
               </div>
               <div>
                 {pendingApprovals.map((v) => (
@@ -3014,7 +3014,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 mb-3">
               <AlertTriangle size={20} className="text-dp-error shrink-0" />
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">Can&apos;t Delete Bill{billDeleteBlock.billNumber ? ` ${billDeleteBlock.billNumber}` : ''}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">Can&apos;t Delete Bill{billDeleteBlock.billNumber ? ` ${billDeleteBlock.billNumber}` : ''}</h2>
             </div>
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant mb-3">
               Cash has already been received against this bill. Delete {billDeleteBlock.receipts.length > 1 ? 'these cash receipts' : 'this cash receipt'} first, then come back and delete the bill:
@@ -3033,7 +3033,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => { setBillModalStep('closed'); setEditingLineIndex(null) }}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('f.addItemService')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('f.addItemService')}</h2>
               <button onClick={() => { setBillModalStep('closed'); setEditingLineIndex(null) }} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
 
@@ -3085,7 +3085,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
                 <button onClick={() => setBillModalStep('picker')} className="p-1 -ms-1 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><ChevronLeft size={20} /></button>
-                <h2 className="font-heading text-[18px] font-bold text-dp-primary truncate">{editingLineIndex !== null ? 'Edit Item' : (newLine.kind === 'custom' ? 'Custom Charge' : (newLine.description || 'Item'))}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary truncate">{editingLineIndex !== null ? 'Edit Item' : (newLine.kind === 'custom' ? 'Custom Charge' : (newLine.description || 'Item'))}</h2>
               </div>
               <div className="p-5 space-y-4">
                 <div>
@@ -3121,9 +3121,9 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
               <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
                 {editingLineIndex === null && (
-                  <button onClick={saveDetailAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[14px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
+                  <button onClick={saveDetailAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[11px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
                 )}
-                <button onClick={saveDetailAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
+                <button onClick={saveDetailAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
               </div>
             </div>
           </div>
@@ -3134,7 +3134,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => { setPurchaseModalStep('closed'); setEditingPurchaseLineIndex(null) }}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('a.addItem')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('a.addItem')}</h2>
               <button onClick={() => { setPurchaseModalStep('closed'); setEditingPurchaseLineIndex(null) }} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
             </div>
             <div className="px-5 pt-4 shrink-0">
@@ -3170,7 +3170,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
                 <button onClick={() => setPurchaseModalStep('picker')} className="p-1 -ms-1 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><ChevronLeft size={20} /></button>
-                <h2 className="font-heading text-[18px] font-bold text-dp-primary truncate">{editingPurchaseLineIndex !== null ? 'Edit Item' : (item?.name ?? 'Item')}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary truncate">{editingPurchaseLineIndex !== null ? 'Edit Item' : (item?.name ?? 'Item')}</h2>
               </div>
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -3190,9 +3190,9 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
               <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
                 {editingPurchaseLineIndex === null && (
-                  <button onClick={savePurchaseDetailAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[14px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
+                  <button onClick={savePurchaseDetailAndNew} className="flex-1 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[11px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">{t('f.saveNew')}</button>
                 )}
-                <button onClick={savePurchaseDetailAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
+                <button onClick={savePurchaseDetailAndClose} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
               </div>
             </div>
           </div>
@@ -3202,7 +3202,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       {showDiscountModePicker && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setShowDiscountModePicker(false)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-4">{t('f.discountTax')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-4">{t('f.discountTax')}</h2>
             <div className="space-y-1">
               {(['per_item', 'on_total'] as const).map((mode) => (
                 <button
@@ -3225,14 +3225,14 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       {showAddChargeAccount && (
         <div className="fixed inset-0 bg-black/50 z-[140] flex items-center justify-center p-4" onClick={() => setShowAddChargeAccount(false)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-3">{t('f.newChargeAccount')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('f.newChargeAccount')}</h2>
             <input
               autoFocus value={newChargeAccountName} onChange={(e) => setNewChargeAccountName(e.target.value)}
               placeholder="e.g. Late Payment Surcharge" className="input-field mb-3"
             />
             <div className="flex gap-2">
               <button onClick={() => setShowAddChargeAccount(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button onClick={createChargeAccount} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
+              <button onClick={createChargeAccount} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
             </div>
           </div>
         </div>
@@ -3241,7 +3241,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       {receivePaymentTarget && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setReceivePaymentTarget(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('f.receivePayment')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('f.receivePayment')}</h2>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{receivePaymentTarget.billNumber} — {fmtAmount(receivePaymentTarget.outstanding)} outstanding</p>
             <div className="space-y-3">
               <div>
@@ -3260,7 +3260,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setReceivePaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={quickPaySaving} onClick={saveQuickPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{quickPaySaving ? 'Saving...' : 'Receive'}</button>
+              <button disabled={quickPaySaving} onClick={saveQuickPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{quickPaySaving ? 'Saving...' : 'Receive'}</button>
             </div>
           </div>
         </div>
@@ -3279,7 +3279,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       {editVoucherTarget && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setEditVoucherTarget(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('f.editVoucher')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('f.editVoucher')}</h2>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
               {editVoucherTarget.voucherNo ?? 'Voucher'} — number and approval history stay the same
             </p>
@@ -3317,7 +3317,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setEditVoucherTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={editVoucherSaving} onClick={saveEditVoucher} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editVoucherSaving ? t('action.saving') : t('action.save')}</button>
+              <button disabled={editVoucherSaving} onClick={saveEditVoucher} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editVoucherSaving ? t('action.saving') : t('action.save')}</button>
             </div>
           </div>
         </div>
@@ -3326,7 +3326,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       {editPaymentTarget && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setEditPaymentTarget(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('f.editPayment')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('f.editPayment')}</h2>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{editPaymentTarget.receiptNo ? `Receipt #${editPaymentTarget.receiptNo}` : 'Receipt'} — number stays the same</p>
             <div className="space-y-3">
               <div>
@@ -3353,7 +3353,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setEditPaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={editPaymentSaving} onClick={saveEditPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editPaymentSaving ? 'Saving...' : 'Save'}</button>
+              <button disabled={editPaymentSaving} onClick={saveEditPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editPaymentSaving ? 'Saving...' : 'Save'}</button>
             </div>
           </div>
         </div>

@@ -95,10 +95,10 @@ function AccountsByTypePageInner() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <Link href="/admin" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold mb-3">
+        <Link href="/admin" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold mb-3">
           <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('g.backToDashboard')}
         </Link>
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary">{headerLabel}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{headerLabel}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{systemLabels[system] ?? system}</p>
       </div>
 

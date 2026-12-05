@@ -207,7 +207,7 @@ export default function AdminProjectsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[26px] sm:text-[32px] font-bold leading-[34px] sm:leading-[40px] text-dp-primary">{t('z.projects')}</h1>
+        <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{t('z.projects')}</h1>
         <button onClick={() => { setForm(empty); setEditing(null); setTrainerAdminId(''); setGalleryPhotos([]); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.newProject')}</button>
       </div>
       <div className="flex flex-wrap gap-3 mb-6">
@@ -249,7 +249,7 @@ export default function AdminProjectsPage() {
                   </span>
                 )}
               </div>
-              <h3 className="font-sans text-[18px] font-bold text-dp-on-surface truncate">{p.title}</h3>
+              <h3 className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{p.title}</h3>
               <p className="font-sans text-[14px] text-dp-on-surface-variant">{t(categoryLabelKey[p.category ?? ''] ?? p.category ?? '', p.category ?? '')} · {isUrdu ? (p.location_ur || p.location) : p.location} · <span className="ltr-num">{p.progress_percent}%</span></p>
               </div>
             </div>
@@ -277,7 +277,7 @@ export default function AdminProjectsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[24px] font-bold leading-[32px] text-dp-primary">{editing ? t('pj.editProjectTitle') : t('pj.newProjectTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing ? t('pj.editProjectTitle') : t('pj.newProjectTitle')}</h2>
               <button onClick={() => setShowForm(false)} className="text-dp-on-surface-variant cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -324,7 +324,7 @@ export default function AdminProjectsPage() {
                     <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{t('pj.batchesHint')}</p>
                   </div>
                   {editing ? (
-                    <Link href={`/admin/academy-fees?project=${editing}`} className="shrink-0 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-colors">
+                    <Link href={`/admin/academy-fees?project=${editing}`} className="shrink-0 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-colors">
                       {t('pj.manageBatchesBtn')}
                     </Link>
                   ) : (

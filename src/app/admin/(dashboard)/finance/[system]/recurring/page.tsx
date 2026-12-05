@@ -275,10 +275,10 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href={`/admin/finance/${system}`} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold mb-3">
+          <Link href={`/admin/finance/${system}`} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold mb-3">
             <ArrowLeft size={16} /> {t('g.backToTransactions')}
           </Link>
-          <h1 className="font-heading text-[22px] sm:text-[28px] font-bold leading-[28px] sm:leading-[36px] text-dp-primary">{systemLabels[system]} — Recurring</h1>
+          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{systemLabels[system]} — Recurring</h1>
         </div>
         <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="shrink-0 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <PlusCircle size={15} /> {t('z.newSchedule')}
@@ -370,7 +370,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setHistorySchedule(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('z.recurringHistory')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.recurringHistory')}</h2>
               <button onClick={() => setHistorySchedule(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -419,7 +419,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('z.newSchedule')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.newSchedule')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

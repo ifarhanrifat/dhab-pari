@@ -442,7 +442,7 @@ export default function RunningCapitalPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary">{dt(lang, 'runningCapital')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{dt(lang, 'runningCapital')}</h1>
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
             {access.canWaterSupply && (
@@ -706,14 +706,14 @@ export default function RunningCapitalPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-center justify-center p-4" onClick={() => setViewTarget(null)}>
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant shrink-0">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{monthNamesEn[viewTarget.report_month - 1]} {viewTarget.report_year}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{monthNamesEn[viewTarget.report_month - 1]} {viewTarget.report_year}</h2>
               <div className="flex items-center gap-2">
                 {canManage && (
-                  <button onClick={regenerateReport} disabled={regenerating} title={dt(lang, 'recomputeTitle')} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+                  <button onClick={regenerateReport} disabled={regenerating} title={dt(lang, 'recomputeTitle')} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
                     <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} /> {regenerating ? dt(lang, 'regenerating') : dt(lang, 'regenerate')}
                   </button>
                 )}
-                <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={13} /> {t('a.print')}</button>
+                <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={13} /> {t('a.print')}</button>
                 <button onClick={() => setViewTarget(null)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={20} /></button>
               </div>
             </div>
@@ -774,7 +774,7 @@ export default function RunningCapitalPage() {
                     className="input-field w-full disabled:opacity-60"
                   />
                   {canManage && (
-                    <button disabled={savingRemarks} onClick={saveRemarks} className="mt-2 px-4 py-1.5 bg-dp-secondary text-white rounded-full font-sans text-[12.5px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    <button disabled={savingRemarks} onClick={saveRemarks} className="mt-2 px-4 py-1.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                       {savingRemarks ? dt(lang, 'savingDots') : dt(lang, 'saveBtn')}
                     </button>
                   )}
@@ -805,7 +805,7 @@ export default function RunningCapitalPage() {
                     ))}
                   </div>
                   {canManage && (
-                    <button disabled={savingOpinions} onClick={saveOpinions} className="mt-3 px-4 py-1.5 bg-dp-secondary text-white rounded-full font-sans text-[12.5px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    <button disabled={savingOpinions} onClick={saveOpinions} className="mt-3 px-4 py-1.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                       {savingOpinions ? dt(lang, 'savingDots') : dt(lang, 'saveBtn')}
                     </button>
                   )}

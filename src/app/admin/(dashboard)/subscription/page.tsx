@@ -104,7 +104,7 @@ function SubscriptionPageInner() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[26px] font-bold text-dp-on-surface">{t('sub.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-on-surface">{t('sub.pageTitle')}</h1>
         <p className="text-dp-on-surface-variant text-[13px] font-sans mt-0.5">{t('sub.pageSubtitle')}</p>
       </div>
 

@@ -540,7 +540,7 @@ export default function AllTransactionsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary">{t('tx.title')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('tx.title')}</h1>
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
             {access.canWaterSupply && (

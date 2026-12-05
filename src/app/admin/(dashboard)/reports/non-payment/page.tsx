@@ -122,8 +122,8 @@ export default function NonPaymentReportPage() {
       <DocumentHeader title={`${dt(lang, 'reportNonPayment')} — ${dt(lang, 'waterSupplySystem')}`} className="hidden print:block" lang={lang} />
       <div className="flex items-center justify-between mb-6 print:hidden gap-4 flex-wrap">
         <div>
-          <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2">
-            <AlertTriangle size={24} className="text-amber-600" /> {dt(lang, 'reportNonPayment')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">
+            <AlertTriangle size={15} className="text-amber-600" /> {dt(lang, 'reportNonPayment')}
           </h1>
           <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">
             {dt(lang, 'nonPaymentSubtitle')}
@@ -131,7 +131,7 @@ export default function NonPaymentReportPage() {
         </div>
         <button
           onClick={handlePrint}
-          className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer"
         >
           <Printer size={15} /> {t('a.print')}
         </button>
@@ -188,7 +188,7 @@ export default function NonPaymentReportPage() {
                 {list.map((f) => (
                   <tr key={f.consumer.consumer_id} className="border-b border-dp-outline-variant last:border-0">
                     <td className="px-4 py-3">
-                      <Link href={`/admin/accounts/${f.consumer.consumer_id}`} className="font-sans text-[13.5px] font-semibold text-dp-primary hover:underline">
+                      <Link href={`/admin/accounts/${f.consumer.consumer_id}`} className="font-sans text-[11px] font-semibold text-dp-primary hover:underline">
                         {f.consumer.name}
                       </Link>
                       <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{f.consumer.consumer_id}</p>

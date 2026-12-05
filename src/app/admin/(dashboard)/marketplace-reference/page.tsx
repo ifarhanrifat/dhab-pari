@@ -171,7 +171,7 @@ export default function MarketplaceReferencePage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme">
       <div className="mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary">{t('mr.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('mr.pageTitle')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('mr.pageSubtitle')}</p>
       </div>
 
@@ -188,7 +188,7 @@ export default function MarketplaceReferencePage() {
       {tab === 'villages' && <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('mr.villagesHint')}</p>}
 
       {tab !== 'fareBands' && tab !== 'vehicleCategories' && (
-        <button onClick={openNew} className="flex items-center gap-1.5 px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><Plus size={14} /> {t('mr.addNewBtn')}</button>
+        <button onClick={openNew} className="flex items-center gap-1.5 px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><Plus size={14} /> {t('mr.addNewBtn')}</button>
       )}
 
       {tab === 'cities' && (
@@ -305,7 +305,7 @@ export default function MarketplaceReferencePage() {
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[18px] font-bold text-dp-primary mb-3">{tab === 'fareBands' ? (editingFlow ? t(flowLabelKey(editingFlow)) : '') : tab === 'vehicleCategories' ? vehicleCategoryForm.name : editingId ? t('mr.editTitle') : t('mr.addTitle')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{tab === 'fareBands' ? (editingFlow ? t(flowLabelKey(editingFlow)) : '') : tab === 'vehicleCategories' ? vehicleCategoryForm.name : editingId ? t('mr.editTitle') : t('mr.addTitle')}</h2>
 
             {tab === 'cities' && (
               <div className="space-y-2.5">
@@ -442,7 +442,7 @@ export default function MarketplaceReferencePage() {
 
             <div className="flex gap-2 mt-4">
               <button onClick={() => setShowForm(false)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer">{t('action.cancel')}</button>
-              <button onClick={save} disabled={saving} className="flex-1 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
+              <button onClick={save} disabled={saving} className="flex-1 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
             </div>
           </div>
         </div>

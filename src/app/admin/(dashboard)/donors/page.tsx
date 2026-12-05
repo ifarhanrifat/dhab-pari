@@ -389,7 +389,7 @@ function AdminDonorsPageInner() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary">{t('dn.title')}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('dn.title')}</h1>
           {pendingCount > 0 && (
             <p className="font-sans text-[13px] text-amber-700 mt-1">
               {pendingCount} {t('dn.unconfirmedCount')}
@@ -643,7 +643,7 @@ function AdminDonorsPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEditTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[24px] font-bold text-dp-primary">{editTarget.is_verified ? t('dn.editDonorTitle') : t('dn.reviewConfirmTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editTarget.is_verified ? t('dn.editDonorTitle') : t('dn.reviewConfirmTitle')}</h2>
               <button onClick={() => setEditTarget(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -709,7 +709,7 @@ function AdminDonorsPageInner() {
       )}
       {viewReceipt && confirmedWhatsapp && (
         <div className="fixed bottom-6 end-6 z-[130]">
-          <button onClick={sendThankYou} className="px-4 py-3 bg-emerald-600 text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-emerald-700 transition-all shadow-lg">
+          <button onClick={sendThankYou} className="px-4 py-3 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-emerald-700 transition-all shadow-lg">
             {t('dn.sendThanks')}
           </button>
         </div>
@@ -721,7 +721,7 @@ function AdminDonorsPageInner() {
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="font-heading text-[19px] font-bold text-dp-primary">{reviewBatch.donor_name ?? '—'}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{reviewBatch.donor_name ?? '—'}</h2>
                 <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-0.5">
                   {new Date(reviewBatch.earliest).toLocaleDateString('en-GB')} · {reviewBatch.method}
                 </p>

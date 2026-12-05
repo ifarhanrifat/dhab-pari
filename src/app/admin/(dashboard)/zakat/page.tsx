@@ -139,8 +139,8 @@ export default function ZakatPage() {
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <Scale size={26} className="text-dp-secondary" /> {t('zk.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <Scale size={15} className="text-dp-secondary" /> {t('zk.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('zk.blurb')}</p>
         </div>
@@ -182,7 +182,7 @@ export default function ZakatPage() {
           <div className="px-5 py-4 border-b border-dp-outline-variant">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-heading text-[20px] font-bold text-dp-primary">{active.name}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{active.name}</h2>
                 <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-0.5">
                   {t(`zk.status.${active.status}`)} · {t('zk.fund')} {active.fund_type.toUpperCase()}
                   {active.distribution_date && ` · ${t('zk.distributionOn')} ${new Date(active.distribution_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
@@ -303,7 +303,7 @@ export default function ZakatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowNew(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('zk.newRound')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('zk.newRound')}</h2>
               <button onClick={() => setShowNew(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -373,7 +373,7 @@ export default function ZakatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('zk.handOverTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('zk.handOverTitle')}</h2>
               <button onClick={() => setPayTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 

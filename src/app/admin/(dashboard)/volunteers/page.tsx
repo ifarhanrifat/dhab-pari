@@ -184,8 +184,8 @@ export default function AdminVolunteersPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="font-heading text-[24px] sm:text-[32px] font-bold leading-[32px] sm:leading-[40px] text-dp-primary flex items-center gap-2">
-            <HandHeart size={26} /> {t('z.volunteers')}
+          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary flex items-center gap-2">
+            <HandHeart size={15} /> {t('z.volunteers')}
           </h1>
           {offeredCount > 0 && (
             <p className="font-sans text-[13px] text-amber-700 mt-1">{offeredCount} {t('vo.offeredWaitingSuffix')}</p>
@@ -295,7 +295,7 @@ export default function AdminVolunteersPage() {
           <div className="bg-white rounded-lg p-5 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="font-heading text-[17px] font-bold text-dp-primary">{t('z.giveATask')}</h2>
+                <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.giveATask')}</h2>
                 <p className="font-sans text-[13px] text-dp-on-surface-variant">{taskFor.full_name} · {projectTitle(taskFor.project_id)}</p>
               </div>
               <button onClick={() => setTaskFor(null)} className="text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={18} /></button>
@@ -320,7 +320,7 @@ export default function AdminVolunteersPage() {
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setTaskFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{savingTask ? t('vo.sending') : t('vo.sendTask')}</button>
+              <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{savingTask ? t('vo.sending') : t('vo.sendTask')}</button>
             </div>
           </div>
         </div>

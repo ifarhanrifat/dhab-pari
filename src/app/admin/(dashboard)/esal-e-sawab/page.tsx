@@ -424,8 +424,8 @@ export default function EsalESawabPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <Gift size={26} className="text-dp-secondary" /> {t('es.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <Gift size={15} className="text-dp-secondary" /> {t('es.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('es.blurb')}</p>
         </div>
@@ -804,7 +804,7 @@ export default function EsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => { setShowNewItem(false); setEditingItem(null) }}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{editingItem ? t('es.editItem') : t('es.addItem')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingItem ? t('es.editItem') : t('es.addItem')}</h2>
               <button onClick={() => { setShowNewItem(false); setEditingItem(null) }} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1.5">{t('a.name')}</label>
@@ -840,7 +840,7 @@ export default function EsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setCovering(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
               <button onClick={() => setCovering(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <div className="flex items-start gap-2 bg-dp-surface-container-low rounded-lg px-3.5 py-3 mb-4">
@@ -866,7 +866,7 @@ export default function EsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setApproveTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('es.approveTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('es.approveTitle')}</h2>
               <button onClick={() => setApproveTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -907,7 +907,7 @@ export default function EsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setMaintTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('es.logMaintenance')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('es.logMaintenance')}</h2>
               <button onClick={() => setMaintTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] font-semibold text-dp-on-surface mb-3">{maintTarget.object_no} · {maintTarget.item_name}</p>
@@ -1007,7 +1007,7 @@ export default function EsalESawabPage() {
               </div>
               <div className="flex gap-2.5">
                 <button onClick={recordReceipt} disabled={busy || receiptForm.amount <= 0}
-                  className="flex-1 bg-dp-primary text-white font-sans text-[13.5px] font-bold py-2.5 rounded-lg hover:opacity-90 disabled:opacity-50">
+                  className="flex-1 bg-dp-primary text-white font-sans text-[11px] font-bold py-2.5 rounded-lg hover:opacity-90 disabled:opacity-50">
                   {busy ? t('action.saving') : t('es.confirmReceipt')}
                 </button>
                 <button onClick={() => setReceiptTarget(null)}
@@ -1068,7 +1068,7 @@ export default function EsalESawabPage() {
               )}
               <div className="flex gap-2.5">
                 <button onClick={proposeBill} disabled={busy || !billForm.vendor.trim() || billForm.amount <= 0}
-                  className="flex-1 bg-dp-primary text-white font-sans text-[13.5px] font-bold py-2.5 rounded-lg hover:opacity-90 disabled:opacity-50">
+                  className="flex-1 bg-dp-primary text-white font-sans text-[11px] font-bold py-2.5 rounded-lg hover:opacity-90 disabled:opacity-50">
                   {busy ? t('action.saving') : t('es.sendToDonor')}
                 </button>
                 <button onClick={() => setBillTarget(null)}

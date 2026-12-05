@@ -62,13 +62,13 @@ export default function AdminAchievementsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5"><Trophy size={26} className="text-dp-secondary" /> {t('ach.title')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5"><Trophy size={15} className="text-dp-secondary" /> {t('ach.title')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1.5 leading-relaxed max-w-2xl">{t('ach.blurb')}</p>
       </div>
 
       <div className="bg-white border border-dp-outline-variant rounded-lg p-4 mb-6 flex items-start gap-2.5">
         <textarea value={newText} onChange={(e) => setNewText(e.target.value)} rows={2} placeholder={t('ach.addPlaceholder')} className="input-field resize-none flex-1" dir="rtl" />
-        <button onClick={add} disabled={adding} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
+        <button onClick={add} disabled={adding} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
           <Plus size={15} /> {t('ach.add')}
         </button>
       </div>

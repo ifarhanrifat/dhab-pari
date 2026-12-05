@@ -1090,8 +1090,8 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <BookOpen size={26} className="text-dp-secondary" /> {t('wz.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <BookOpen size={15} className="text-dp-secondary" /> {t('wz.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('wz.blurb')}</p>
         </div>
@@ -1102,7 +1102,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <ChevronDown size={14} className={`transition-transform ${showGuide ? 'rotate-180' : ''}`} />
           </button>
           <button onClick={rescoreAll} disabled={busy}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer disabled:opacity-50">
+            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer disabled:opacity-50">
             <Calculator size={15} /> {t('wz.rescore')}
           </button>
           <button onClick={() => setShowForm(true)}
@@ -1885,7 +1885,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setCollCovering(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.coverTitle')}</h2>
               <button onClick={() => setCollCovering(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <div className="flex items-start gap-2 bg-dp-surface-container-low rounded-lg px-3.5 py-3 mb-4">
@@ -1914,10 +1914,10 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setSheet(null)}>
           <div className="bg-white rounded-lg w-full max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b border-dp-outline-variant px-6 py-4 flex items-center justify-between print:hidden">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.applicationTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.applicationTitle')}</h2>
               <div className="flex items-center gap-2">
                 <button onClick={printSheet}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                   <Printer size={15} /> {t('wz.printApplication')}
                 </button>
                 <button onClick={() => setSheet(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
@@ -1939,7 +1939,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                 )
                 return (
                   <>
-                    <h1 className="font-heading text-[22px] font-bold text-dp-primary mb-1">{String(stu.full_name ?? '')}</h1>
+                    <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{String(stu.full_name ?? '')}</h1>
                     <p className="font-sans text-[13px] text-dp-on-surface-variant mb-5">
                       {String(stu.code ?? '')} · {String(app.programme ?? '')} · {String(app.institution ?? '')}
                     </p>
@@ -2060,7 +2060,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.pay')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.pay')}</h2>
               <button onClick={() => setPayTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -2108,7 +2108,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPlanAwardTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.ins.setPlan')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.ins.setPlan')}</h2>
               <button onClick={() => setPlanAwardTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="flex gap-2 mb-3">
@@ -2168,7 +2168,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setScreenTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.screen.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.screen.title')}</h2>
               <button onClick={() => setScreenTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">{t('wz.screen.help')}</p>
@@ -2214,7 +2214,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setGrantTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.grant.start')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.grant.start')}</h2>
               <button onClick={() => setGrantTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('wz.grant.months')}</label>
@@ -2243,7 +2243,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setStopGrantTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.grant.stop')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.grant.stop')}</h2>
               <button onClick={() => setStopGrantTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('wz.grant.stopHelp')}</p>
@@ -2262,7 +2262,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setCheckInTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.checkin.record')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.checkin.record')}</h2>
               <button onClick={() => setCheckInTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('wz.checkin.method')}</label>
@@ -2296,7 +2296,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEmployTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.employ.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.employ.title')}</h2>
               <button onClick={() => setEmployTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">{t('wz.employ.help')}</p>
@@ -2326,7 +2326,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setCalendarTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.cal.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.cal.title')}</h2>
               <button onClick={() => setCalendarTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{studentOf(calendarTarget.student_id)?.full_name}</p>
@@ -2412,7 +2412,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayoutCalendarTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.pcal.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.pcal.title')}</h2>
               <button onClick={() => setPayoutCalendarTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{studentOf(payoutCalendarTarget.student_id)?.full_name}</p>
@@ -2492,7 +2492,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setVerifyAgreementTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.ag.verifyTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.ag.verifyTitle')}</h2>
               <button onClick={() => setVerifyAgreementTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -2538,7 +2538,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setReadjustTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">
                 {readjustTarget.kind === 'settlement' ? t('wz.readjust.settlementTitle') : t('wz.readjust.disbursementTitle')}
               </h2>
               <button onClick={() => setReadjustTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
@@ -2569,7 +2569,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayChargeTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.ins.recordPayment')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.ins.recordPayment')}</h2>
               <button onClick={() => setPayChargeTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">
@@ -2598,7 +2598,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayDisbursementTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('wz.plan.releaseTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.plan.releaseTitle')}</h2>
               <button onClick={() => setPayDisbursementTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">
@@ -2626,7 +2626,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setWriteOffTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.writeOffTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.writeOffTitle')}</h2>
               <button onClick={() => setWriteOffTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">{t('wz.writeOffHint')}</p>
@@ -2652,7 +2652,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setFamilyCheck(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.familyCheckTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.familyCheckTitle')}</h2>
               <button onClick={() => setFamilyCheck(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">{t('wz.familyCheckHelp')}</p>
@@ -2701,7 +2701,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setVerifyTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.verificationTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.verificationTitle')}</h2>
               <button onClick={() => setVerifyTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -2867,7 +2867,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setDecideTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.decisionTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.decisionTitle')}</h2>
               <button onClick={() => setDecideTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -3137,7 +3137,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPlanTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.planTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.planTitle')}</h2>
               <button onClick={() => setPlanTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -3175,7 +3175,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setRepayTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.repayTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.repayTitle')}</h2>
               <button onClick={() => setRepayTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">
@@ -3212,7 +3212,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('wz.addApplicant')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.addApplicant')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -3347,7 +3347,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setAwardTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.awardTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.awardTitle')}</h2>
               <button onClick={() => setAwardTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -3388,7 +3388,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setInstalmentTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('wz.addInstalment')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('wz.addInstalment')}</h2>
               <button onClick={() => setInstalmentTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 

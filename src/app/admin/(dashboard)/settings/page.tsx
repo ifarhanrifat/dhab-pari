@@ -827,10 +827,10 @@ export default function AdminSettingsPage() {
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="font-heading text-[28px] sm:text-[32px] font-bold leading-[40px] text-dp-primary">{tr('st.title')}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{tr('st.title')}</h1>
           <p className="font-sans text-[13px] text-dp-on-surface-variant mt-0.5">{tr('st.saveBlurb')}</p>
         </div>
-        <button onClick={saveAll} disabled={saving} className="flex items-center gap-2 px-6 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
+        <button onClick={saveAll} disabled={saving} className="flex items-center gap-2 px-6 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
           <Save size={16} /> {saving ? tr('action.saving') : tr('st.saveAll')}
         </button>
       </div>
@@ -1068,7 +1068,7 @@ export default function AdminSettingsPage() {
                   <input placeholder={tr('st.contactNamePlaceholder')} value={newContact.name} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} className="input-field flex-1" />
                   <input placeholder={tr('st.contactDesignationPlaceholder')} value={newContact.designation} onChange={(e) => setNewContact({ ...newContact, designation: e.target.value })} className="input-field flex-1" />
                   <input placeholder={tr('st.contactWhatsappPlaceholder')} value={newContact.whatsapp} onChange={(e) => setNewContact({ ...newContact, whatsapp: e.target.value })} className="input-field flex-1" />
-                  <button onClick={addContact} className="flex items-center justify-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
+                  <button onClick={addContact} className="flex items-center justify-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
                 </div>
               </SettingsSection>
             </>
@@ -1147,7 +1147,7 @@ export default function AdminSettingsPage() {
                   <input placeholder={tr('st.contactNamePlaceholder')} value={newDonorContact.name} onChange={(e) => setNewDonorContact({ ...newDonorContact, name: e.target.value })} className="input-field flex-1" />
                   <input placeholder={tr('st.contactDesignationPlaceholder')} value={newDonorContact.designation} onChange={(e) => setNewDonorContact({ ...newDonorContact, designation: e.target.value })} className="input-field flex-1" />
                   <input placeholder={tr('st.contactWhatsappPlaceholder')} value={newDonorContact.whatsapp} onChange={(e) => setNewDonorContact({ ...newDonorContact, whatsapp: e.target.value })} className="input-field flex-1" />
-                  <button onClick={addDonorContact} className="flex items-center justify-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
+                  <button onClick={addDonorContact} className="flex items-center justify-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
                 </div>
               </SettingsSection>
             </>
@@ -1226,7 +1226,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div className="flex gap-2">
                   <input value={newSectorName} onChange={(e) => setNewSectorName(e.target.value)} placeholder={tr('st.newSectorNamePlaceholder')} className="input-field flex-1" />
-                  <button onClick={addSector} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
+                  <button onClick={addSector} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0"><PlusCircle size={15} /> Add</button>
                 </div>
               </SettingsSection>
 
@@ -1346,8 +1346,8 @@ export default function AdminSettingsPage() {
 
           {activeCategory === 'danger' && (
             <div className="bg-white border-2 border-dp-error/40 rounded-lg p-6">
-              <h2 className="font-sans text-[18px] font-semibold leading-[26px] text-dp-error mb-1 flex items-center gap-2">
-                <AlertTriangle size={20} /> {tr('st.dangerZone')}
+              <h2 className="font-sans text-[14px] font-semibold text-dp-error mb-1 flex items-center gap-2">
+                <AlertTriangle size={15} /> {tr('st.dangerZone')}
               </h2>
               <p className="font-sans text-[12px] text-dp-on-surface-variant mb-4 pb-3 border-b border-dp-outline-variant">
                 Resetting a system permanently clears its bills, payments, vouchers, purchases, inventory movement history, and recurring schedules — and, once that history is gone, the consumer/donor identity records themselves too (Water Supply: consumers; Donors &amp; Projects: the persistent per-donor accounts). Inventory stock levels and the chart of accounts headers are always kept exactly as they are, and a real portal login is never deleted — only unlinked. This cannot be undone.
@@ -1419,7 +1419,7 @@ export default function AdminSettingsPage() {
                         <button
                           disabled={welfareResetConfirmText !== 'RESET WELFARE DATA' || welfareResetting}
                           onClick={handleWelfareReset}
-                          className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[13px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           {welfareResetting ? tr('st.resetting') : tr('st.confirmReset')}
                         </button>
@@ -1453,7 +1453,7 @@ export default function AdminSettingsPage() {
                       <button
                         disabled={opsResetConfirmText !== 'RESET OPERATIONAL DATA' || opsResetting}
                         onClick={handleOpsReset}
-                        className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[13px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {opsResetting ? tr('st.resetting') : tr('st.confirmReset')}
                       </button>

@@ -631,16 +631,16 @@ export default function MeetingsAgendaPage() {
     // screen expanded-meeting panel nested inside this same root.
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-dp-primary flex items-center gap-2.5">
-          <CalendarClock size={28} /> {t('mt.title')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <CalendarClock size={15} /> {t('mt.title')}
         </h1>
         <div className="flex items-center gap-2">
           {meetings.length > 0 && (
-            <button onClick={openEmergencyJob} className="flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-red-700 transition-all cursor-pointer">
+            <button onClick={openEmergencyJob} className="flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-red-700 transition-all cursor-pointer">
               <Siren size={16} /> {t('mt.raiseEmergency')}
             </button>
           )}
-          <button onClick={openNewMeeting} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          <button onClick={openNewMeeting} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <PlusCircle size={16} /> {t('mt.newMeeting')}
           </button>
         </div>
@@ -1158,7 +1158,7 @@ export default function MeetingsAgendaPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowMeetingForm(false)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('mt.newMeeting')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('mt.newMeeting')}</h2>
               <button onClick={() => setShowMeetingForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -1192,7 +1192,7 @@ export default function MeetingsAgendaPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setShowMeetingForm(false)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={savingMeeting} onClick={saveMeeting} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingMeeting} onClick={saveMeeting} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingMeeting ? 'Creating...' : 'Create Meeting'}
               </button>
             </div>
@@ -1205,7 +1205,7 @@ export default function MeetingsAgendaPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setTaskMeetingId(null)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('mt.addPoint')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('mt.addPoint')}</h2>
               <button onClick={() => setTaskMeetingId(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -1249,7 +1249,7 @@ export default function MeetingsAgendaPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setTaskMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingTask ? 'Saving...' : 'Allocate'}
               </button>
             </div>
@@ -1262,7 +1262,7 @@ export default function MeetingsAgendaPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setSuggestionMeetingId(null)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('mt.addSuggestion')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('mt.addSuggestion')}</h2>
               <button onClick={() => setSuggestionMeetingId(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -1280,7 +1280,7 @@ export default function MeetingsAgendaPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setSuggestionMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={savingSuggestion} onClick={saveSuggestion} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingSuggestion} onClick={saveSuggestion} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingSuggestion ? 'Saving...' : 'Add'}
               </button>
             </div>
@@ -1293,7 +1293,7 @@ export default function MeetingsAgendaPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => !savingExtracted && setExtractMeetingId(null)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><Sparkles size={18} className="text-dp-secondary" /> {t('mt.aiPoints')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Sparkles size={15} className="text-dp-secondary" /> {t('mt.aiPoints')}</h2>
               <button onClick={() => setExtractMeetingId(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-3">
@@ -1363,7 +1363,7 @@ export default function MeetingsAgendaPage() {
             {!extracting && (
               <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
                 <button onClick={() => setExtractMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-                <button disabled={savingExtracted} onClick={saveExtractedPoints} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                <button disabled={savingExtracted} onClick={saveExtractedPoints} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   {savingExtracted ? 'Saving...' : 'Save Selected'}
                 </button>
               </div>
@@ -1377,7 +1377,7 @@ export default function MeetingsAgendaPage() {
         <div className="fixed inset-0 bg-black/50 z-[150] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setImportMeetingId(null)}>
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-dp-outline-variant">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><Globe2 size={18} className="text-dp-secondary" /> {t('mt.importWebsite')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Globe2 size={15} className="text-dp-secondary" /> {t('mt.importWebsite')}</h2>
               <button onClick={() => setImportMeetingId(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             {!loadingSuggestions && readyProposals.length > 0 && (
@@ -1421,7 +1421,7 @@ export default function MeetingsAgendaPage() {
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
               <Siren size={20} className="text-red-600" />
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('mt.raiseEmergency')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('mt.raiseEmergency')}</h2>
             </div>
             <div className="p-5 space-y-4">
               <p className="font-sans text-[12px] text-dp-on-surface-variant">
@@ -1434,7 +1434,7 @@ export default function MeetingsAgendaPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setEmergencyMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={savingEmergency} onClick={raiseEmergencyJob} className="flex-1 px-4 py-3 bg-red-600 text-white rounded-full font-sans text-[14px] font-bold hover:bg-red-700 transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingEmergency} onClick={raiseEmergencyJob} className="flex-1 px-4 py-3 bg-red-600 text-white rounded-full font-sans text-[11px] font-bold hover:bg-red-700 transition-all cursor-pointer disabled:opacity-50">
                 {savingEmergency ? 'Broadcasting...' : 'Broadcast to All'}
               </button>
             </div>
@@ -1512,8 +1512,8 @@ export default function MeetingsAgendaPage() {
                   <option value="pdf">PDF</option>
                   <option value="png">PNG</option>
                 </select>
-                <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
-                <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
+                <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
+                <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
               </div>
             </div>
           </div>

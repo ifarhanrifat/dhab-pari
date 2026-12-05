@@ -179,8 +179,8 @@ export default function TasksPage() {
     // it flipping as a whole.
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-dp-primary flex items-center gap-2.5">
-          <ClipboardList size={28} /> {tr('z.taskTodo')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <ClipboardList size={15} /> {tr('z.taskTodo')}
         </h1>
         <button onClick={load} title="Refresh" className="p-2.5 border border-dp-outline-variant rounded-lg text-dp-on-surface-variant hover:bg-dp-surface-container-low cursor-pointer transition-all">
           <RefreshCw size={16} />
@@ -216,7 +216,7 @@ export default function TasksPage() {
           <div dir={isUrdu ? 'rtl' : undefined} className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 px-5 py-4 border-b border-dp-outline-variant">
               <UserPlus2 size={20} className="text-dp-secondary" />
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{tr('z.assignIncharge')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{tr('z.assignIncharge')}</h2>
             </div>
             <div className="p-5 space-y-4">
               <div className="bg-dp-surface-container-low rounded-lg px-3.5 py-3">
@@ -276,7 +276,7 @@ export default function TasksPage() {
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
               <button onClick={() => setAssignTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
-              <button disabled={saving} onClick={saveAssign} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={saving} onClick={saveAssign} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {saving ? 'Saving...' : 'Save'}
               </button>
             </div>

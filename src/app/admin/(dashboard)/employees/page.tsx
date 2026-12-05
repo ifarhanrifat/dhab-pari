@@ -249,8 +249,8 @@ export default function EmployeesPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="font-heading text-[28px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-            <HardHat size={26} /> {t('em.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <HardHat size={15} /> {t('em.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('em.subtitle')}</p>
         </div>
@@ -258,7 +258,7 @@ export default function EmployeesPage() {
           <button onClick={() => setShowManageRoles(true)} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
             <Settings2 size={16} /> {t('em.manageRoles')}
           </button>
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <PlusCircle size={16} /> {t('em.addEmployee')}
           </button>
         </div>
@@ -312,7 +312,7 @@ export default function EmployeesPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setFormTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{formTarget === 'new' ? t('em.addEmployeeTitle') : t('em.editEmployeeTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{formTarget === 'new' ? t('em.addEmployeeTitle') : t('em.editEmployeeTitle')}</h2>
               <button onClick={() => setFormTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -368,7 +368,7 @@ export default function EmployeesPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setAdvanceTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><HandCoins size={18} /> {t('em.giveAdvance')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><HandCoins size={15} /> {t('em.giveAdvance')}</h2>
               <button onClick={() => setAdvanceTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant mb-4">{advanceTarget.name}</p>
@@ -407,7 +407,7 @@ export default function EmployeesPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowManageRoles(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('em.manageRoles')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('em.manageRoles')}</h2>
               <button onClick={() => setShowManageRoles(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-2 mb-5 max-h-56 overflow-y-auto">
@@ -506,8 +506,8 @@ function HiringRequestGenerator({ employees, employeeRoles, branding }: { employ
 
   return (
     <div className="bg-white rounded-lg border border-dp-outline-variant p-6">
-      <h2 className="font-sans text-[18px] font-bold text-dp-on-surface flex items-center gap-2 mb-1">
-        <FileText size={18} /> {t('z.generateHiring')}
+      <h2 className="font-sans text-[14px] font-bold text-dp-on-surface flex items-center gap-2 mb-1">
+        <FileText size={15} /> {t('z.generateHiring')}
       </h2>
       <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{t('em.hiringSubtitle')}</p>
 
@@ -540,7 +540,7 @@ function HiringRequestGenerator({ employees, employeeRoles, branding }: { employ
               <input type="number" min={0} value={salary || ''} onChange={(e) => setSalary(+e.target.value)} className="input-field" />
               <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('em.defaultsToAverage')} {currentRole?.label_en ?? role}{t('em.defaultsToAverageSuffix')} ({roleAverage.toLocaleString()})</p>
             </div>
-            <button disabled={savingTemplates} onClick={saveTemplates} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+            <button disabled={savingTemplates} onClick={saveTemplates} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
               {savingTemplates ? t('em.saving') : t('em.saveAsDefaultBtn')}
             </button>
             <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto">
@@ -565,8 +565,8 @@ function HiringRequestGenerator({ employees, employeeRoles, branding }: { employ
                 <option value="pdf">PDF</option>
                 <option value="png">PNG</option>
               </select>
-              <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
-              <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
+              <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
+              <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
             </div>
           </div>
         </div>
@@ -896,7 +896,7 @@ function PayslipButton({
                           <option value="bank">{t('a.bank')}</option>
                         </select>
                       </div>
-                      <button disabled={paying || balance <= 0} onClick={payNow} className="flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                      <button disabled={paying || balance <= 0} onClick={payNow} className="flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                         <Banknote size={15} /> {paying ? t('em.paying') : t('em.payNow')}
                       </button>
                     </div>
@@ -927,8 +927,8 @@ function PayslipButton({
                       <option value="thermal">{t('em.thermal')}</option>
                     </select>
                   )}
-                  <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
-                  <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
+                  <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><Printer size={14} /> {t('a.print')}</button>
+                  <button onClick={handleDownload} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto"><Download size={14} /> {t('g.download')}</button>
                 </div>
               </>
             )}

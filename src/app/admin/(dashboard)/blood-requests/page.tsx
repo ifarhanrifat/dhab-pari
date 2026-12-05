@@ -230,8 +230,8 @@ export default function AdminBloodRequestsPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="font-heading text-[24px] sm:text-[32px] font-bold leading-[32px] sm:leading-[40px] text-dp-primary flex items-center gap-2">
-            <Droplet size={26} /> {t('br.title')}
+          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary flex items-center gap-2">
+            <Droplet size={15} /> {t('br.title')}
           </h1>
           <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">
             {t('br.subtitle')}
@@ -375,7 +375,7 @@ export default function AdminBloodRequestsPage() {
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 mb-1">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('br.recordRequest')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('br.recordRequest')}</h2>
               <button onClick={() => setShowForm(false)} className="text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={18} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">
@@ -463,7 +463,7 @@ export default function AdminBloodRequestsPage() {
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setShowForm(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
-              <button disabled={saving} onClick={saveRequest} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{saving ? t('br.saving') : t('br.record')}</button>
+              <button disabled={saving} onClick={saveRequest} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{saving ? t('br.saving') : t('br.record')}</button>
             </div>
           </div>
         </div>
@@ -475,7 +475,7 @@ export default function AdminBloodRequestsPage() {
       {verifyFor && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setVerifyFor(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('br.verifyBefore')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('br.verifyBefore')}</h2>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">
               {t('br.verifyModalNote')}
             </p>
@@ -520,14 +520,14 @@ export default function AdminBloodRequestsPage() {
       {cancelFor && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setCancelFor(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('br.cancelThis')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('br.cancelThis')}</h2>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">
               {t('br.cancelModalNote')}
             </p>
             <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder={t('br.cancelReasonPlaceholder')} className="input-field !py-2.5 text-[15px]" />
             <div className="flex gap-2 mt-4">
               <button onClick={() => setCancelFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
-              <button disabled={busy || !cancelReason.trim()} onClick={doCancel} className="flex-1 px-4 py-2 bg-dp-error text-white rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer disabled:opacity-50">{t('br.cancelRequest')}</button>
+              <button disabled={busy || !cancelReason.trim()} onClick={doCancel} className="flex-1 px-4 py-2 bg-dp-error text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{t('br.cancelRequest')}</button>
             </div>
           </div>
         </div>
@@ -536,7 +536,7 @@ export default function AdminBloodRequestsPage() {
       {tickerFor && (
         <div className="fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4" onClick={() => setTickerFor(null)}>
           <div className="bg-white rounded-lg p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[17px] font-bold text-dp-primary mb-1">{t('br.postAppeal')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('br.postAppeal')}</h2>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">
               {t('br.appealModalNote')}
             </p>
@@ -570,7 +570,7 @@ export default function AdminBloodRequestsPage() {
             </label>
             <div className="flex gap-2 mt-4">
               <button onClick={() => { setTickerFor(null); setTickerNumber('') }} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
-              <button disabled={!tickerNumber.trim()} onClick={postTicker} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer disabled:opacity-50">{t('br.postAppealBtn')}</button>
+              <button disabled={!tickerNumber.trim()} onClick={postTicker} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{t('br.postAppealBtn')}</button>
             </div>
           </div>
         </div>

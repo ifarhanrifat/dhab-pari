@@ -443,7 +443,7 @@ export default function AdminUsersPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary">{t('us.title')}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('us.title')}</h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('z.usersBlurb')}</p>
         </div>
         <button onClick={() => { setForm(emptyInvite); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
@@ -643,7 +643,7 @@ export default function AdminUsersPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[24px] font-bold text-dp-primary">{t('us.inviteUser')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('us.inviteUser')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">
@@ -764,7 +764,7 @@ export default function AdminUsersPage() {
                   <p className="font-sans text-[13px] text-amber-800">{t('z.publisherAppearAs')} <strong>{t('y.draft')}</strong> {t('us.draftsApprovalNote')}</p>
                 </div>
               )}
-              <button disabled={inviting} onClick={sendInvite} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={inviting} onClick={sendInvite} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {inviting ? t('us.sendingInvite') : t('us.sendInvitation')}
               </button>
 
@@ -786,7 +786,7 @@ export default function AdminUsersPage() {
                     </button>
                   </div>
                   <PasswordChecklist password={form.password} />
-                  <button disabled={creatingDirect} onClick={createDirect} className="w-full flex items-center justify-center gap-2 border-2 border-dp-secondary text-dp-secondary py-3 rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer disabled:opacity-50 mt-3">
+                  <button disabled={creatingDirect} onClick={createDirect} className="w-full flex items-center justify-center gap-2 border-2 border-dp-secondary text-dp-secondary py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer disabled:opacity-50 mt-3">
                     <Key size={16} /> {creatingDirect ? t('us.creating') : t('us.createDirectly')}
                   </button>
                 </div>
@@ -800,7 +800,7 @@ export default function AdminUsersPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPasswordTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary flex items-center gap-2"><Key size={18} /> {t('w.password')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Key size={15} /> {t('w.password')}</h2>
               <button onClick={() => setPasswordTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{passwordTarget.full_name} · {passwordTarget.email}</p>
@@ -838,7 +838,7 @@ export default function AdminUsersPage() {
                 </div>
                 <PasswordChecklist password={passwordValue} />
                 <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1.5">{t('us.editPasswordWarning')}</p>
-                <button disabled={savingPassword} onClick={savePassword} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50 mt-4">
+                <button disabled={savingPassword} onClick={savePassword} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50 mt-4">
                   <Save size={16} /> {savingPassword ? t('em.saving') : t('us.savePasswordBtn')}
                 </button>
               </>
@@ -851,7 +851,7 @@ export default function AdminUsersPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEditingUser(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{editingUser.full_name}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editingUser.full_name}</h2>
               <button onClick={() => setEditingUser(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

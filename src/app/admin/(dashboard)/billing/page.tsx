@@ -822,7 +822,7 @@ function BillingPageInner() {
           <button onClick={() => setSelectedConsumer(null)} className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer" aria-label={t('action.cancel')}>
             <ArrowLeft size={20} />
           </button>
-          <h1 className="flex-1 text-center font-sans text-[16px] font-bold text-dp-on-surface truncate">{selectedConsumer.name}</h1>
+          <h1 className="flex-1 text-center font-sans text-[14px] font-bold text-dp-on-surface truncate">{selectedConsumer.name}</h1>
           <div className="w-9 shrink-0" />
         </div>
       )}
@@ -837,11 +837,11 @@ function BillingPageInner() {
           <button onClick={() => setShowAddConsumer(true)} className="flex items-center gap-1.5 border-[1.5px] border-dp-secondary bg-white text-dp-secondary rounded-[10px] px-3.5 py-2 font-sans text-[12.5px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer">
             <Plus size={14} /> <span dir={isUrdu ? 'rtl' : undefined}>{t('billing.addConsumer')}</span>
           </button>
-          <Link href="/admin/finance/water_supply?action=generate_bill" className="flex items-center gap-1.5 bg-dp-secondary text-white rounded-[10px] px-4 py-2 font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          <Link href="/admin/finance/water_supply?action=generate_bill" className="flex items-center gap-1.5 bg-dp-secondary text-white rounded-[10px] px-4 py-2 font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <Plus size={14} /> <span dir={isUrdu ? 'rtl' : undefined}>{t('billing.generateBill')}</span>
           </Link>
         </div>
-        <h1 dir={isUrdu ? 'rtl' : undefined} className="font-heading text-[21px] font-semibold text-dp-on-surface">{t('billing.title')}</h1>
+        <h1 dir={isUrdu ? 'rtl' : undefined} className="font-heading text-[14px] font-semibold text-dp-on-surface">{t('billing.title')}</h1>
       </div>
 
       {/* The six analytics cards that used to sit here (billed this month,
@@ -1214,11 +1214,11 @@ function BillingPageInner() {
               <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
                 <Link
                   href={`/admin/finance/water_supply?action=generate_bill&consumer=${selectedConsumer.consumer_id}`}
-                  className="flex items-center gap-1.5 text-dp-secondary font-sans text-[12.5px] font-medium hover:underline cursor-pointer"
+                  className="flex items-center gap-1.5 text-dp-secondary font-sans text-[11px] font-medium hover:underline cursor-pointer"
                 >
                   <Plus size={14} /> {t('billing.generateBill')}
                 </Link>
-                <h3 className="font-sans text-[16px] font-semibold text-dp-on-surface">{t('billing.billsHistory')}</h3>
+                <h3 className="font-sans text-[14px] font-semibold text-dp-on-surface">{t('billing.billsHistory')}</h3>
               </div>
 
               {/* Bill-history quick filters — same fixed area as the header
@@ -1344,7 +1344,7 @@ function BillingPageInner() {
                           <div className="font-sans text-[15px] font-bold text-dp-on-surface">{t(monthKey(bill.month), fullMonths[bill.month])} {bill.year}</div>
                         ) : (
                           <Link href={fullBillHref} title={t('lock.openFullBill')}
-                            className="font-sans text-[15px] font-bold text-dp-on-surface hover:text-dp-secondary hover:underline cursor-pointer">
+                            className="font-sans text-[11px] font-bold text-dp-on-surface hover:text-dp-secondary hover:underline cursor-pointer">
                             {t(monthKey(bill.month), fullMonths[bill.month])} {bill.year}
                           </Link>
                         )}
@@ -1572,7 +1572,7 @@ function BillingPageInner() {
               </div>
 
               <div className="flex gap-2">
-                <button onClick={recordPayment} className="flex-1 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                <button onClick={recordPayment} className="flex-1 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                   {t('billing.recordPayment')}
                 </button>
                 <button onClick={() => setPaymentForm(null)} className="px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[14px] text-dp-on-surface-variant hover:bg-dp-surface-container cursor-pointer">
@@ -1786,7 +1786,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-6">
-          <h2 className="font-heading text-[24px] font-bold leading-[32px] text-dp-primary">{title}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary">{title}</h2>
           <button onClick={onClose} className="text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer"><X size={20} /></button>
         </div>
         {children}

@@ -422,7 +422,7 @@ function AcademyFeesInner() {
       <div className="flex items-center justify-between gap-2 mb-6 flex-wrap">
         <div className="flex items-center gap-2">
           <HandCoins size={24} className="text-dp-secondary" />
-          <h1 className="font-heading text-[26px] font-bold text-dp-primary">{t('af.pageTitle')}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('af.pageTitle')}</h1>
         </div>
         {myTrainerProfile && (
           <button onClick={() => setShowMyProfile(true)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface-variant hover:border-dp-secondary cursor-pointer">
@@ -435,7 +435,7 @@ function AcademyFeesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowMyProfile(false)}>
           <div className="bg-white rounded-lg max-w-[420px] w-full p-6 space-y-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{t('af.myTrainerProfileTitle')}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{t('af.myTrainerProfileTitle')}</h3>
               <button onClick={() => setShowMyProfile(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('us.trainerProfileHint')}</p>
@@ -448,7 +448,7 @@ function AcademyFeesInner() {
               <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('us.trainerBioUr')}</label>
               <textarea value={myTrainerProfile.trainer_bio_ur} onChange={(e) => setMyTrainerProfile({ ...myTrainerProfile, trainer_bio_ur: e.target.value })} rows={3} dir="rtl" style={{ fontFamily: 'var(--font-urdu-ui)' }} className="input-field" />
             </div>
-            <button onClick={saveMyProfile} disabled={savingProfile} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+            <button onClick={saveMyProfile} disabled={savingProfile} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
               {savingProfile ? t('af.saving') : t('af.saveChangesBtn')}
             </button>
           </div>
@@ -514,13 +514,13 @@ function AcademyFeesInner() {
           <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div className="flex items-center gap-3">
               <button onClick={() => setSelected(null)} className="text-dp-secondary font-sans text-[13px] font-semibold cursor-pointer hover:underline">{t('af.backToList')}</button>
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{selected.display_name || selected.title}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{selected.display_name || selected.title}</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={openNewBatch} className="flex items-center gap-1.5 px-4 py-2 border-2 border-dp-secondary text-dp-secondary rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-secondary hover:text-white transition-colors">
+              <button onClick={openNewBatch} className="flex items-center gap-1.5 px-4 py-2 border-2 border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-secondary hover:text-white transition-colors">
                 <Layers size={15} /> {t('af.newBatchBtn')}
               </button>
-              <button onClick={openEnroll} disabled={batches.length === 0} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+              <button onClick={openEnroll} disabled={batches.length === 0} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                 <PlusCircle size={15} /> {t('af.enrollBtn')}
               </button>
             </div>
@@ -684,7 +684,7 @@ function AcademyFeesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowBatchForm(false)}>
           <div className="bg-white rounded-lg max-w-[520px] w-full max-h-[85vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{editingBatch ? t('af.editBatchTitle') : t('af.newBatchBtn')}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{editingBatch ? t('af.editBatchTitle') : t('af.newBatchBtn')}</h3>
               <button onClick={() => setShowBatchForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -733,7 +733,7 @@ function AcademyFeesInner() {
                 <input type="number" min="0" max="100" value={batchForm.sibling_discount_pct} onChange={(e) => setBatchForm({ ...batchForm, sibling_discount_pct: e.target.value })} className="input-field" placeholder="0" />
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1">{t('af.siblingDiscountHint')}</p>
               </div>
-              <button onClick={saveBatch} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+              <button onClick={saveBatch} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                 {saving ? t('af.saving') : t('af.saveChangesBtn')}
               </button>
             </div>
@@ -746,7 +746,7 @@ function AcademyFeesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowEnroll(false)}>
           <div className="bg-white rounded-lg max-w-[520px] w-full max-h-[85vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{t('af.enrollBtn')}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{t('af.enrollBtn')}</h3>
               <button onClick={() => setShowEnroll(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             {(() => {
@@ -821,7 +821,7 @@ function AcademyFeesInner() {
                       {fmt(previewFee)} / {t(form.fee_type === 'monthly' ? 'af.perMonth' : 'af.fullCourse')}
                     </p>
                   )}
-                  <button onClick={enroll} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+                  <button onClick={enroll} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                     {saving ? t('af.saving') : t('af.enrollBtn')}
                   </button>
                 </div>
@@ -836,7 +836,7 @@ function AcademyFeesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayFor(null)}>
           <div className="bg-white rounded-lg max-w-[420px] w-full p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{payFor.studentName}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{payFor.studentName}</h3>
               <button onClick={() => setPayFor(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -847,7 +847,7 @@ function AcademyFeesInner() {
                 <option value="jazzcash">JazzCash</option>
                 <option value="easypaisa">Easypaisa</option>
               </select>
-              <button onClick={recordPayment} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+              <button onClick={recordPayment} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                 {saving ? t('af.saving') : t('af.collectBtn')}
               </button>
             </div>
@@ -868,7 +868,7 @@ function AcademyFeesInner() {
               <button onClick={() => setLastReceipt(null)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-surface-container">
                 {t('af.closeBtn')}
               </button>
-              <button onClick={printReceipt} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-primary">
+              <button onClick={printReceipt} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary">
                 <Printer size={14} /> {t('af.printReceiptBtn')}
               </button>
             </div>
@@ -900,7 +900,7 @@ function AcademyFeesInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEditing(null)}>
           <div className="bg-white rounded-lg max-w-[480px] w-full max-h-[85vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{t('af.editEnrollment')} — {editing.student_name}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{t('af.editEnrollment')} — {editing.student_name}</h3>
               <button onClick={() => setEditing(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -920,7 +920,7 @@ function AcademyFeesInner() {
                 <input type="number" value={editForm.discount_pct} onChange={(e) => setEditForm({ ...editForm, discount_pct: e.target.value })} placeholder={t('af.discountPct')} className="input-field" />
                 <input value={editForm.discount_reason} onChange={(e) => setEditForm({ ...editForm, discount_reason: e.target.value })} placeholder={t('af.discountReason')} className="input-field" />
               </div>
-              <button onClick={saveEdit} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+              <button onClick={saveEdit} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                 {saving ? t('af.saving') : t('af.saveChangesBtn')}
               </button>
             </div>

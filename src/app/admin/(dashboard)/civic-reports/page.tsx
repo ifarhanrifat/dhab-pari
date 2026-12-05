@@ -75,7 +75,7 @@ export default function AdminCivicReportsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2"><AlertTriangle size={26} /> {t('cr.pageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><AlertTriangle size={15} /> {t('cr.pageTitle')}</h1>
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => setTab('pending')} className={`px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all ${tab === 'pending' ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {t('mod.pending')} {pending.length > 0 && `(${pending.length})`}
@@ -121,7 +121,7 @@ export default function AdminCivicReportsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEditing(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{editing.title}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing.title}</h2>
               <button onClick={() => setEditing(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             {editing.photo_url && <img src={editing.photo_url} alt="" className="w-full rounded-lg mb-4 max-h-64 object-cover" />}

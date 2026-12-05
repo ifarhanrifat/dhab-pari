@@ -173,8 +173,8 @@ export default function PortalAccountsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-          <UserCog size={26} className="text-dp-secondary" /> {t('pa.title')}
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <UserCog size={15} className="text-dp-secondary" /> {t('pa.title')}
         </h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('pa.blurb')}</p>
       </div>
@@ -263,7 +263,7 @@ export default function PortalAccountsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPasswordFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pa.resetPassword')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pa.resetPassword')}</h2>
               <button onClick={() => setPasswordFor(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <input autoFocus type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder={t('pa.newPasswordPlaceholder')} className="input-field" />
@@ -279,7 +279,7 @@ export default function PortalAccountsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setLinkingFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pa.editLink')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pa.editLink')}</h2>
               <button onClick={() => setLinkingFor(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pa.consumerLabel')}</label>
@@ -298,7 +298,7 @@ export default function PortalAccountsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setLinkingDonorFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pa.editDonorLink')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pa.editDonorLink')}</h2>
               <button onClick={() => setLinkingDonorFor(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pa.donorAccountLabel')}</label>

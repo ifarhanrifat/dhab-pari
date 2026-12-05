@@ -175,8 +175,8 @@ export default function SchoolsPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary flex items-center gap-2.5">
-            <School size={26} className="text-dp-secondary" /> {t('sc.title')}
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <School size={15} className="text-dp-secondary" /> {t('sc.title')}
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('sc.blurb')}</p>
         </div>
@@ -280,7 +280,7 @@ export default function SchoolsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[22px] font-bold text-dp-primary">
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">
                 {editing ? t('sc.editSchool') : t('sc.addSchool')}
               </h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
@@ -423,7 +423,7 @@ export default function SchoolsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setTierTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('sc.tiersTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('sc.tiersTitle')}</h2>
               <button onClick={() => setTierTarget(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] font-semibold text-dp-on-surface mb-1">{tierTarget.name}</p>

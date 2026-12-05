@@ -351,7 +351,7 @@ export default function AdminNotificationsPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary mb-8">{t('al.title')}</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-8">{t('al.title')}</h1>
 
       {/* Commercial ilans joined this same "one control room" rather than
           getting their own sidebar page — real ask, 2026-10-16. Gated on
@@ -373,7 +373,7 @@ export default function AdminNotificationsPage() {
         <div className="bg-white border-2 border-amber-400 rounded-lg overflow-hidden mb-8">
           <div className="px-6 py-4 border-b border-dp-outline-variant bg-amber-50 flex items-center gap-2.5">
             <Inbox size={20} className="text-amber-700" />
-            <h2 className="font-sans text-[18px] font-semibold text-amber-800">{t('al.pendingApprovalTitle')} ({pending.length})</h2>
+            <h2 className="font-sans text-[14px] font-semibold text-amber-800">{t('al.pendingApprovalTitle')} ({pending.length})</h2>
           </div>
           <div className="divide-y divide-dp-outline-variant">
             {pending.map((item) => (
@@ -420,7 +420,7 @@ export default function AdminNotificationsPage() {
       <div className="bg-white border border-dp-outline-variant rounded-lg overflow-hidden mb-8">
         <button onClick={() => setShowExpirySettings((v) => !v)}
           className="w-full px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-dp-surface-container-low transition-colors">
-          <span className="flex items-center gap-2.5"><Timer size={18} className="text-dp-secondary" /><h3 className="font-sans text-[18px] font-semibold text-dp-primary">{t('aes.title')}</h3></span>
+          <span className="flex items-center gap-2.5"><Timer size={18} className="text-dp-secondary" /><h3 className="font-sans text-[14px] font-semibold text-dp-primary">{t('aes.title')}</h3></span>
           <span className="font-sans text-[13px] text-dp-secondary font-semibold">{showExpirySettings ? t('al.hide') : t('al.show')}</span>
         </button>
         {showExpirySettings && (
@@ -458,10 +458,10 @@ export default function AdminNotificationsPage() {
         <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
           <div className="flex items-center gap-3">
             <AlertTriangle size={20} className="text-dp-error" />
-            <h2 className="font-sans text-[20px] font-semibold leading-[28px] text-dp-primary">{editingAppealId ? t('al.editAppeal') : t('al.postAppeal')}</h2>
+            <h2 className="font-sans text-[14px] font-semibold text-dp-primary">{editingAppealId ? t('al.editAppeal') : t('al.postAppeal')}</h2>
           </div>
           {editingAppealId && (
-            <button onClick={resetComposeForm} className="font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:text-dp-error cursor-pointer">{t('g.cancel')}</button>
+            <button onClick={resetComposeForm} className="font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:text-dp-error cursor-pointer">{t('g.cancel')}</button>
           )}
         </div>
         <p className="font-sans text-[13px] text-dp-on-surface-variant mb-5">
@@ -572,7 +572,7 @@ export default function AdminNotificationsPage() {
       {appeals.length > 0 && (
         <div className="bg-white border-2 border-dp-error rounded-lg overflow-hidden mb-8">
           <div className="px-6 py-4 border-b border-dp-outline-variant bg-dp-error/5">
-            <h3 className="font-sans text-[18px] font-semibold text-dp-error">{t('al.showingNowPrefix')} ({appeals.length})</h3>
+            <h3 className="font-sans text-[14px] font-semibold text-dp-error">{t('al.showingNowPrefix')} ({appeals.length})</h3>
           </div>
           <div className="divide-y divide-dp-outline-variant">
             {appeals.map((a) => (
@@ -617,7 +617,7 @@ export default function AdminNotificationsPage() {
       <div className="bg-white border border-dp-outline-variant rounded-lg overflow-hidden mb-8">
         <button onClick={() => setShowHistory((v) => !v)}
           className="w-full px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-dp-surface-container-low transition-colors">
-          <h3 className="font-sans text-[18px] font-semibold text-dp-primary">{t('al.appealHistoryPrefix')} ({history.length})</h3>
+          <h3 className="font-sans text-[14px] font-semibold text-dp-primary">{t('al.appealHistoryPrefix')} ({history.length})</h3>
           <span className="font-sans text-[13px] text-dp-secondary font-semibold">{showHistory ? t('al.hide') : t('al.show')}</span>
         </button>
 
@@ -675,7 +675,7 @@ export default function AdminNotificationsPage() {
       <div className="bg-white border border-dp-outline-variant rounded-lg p-6 mb-8">
         <div className="flex items-center gap-3 mb-6">
           <MessageCircle size={20} className="text-[#25D366]" />
-          <h2 className="font-sans text-[20px] font-semibold leading-[28px] text-dp-primary">{t('al.composeWhatsapp')}</h2>
+          <h2 className="font-sans text-[14px] font-semibold text-dp-primary">{t('al.composeWhatsapp')}</h2>
         </div>
 
         <div className="space-y-4">
@@ -717,7 +717,7 @@ export default function AdminNotificationsPage() {
       {/* History Log */}
       <div className="bg-white border border-dp-outline-variant rounded-lg overflow-hidden">
         <div className="px-6 py-4 border-b border-dp-outline-variant">
-          <h3 className="font-sans text-[20px] font-semibold leading-[28px]">{t('al.messageHistory')}</h3>
+          <h3 className="font-sans text-[14px] font-semibold">{t('al.messageHistory')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-start border-collapse">
