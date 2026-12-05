@@ -27,6 +27,7 @@ import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
+  ChevronDown, ChevronUp,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -264,6 +265,31 @@ function DriveOperationsPageInner() {
     const el = chatScrollRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [chatMessages.length, showTripPopup])
+
+  // Lightening pass, 2026-12-05: the live-trip popup (below) used to
+  // render the full onboard-passenger roster and the whole chat panel
+  // (log + quick chips + input) always-expanded, permanently, stacked
+  // on top of the map/KPI/alerts a driver actually needs while moving —
+  // real design feedback, compared live against a reference driver-app
+  // mockup whose equivalent screens keep one concern each. Alight
+  // alerts and mid-route catch requests stay always-visible (they're
+  // time-critical, not a "browse when curious" list); roster and chat
+  // are the two sections that are genuinely just reference material
+  // most of a trip, so they collapse to a one-line header by default
+  // and expand on tap. chatUnseen tracks new messages that arrived
+  // while the panel was collapsed, so a closed chat still surfaces
+  // that something came in instead of going silent.
+  const [rosterOpen, setRosterOpen] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatUnseen, setChatUnseen] = useState(0)
+  const chatMessageCountRef = useRef(0)
+  useEffect(() => {
+    if (chatMessages.length > chatMessageCountRef.current && !chatOpen) {
+      setChatUnseen((n) => n + (chatMessages.length - chatMessageCountRef.current))
+    }
+    chatMessageCountRef.current = chatMessages.length
+  }, [chatMessages.length, chatOpen])
+  useEffect(() => { if (chatOpen) setChatUnseen(0) }, [chatOpen])
 
   // 942: upcoming jobs + leave, next 14 days — the driver-facing half
   // of the job calendar, shown on the Home tab right under "My Routes".
@@ -1299,11 +1325,20 @@ function DriveOperationsPageInner() {
                       real point of moving them there: this frees the
                       space for Riders/Chat below). */}
                   <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
-                    <div className="flex items-center gap-2 px-3.5 py-2.5" style={{ borderBottom: '1px solid #f1f5f9', background: '#faf8f2' }}>
-                      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><Users2 size={15} /></span>
-                      <p className="font-sans text-[13px] font-bold flex-1" style={{ color: '#16221c' }}>{t('dr.onboardRosterHeading')}</p>
+                    {/* Lightening pass: collapsed by default -- real feedback
+                        was that this full avatar-by-avatar list (every
+                        boarded passenger, every scroll of the trip) was one
+                        of the heaviest always-on sections in the popup, and
+                        a driver already manages boarding/no-show/alight at
+                        the stop desk (Trip tab) -- this is reference-only,
+                        so it opens on tap instead of taking space by default. */}
+                    <button type="button" onClick={() => setRosterOpen((v) => !v)} className="w-full flex items-center gap-2 px-3.5 py-2.5 cursor-pointer" style={{ borderBottom: rosterOpen ? '1px solid #f1f5f9' : 'none', background: '#faf8f2' }}>
+                      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: '#e3f2ea', color: '#14523c' }}><Users2 size={15} /></span>
+                      <p className="font-sans text-[13px] font-bold flex-1 text-start" style={{ color: '#16221c' }}>{t('dr.onboardRosterHeading')}</p>
                       <span className="rounded-full px-2.5 py-1 font-sans text-[11px] font-bold ltr-num" style={{ background: '#eeece3', color: '#4a564e' }}>{onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>
-                    </div>
+                      {rosterOpen ? <ChevronUp size={15} style={{ color: '#7a857d' }} /> : <ChevronDown size={15} style={{ color: '#7a857d' }} />}
+                    </button>
+                    {rosterOpen && (
                     <div className="p-2.5 flex flex-col overflow-y-auto" style={{ maxHeight: 280 }}>
                       {onboardRoster.length === 0 ? (
                         <p className="font-sans text-[12px] text-center py-4" style={{ color: '#7a857d' }}>{t('dr.noOneOnboardHint')}</p>
@@ -1323,6 +1358,7 @@ function DriveOperationsPageInner() {
                         )
                       })}
                     </div>
+                    )}
                   </div>
 
                   <div className="rounded-2xl p-3 flex flex-col gap-2" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
@@ -1349,20 +1385,25 @@ function DriveOperationsPageInner() {
               })()}
             </div>
 
-            {/* Chat — pinned as a persistent footer, not a tab, per the
-                user's own original description ("at the bottom there
-                is a chat box from where driver can send messages") —
-                always reachable without navigating away from the map/
-                stops/riders above. 2026-11-21: given real breathing
-                room now that the Stops card moved onto the map belt,
-                so the log is taller, scrolls through full history (not
-                just the last 6), and auto-scrolls to the newest message. */}
+            {/* Chat — on-demand now, not a permanently-expanded footer.
+                Lightening pass, 2026-12-05: real feedback was that the
+                full log + quick chips + input was taking fixed vertical
+                space on every trip whether or not there was anything to
+                say, directly competing with the map/KPI/alerts a driver
+                actually needs while moving. Collapsed to a single bar by
+                default; chatUnseen (declared up top) surfaces a badge
+                for messages that arrived while it was closed, so closing
+                it never means missing something. */}
             <div className="shrink-0 flex flex-col" style={{ borderTop: '1px solid #e2ded0', background: '#faf8f2' }}>
-              <div className="flex items-center gap-1.5 px-3 pt-2">
+              <button type="button" onClick={() => setChatOpen((v) => !v)} className="w-full flex items-center gap-1.5 px-3 py-2.5 cursor-pointer">
                 <MessageCircle size={13} style={{ color: '#14523c' }} />
-                <p className="font-sans text-[11px] font-bold" style={{ color: '#14523c' }}>{t('dr.tripChatHeading')}</p>
+                <p className="font-sans text-[11px] font-bold flex-1 text-start" style={{ color: '#14523c' }}>{t('dr.tripChatHeading')}</p>
+                {chatUnseen > 0 && !chatOpen && <span className="rounded-full px-1.5 py-0.5 font-sans text-[9.5px] font-bold ltr-num text-white" style={{ background: '#c73c3c' }}>{chatUnseen}</span>}
                 {chatMessages.length > 0 && <span className="rounded-full px-1.5 py-0.5 font-sans text-[9.5px] font-bold ltr-num" style={{ background: '#eeece3', color: '#4a564e' }}>{chatMessages.length}</span>}
-              </div>
+                {chatOpen ? <ChevronDown size={14} style={{ color: '#7a857d' }} /> : <ChevronUp size={14} style={{ color: '#7a857d' }} />}
+              </button>
+              {chatOpen && (
+              <>
               <div ref={chatScrollRef} className="flex flex-col gap-2 px-3 pt-1.5 pb-1 overflow-y-auto scroll-smooth" style={{ maxHeight: 170 }}>
                 {chatMessages.length === 0 ? (
                   <p className="font-sans text-[10.5px] text-center py-3" style={{ color: '#7a857d' }}>{t('dr.noChatMessagesHint')}</p>
@@ -1387,6 +1428,8 @@ function DriveOperationsPageInner() {
                 <input value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') sendChat() }} placeholder={t('dr.chatPlaceholder')} className="flex-1 px-3.5 py-2.5 rounded-full font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#16221c' }} />
                 <button onClick={() => sendChat()} disabled={chatSending || !chatInput.trim()} className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0" style={{ backgroundImage: 'linear-gradient(145deg,#2a8a63,#14523c)', color: '#fff' }}><Send size={16} /></button>
               </div>
+              </>
+              )}
             </div>
           </div>
         </div>
