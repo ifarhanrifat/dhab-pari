@@ -27,8 +27,9 @@ import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
-  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone,
+  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -961,7 +962,16 @@ function DriveOperationsPageInner() {
   const currentRoute = routes.find((r) => r.id === routeId)
 
   return (
-    <div className="flex flex-col gap-3 p-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }}>
+    <div
+      className="flex flex-col gap-3 p-3"
+      style={{
+        paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
+        // Reserve room for the fixed bottom nav below (same spacer-height
+        // formula BottomNav.tsx's own host layout uses), so the last
+        // FleetPanel in any tab never sits hidden behind it.
+        paddingBottom: 'calc(3.5rem + max(0.75rem, env(safe-area-inset-bottom)))',
+      }}
+    >
       <DriverShuffleFloatingButton />
 
       {/* 2026-11-20: real ask — "I need popup module to display these
@@ -1454,19 +1464,17 @@ function DriveOperationsPageInner() {
           next to the rest of the app. Padding moved to the shared outer
           wrapper above; this card now gives the title row the same visual
           weight as every FleetPanel below it instead of floating loose. */}
-      <div className="flex items-center justify-between gap-2 bg-white border border-[#e5e2d0] rounded-2xl px-3.5 py-3">
-        <h1 className="font-bold text-[20px] text-dp-primary flex items-center gap-2"><Bus size={19} /> SAFAR Driver</h1>
-        <Link href="/portal/account" aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-[#f8f7f2] border border-[#e5e2d0] flex items-center justify-center text-[#166534] cursor-pointer">
+      {/* Dark-green app-bar look, 2026-12-05: reskinned to match a
+          reference driver-app mockup directly compared live (green
+          header bar, white title/icon) — was a plain white card with
+          dark-green text, which read as a generic portal panel rather
+          than a real app's top bar. Same dp-primary token the public
+          site's own BottomNav.tsx already uses, not a one-off hex. */}
+      <div className="flex items-center justify-between gap-2 bg-dp-primary rounded-2xl px-3.5 py-3">
+        <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> SAFAR Driver</h1>
+        <Link href="/portal/account" aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
           <UserCog size={17} />
         </Link>
-      </div>
-
-      <div className="flex gap-1.5 bg-white border border-[#e5e2d0] rounded-xl p-1">
-        {([
-          ['home', t('dr.homeTab')], ['trip', t('dr.tripTab')], ['cash', t('dr.cashTab')], ['pay', t('dr.payTab')],
-        ] as [Tab, string][]).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} className={`flex-1 py-2 rounded-lg font-sans text-[12px] font-bold cursor-pointer ${tab === key ? 'bg-[#166534] text-white' : 'text-[#64748b]'}`}>{label}</button>
-        ))}
       </div>
 
       {tab === 'home' && (
@@ -1867,6 +1875,40 @@ function DriveOperationsPageInner() {
           </FleetPanel>
         </>
       )}
+
+      {/* Fixed bottom nav, 2026-12-05: reskinned from a top segmented-pill
+          control into a persistent bottom bar — directly matching a
+          reference driver-app mockup's own bottom nav, and reusing the
+          exact bg-dp-primary / active-pill pattern the public site's own
+          BottomNav.tsx already established, not a new one-off look. The
+          content div's paddingBottom above reserves room so nothing
+          sits hidden behind this. */}
+      <nav
+        className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 pt-2 bg-dp-primary shadow-lg"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      >
+        {([
+          ['home', t('dr.homeTab'), HomeIcon],
+          ['trip', t('dr.tripTab'), RouteIcon],
+          ['cash', t('dr.cashTab'), Wallet],
+          ['pay', t('dr.payTab'), Banknote],
+        ] as [Tab, string, LucideIcon][]).map(([key, label, Icon]) => {
+          const active = tab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 transition-transform active:scale-95 cursor-pointer ${active ? 'text-dp-on-secondary-container' : 'text-white/70'}`}
+            >
+              <span className={`flex items-center justify-center rounded-full px-3.5 py-1 ${active ? 'bg-dp-secondary-container' : ''}`}>
+                <Icon size={18} />
+              </span>
+              <span className="text-[10px] font-sans font-semibold">{label}</span>
+            </button>
+          )
+        })}
+      </nav>
     </div>
   )
 }
