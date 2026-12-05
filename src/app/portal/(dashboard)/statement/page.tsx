@@ -166,7 +166,7 @@ function PortalStatementInner() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2">{t('p.givingStatement')} <PortalHelp pageKey="statement" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">{t('p.givingStatement')} <PortalHelp pageKey="statement" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{account?.donor_account_no ? `${t('p.donorAccountLabel')}: ${account.donor_account_no}` : t('p.noConfirmedDonationsYet')}</p>
       </div>
 
@@ -298,7 +298,7 @@ function PortalStatementInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowPay(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('p.payYourPledge')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('p.payYourPledge')}</h2>
               <button onClick={() => setShowPay(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="bg-dp-surface-container-low rounded-lg px-3.5 py-3 mb-4">

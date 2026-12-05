@@ -82,7 +82,7 @@ export default function ProServicePage() {
           <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('vp.backToServices')}
         </button>
         <div className="mb-5">
-          <h1 className="font-heading text-[22px] font-bold text-dp-primary">{isUrdu && selectedClass.name_ur ? selectedClass.name_ur : selectedClass.name}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{isUrdu && selectedClass.name_ur ? selectedClass.name_ur : selectedClass.name}</h1>
           <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-1">{isUrdu ? (selectedClass.note_ur || selectedClass.note) : selectedClass.note} · {isUrdu ? (selectedClass.capacity_label_ur || selectedClass.capacity_label) : selectedClass.capacity_label}</p>
         </div>
 
@@ -132,7 +132,7 @@ export default function ProServicePage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-16 max-w-lg mx-auto">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><Truck size={22} className="text-dp-secondary" /> {t('vp.proPageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Truck size={15} className="text-dp-secondary" /> {t('vp.proPageTitle')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('vp.proPageSubtitle')}</p>
       </div>
 

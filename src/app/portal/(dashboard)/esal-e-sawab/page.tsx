@@ -312,10 +312,10 @@ export default function PortalEsalESawabPage() {
   }
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-3xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Gift size={24} className="text-dp-secondary" /> {t('pes.title')} <PortalHelp pageKey="esalESawab" />
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Gift size={15} className="text-dp-secondary" /> {t('pes.title')} <PortalHelp pageKey="esalESawab" />
         </h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('pes.blurb')}</p>
       </div>
@@ -325,7 +325,7 @@ export default function PortalEsalESawabPage() {
           got to — not a blank form they have already filled in once. */}
       {mine.length > 0 && (
         <div className="mb-6">
-          <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-3">{t('pes.myOffers')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('pes.myOffers')}</h2>
           <div className="space-y-2.5">
             {mine.map((o) => (
               <div key={o.id} className="bg-white border border-dp-outline-variant rounded-lg px-4 py-3.5">
@@ -408,7 +408,7 @@ export default function PortalEsalESawabPage() {
       {/* ── Upkeep the donor took on themselves ────────────────────────── */}
       {upkeep.length > 0 && (
         <div className="mb-6">
-          <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-1">{t('pes.upkeepTitle')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('pes.upkeepTitle')}</h2>
           <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('pes.upkeepBlurb')}</p>
           <div className="bg-white border border-dp-outline-variant rounded-lg divide-y divide-dp-outline-variant">
             {upkeep.map((c) => (
@@ -437,8 +437,8 @@ export default function PortalEsalESawabPage() {
           committee already maintains. Name one object, or join with no
           name attached — both credit the same shared pot. */}
       <div className="mb-6">
-        <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-1 flex items-center gap-2">
-          <HandHeart size={18} className="text-dp-secondary" /> {t('pes.upkeep2.title')}
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1 flex items-center gap-2">
+          <HandHeart size={15} className="text-dp-secondary" /> {t('pes.upkeep2.title')}
         </h2>
         <p className="font-sans text-[13px] text-dp-on-surface-variant mb-3 leading-relaxed">{t('pes.upkeep2.blurb')}</p>
 
@@ -536,7 +536,7 @@ export default function PortalEsalESawabPage() {
                     {a.has_proof ? (
                       <p className="font-sans text-[11.5px] text-dp-secondary font-semibold">{t('pool.proofAttached')}</p>
                     ) : (
-                      <Link href="/portal/statement" className="font-sans text-[12px] font-bold text-dp-secondary hover:underline">
+                      <Link href="/portal/statement" className="font-sans text-[11px] font-bold text-dp-secondary hover:underline">
                         {t('pool.payOnStatement')}
                       </Link>
                     )}
@@ -829,7 +829,7 @@ export default function PortalEsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setGiving(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">
                 {giving.target ? t('pes.upkeep2.giveForTitle') : t('pool.joinTitle')}
               </h2>
               <button onClick={() => setGiving(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
@@ -886,7 +886,7 @@ export default function PortalEsalESawabPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setChanging(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
               <button onClick={() => setChanging(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <input type="number" min={1} value={changeAmount || ''}

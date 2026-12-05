@@ -73,7 +73,7 @@ export default function SubmitBlogPage() {
       <div className="max-w-lg" dir={isUrdu ? 'rtl' : 'ltr'}>
         <div className="bg-white border border-dp-outline-variant rounded-lg p-8 text-center">
           <Lock size={28} className="text-dp-on-surface-variant mx-auto mb-3" />
-          <h1 className="font-heading text-[20px] sm:text-[22px] font-bold text-dp-primary mb-2">{t('sb.badgeRequiredTitle')}</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-2">{t('sb.badgeRequiredTitle')}</h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant leading-relaxed">{t('sb.badgeRequiredBody')}</p>
         </div>
       </div>
@@ -81,9 +81,9 @@ export default function SubmitBlogPage() {
   }
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-2xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><NotebookPen size={22} className="text-dp-secondary" /> {t('sb.heading')} <PortalHelp pageKey="submitBlog" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><NotebookPen size={15} className="text-dp-secondary" /> {t('sb.heading')} <PortalHelp pageKey="submitBlog" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('sb.subtitle')}</p>
         <div className="mt-2"><DonorBadge tier={tier} isUrdu={isUrdu} /></div>
       </div>

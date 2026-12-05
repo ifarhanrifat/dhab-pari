@@ -69,10 +69,10 @@ export default function PortalZakatPage() {
     : 0
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-3xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <Scale size={24} className="text-dp-secondary" /> {t('pzk.title')} <PortalHelp pageKey="zakat" />
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <Scale size={15} className="text-dp-secondary" /> {t('pzk.title')} <PortalHelp pageKey="zakat" />
         </h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{guideBlurb}</p>
       </div>
@@ -112,7 +112,7 @@ export default function PortalZakatPage() {
       {round && (
         <div className="bg-white border border-dp-outline-variant rounded-lg p-5 mb-5">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <h2 className="font-heading text-[20px] font-bold text-dp-primary">{round.name}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary">{round.name}</h2>
             <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px] font-semibold">
               {t(`zk.status.${round.status}`)}
             </span>

@@ -251,7 +251,7 @@ export default function PortalProfilePage() {
   return (
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><UserCog size={22} className="text-dp-secondary" /> {t('p.myProfile')} <PortalHelp pageKey="profile" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><UserCog size={15} className="text-dp-secondary" /> {t('p.myProfile')} <PortalHelp pageKey="profile" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">
           {t('p.mobileCannotChange').split('{mobile}').map((part, i, arr) => (
             <span key={i}>{part}{i < arr.length - 1 && <span className="ltr-num">{user.mobile}</span>}</span>
@@ -287,7 +287,7 @@ export default function PortalProfilePage() {
                   <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant">{t('p.newEmail')}</label>
                   <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="input-field" dir="ltr" autoFocus />
                   <button disabled={emailBusy} onClick={requestEmailCode}
-                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     {emailBusy ? t('ap.sending') : t('p.sendConfirmationCode')}
                   </button>
                 </>
@@ -297,7 +297,7 @@ export default function PortalProfilePage() {
                   <input value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" maxLength={6}
                     className="input-field font-mono tracking-[0.3em] text-center" placeholder="000000" dir="ltr" autoFocus />
                   <button disabled={emailBusy} onClick={confirmEmailChange}
-                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     {emailBusy ? t('ap.sending') : t('p.confirmNewEmail')}
                   </button>
                   <button type="button" onClick={() => setEmailStep('new')} className="w-full text-center font-sans text-[12.5px] font-semibold text-dp-secondary hover:underline cursor-pointer">
@@ -348,7 +348,7 @@ export default function PortalProfilePage() {
                   <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant">{t('p.newWhatsappNumber')}</label>
                   <input type="tel" value={newWhatsappNumber} onChange={(e) => setNewWhatsappNumber(e.target.value)} className="input-field" dir="ltr" autoFocus />
                   <button disabled={whatsappBusy} onClick={requestWhatsappCode}
-                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     {whatsappBusy ? t('ap.sending') : t('p.sendConfirmationCode')}
                   </button>
                 </>
@@ -358,7 +358,7 @@ export default function PortalProfilePage() {
                   <input value={whatsappCode} onChange={(e) => setWhatsappCode(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" maxLength={6}
                     className="input-field font-mono tracking-[0.3em] text-center" placeholder="000000" dir="ltr" autoFocus />
                   <button disabled={whatsappBusy} onClick={confirmWhatsappChange}
-                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     {whatsappBusy ? t('ap.sending') : t('p.confirmNewNumber')}
                   </button>
                   <button type="button" onClick={() => setWhatsappStep('new')} className="w-full text-center font-sans text-[12.5px] font-semibold text-dp-secondary hover:underline cursor-pointer">
@@ -407,8 +407,8 @@ export default function PortalProfilePage() {
           never a box to retype it into — so nobody can accidentally attach
           themselves to somebody else's real water usage history. */}
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6">
-        <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2 mb-1">
-          <Droplets size={18} className="text-dp-secondary" /> {t('p.waterConnection')}
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-1">
+          <Droplets size={15} className="text-dp-secondary" /> {t('p.waterConnection')}
         </h2>
         {user.consumer_id ? (
           <div className="flex items-start gap-2.5 mt-3 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
@@ -441,7 +441,7 @@ export default function PortalProfilePage() {
       </div>
 
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6 space-y-4">
-        <h2 className="font-heading text-[18px] font-bold text-dp-primary flex items-center gap-2"><KeyRound size={18} className="text-dp-secondary" /> {t('p.changePassword')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><KeyRound size={15} className="text-dp-secondary" /> {t('p.changePassword')}</h2>
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('p.currentPassword')}</label>
           <div className="relative">

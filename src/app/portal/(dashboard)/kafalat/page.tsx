@@ -271,10 +271,10 @@ export default function PortalKafalatPage() {
   }
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-4xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-          <GraduationCap size={24} className="text-dp-secondary" /> {t('pkf.title')} <PortalHelp pageKey="kafalat" />
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+          <GraduationCap size={15} className="text-dp-secondary" /> {t('pkf.title')} <PortalHelp pageKey="kafalat" />
         </h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('pkf.blurb')}</p>
       </div>
@@ -368,7 +368,7 @@ export default function PortalKafalatPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="font-heading text-[16px] font-bold text-dp-primary">{t('pkf.tab.available')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.tab.available')}</h2>
         <button onClick={() => setShowNominate(true)}
           className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
           <Users size={15} /> {t('pkf.nominate')}
@@ -479,7 +479,7 @@ export default function PortalKafalatPage() {
                 )}
                 {state === 'confirm_payment' && announcement && (
                   <Link href={`/portal/statement?pay=${announcement.id}`}
-                    className="w-full flex items-center justify-center gap-2 bg-amber-500 text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-amber-600 transition-all">
+                    className="w-full flex items-center justify-center gap-2 bg-amber-500 text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-amber-600 transition-all">
                     <ArrowRight size={15} /> {t('pkf.card.confirmPayment')}
                   </Link>
                 )}
@@ -505,7 +505,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setGiving(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('pkf.sponsorTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.sponsorTitle')}</h2>
               <button onClick={() => setGiving(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -567,7 +567,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setManaging(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pkf.manage.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.manage.title')}</h2>
               <button onClick={() => setManaging(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-5">
@@ -592,7 +592,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setChanging(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
               <button onClick={() => setChanging(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <input type="number" min={1} value={changeAmount || ''}
@@ -613,7 +613,7 @@ export default function PortalKafalatPage() {
       {endTarget && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setEndTarget(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-[18px] font-bold text-dp-primary mb-3">{t('pkf.manage.end')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('pkf.manage.end')}</h2>
             <p className="font-sans text-[14px] text-dp-on-surface leading-relaxed mb-6">
               {templates.kafalat_end_sponsorship
                 ? renderTemplate(templates.kafalat_end_sponsorship, { name: endTarget.child.first_name })
@@ -625,7 +625,7 @@ export default function PortalKafalatPage() {
                 {t('pkf.end.cancel')}
               </button>
               <button disabled={busy} onClick={confirmEnd}
-                className="w-full text-dp-on-surface-variant py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:text-dp-error transition-all cursor-pointer disabled:opacity-50">
+                className="w-full text-dp-on-surface-variant py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer disabled:opacity-50">
                 {busy ? t('action.saving') : t('pkf.end.stillEnd')}
               </button>
             </div>
@@ -652,7 +652,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setBreakdownChild(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pkf.breakdown.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.breakdown.title')}</h2>
               <button onClick={() => setBreakdownChild(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{breakdownChild.first_name}</p>
@@ -687,7 +687,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setSharing(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pkf.share.title')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.share.title')}</h2>
               <button onClick={() => setSharing(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <div className="space-y-2.5">
@@ -715,7 +715,7 @@ export default function PortalKafalatPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowNominate(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('pkf.nominateTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pkf.nominateTitle')}</h2>
               <button onClick={() => setShowNominate(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-4">{t('pkf.nominateHelp')}</p>

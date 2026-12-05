@@ -99,7 +99,7 @@ export default function PortalWaterPage() {
     return (
       <div className="bg-white border border-dp-outline-variant rounded-lg p-8 text-center">
         <p className="font-sans text-[14px] text-dp-on-surface-variant mb-3">{t('p.noWaterConnection')}</p>
-        <Link href="/portal/profile" className="inline-block bg-dp-secondary text-white px-5 py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-colors">
+        <Link href="/portal/profile" className="inline-block bg-dp-secondary text-white px-5 py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-colors">
           {t('p.waterConnection')}
         </Link>
       </div>
@@ -111,7 +111,7 @@ export default function PortalWaterPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2">{t('p.waterBillsPayments')} <PortalHelp pageKey="water" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">{t('p.waterBillsPayments')} <PortalHelp pageKey="water" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('p.consumerNo')}{user.consumer_id}</p>
       </div>
 
@@ -184,7 +184,7 @@ export default function PortalWaterPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setClaimFor(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('p.submitPaymentFor')} {monthName(claimFor.month)} {claimFor.year}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('p.submitPaymentFor')} {monthName(claimFor.month)} {claimFor.year}</h2>
               <button onClick={() => setClaimFor(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-4">

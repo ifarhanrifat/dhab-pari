@@ -171,7 +171,7 @@ function PortalDonatePageInner() {
     return (
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-12 text-center max-w-md mx-auto">
         <CheckCircle size={48} className="text-dp-secondary mx-auto mb-4" />
-        <h2 className="font-heading text-[22px] font-bold text-dp-primary mb-2">{t('p.thankYou')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-2">{t('p.thankYou')}</h2>
         <p className="text-dp-on-surface-variant font-sans text-[14px] mb-6">
           {t('p.donationAnnouncedNote')}
         </p>
@@ -186,7 +186,7 @@ function PortalDonatePageInner() {
   return (
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><HeartHandshake size={22} className="text-dp-secondary" /> {t('p.makeDonation')} <PortalHelp pageKey="donate" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><HeartHandshake size={15} className="text-dp-secondary" /> {t('p.makeDonation')} <PortalHelp pageKey="donate" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('p.donatingAs')} {user?.full_name} · <span className="ltr-num">{user?.mobile}</span></p>
       </div>
 

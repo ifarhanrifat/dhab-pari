@@ -666,7 +666,7 @@ function MyShopPageInner() {
       {view ? (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-            <h1 className="font-heading text-[22px] sm:text-[26px] font-bold leading-[34px] flex items-center gap-2" style={{ color: INK }}><Store size={22} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</h1>
+            <h1 className="font-heading text-[14px] font-bold flex items-center gap-2" style={{ color: INK }}><Store size={15} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</h1>
             <div className="flex items-center gap-1.5 flex-wrap">
               {shop.commission_mode === 'per_order' && (
                 <button onClick={() => setShowTopup(true)} className="flex items-center gap-1 px-2.5 py-1.5 border border-[#dcd8d4] font-sans text-[11px] whitespace-nowrap font-semibold cursor-pointer hover:border-[#201e1d] transition-colors" style={{ color: INK }}>
@@ -709,7 +709,7 @@ function MyShopPageInner() {
             <input ref={scanChooserInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) runScan(f) }} />
             <button onClick={openScanner} disabled={scanning}
-              className="flex items-center gap-2 px-4 py-2.5 text-white font-sans text-[14px] font-semibold cursor-pointer transition-all disabled:opacity-60" style={{ background: ACCENT }} onMouseEnter={(e) => !scanning && (e.currentTarget.style.background = ACCENT_DARK)} onMouseLeave={(e) => (e.currentTarget.style.background = ACCENT)}>
+              className="flex items-center gap-2 px-4 py-2.5 text-white font-sans text-[11px] font-semibold cursor-pointer transition-all disabled:opacity-60" style={{ background: ACCENT }} onMouseEnter={(e) => !scanning && (e.currentTarget.style.background = ACCENT_DARK)} onMouseLeave={(e) => (e.currentTarget.style.background = ACCENT)}>
               {scanning ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />} {scanning ? t('sk.scanningLabel') : t('sk.scanProductBtn')}
             </button>
           </div>
@@ -760,7 +760,7 @@ function MyShopPageInner() {
                 {(isUrdu && shop.name_ur ? shop.name_ur : shop.name).trim().charAt(0)}
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="font-heading text-[18px] font-bold leading-[1.9]" style={{ color: INK }}>{isUrdu && shop.name_ur ? shop.name_ur : shop.name}</h1>
+                <h1 className="font-heading text-[14px] font-bold leading-[1.9]" style={{ color: INK }}>{isUrdu && shop.name_ur ? shop.name_ur : shop.name}</h1>
               </div>
               <span className="shrink-0 font-sans text-[10.5px] font-bold px-2 py-1 text-white" style={{ background: ACCENT }}>{t('sk.shopOpenBadge')}</span>
             </div>
@@ -908,7 +908,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold" style={{ color: INK }}>{editing ? t('mk.editProductBtn') : t('mk.newProductBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold" style={{ color: INK }}>{editing ? t('mk.editProductBtn') : t('mk.newProductBtn')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             {scanBanner && (
@@ -1012,7 +1012,7 @@ function MyShopPageInner() {
                       <input type="number" value={packForm.pack_qty} onChange={(e) => setPackForm({ ...packForm, pack_qty: e.target.value })} placeholder={t('sk.packQtyPlaceholder').replace('{unit}', form.unit)} className="input-field" />
                       <input type="number" value={packForm.pack_price_pkr} onChange={(e) => setPackForm({ ...packForm, pack_price_pkr: e.target.value })} placeholder={t('sk.packPricePlaceholder')} className="input-field" />
                     </div>
-                    <button type="button" onClick={addPack} disabled={savingPack} className="w-full py-2 border font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-60" style={{ borderColor: ACCENT, color: ACCENT }}>{savingPack ? t('action.saving') : t('sk.addPackBtn')}</button>
+                    <button type="button" onClick={addPack} disabled={savingPack} className="w-full py-2 border font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-60" style={{ borderColor: ACCENT, color: ACCENT }}>{savingPack ? t('action.saving') : t('sk.addPackBtn')}</button>
                   </div>
                 </div>
               )}
@@ -1096,7 +1096,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowHours(false)}>
           <div className="bg-white p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[18px] font-bold flex items-center gap-1.5" style={{ color: INK }}><Clock size={18} /> {t('sk.shopHoursBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-1.5" style={{ color: INK }}><Clock size={15} /> {t('sk.shopHoursBtn')}</h2>
               <button onClick={() => setShowHours(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12px] text-[#7a736d] mb-3">{t('sk.shopHoursHint')}</p>
@@ -1126,7 +1126,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowAiSettings(false)}>
           <div className="bg-white p-6 w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[20px] font-bold flex items-center gap-2" style={{ color: INK }}><KeyRound size={18} /> {t('sk.aiSettingsBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-2" style={{ color: INK }}><KeyRound size={15} /> {t('sk.aiSettingsBtn')}</h2>
               <button onClick={() => setShowAiSettings(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <p className="font-sans text-[13px] text-[#7a736d] mb-3">{t('sk.aiSettingsHint')}</p>
@@ -1144,7 +1144,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowKits(false)}>
           <div className="bg-white p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold flex items-center gap-2" style={{ color: INK }}><UtensilsCrossed size={18} /> {t('sk.kitsBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-2" style={{ color: INK }}><UtensilsCrossed size={15} /> {t('sk.kitsBtn')}</h2>
               <button onClick={() => setShowKits(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <button onClick={() => { setShowKits(false); openNewKit() }} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-[#f7f6f5] transition-all mb-4" style={{ borderColor: '#dcd8d4', color: ACCENT }}>
@@ -1184,7 +1184,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowKitBuilder(false)}>
           <div className="bg-white p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold" style={{ color: INK }}>{editingKit ? t('sk.editKitTitle') : t('sk.newKitBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold" style={{ color: INK }}>{editingKit ? t('sk.editKitTitle') : t('sk.newKitBtn')}</h2>
               <button onClick={() => setShowKitBuilder(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">
@@ -1248,7 +1248,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowDeals(false)}>
           <div className="bg-white p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold flex items-center gap-2" style={{ color: INK }}><Tag size={18} /> {t('sk.dealsBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-2" style={{ color: INK }}><Tag size={15} /> {t('sk.dealsBtn')}</h2>
               <button onClick={() => setShowDeals(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <button onClick={() => { setShowDeals(false); openNewDeal() }} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-[#f7f6f5] transition-all mb-4" style={{ borderColor: '#dcd8d4', color: ACCENT }}>
@@ -1293,7 +1293,7 @@ function MyShopPageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowDealBuilder(false)}>
           <div className="bg-white p-6 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold" style={{ color: INK }}>{editingDeal ? t('sk.editDealTitle') : t('sk.newDealBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold" style={{ color: INK }}>{editingDeal ? t('sk.editDealTitle') : t('sk.newDealBtn')}</h2>
               <button onClick={() => setShowDealBuilder(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-3">

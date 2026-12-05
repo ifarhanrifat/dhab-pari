@@ -253,7 +253,7 @@ export default function NearbyOpenTripsPage() {
     <>
       {!myPos && !pickingOnMap && (
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={useMyLocation} disabled={locating} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg font-sans text-[13px] font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50 shadow-sm">
+          <button onClick={useMyLocation} disabled={locating} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50 shadow-sm">
             {locating ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} />} {t('af.useMyLocationBtn')}
           </button>
           <button onClick={() => setPickingOnMap(true)} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg font-sans text-[13px] font-semibold cursor-pointer border border-dp-outline-variant bg-white text-dp-on-surface hover:bg-dp-surface-container shadow-sm">
@@ -324,7 +324,7 @@ export default function NearbyOpenTripsPage() {
                       <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('af.noVehiclesRightNow')}</p>
                     ) : available.map(addaCard)}
                   </div>
-                  <Link href={`/portal/marketplace/adda?adda=${a.id}`} className="mt-3 inline-flex items-center gap-0.5 font-sans text-[12.5px] font-bold text-dp-secondary hover:underline">
+                  <Link href={`/portal/marketplace/adda?adda=${a.id}`} className="mt-3 inline-flex items-center gap-0.5 font-sans text-[11px] font-bold text-dp-secondary hover:underline">
                     {t('af.viewFullBoardBtn')} <ChevronRight size={13} className={isUrdu ? 'rotate-180' : ''} />
                   </Link>
                 </div>
@@ -386,13 +386,13 @@ export default function NearbyOpenTripsPage() {
     <>
       <div className="p-5 pb-4 border-b border-dp-outline-variant/60 shrink-0">
         <div className="flex items-center justify-between mb-3">
-          <Link href="/portal/marketplace" className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-dp-secondary hover:underline"><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}</Link>
+          <Link href="/portal/marketplace" className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold text-dp-secondary hover:underline"><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}</Link>
           {/* Collapses the sheet back to its peek bar — this header is
               reused for both the always-expanded desktop sidebar (where
               this stays lg:hidden) and the mobile sheet's expanded state. */}
           <button onClick={() => setSheetExpanded(false)} className="lg:hidden shrink-0 text-dp-on-surface-variant hover:text-dp-on-surface cursor-pointer p-1"><ChevronDown size={20} /></button>
         </div>
-        <h1 className="font-heading text-[22px] font-bold leading-[28px] text-dp-primary mb-1">{t('af.nearbyPageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-1">{t('af.nearbyPageTitle')}</h1>
         <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('af.nearbyPageHint')}</p>
         {locationControls}
       </div>
@@ -437,7 +437,7 @@ export default function NearbyOpenTripsPage() {
                   <div className="mx-auto w-10 h-1.5 rounded-full bg-dp-outline-variant mb-3" />
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h1 className="font-heading text-[16px] font-bold leading-snug text-dp-primary truncate">{t('af.nearbyPageTitle')}</h1>
+                      <h1 className="font-heading text-[14px] font-bold leading-snug text-dp-primary truncate">{t('af.nearbyPageTitle')}</h1>
                       <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{myPos ? t('af.positionSetHint') : t('af.nearbyPageHint')}</p>
                     </div>
                     <span className="shrink-0 w-8 h-8 rounded-full bg-dp-secondary-container/40 flex items-center justify-center text-dp-secondary">
@@ -455,11 +455,11 @@ export default function NearbyOpenTripsPage() {
         <div className="relative w-full h-full lg:flex-1">
           {pickingOnMap ? (
             <div className="h-full flex flex-col p-4 bg-dp-surface-container-low overflow-y-auto">
-              <Link href="/portal/marketplace" className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-dp-secondary hover:underline mb-3 lg:hidden"><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}</Link>
+              <Link href="/portal/marketplace" className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold text-dp-secondary hover:underline mb-3 lg:hidden"><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}</Link>
               <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-2">{t('af.tapMapHint')}</p>
               <LeafletSinglePinPicker lat={pickedPin?.lat ?? null} lng={pickedPin?.lng ?? null} onChange={(p) => setPickedPin(p)} />
               <div className="flex items-center gap-2 mt-2.5">
-                <button onClick={confirmPickedPin} disabled={!pickedPin} className="px-3.5 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('af.confirmPinBtn')}</button>
+                <button onClick={confirmPickedPin} disabled={!pickedPin} className="px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('af.confirmPinBtn')}</button>
                 <button onClick={() => { setPickingOnMap(false); setPickedPin(null) }} className="px-3.5 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer border border-dp-outline-variant hover:bg-dp-surface-container">{t('action.cancel')}</button>
               </div>
             </div>

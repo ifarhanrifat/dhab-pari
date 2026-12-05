@@ -392,8 +392,8 @@ export default function CustomersPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-16">
-      <Link href="/portal/my-shop" className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold hover:underline mb-3" style={{ color: ACCENT }}><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</Link>
-      <h1 className="font-heading text-[22px] sm:text-[24px] font-bold leading-[32px] mb-1 flex items-center gap-2" style={{ color: INK }}><Users size={22} /> {t('sk.customersHeading')}</h1>
+      <Link href="/portal/my-shop" className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold hover:underline mb-3" style={{ color: ACCENT }}><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</Link>
+      <h1 className="font-heading text-[14px] font-bold mb-1 flex items-center gap-2" style={{ color: INK }}><Users size={15} /> {t('sk.customersHeading')}</h1>
       <p className="font-sans text-[13px] text-[#7a736d] mb-4">{t('sk.customersSubtitle')}</p>
 
       {customers.length > 0 && (
@@ -436,7 +436,7 @@ export default function CustomersPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowNew(false)}>
           <div className="bg-white p-5 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[18px] font-bold" style={{ color: INK }}>{t('sk.newCustomerBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold" style={{ color: INK }}>{t('sk.newCustomerBtn')}</h2>
               <button onClick={() => setShowNew(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <div className="space-y-2.5">
@@ -498,14 +498,14 @@ export default function CustomersPage() {
                   <p className="font-sans text-[11px] mb-1.5" style={{ color: ACCENT_DARK }}>{t('sk.linkCodeHint').replace('{name}', openCustomer.name_ur || openCustomer.name)}</p>
                   <p className="font-heading text-[26px] font-bold text-center tracking-[0.15em] ltr-num mb-1" style={{ color: ACCENT_DARK }}>{linkCode}</p>
                   <p className="font-sans text-[10px] text-center text-[#7a736d] mb-2">{t('sk.linkCodeExpiresHint')}</p>
-                  <button onClick={sendCodeOnWhatsApp} className="w-full flex items-center justify-center gap-1.5 py-2 text-white font-sans text-[12px] font-semibold cursor-pointer" style={{ background: '#25D366' }}>
+                  <button onClick={sendCodeOnWhatsApp} className="w-full flex items-center justify-center gap-1.5 py-2 text-white font-sans text-[11px] font-semibold cursor-pointer" style={{ background: '#25D366' }}>
                     <MessageCircle size={13} /> {t('sk.sendCodeWhatsappBtn')}
                   </button>
                 </div>
               ) : openCustomer.linked_count >= LINK_CAP ? (
                 <p className="font-sans text-[10.5px] text-center text-[#7a736d]">{t('sk.linkCapReachedHint')}</p>
               ) : (
-                <button onClick={generateLinkCode} disabled={generatingCode} className="w-full flex items-center justify-center gap-1.5 py-2 border font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
+                <button onClick={generateLinkCode} disabled={generatingCode} className="w-full flex items-center justify-center gap-1.5 py-2 border font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
                   {generatingCode ? <Loader2 size={13} className="animate-spin" /> : <Link2 size={13} />} {t(openCustomer.linked_count > 0 ? 'sk.linkAnotherBtn' : 'sk.linkToPortalBtn')}
                 </button>
               )}
@@ -516,12 +516,12 @@ export default function CustomersPage() {
               <p className="font-heading text-[24px] font-bold ltr-num" style={{ color: openCustomer.balance > 0 ? ACCENT_DARK : INK }}>{fmt(openCustomer.balance)}</p>
               <div className="flex items-center gap-2 mt-3">
                 <input inputMode="decimal" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} placeholder={t('sk.paymentAmountPlaceholder')} className="input-field flex-1 ltr-num" />
-                <button onClick={recordPayment} disabled={recordingPayment} className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 text-white font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: INK }}>
+                <button onClick={recordPayment} disabled={recordingPayment} className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 text-white font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: INK }}>
                   {recordingPayment ? <Loader2 size={14} className="animate-spin" /> : <Wallet size={14} />} {t('sk.recordPaymentBtn')}
                 </button>
               </div>
               <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder={t('sk.paymentNotePlaceholder')} className="input-field mt-2 text-[12px]" />
-              <button onClick={generateInvoice} disabled={generatingInvoice} className="w-full mt-2 flex items-center justify-center gap-1.5 py-2.5 border font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
+              <button onClick={generateInvoice} disabled={generatingInvoice} className="w-full mt-2 flex items-center justify-center gap-1.5 py-2.5 border font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
                 {generatingInvoice ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {t('sk.generateBillBtn')}
               </button>
             </div>
@@ -595,7 +595,7 @@ export default function CustomersPage() {
         <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setEditingSaleId(null)}>
           <div className="bg-white w-full sm:max-w-sm p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[16px] font-bold flex items-center gap-1.5" style={{ color: INK }}><Pencil size={16} /> {t('sk.editSaleBtn')}</h2>
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-1.5" style={{ color: INK }}><Pencil size={15} /> {t('sk.editSaleBtn')}</h2>
               <button onClick={() => setEditingSaleId(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <p className="font-sans text-[11px] text-[#7a736d] mb-3">{t('sk.editSaleHint')}</p>
@@ -640,8 +640,8 @@ export default function CustomersPage() {
         <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setViewingInvoice(null)}>
           <div className="bg-white w-full sm:max-w-md max-h-[90vh] flex flex-col shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#e2ded9' }}>
-              <h2 className="font-heading text-[16px] font-bold flex items-center gap-1.5" style={{ color: INK }}>
-                <Receipt size={16} style={{ color: ACCENT }} /> {viewingInvoice ? t('sk.invoiceTitle').replace('{n}', String(viewingInvoice.invoice_number)) : ''}
+              <h2 className="font-heading text-[14px] font-bold flex items-center gap-1.5" style={{ color: INK }}>
+                <Receipt size={15} style={{ color: ACCENT }} /> {viewingInvoice ? t('sk.invoiceTitle').replace('{n}', String(viewingInvoice.invoice_number)) : ''}
               </h2>
               <button onClick={() => setViewingInvoice(null)} className="cursor-pointer"><X size={18} /></button>
             </div>

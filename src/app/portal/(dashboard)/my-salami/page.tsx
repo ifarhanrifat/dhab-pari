@@ -36,13 +36,13 @@ export default function MySalamiPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2 mb-6"><Gift size={22} className="text-dp-secondary" /> {t('sl.myPledges')}</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-6"><Gift size={15} className="text-dp-secondary" /> {t('sl.myPledges')}</h1>
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : pledges.length === 0 ? (
         <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('sl.noPledgesYet')}</p>
-          <Link href="/events" className="text-dp-secondary font-sans text-[13px] font-semibold mt-2 inline-block hover:underline">{t('ve.pageTitle')} →</Link>
+          <Link href="/events" className="text-dp-secondary font-sans text-[11px] font-semibold mt-2 inline-block hover:underline">{t('ve.pageTitle')} →</Link>
         </div>
       ) : (
         <div className="space-y-3 max-w-xl">

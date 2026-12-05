@@ -153,7 +153,7 @@ export default function MyCreditPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-1">
-        <h1 className="font-heading text-[22px] sm:text-[24px] font-bold text-dp-primary flex items-center gap-2"><Wallet size={22} /> {t('sk.myCreditHeading')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Wallet size={15} /> {t('sk.myCreditHeading')}</h1>
       </div>
       <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{t('sk.myCreditSubtitle')}</p>
 
@@ -188,7 +188,7 @@ export default function MyCreditPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowRedeem(false)}>
           <div className="bg-white p-5 w-full max-w-sm rounded-lg shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-[18px] font-bold" style={{ color: INK }}>{t('sk.redeemCodeTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold" style={{ color: INK }}>{t('sk.redeemCodeTitle')}</h2>
               <button onClick={() => setShowRedeem(false)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12px] text-dp-on-surface-variant mb-2.5">{t('sk.redeemCodeHint')}</p>

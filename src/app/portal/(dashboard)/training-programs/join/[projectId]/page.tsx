@@ -126,11 +126,11 @@ export default function JoinAcademyPage({ params }: { params: Promise<{ projectI
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <Link href="/portal/training-programs" className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13px] font-semibold mb-4 hover:underline">
+      <Link href="/portal/training-programs" className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[11px] font-semibold mb-4 hover:underline">
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('tp.backToMyFees')}
       </Link>
-      <h1 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2 mb-1">
-        <Users size={20} className="text-dp-secondary" /> {projectTitle}
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-1">
+        <Users size={15} className="text-dp-secondary" /> {projectTitle}
       </h1>
       <p className="font-sans text-[13.5px] text-dp-on-surface-variant mb-6">{t('tp.joinFormHint')}</p>
 
@@ -218,7 +218,7 @@ export default function JoinAcademyPage({ params }: { params: Promise<{ projectI
             </p>
           )}
 
-          <button onClick={submit} disabled={saving || isFull} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary disabled:opacity-50 disabled:cursor-not-allowed">
+          <button onClick={submit} disabled={saving || isFull} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary disabled:opacity-50 disabled:cursor-not-allowed">
             {saving ? t('af.saving') : t('tp.submitRequestBtn')}
           </button>
         </div>

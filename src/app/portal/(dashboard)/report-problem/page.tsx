@@ -71,7 +71,7 @@ export default function ReportProblemPage() {
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><AlertTriangle size={22} className="text-dp-secondary" /> {t('cr.myReports')} <PortalHelp pageKey="reportProblem" /></h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><AlertTriangle size={15} className="text-dp-secondary" /> {t('cr.myReports')} <PortalHelp pageKey="reportProblem" /></h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('cr.blurb')}</p>
         </div>
         <button onClick={() => { setForm(empty); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold active:scale-[0.98] hover:bg-dp-primary transition-colors cursor-pointer">
@@ -113,7 +113,7 @@ export default function ReportProblemPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('cr.newReport')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('cr.newReport')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

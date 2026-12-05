@@ -108,8 +108,8 @@ export default function ShopStaffPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-16">
-      <Link href="/portal/my-shop" className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold hover:underline mb-3" style={{ color: ACCENT }}><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</Link>
-      <h1 className="font-heading text-[22px] sm:text-[24px] font-bold leading-[32px] mb-1 flex items-center gap-2" style={{ color: INK }}><Users size={22} /> {t('sk.staffHeading')}</h1>
+      <Link href="/portal/my-shop" className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold hover:underline mb-3" style={{ color: ACCENT }}><ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {isUrdu && shop.name_ur ? shop.name_ur : shop.name}</Link>
+      <h1 className="font-heading text-[14px] font-bold mb-1 flex items-center gap-2" style={{ color: INK }}><Users size={15} /> {t('sk.staffHeading')}</h1>
       <p className="font-sans text-[13px] text-[#7a736d] mb-4">{t('sk.staffSubtitle')}</p>
 
       {isOriginalOwner && (
@@ -117,7 +117,7 @@ export default function ShopStaffPage() {
           <p className="font-sans text-[12px] font-semibold mb-2" style={{ color: INK }}>{t('sk.addStaffHeading')}</p>
           <div className="flex items-center gap-2">
             <input value={mobile} onChange={(e) => { setMobile(e.target.value); setFound(undefined) }} placeholder={t('sk.staffMobilePlaceholder')} className="input-field flex-1 ltr-num" dir="ltr" />
-            <button onClick={searchMobile} disabled={searching || !mobile.trim()} className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 border font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
+            <button onClick={searchMobile} disabled={searching || !mobile.trim()} className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 border font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
               {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} {t('sk.searchBtn')}
             </button>
           </div>
@@ -125,7 +125,7 @@ export default function ShopStaffPage() {
           {found && (
             <div className="flex items-center justify-between gap-2 mt-2 p-2.5 border" style={{ borderColor: '#f4a68f', background: '#fce3dc' }}>
               <span className="font-sans text-[13px] font-semibold" style={{ color: ACCENT_DARK }}>{found.full_name}</span>
-              <button onClick={addStaff} disabled={adding} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-white font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: ACCENT }}>
+              <button onClick={addStaff} disabled={adding} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-white font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: ACCENT }}>
                 {adding ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} {t('sk.addStaffBtn')}
               </button>
             </div>

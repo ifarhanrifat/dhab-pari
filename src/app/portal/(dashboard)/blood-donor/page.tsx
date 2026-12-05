@@ -152,7 +152,7 @@ export default function PortalBloodDonorPage() {
   return (
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><Droplet size={22} className="text-dp-error" /> {t('p.bloodRegistration')} <PortalHelp pageKey="bloodDonor" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Droplet size={15} className="text-dp-error" /> {t('p.bloodRegistration')} <PortalHelp pageKey="bloodDonor" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('p.bloodRegBlurb')}</p>
       </div>
 
@@ -160,7 +160,7 @@ export default function PortalBloodDonorPage() {
           list below: one is "can you help?", this is "what happened to mine?" */}
       {myRequests.length > 0 && (
         <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 max-w-md">
-          <h2 className="font-heading text-[18px] font-bold text-dp-primary mb-2">{t('p.myBloodRequests')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-2">{t('p.myBloodRequests')}</h2>
           <div className="space-y-3">
             {myRequests.map((r) => {
               const st = MY_STATUS_KEY[r.status] ?? { key: '', cls: 'bg-dp-surface-container text-dp-on-surface-variant' }
@@ -323,7 +323,7 @@ export default function PortalBloodDonorPage() {
           {saving ? t('p.saving') : registered ? t('p.update') : t('p.registerAsBloodDonor')}
         </button>
         {registered && (
-          <button onClick={remove} disabled={saving} className="w-full border border-dp-outline-variant text-dp-on-surface-variant py-2.5 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
+          <button onClick={remove} disabled={saving} className="w-full border border-dp-outline-variant text-dp-on-surface-variant py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
             {t('p.removeRegistration')}
           </button>
         )}

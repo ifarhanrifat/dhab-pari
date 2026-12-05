@@ -170,7 +170,7 @@ export default function PortalRecurringPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2">{t('p.recurringDonations')} <PortalHelp pageKey="recurring" /></h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">{t('p.recurringDonations')} <PortalHelp pageKey="recurring" /></h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('p.recurringBlurb')}</p>
         </div>
         <button onClick={() => { setForm(empty); setAcknowledged(false); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors">
@@ -268,7 +268,7 @@ export default function PortalRecurringPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setChangingPool(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{isUrdu ? 'رقم تبدیل کریں' : 'Change monthly amount'}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{isUrdu ? 'رقم تبدیل کریں' : 'Change monthly amount'}</h2>
               <button onClick={() => setChangingPool(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{changingPool.particular}</p>
@@ -293,7 +293,7 @@ export default function PortalRecurringPage() {
         // + overflow-y-auto on the card is the same established fix.
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-start sm:items-center justify-center p-4 overflow-y-auto" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md my-4 sm:my-0 max-h-[calc(100vh-2rem)] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('p.newRecurring')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('p.newRecurring')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
             <div className="space-y-4">
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.amountPkr')}</label>

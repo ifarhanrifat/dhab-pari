@@ -79,17 +79,17 @@ export default function AskForHelpPage() {
     <div>
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><HandHeart size={22} className="text-dp-secondary" /> {t('hr.myRequests')} <PortalHelp pageKey="askForHelp" /></h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><HandHeart size={15} className="text-dp-secondary" /> {t('hr.myRequests')} <PortalHelp pageKey="askForHelp" /></h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('hr.blurb')}</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold active:scale-[0.98] hover:bg-dp-primary transition-colors cursor-pointer">
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold active:scale-[0.98] hover:bg-dp-primary transition-colors cursor-pointer">
           <PlusCircle size={16} /> {t('hr.newRequest')}
         </button>
       </div>
 
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 max-w-xl flex items-center justify-between gap-3">
         <p className="font-sans text-[13px] text-red-900"><Droplet size={14} className="inline me-1" /> {t('hr.bloodRedirect')}</p>
-        <Link href="/blood" className="text-red-700 font-semibold text-[13px] shrink-0 hover:underline">{t('hr.goToBlood')}</Link>
+        <Link href="/blood" className="text-red-700 font-semibold text-[11px] shrink-0 hover:underline">{t('hr.goToBlood')}</Link>
       </div>
 
       {loading ? (
@@ -124,7 +124,7 @@ export default function AskForHelpPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('hr.newRequest')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('hr.newRequest')}</h2>
               <button onClick={() => setShowForm(false)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
             <div className="space-y-4">

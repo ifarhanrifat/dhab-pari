@@ -58,9 +58,9 @@ export default function PortalTalentShowcasePage() {
   const needsGuardianInfo = user.is_minor && (!user.guardian_name || !user.guardian_mobile)
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><Sparkles size={22} className="text-dp-secondary" /> {t('ts.title')} <PortalHelp pageKey="talentShowcase" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Sparkles size={15} className="text-dp-secondary" /> {t('ts.title')} <PortalHelp pageKey="talentShowcase" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('ts.portalBlurb')}</p>
       </div>
 

@@ -108,7 +108,7 @@ export default function FundManagementPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2 mb-2"><Landmark size={22} className="text-dp-secondary" /> {t('fnd.pageTitle')}</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-2"><Landmark size={15} className="text-dp-secondary" /> {t('fnd.pageTitle')}</h1>
       <p className="font-sans text-[14px] text-dp-on-surface-variant mb-6">{t('fnd.pageIntro')}</p>
 
       {hasNothing ? (
@@ -119,7 +119,7 @@ export default function FundManagementPage() {
         <div className="space-y-8 max-w-2xl">
           {salamiAccounts.length > 0 && (
             <div>
-              <h2 className="font-heading text-[18px] font-bold text-dp-on-surface flex items-center gap-2 mb-3"><Gift size={18} className="text-dp-secondary" /> {t('fnd.weddingSalamiSection')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-on-surface flex items-center gap-2 mb-3"><Gift size={15} className="text-dp-secondary" /> {t('fnd.weddingSalamiSection')}</h2>
               <div className="space-y-4">
                 {salamiAccounts.map((a) => (
                   <div key={a.id} className="bg-dp-surface-container-low rounded-lg p-4">
@@ -137,7 +137,7 @@ export default function FundManagementPage() {
 
           {chandaCampaigns.length > 0 && (
             <div>
-              <h2 className="font-heading text-[18px] font-bold text-dp-on-surface flex items-center gap-2 mb-3"><Landmark size={18} className="text-dp-secondary" /> {t('fnd.chandaSection')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-on-surface flex items-center gap-2 mb-3"><Landmark size={15} className="text-dp-secondary" /> {t('fnd.chandaSection')}</h2>
               <div className="space-y-4">
                 {chandaCampaigns.map((c) => (
                   <div key={c.id} className="bg-dp-surface-container-low rounded-lg p-4">

@@ -705,7 +705,7 @@ export default function PortalWazifaPage() {
   // heading text flowing from it) without moving the section box itself.
   const label = `block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1.5${isUrdu ? ' text-right' : ''}`
   const section = 'bg-white border border-dp-outline-variant rounded-lg p-5 sm:p-6 mb-4'
-  const heading = `font-heading text-[18px] font-bold text-dp-primary mb-1${isUrdu ? ' text-right' : ''}`
+  const heading = `font-heading text-[14px] font-bold text-dp-primary mb-1${isUrdu ? ' text-right' : ''}`
 
   // Every section carries its number, so a form this long reads as a sequence
   // with an end rather than an unbroken wall. The number is also what a
@@ -733,16 +733,16 @@ export default function PortalWazifaPage() {
   )
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-3xl">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-[1200px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[22px] sm:text-[26px] font-bold leading-[36px] text-dp-primary flex items-center gap-2.5">
-            <BookOpen size={24} className="text-dp-secondary" /> {t('pwz.title')} <PortalHelp pageKey="wazifa" />
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5">
+            <BookOpen size={15} className="text-dp-secondary" /> {t('pwz.title')} <PortalHelp pageKey="wazifa" />
           </h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('pwz.blurb')}</p>
         </div>
         <button onClick={printForm}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer print:hidden">
+          className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer print:hidden">
           <Printer size={15} /> {t('pwz.print')}
         </button>
       </div>
@@ -846,7 +846,7 @@ export default function PortalWazifaPage() {
               <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('pwz.seeApplicationBelow')}</p>
               <div className="flex gap-2 shrink-0">
                 <button onClick={openForm}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface font-sans text-[12.5px] font-bold rounded-lg hover:text-dp-primary cursor-pointer">
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface font-sans text-[11px] font-bold rounded-lg hover:text-dp-primary cursor-pointer">
                   <FileText size={13} /> {t('pwz.viewApplication')}
                 </button>
                 <button onClick={() => { openForm(); setTimeout(printForm, 300) }}
@@ -876,12 +876,12 @@ export default function PortalWazifaPage() {
             <div className="flex gap-2 shrink-0">
               {isEditable && (
                 <button onClick={openForm}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-primary text-white font-sans text-[12.5px] font-bold rounded-lg hover:opacity-90 cursor-pointer">
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-primary text-white font-sans text-[11px] font-bold rounded-lg hover:opacity-90 cursor-pointer">
                   {t('pwz.continueEditing')}
                 </button>
               )}
               <button onClick={openForm}
-                className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface font-sans text-[12.5px] font-bold rounded-lg hover:text-dp-primary cursor-pointer">
+                className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface font-sans text-[11px] font-bold rounded-lg hover:text-dp-primary cursor-pointer">
                 <FileText size={13} /> {t('pwz.viewApplication')}
               </button>
               <button onClick={() => { openForm(); setTimeout(printForm, 300) }}
@@ -907,8 +907,8 @@ export default function PortalWazifaPage() {
           the one applying below: name a specific student, or join the
           shared pool with no name attached. */}
       <div className="mb-6 print:hidden">
-        <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-1 flex items-center gap-2">
-          <HandCoins size={18} className="text-dp-secondary" /> {t('pwz.sponsor.title')}
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-1 flex items-center gap-2">
+          <HandCoins size={15} className="text-dp-secondary" /> {t('pwz.sponsor.title')}
         </h2>
         <p className="font-sans text-[13px] text-dp-on-surface-variant mb-3 leading-relaxed">{t('pwz.sponsor.blurb')}</p>
 
@@ -1006,7 +1006,7 @@ export default function PortalWazifaPage() {
                     {a.has_proof ? (
                       <p className="font-sans text-[11.5px] text-dp-secondary font-semibold">{t('pool.proofAttached')}</p>
                     ) : (
-                      <Link href="/portal/statement" className="font-sans text-[12px] font-bold text-dp-secondary hover:underline">
+                      <Link href="/portal/statement" className="font-sans text-[11px] font-bold text-dp-secondary hover:underline">
                         {t('pool.payOnStatement')}
                       </Link>
                     )}
@@ -1069,7 +1069,7 @@ export default function PortalWazifaPage() {
       {/* ── What the committee decided ───────────────────────────────── */}
       {decisions.length > 0 && (
         <div className="mb-6 print:hidden">
-          <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-3">{t('pwz.myApplications')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('pwz.myApplications')}</h2>
           <div className="space-y-3">
             {decisions.map((d) => {
               const approved = d.decision === 'approved_full' || d.decision === 'approved_partial'
@@ -1146,7 +1146,7 @@ export default function PortalWazifaPage() {
       {/* ── A loan being repaid ───────────────────────────────────────── */}
       {loans.length > 0 && (
         <div className="mb-6 print:hidden">
-          <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-3">{t('pwz.myLoan')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('pwz.myLoan')}</h2>
           <div className="space-y-2.5">
             {loans.map((l) => (
               <div key={l.award_id} className="bg-white border border-dp-outline-variant rounded-lg px-4 py-4">
@@ -1194,7 +1194,7 @@ export default function PortalWazifaPage() {
           were fixed when the committee sent it (migration 269). */}
       {agreements.length > 0 && (
         <div className="mb-6 print:hidden">
-          <h2 className="font-heading text-[20px] font-bold text-dp-primary mb-3">{t('pwz.ag.heading')}</h2>
+          <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-3">{t('pwz.ag.heading')}</h2>
           <div className="space-y-3">
             {agreements.map((ag) => (
               <div key={ag.agreement_id}
@@ -1241,7 +1241,7 @@ export default function PortalWazifaPage() {
       {statement?.has_account && (
         <div className="mb-6 print:hidden">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('pwz.stmt.heading')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pwz.stmt.heading')}</h2>
             <p className="font-sans text-[13px] font-semibold text-dp-on-surface-variant">
               {t('pwz.stmt.balance')}: <span className="text-dp-primary font-bold">{fmt(statement.balance)}</span>
             </p>
@@ -1319,13 +1319,13 @@ export default function PortalWazifaPage() {
               {savedId ? t('pwz.savedTitle') : t('pwz.startApplication')}
             </p>
             <button onClick={closeForm} type="button"
-              className="flex items-center gap-1.5 font-sans text-[12.5px] font-bold text-dp-on-surface hover:text-dp-primary cursor-pointer">
+              className="flex items-center gap-1.5 font-sans text-[11px] font-bold text-dp-on-surface hover:text-dp-primary cursor-pointer">
               {t('pwz.close')} <X size={16} />
             </button>
           </div>
         )}
         <div className="hidden print:block mb-4">
-          <h2 className="font-heading text-[22px] font-bold">{t('pwz.printHeading')}</h2>
+          <h2 className="font-heading text-[14px] font-bold">{t('pwz.printHeading')}</h2>
           <p className="font-sans text-[12px]">{t('pwz.printSubheading')}</p>
         </div>
 
@@ -2021,7 +2021,7 @@ export default function PortalWazifaPage() {
             admin screen where the marks are typed back in — so the paper and
             the record cannot drift apart. */}
         <div className="hidden print:block border-2 border-black rounded p-4 mb-4" style={{ breakInside: 'avoid' }}>
-          <h2 className="font-heading text-[17px] font-bold mb-1">{t('pwz.v.printTitle')}</h2>
+          <h2 className="font-heading text-[14px] font-bold mb-1">{t('pwz.v.printTitle')}</h2>
           <p className="font-sans text-[11px] mb-3">{t('pwz.v.printSubtitle')}</p>
 
           <table className="w-full border-collapse text-[11.5px] font-sans">
@@ -2172,7 +2172,7 @@ export default function PortalWazifaPage() {
             </button>
           </div>
           <button disabled={busy} onClick={closeForm} type="button"
-            className="w-full text-center font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:text-dp-primary cursor-pointer disabled:opacity-50">
+            className="w-full text-center font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:text-dp-primary cursor-pointer disabled:opacity-50">
             {t('pwz.close')}
           </button>
         </div>
@@ -2193,7 +2193,7 @@ export default function PortalWazifaPage() {
             </div>
           </div>
           <button onClick={closeForm} type="button"
-            className="w-full text-center font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:text-dp-primary cursor-pointer">
+            className="w-full text-center font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:text-dp-primary cursor-pointer">
             {t('pwz.close')}
           </button>
         </div>
@@ -2207,7 +2207,7 @@ export default function PortalWazifaPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 print:hidden" onClick={() => setGiving(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[20px] font-bold text-dp-primary">
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">
                 {giving.target ? t('pwz.sponsor.giveForTitle') : t('pool.joinTitle')}
               </h2>
               <button onClick={() => setGiving(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
@@ -2274,7 +2274,7 @@ export default function PortalWazifaPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 print:hidden" onClick={() => setChangingShare(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pool.changeTitle')}</h2>
               <button onClick={() => setChangingShare(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={18} /></button>
             </div>
             <input type="number" min={1} value={changeAmount || ''}
@@ -2296,7 +2296,7 @@ export default function PortalWazifaPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 print:hidden" onClick={() => setSigning(null)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-[19px] font-bold text-dp-primary">{t('pwz.ag.reviewAndSign')}</h2>
+              <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pwz.ag.reviewAndSign')}</h2>
               <button onClick={() => setSigning(null)} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
             </div>
 
@@ -2320,7 +2320,7 @@ export default function PortalWazifaPage() {
             <p className="font-sans text-[13px] text-dp-on-surface-variant leading-relaxed mb-4">{signing.terms_text}</p>
 
             <button onClick={printForm} type="button"
-              className="w-full flex items-center justify-center gap-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg py-2 font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer mb-4">
+              className="w-full flex items-center justify-center gap-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg py-2 font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer mb-4">
               <Printer size={14} /> {t('pwz.ag.printThis')}
             </button>
 

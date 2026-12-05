@@ -128,7 +128,7 @@ export default function OrderCityPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-16 max-w-lg mx-auto">
       <div className="mb-5">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><Truck size={22} className="text-dp-secondary" /> {t('vp.dispatchPageTitle')}</h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Truck size={15} className="text-dp-secondary" /> {t('vp.dispatchPageTitle')}</h1>
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('vp.orderCitySubtitle')}</p>
       </div>
 
@@ -168,7 +168,7 @@ export default function OrderCityPage() {
               <input type="number" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={t('vp.goodsBudgetPlaceholder')} className="input-field" />
               <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('vp.deliveryAddressPlaceholder')} className="input-field" />
             </div>
-            <button onClick={post} disabled={posting} className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50">
+            <button onClick={post} disabled={posting} className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50">
               {posting ? t('action.saving') : t('vp.sendDispatchCallBtn')}
             </button>
           </div>

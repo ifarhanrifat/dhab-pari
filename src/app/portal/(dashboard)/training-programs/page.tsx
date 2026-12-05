@@ -165,7 +165,7 @@ export default function PortalTrainingProgramsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-6">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp-primary flex items-center gap-2"><Layers size={22} className="text-dp-secondary" /> {t('tp.academiesTitle')} <PortalHelp pageKey="trainingPrograms" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Layers size={15} className="text-dp-secondary" /> {t('tp.academiesTitle')} <PortalHelp pageKey="trainingPrograms" /></h1>
         <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('tp.portalBlurb')}</p>
       </div>
 
@@ -270,7 +270,7 @@ export default function PortalTrainingProgramsPage() {
                       <span>{t('pj.spentShort')} <span className="ltr-num">{fmt(f.spent)}</span></span>
                     </div>
                     <Link href={`/portal/donate?project=${a.id}`}
-                      className="flex items-center justify-center gap-1 w-full py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-colors">
+                      className="flex items-center justify-center gap-1 w-full py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-colors">
                       <HandHeart size={13} /> {t('p.donateNow')}
                     </Link>
                   </div>
@@ -294,7 +294,7 @@ export default function PortalTrainingProgramsPage() {
                   </div>
                 )}
 
-                <Link href={`/portal/training-programs/join/${a.id}`} className="mt-3 flex items-center justify-center gap-1 w-full py-2 border-2 border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-colors">
+                <Link href={`/portal/training-programs/join/${a.id}`} className="mt-3 flex items-center justify-center gap-1 w-full py-2 border-2 border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-colors">
                   {myRowsHere.length > 0 ? t('tp.bookAnotherBtn') : t('tp.joinBtn')} <ArrowRight size={12} className={isUrdu ? 'rotate-180' : ''} />
                 </Link>
                 </div>
@@ -339,7 +339,7 @@ export default function PortalTrainingProgramsPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPayFor(null)}>
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white rounded-lg max-w-[420px] w-full p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading text-[18px] font-bold text-dp-primary">{payFor.studentName}</h3>
+              <h3 className="font-heading text-[14px] font-bold text-dp-primary">{payFor.studentName}</h3>
               <button onClick={() => setPayFor(null)} className="cursor-pointer"><X size={20} /></button>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('tp.paymentModalHint')}</p>
@@ -354,7 +354,7 @@ export default function PortalTrainingProgramsPage() {
                 <option value="easypaisa">Easypaisa</option>
               </select>
               <DonationReceiptUpload onUpload={setReceiptPath} />
-              <button onClick={submitPayment} disabled={submittingPayment || payAmount <= 0 || !receiptPath} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={submitPayment} disabled={submittingPayment || payAmount <= 0 || !receiptPath} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary disabled:opacity-50 disabled:cursor-not-allowed">
                 {submittingPayment ? t('p.submitting') : t('tp.submitPaymentBtn')}
               </button>
             </div>

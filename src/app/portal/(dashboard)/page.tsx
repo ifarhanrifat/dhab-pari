@@ -161,7 +161,7 @@ export default function PortalDashboardPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="mb-8">
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary flex items-center gap-2">{t('p.welcome')}, {user.full_name} <PortalHelp pageKey="dashboard" /></h1>
+        <h1 className="font-heading text-[14px] font-bold text-dp2-primary flex items-center gap-2">{t('p.welcome')}, {user.full_name} <PortalHelp pageKey="dashboard" /></h1>
         <p className="font-sans text-[15px] text-slate-500 mt-1">
           {user.consumer_id ? <>{t('p.consumerNo')}<span className="ltr-num">{user.consumer_id}</span></> : t('p.noLinkedWaterConnection')} · {t('p.mobileLabel')} <span className="ltr-num">{user.mobile}</span>
         </p>
@@ -211,7 +211,7 @@ export default function PortalDashboardPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2.5">
             <p className="font-sans text-[13px] font-bold text-slate-500 uppercase tracking-[0.05em]">{t('p.projectsHeading')}</p>
-            <Link href="/projects" className="flex items-center gap-1 text-dp2-primary-dark font-sans text-[13px] font-semibold hover:underline">
+            <Link href="/projects" className="flex items-center gap-1 text-dp2-primary-dark font-sans text-[11px] font-semibold hover:underline">
               {t('p.viewAll')} <ArrowRight size={12} className={isUrdu ? 'rotate-180' : ''} />
             </Link>
           </div>
@@ -252,7 +252,7 @@ export default function PortalDashboardPage() {
         <div>
           <div className="flex items-center justify-between mb-2.5">
             <p className="font-sans text-[13px] font-bold text-slate-500 uppercase tracking-[0.05em]">{t('p.academiesHeading')}</p>
-            <Link href="/portal/training-programs" className="flex items-center gap-1 text-dp2-primary-dark font-sans text-[13px] font-semibold hover:underline">
+            <Link href="/portal/training-programs" className="flex items-center gap-1 text-dp2-primary-dark font-sans text-[11px] font-semibold hover:underline">
               {t('p.viewAll')} <ArrowRight size={12} className={isUrdu ? 'rotate-180' : ''} />
             </Link>
           </div>
