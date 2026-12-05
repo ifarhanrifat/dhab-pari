@@ -164,10 +164,33 @@ export function Home2(props: Home2Props) {
   const marketplaceHub = [
     { key: 'mp_shops', emoji: '🏪', title: t('mp.shopsPillarTitle', 'Shops & Market'), sub: t('mp.shopsPillarHint', 'Order from village shops or from the city'), chip: ub('Shops', 'دکانیں'), tags: [], bg: 'linear-gradient(to right,#005A36,#166534)', href: '/portal/marketplace/shops' },
     { key: 'mp_adda', emoji: '🚐', title: t('af.addaBoardPageTitle', 'Adda Board'), sub: t('af.addaBoardCardHint', 'Live queue, timings and seats for the village-to-city stands'), chip: ub('Live', 'لائیو'), tags: [], bg: 'linear-gradient(to right,#033a22,#005A36)', href: '/portal/marketplace/adda' },
-    { key: 'mp_order_city', emoji: '🛒', title: t('vp.dispatchPageTitle', 'Order From a City Shop'), sub: t('vp.orderCityCardHint', 'Post what you need — nearby vehicles answer, cheaper if one is already there'), chip: ub('City', 'شہر'), tags: [], bg: 'linear-gradient(to right,#78350f,#b45309)', href: '/portal/marketplace/order-city' },
-    { key: 'mp_city_purchase', emoji: '📦', title: t('vp.cityPurchasePageTitle', 'City Purchase'), sub: t('vp.cityPurchaseCardHint', 'Buy a specific item from a shop or pharmacy — attach a photo, pin the spot, a driver purchases and delivers it'), chip: ub('Purchase', 'خریداری'), tags: [], bg: 'linear-gradient(to right,#ab4823,#C85A32)', href: '/portal/marketplace/city-purchase' },
+    {
+      // Real conflict found live, 2026-12-05: this tile and the next one
+      // both answer "I need something bought/brought from the city," and
+      // sat side by side with near-identical copy — a rider genuinely
+      // couldn't tell which to tap. They're NOT duplicates underneath
+      // (this one broadcasts to every nearby vehicle via create_dispatch_
+      // call; the next one is a single named driver buying one specific
+      // item via create_city_purchase_request) — kept both, sharpened the
+      // copy so the mechanism difference is obvious at a glance instead
+      // of merging two live, differently-backed features.
+      key: 'mp_order_city', emoji: '🛒', title: t('vp.dispatchPageTitle', 'Order From a City Shop'), sub: t('vp.orderCityCardHint', 'Broadcast to every nearby vehicle at once — fastest, cheaper if one is already there'), chip: ub('City', 'شہر'), tags: [], bg: 'linear-gradient(to right,#78350f,#b45309)', href: '/portal/marketplace/order-city',
+    },
+    { key: 'mp_city_purchase', emoji: '📦', title: t('vp.cityPurchasePageTitle', 'City Purchase'), sub: t('vp.cityPurchaseCardHint', 'One driver buys one specific item for you — attach a photo, no broadcast'), chip: ub('Purchase', 'خریداری'), tags: [], bg: 'linear-gradient(to right,#ab4823,#C85A32)', href: '/portal/marketplace/city-purchase' },
     { key: 'mp_parcel', emoji: '✉️', title: t('vp.parcelPageTitle', 'Parcel Delivery'), sub: t('vp.parcelCardHint', 'Send an existing item with a driver already headed that way'), chip: ub('Parcel', 'پارسل'), tags: [], bg: 'linear-gradient(to right,#713f12,#a16207)', href: '/portal/marketplace/parcel' },
-    { key: 'mp_commute', emoji: '🚗', title: t('vp.commutePageTitle', 'Weekend Commute'), sub: t('vp.commuteCardHint', 'Match with a driver who runs your weekly city commute'), chip: ub('Commute', 'سفر'), tags: [], bg: 'linear-gradient(to right,#0c4a6e,#0369a1)', href: '/portal/marketplace/commute' },
+    {
+      // Real conflict found live, 2026-12-05: this tile used to point at
+      // marketplace/commute, an older one-off matcher that shared/page.tsx's
+      // own comment already says was superseded ("the Home screen's
+      // 'Shared Ride' tile used to hard-route to the unrelated old weekly
+      // commute-matcher... this is the real screen") — but nothing had
+      // actually repointed this tile, so Home2 kept sending riders to the
+      // retired screen while the in-app Travel belt pointed at the new
+      // one. Repointed to the real screen; commute/page.tsx is left
+      // in place (untouched, still has its own pending negotiation
+      // threads to resolve) but is no longer linked from anywhere.
+      key: 'mp_shared_ride', emoji: '👥', title: t('vp.sharedRideHeading', 'Shared Ride'), sub: t('vp.sharedRideCardHint', 'Find a seat in a one-off ride already headed your way'), chip: ub('Shared', 'شیئرڈ'), tags: [], bg: 'linear-gradient(to right,#0c4a6e,#0369a1)', href: '/portal/marketplace/shared',
+    },
     { key: 'mp_shadi', emoji: '💐', title: t('vp.shadiPageTitle', 'Shadi Vehicles'), sub: t('vp.shadiPageSubtitle', 'Hand-pick vehicles for a wedding day at their flat full-day rate.'), chip: ub('Shadi', 'شادی'), tags: [], bg: 'linear-gradient(to right,#3b0764,#6d28d9)', href: '/portal/marketplace/shadi' },
   ]
 

@@ -27,12 +27,13 @@
 // configured stop).
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
-import { Search, Home as HomeIcon, Loader2, Pencil } from 'lucide-react'
+import { Search, Home as HomeIcon, Loader2, Pencil, MapPinned } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -460,6 +461,18 @@ export default function MobilityHomePage() {
                 {(goHomeResults?.length ?? 0) === 0 ? (
                   <div className="flex flex-col gap-2 py-1">
                     <p className="font-sans text-[13px] text-[#94a3b8] text-center py-2">{t('mb.noRidesHomeFound')}</p>
+                    {/* Real gap found live, 2026-12-05: "going home" had a
+                        second, map-first live-GPS discovery screen
+                        (marketplace/nearby — nearby adda queues + nearby
+                        freeform vehicles) that was effectively orphaned:
+                        no rider-facing link anywhere pointed at it. This
+                        is the one moment a rider is already explicitly
+                        stuck looking for a ride home, so it's the right
+                        place to offer it as a real fallback instead of
+                        only the "notify me" option below. */}
+                    <Link href="/portal/marketplace/nearby" className="flex items-center justify-center gap-1.5 font-sans text-[12px] font-semibold text-[#166534] py-1.5">
+                      <MapPinned size={13} /> {t('mb.seeNearbyOnMapBtn')}
+                    </Link>
                     <div className="border border-[#e5e2d0] rounded-xl p-2.5 flex flex-col gap-2">
                       <p className="font-sans text-[11.5px] font-bold text-[#1e293b]">{t('mb.rideHomeNotifyMeHeading')}</p>
                       <input value={notifyOriginLabel} onChange={(e) => setNotifyOriginLabel(e.target.value)} placeholder={t('mb.rideHomeOriginLabelPlaceholder')}

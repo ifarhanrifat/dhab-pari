@@ -6,12 +6,24 @@
 // marketplace page keeps its current chrome untouched until its own
 // redesign pass.
 
+import { usePathname } from 'next/navigation'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { MobilityHeader } from '@/components/mobility/MobilityHeader'
 import { MobilityBottomNav } from '@/components/mobility/MobilityBottomNav'
 
 export default function MobilityLayout({ children }: { children: React.ReactNode }) {
   const { isUrdu } = useLocale()
+  // Real bug, 2026-12-05: "why in the marketplace page is the vehicle
+  // bottom navigation displaying" — the bare hub (/portal/marketplace,
+  // no slug) only lives in this route group to borrow MobilityHeader's
+  // chrome (see the 2026-11-24 comment below), but that meant it also
+  // inherited MobilityBottomNav's 6 tabs (Buses/Machinery/Bookings/...),
+  // all Travel-pillar-specific — wrong on a page whose only job is
+  // picking Shops vs Travel, and jarring the moment a rider picks Shops
+  // and lands on a screen with no bottom nav at all. The hub's own two
+  // pillar cards already are the real navigation here, so it gets none.
+  const pathname = usePathname()
+  const isBareHub = pathname === '/portal/marketplace'
   return (
     // Real bug found live on a desktop browser (original version of this
     // comment): this shell had no width cap at all, so on anything wider
@@ -41,9 +53,9 @@ export default function MobilityLayout({ children }: { children: React.ReactNode
             live): justify-content only redistributes slack that
             exists, so there's nothing to redistribute once content
             already overflows. */}
-        <div className="p-3.5 pb-24 flex-1 flex flex-col justify-center">{children}</div>
+        <div className={`p-3.5 flex-1 flex flex-col justify-center ${isBareHub ? 'pb-6' : 'pb-24'}`}>{children}</div>
       </div>
-      <MobilityBottomNav />
+      {!isBareHub && <MobilityBottomNav />}
     </div>
   )
 }
