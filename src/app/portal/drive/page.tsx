@@ -28,6 +28,7 @@ import {
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X,
+  Wrench, Car, FileText, Info, ShieldCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -39,6 +40,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useLiveLocation } from '@/hooks/useLiveLocation'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { ImageUpload } from '@/components/admin/ImageUpload'
 import {
   FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill, FleetKpiRow,
 } from '@/components/portal/FleetPanel'
@@ -199,7 +201,7 @@ function DriveOperationsPageInner() {
   // effect (below) fires — a driver with more than one route would
   // otherwise land on whichever one happens to load first.
   const requestedRouteId = useSearchParams().get('route')
-  const { t } = useLocale()
+  const { t, isUrdu, setLocale } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const site = useSite()
   const supabase = createClient()
@@ -216,6 +218,36 @@ function DriveOperationsPageInner() {
   // via is_route_member, 719) across every route id this driver has,
   // rather than one more RPC, is read once right after `routes` loads.
   const [activeRouteIds, setActiveRouteIds] = useState<Set<string>>(new Set())
+
+  // Emergency / Vehicle Check / Safety & Incident / My Profile -- four
+  // new full-screen overlays, 2026-12-05, built to match a reference
+  // driver-app mockup's own screens of the same names. Each is real,
+  // not decorative: Emergency's "Send Alert" and Vehicle Check/Safety &
+  // Incident's submit buttons all call real new RPCs (mig 992) backed
+  // by real new tables, not fake UI with nowhere for the data to go.
+  const [showEmergency, setShowEmergency] = useState(false)
+  const [sendingAlert, setSendingAlert] = useState(false)
+
+  const [showVehicleCheck, setShowVehicleCheck] = useState(false)
+  const [inspectionTyresOk, setInspectionTyresOk] = useState(true)
+  const [inspectionLightsOk, setInspectionLightsOk] = useState(true)
+  const [inspectionBrakesOk, setInspectionBrakesOk] = useState(true)
+  const [inspectionMirrorsOk, setInspectionMirrorsOk] = useState(true)
+  const [inspectionDocumentsOk, setInspectionDocumentsOk] = useState(true)
+  const [inspectionFuelPct, setInspectionFuelPct] = useState('100')
+  const [inspectionRemarks, setInspectionRemarks] = useState('')
+  const [submittingInspection, setSubmittingInspection] = useState(false)
+
+  const [showSafetyIncident, setShowSafetyIncident] = useState(false)
+  const [incidentType, setIncidentType] = useState('accident')
+  const [incidentDescription, setIncidentDescription] = useState('')
+  const [incidentPhotoUrl, setIncidentPhotoUrl] = useState('')
+  const [submittingIncident, setSubmittingIncident] = useState(false)
+
+  const [showProfile, setShowProfile] = useState(false)
+  const [profileSection, setProfileSection] = useState<'trips' | 'documents' | 'about' | null>(null)
+  const [tripHistory, setTripHistory] = useState<{ route_id: string; origin: string; destination: string; started_at: string; ended_at: string | null }[]>([])
+  const [myDocuments, setMyDocuments] = useState<{ license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null>(null)
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<MyRoute[]>([])
   const [jobCalendar, setJobCalendar] = useState<JobCalendarEntry[]>([])
@@ -628,6 +660,90 @@ function DriveOperationsPageInner() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.seatDeclinedToast'))
     loadCatchRequests(routeId)
+  }
+
+  // ─── Emergency / Vehicle Check / Safety & Incident / My Profile ────────
+  const sendSosAlert = () => {
+    if (!navigator.geolocation) { toast.error(t('dr.locationDeniedError')); return }
+    setSendingAlert(true)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { error } = await supabase.rpc('send_driver_sos_alert', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude })
+        setSendingAlert(false)
+        if (error) { toast.error(friendlyError(error)); return }
+        toast.success(t('dr.sosAlertSentToast'))
+      },
+      () => { setSendingAlert(false); toast.error(t('dr.locationDeniedError')) },
+      { enableHighAccuracy: true, timeout: 15000 },
+    )
+  }
+
+  useEffect(() => {
+    if (!showVehicleCheck) return
+    const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
+    if (!vehicleId) return
+    supabase.rpc('latest_vehicle_inspection', { p_vehicle_id: vehicleId }).then(({ data }) => {
+      const d = data as { tyres_ok: boolean; lights_ok: boolean; brakes_ok: boolean; mirrors_ok: boolean; documents_ok: boolean; fuel_level_pct: number | null } | null
+      if (!d) return
+      setInspectionTyresOk(d.tyres_ok); setInspectionLightsOk(d.lights_ok); setInspectionBrakesOk(d.brakes_ok)
+      setInspectionMirrorsOk(d.mirrors_ok); setInspectionDocumentsOk(d.documents_ok)
+      setInspectionFuelPct(d.fuel_level_pct != null ? String(d.fuel_level_pct) : '100')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showVehicleCheck])
+
+  const submitVehicleInspection = async () => {
+    const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
+    if (!vehicleId) return
+    setSubmittingInspection(true)
+    const { error } = await supabase.rpc('submit_vehicle_inspection', {
+      p_vehicle_id: vehicleId, p_tyres_ok: inspectionTyresOk, p_lights_ok: inspectionLightsOk, p_brakes_ok: inspectionBrakesOk,
+      p_mirrors_ok: inspectionMirrorsOk, p_documents_ok: inspectionDocumentsOk,
+      p_fuel_level_pct: Number(inspectionFuelPct) || null, p_remarks: inspectionRemarks.trim() || null,
+    })
+    setSubmittingInspection(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('dr.inspectionSubmittedToast'))
+    setShowVehicleCheck(false)
+  }
+
+  const reportVehicleIncident = async () => {
+    const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
+    if (!vehicleId) return
+    if (!incidentDescription.trim() && !incidentPhotoUrl) { toast.error(t('dr.incidentFieldsRequiredError')); return }
+    setSubmittingIncident(true)
+    const { error } = await supabase.rpc('report_vehicle_incident', {
+      p_vehicle_id: vehicleId, p_incident_type: incidentType, p_description: incidentDescription.trim() || null, p_photo_url: incidentPhotoUrl || null,
+    })
+    setSubmittingIncident(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('dr.incidentReportedToast'))
+    setIncidentDescription(''); setIncidentPhotoUrl(''); setIncidentType('accident')
+    setShowSafetyIncident(false)
+  }
+
+  useEffect(() => {
+    if (!showProfile || profileSection !== 'trips' || routes.length === 0) return
+    supabase.from('route_runs').select('route_id, started_at, ended_at, vehicle_routes(origin, destination)')
+      .in('route_id', routes.map((r) => r.id)).not('ended_at', 'is', null).order('started_at', { ascending: false }).limit(20)
+      .then(({ data }) => {
+        setTripHistory(((data ?? []) as unknown as { route_id: string; started_at: string; ended_at: string | null; vehicle_routes: { origin: string; destination: string } | null }[])
+          .map((row) => ({ route_id: row.route_id, origin: row.vehicle_routes?.origin ?? '', destination: row.vehicle_routes?.destination ?? '', started_at: row.started_at, ended_at: row.ended_at })))
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProfile, profileSection])
+
+  useEffect(() => {
+    if (!showProfile || profileSection !== 'documents' || !user) return
+    supabase.from('vehicle_registration_requests').select('license_url, vehicle_doc_url, driver_photo_url')
+      .eq('portal_user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => setMyDocuments(data as { license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProfile, profileSection])
+
+  const handleDriverLogout = async () => {
+    await supabase.auth.signOut()
+    window.location.href = '/portal/login'
   }
 
   // Offload a specific onboard rider — the real gap this whole card was
@@ -1521,9 +1637,13 @@ function DriveOperationsPageInner() {
           site's own BottomNav.tsx already uses, not a one-off hex. */}
       <div className="flex items-center justify-between gap-2 bg-dp-primary rounded-2xl px-3.5 py-3">
         <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> SAFAR Driver</h1>
-        <Link href="/portal/account" aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
+        {/* Opens the new in-page My Profile overlay (mockup match)
+            instead of navigating away to the generic /portal/account
+            catch-all -- that page is a 25-item list built for every
+            OTHER portal role, not this driver-specific one. */}
+        <button type="button" onClick={() => { setShowProfile(true); setProfileSection(null) }} aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
           <UserCog size={17} />
-        </Link>
+        </button>
       </div>
 
       {tab === 'home' && (
@@ -1577,6 +1697,33 @@ function DriveOperationsPageInner() {
                   <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#1d4ed8' }}>{t('dr.contactSupportLabel')}</span>
                 </a>
               )}
+            </FleetPanelBody>
+          </FleetPanel>
+
+          {/* 6-tile shortcut grid, 2026-12-05: directly matches the
+              reference mockup's own Home-screen grid (Live Map /
+              Passengers / Ride Now / Cash & Settlement / Vehicle Check
+              / Safety). Every tile routes to a real existing feature --
+              Live Map and Ride Now both open the same live-trip popup
+              (Ride Now's card lives inside it, scoped to whichever
+              route is selected), Passengers/Cash switch this page's own
+              tabs, Vehicle Check/Safety open the two new overlays below. */}
+          <FleetPanel>
+            <FleetPanelHead title={t('dr.shortcutsHeading')} />
+            <FleetPanelBody className="grid grid-cols-3 gap-2">
+              {([
+                ['dr.liveMapShortcut', Navigation, () => setShowTripPopup(true)],
+                ['dr.passengersShortcut', Users2, () => setTab('trip')],
+                ['dr.rideNowShortcut', Car, () => setShowTripPopup(true)],
+                ['dr.cashSettlementShortcut', Wallet, () => setTab('cash')],
+                ['dr.vehicleCheckShortcut', Wrench, () => setShowVehicleCheck(true)],
+                ['dr.safetyShortcut', AlertTriangle, () => setShowSafetyIncident(true)],
+              ] as [string, LucideIcon, () => void][]).map(([labelKey, Icon, action]) => (
+                <button key={labelKey} type="button" onClick={action} className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer" style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}>
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><Icon size={18} /></span>
+                  <span className="font-sans text-[10.5px] font-bold text-center leading-tight" style={{ color: '#16221c' }}>{t(labelKey)}</span>
+                </button>
+              ))}
             </FleetPanelBody>
           </FleetPanel>
 
@@ -1939,6 +2086,232 @@ function DriveOperationsPageInner() {
             </FleetPanelBody>
           </FleetPanel>
         </>
+      )}
+
+      {/* Emergency screen, 2026-12-05: matches the reference mockup's own
+          Emergency screen. "Call Now" is a plain tel: link (same real
+          Rescue 1122 number Quick Actions' SOS tile already uses) --
+          needs no backend. "Send Alert" calls the new
+          send_driver_sos_alert RPC (mig 992), which really does notify
+          the fleet owner/staff with the driver's live location. */}
+      {showEmergency && (
+        <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowEmergency(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[380px] overflow-hidden flex flex-col" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3" style={{ background: '#7f1d1d' }}>
+              <p className="font-sans text-[14px] font-bold text-white">{t('dr.emergencyHeading')}</p>
+              <button onClick={() => setShowEmergency(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+            </div>
+            <div className="p-5 flex flex-col items-center gap-3 text-center">
+              <span className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: '#fee2e2', color: '#dc2626' }}><Siren size={36} /></span>
+              <p className="font-sans text-[15px] font-bold" style={{ color: '#16221c' }}>{t('dr.emergencyAssistanceLabel')}</p>
+              <p className="font-sans text-[12px]" style={{ color: '#7a857d' }}>{t('dr.emergencyLocationHint')}</p>
+              <a href="tel:1122" className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-sans text-[13.5px] font-bold text-white cursor-pointer mt-2" style={{ background: '#dc2626' }}>
+                <Phone size={15} /> {t('dr.callNowBtn')}
+              </a>
+              <p className="font-sans text-[11px]" style={{ color: '#94a3b8' }}>{t('dr.orLabel')}</p>
+              <button onClick={sendSosAlert} disabled={sendingAlert} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#fff', border: '1px solid #e5e2d0', color: '#16221c' }}>
+                <Send size={15} /> {sendingAlert ? t('action.loading') : t('dr.sendAlertBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Vehicle Check, 2026-12-05: matches the reference mockup's
+          inspection-checklist screen. Prefilled from the vehicle's own
+          last submitted inspection (latest_vehicle_inspection), real
+          submit via submit_vehicle_inspection (mig 992) -- not a fake
+          form with nowhere for the data to go. */}
+      {showVehicleCheck && (
+        <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowVehicleCheck(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
+              <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><Wrench size={16} /> {t('dr.vehicleCheckHeading')}</p>
+              <button onClick={() => setShowVehicleCheck(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3">
+              <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <span className="w-12 h-12 rounded-xl flex items-center justify-center text-white shrink-0" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={22} /></span>
+                <div className="min-w-0">
+                  <p className="font-sans text-[13px] font-bold truncate">{currentRoute?.vehicle_number || currentRoute?.vehicle_type}</p>
+                  <p className="font-sans text-[11px] text-[#7a857d] truncate">{t('dr.driverIdLabel')}: {user?.full_name}</p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <div className="px-3.5 py-2.5" style={{ borderBottom: '1px solid #f1f5f9', background: '#faf8f2' }}>
+                  <p className="font-sans text-[12.5px] font-bold">{t('dr.inspectionChecklistHeading')}</p>
+                </div>
+                <div className="p-2.5 flex flex-col gap-1.5">
+                  {([
+                    ['dr.tyresLabel', inspectionTyresOk, setInspectionTyresOk],
+                    ['dr.lightsLabel', inspectionLightsOk, setInspectionLightsOk],
+                    ['dr.brakesLabel', inspectionBrakesOk, setInspectionBrakesOk],
+                    ['dr.mirrorsLabel', inspectionMirrorsOk, setInspectionMirrorsOk],
+                    ['dr.documentsLabel', inspectionDocumentsOk, setInspectionDocumentsOk],
+                  ] as [string, boolean, (v: boolean) => void][]).map(([labelKey, val, setter]) => (
+                    <button key={labelKey} type="button" onClick={() => setter(!val)} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer" style={{ background: '#F9F9F6' }}>
+                      <span className="font-sans text-[12.5px]" style={{ color: '#16221c' }}>{t(labelKey)}</span>
+                      <span className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: val ? '#166534' : '#eeece3', color: val ? '#fff' : '#94a3b8' }}><CheckCircle2 size={15} /></span>
+                    </button>
+                  ))}
+                  <div className="px-2.5 py-2">
+                    <p className="font-sans text-[11px] mb-1 ltr-num" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelPct}%)</p>
+                    <input type="range" min={0} max={100} step={5} value={inspectionFuelPct} onChange={(e) => setInspectionFuelPct(e.target.value)} className="w-full" />
+                  </div>
+                </div>
+              </div>
+
+              <textarea value={inspectionRemarks} onChange={(e) => setInspectionRemarks(e.target.value)} rows={2} placeholder={t('dr.remarksOptionalLabel')} className="px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }} />
+
+              <button onClick={submitVehicleInspection} disabled={submittingInspection} className="py-3 rounded-xl font-sans text-[13.5px] font-bold text-white cursor-pointer disabled:opacity-50" style={{ background: '#166534' }}>
+                {submittingInspection ? t('action.loading') : t('dr.submitReportBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Safety & Incident, 2026-12-05: matches the reference mockup's
+          incident-report screen. Real submit via report_vehicle_incident
+          (mig 992), photo upload reuses the same ImageUpload component
+          every other portal form already uses. */}
+      {showSafetyIncident && (
+        <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowSafetyIncident(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
+              <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><AlertTriangle size={16} /> {t('dr.safetyIncidentHeading')}</p>
+              <button onClick={() => setShowSafetyIncident(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3">
+              <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#FBF2DE', border: '1px solid rgba(184,134,47,.3)' }}>
+                <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: '#d4a13c', color: '#2a1c05' }}><AlertTriangle size={18} /></span>
+                <p className="font-sans text-[12px] font-semibold" style={{ color: '#8a6416' }}>{t('dr.reportAnIncidentLabel')}</p>
+              </div>
+
+              <div>
+                <p className="font-sans text-[11px] mb-1" style={{ color: '#7a857d' }}>{t('dr.selectTypeLabel')}</p>
+                <select value={incidentType} onChange={(e) => setIncidentType(e.target.value)} className="w-full px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                  <option value="accident">{t('dr.incidentTypeAccident')}</option>
+                  <option value="breakdown">{t('dr.incidentTypeBreakdown')}</option>
+                  <option value="other">{t('dr.incidentTypeOther')}</option>
+                </select>
+              </div>
+
+              <div>
+                <p className="font-sans text-[11px] mb-1" style={{ color: '#7a857d' }}>{t('dr.descriptionLabel')}</p>
+                <textarea value={incidentDescription} onChange={(e) => setIncidentDescription(e.target.value)} rows={3} placeholder={t('dr.descriptionPlaceholder')} className="w-full px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }} />
+              </div>
+
+              <ImageUpload bucket="images" currentUrl={incidentPhotoUrl || undefined} onUpload={setIncidentPhotoUrl} label={t('dr.addPhotoLabel')} />
+
+              <button onClick={reportVehicleIncident} disabled={submittingIncident} className="py-3 rounded-xl font-sans text-[13.5px] font-bold text-white cursor-pointer disabled:opacity-50" style={{ background: '#dc2626' }}>
+                {submittingIncident ? t('action.loading') : t('dr.reportIncidentBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* My Profile, 2026-12-05: matches the reference mockup's own
+          Profile screen, reached from the header's account icon
+          instead of navigating away to /portal/account (that page is a
+          25-item catch-all list built for every other portal role).
+          Trip History/Documents are real data (route_runs, the
+          driver's own vehicle_registration_requests row) fetched only
+          when their section is expanded; Logout reuses the exact same
+          supabase.auth.signOut() + redirect /portal/account already
+          uses. */}
+      {showProfile && (
+        <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => { setShowProfile(false); setProfileSection(null) }}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
+              <p className="font-sans text-[14px] font-bold text-white">{t('dr.myProfileHeading')}</p>
+              <button onClick={() => { setShowProfile(false); setProfileSection(null) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3">
+              <div className="rounded-2xl p-3.5 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <span className="w-12 h-12 rounded-full flex items-center justify-center font-sans text-[16px] font-bold text-white shrink-0" style={{ backgroundImage: avatarBackground(user?.id ?? '') }}>{(user?.full_name ?? '?').charAt(0)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-sans text-[14px] font-bold truncate">{user?.full_name}</p>
+                  <p className="font-sans text-[11px] text-[#94a3b8] ltr-num truncate">{user?.mobile}</p>
+                </div>
+                <FleetStatusPill tone="green">{t('dr.activeStatusLabel')}</FleetStatusPill>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <button type="button" onClick={() => setProfileSection(profileSection === 'trips' ? null : 'trips')} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <ClipboardCheck size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.tripHistoryLabel')}</span>
+                  {profileSection === 'trips' ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
+                {profileSection === 'trips' && (
+                  <div className="px-3.5 pb-2 flex flex-col divide-y divide-[#f1f5f9]">
+                    {tripHistory.length === 0 ? <p className="font-sans text-[11.5px] text-[#94a3b8] py-2">{t('dr.noTripHistoryHint')}</p> : tripHistory.map((h, i) => (
+                      <div key={i} className="py-2">
+                        <p className="font-sans text-[12px] font-semibold">{h.origin} → {h.destination}</p>
+                        <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{new Date(h.started_at).toLocaleDateString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button type="button" onClick={() => { setShowProfile(false); setTab('pay') }} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <Banknote size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.salaryOvertimeLabel')}</span>
+                  <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
+                </button>
+
+                <button type="button" onClick={() => setProfileSection(profileSection === 'documents' ? null : 'documents')} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <FileText size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.myDocumentsLabel')}</span>
+                  {profileSection === 'documents' ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
+                {profileSection === 'documents' && (
+                  <div className="px-3.5 pb-2 flex flex-col gap-1.5">
+                    {!myDocuments || (!myDocuments.license_url && !myDocuments.vehicle_doc_url && !myDocuments.driver_photo_url) ? (
+                      <p className="font-sans text-[11.5px] text-[#94a3b8] py-2">{t('dr.noDocumentsHint')}</p>
+                    ) : (
+                      <>
+                        {myDocuments.driver_photo_url && <a href={myDocuments.driver_photo_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.driverPhotoDocLabel')}</a>}
+                        {myDocuments.license_url && <a href={myDocuments.license_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.licenseDocLabel')}</a>}
+                        {myDocuments.vehicle_doc_url && <a href={myDocuments.vehicle_doc_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.vehicleDocLabel')}</a>}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2.5 px-3.5 py-3" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <Info size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1">{t('dr.languageLabel')}</span>
+                  <div className="flex gap-1 p-0.5 rounded-full" style={{ background: '#eeece3' }}>
+                    <button type="button" onClick={() => setLocale('en')} className={`px-2.5 py-1 rounded-full font-sans text-[11px] font-bold cursor-pointer ${!isUrdu ? 'bg-[#166534] text-white' : 'text-[#64748b]'}`}>EN</button>
+                    <button type="button" onClick={() => setLocale('ur')} className={`px-2.5 py-1 rounded-full font-sans text-[11px] font-bold cursor-pointer ${isUrdu ? 'bg-[#166534] text-white' : 'text-[#64748b]'}`}>UR</button>
+                  </div>
+                </div>
+
+                <Link href="/portal/profile" className="w-full flex items-center gap-2.5 px-3.5 py-3" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <ShieldCheck size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1">{t('dr.changePasswordLabel')}</span>
+                  <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
+                </Link>
+
+                <button type="button" onClick={() => setProfileSection(profileSection === 'about' ? null : 'about')} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer">
+                  <Info size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.aboutSafarLabel')}</span>
+                  {profileSection === 'about' ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
+                {profileSection === 'about' && (
+                  <p className="px-3.5 pb-3 font-sans text-[11.5px] text-[#4a564e]">{t('dr.aboutSafarBody')}</p>
+                )}
+              </div>
+
+              <button onClick={handleDriverLogout} className="py-3 rounded-xl font-sans text-[13px] font-bold cursor-pointer" style={{ background: '#fff', border: '1px solid #e5e2d0', color: '#b91c1c' }}>
+                {t('dr.logoutLabel')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Fixed bottom nav, 2026-12-05: reskinned from a top segmented-pill
