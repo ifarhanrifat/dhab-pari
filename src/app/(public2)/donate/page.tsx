@@ -213,7 +213,31 @@ export default async function DonatePage() {
           <TotalRaisedBadge amount={totalRaised} />
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-dp2-card-border bg-white">
+        {/* Same fixed-width-table wrapping bug AllDonorsTable.tsx already
+            fixed (2026-09-29) -- this page has its own separate top-10
+            preview table that never got the same mobile card-list split,
+            so a two/three-part name or a short date still wrapped across
+            3-4 lines on a phone screen. Mirrors that component's layout. */}
+        <div className="md:hidden bg-white rounded-2xl border border-dp2-card-border overflow-hidden divide-y divide-dp2-card-border">
+          {allDonors.map((donor, i) => (
+            <div key={`${donor.name}-${i}`} className="p-4 flex items-center gap-3">
+              {i < 3 ? (
+                <span className={`shrink-0 w-8 h-8 flex items-center justify-center ${rankBadges[i]} text-white rounded-full font-bold font-sans text-[14px]`}>{i + 1}</span>
+              ) : (
+                <span className="shrink-0 w-8 h-8 flex items-center justify-center text-slate-500 font-bold font-sans text-[14px]">{i + 1}</span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-dp2-primary font-sans text-[15.5px] truncate">{donor.name}</p>
+                <p className="font-sans text-[13px] text-slate-500 mt-0.5">
+                  <span className="ltr-num">{donor.donation_count}</span> <T k="x.donationsCount" /> · {formatDate(donor.last_date)}
+                </p>
+              </div>
+              <p className="shrink-0 font-bold font-sans ltr-num text-dp2-primary text-[15.5px]">{Number(donor.total_pkr).toLocaleString()}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto rounded-2xl border border-dp2-card-border bg-white">
           <table className="w-full text-start border-collapse">
             <thead className="bg-dp2-primary text-white">
               <tr>
@@ -271,7 +295,22 @@ export default async function DonatePage() {
               <T k="x.pendingVerification" />
             </p>
           </div>
-          <div className="overflow-x-auto rounded-2xl border border-dp2-card-border bg-white">
+          <div className="md:hidden bg-white rounded-2xl border border-dp2-card-border overflow-hidden divide-y divide-dp2-card-border">
+            {announcedDonors.map((donor) => (
+              <div key={donor.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-bold text-dp2-primary font-sans text-[15.5px] min-w-0 truncate">{donor.name}</p>
+                  <p className="shrink-0 font-bold font-sans ltr-num text-dp2-primary text-[15.5px]">{Number(donor.amount_pkr).toLocaleString()}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3 mt-1">
+                  <p className="font-sans text-[13px] text-slate-500 min-w-0 truncate">{donor.project_id ? (projectTitleById.get(donor.project_id) ?? <T k="x.project" />) : <T k="x.generalFund" />}</p>
+                  <span className="shrink-0 bg-amber-100 text-amber-700 px-3 py-1 rounded text-[13px] font-sans font-bold tracking-[0.05em]"><T k="x.announced" /></span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-dp2-card-border bg-white">
             <table className="w-full text-start border-collapse">
               <thead className="bg-dp2-surface">
                 <tr>
