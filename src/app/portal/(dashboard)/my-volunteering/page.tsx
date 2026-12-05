@@ -138,11 +138,11 @@ export default function PortalMyVolunteeringPage() {
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant">{tr('action.loading')}</p>
       ) : signups.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('p.noSignups')}</p>
         </div>
       ) : (
-        <div className="space-y-3 max-w-xl">
+        <div className="space-y-3 max-w-[1200px]">
           {signups.map((s) => (
             <div key={s.id} className="bg-white border border-dp-outline-variant rounded-lg p-4">
               <div className="flex items-start justify-between gap-3">

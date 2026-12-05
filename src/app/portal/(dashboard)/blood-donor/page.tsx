@@ -159,7 +159,7 @@ export default function PortalBloodDonorPage() {
       {/* Requests this user raised themselves. Separate from the matched-donor
           list below: one is "can you help?", this is "what happened to mine?" */}
       {myRequests.length > 0 && (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 max-w-md">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 max-w-[1200px]">
           <h2 className="font-heading text-[14px] font-bold text-dp-primary mb-2">{t('p.myBloodRequests')}</h2>
           <div className="space-y-3">
             {myRequests.map((r) => {
@@ -218,7 +218,7 @@ export default function PortalBloodDonorPage() {
       {/* Requests the committee has matched to this donor. Nothing about the
           patient is shown — only what a donor needs to answer yes or no. */}
       {openRequests.length > 0 && (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 max-w-md space-y-3">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-6 max-w-[1200px] space-y-3">
           {openRequests.map((r) => (
             <div key={r.id} className="bg-white border-2 border-dp-error rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
@@ -253,7 +253,7 @@ export default function PortalBloodDonorPage() {
         </div>
       )}
 
-      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md">
+      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px]">
         <div dir={isUrdu ? 'rtl' : 'ltr'} className="mb-4 flex items-center gap-2 text-[12.5px] font-sans text-dp-on-surface-variant bg-dp-surface-container-low rounded-lg px-3 py-2.5">
           <ShieldCheck size={15} className="text-dp-secondary shrink-0" />
           {t('p.bloodPrivacyNote')}

@@ -40,12 +40,12 @@ export default function MySalamiPage() {
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : pledges.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('sl.noPledgesYet')}</p>
           <Link href="/events" className="text-dp-secondary font-sans text-[11px] font-semibold mt-2 inline-block hover:underline">{t('ve.pageTitle')} →</Link>
         </div>
       ) : (
-        <div className="space-y-3 max-w-xl">
+        <div className="space-y-3 max-w-[1200px]">
           {pledges.map((p) => (
             <div key={p.id} className="bg-white border border-dp-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">

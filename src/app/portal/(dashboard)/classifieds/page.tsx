@@ -145,16 +145,16 @@ export default function PortalClassifiedsPage() {
         </button>
       </div>
 
-      <div className="max-w-xl"><ClassifiedsDisclaimer /></div>
+      <div className="max-w-[1200px]"><ClassifiedsDisclaimer /></div>
 
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : listings.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('cl.noListings')}</p>
         </div>
       ) : (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-xl">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-[1200px]">
           {listings.map((l) => (
             <div key={l.id} className={`bg-white border border-dp-outline-variant rounded-lg p-4 ${l.status === 'sold' ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-3">

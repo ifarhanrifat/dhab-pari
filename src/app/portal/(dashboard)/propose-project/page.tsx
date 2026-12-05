@@ -276,13 +276,13 @@ export default function ProposeProjectPage() {
       </div>
 
       {canFastTrack(tier) && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3.5 mb-4 max-w-lg flex items-start gap-2.5" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+        <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3.5 mb-4 max-w-[1200px] flex items-start gap-2.5" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
           <Zap size={16} className="text-indigo-700 shrink-0 mt-0.5" />
           <p className="font-sans text-[12.5px] text-indigo-900 leading-relaxed">{dt('fastTrackNote')}</p>
         </div>
       )}
 
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 max-w-lg" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 max-w-[1200px]" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
         <div className="flex gap-3 mb-2">
           <ListChecks size={18} className="text-amber-700 shrink-0 mt-0.5" />
           <strong className="font-sans text-[13.5px] text-amber-900">{dt('conditionsTitle')}</strong>
@@ -297,7 +297,7 @@ export default function ProposeProjectPage() {
         </ol>
       </div>
 
-      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-lg space-y-4">
+      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px] space-y-4">
         <div dir={isUrdu ? 'rtl' : 'ltr'}>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5" style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>{dt('titleLabel')} *</label>
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input-field" />

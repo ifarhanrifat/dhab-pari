@@ -259,7 +259,7 @@ export default function PortalProfilePage() {
         </p>
       </div>
 
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md space-y-4">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px] space-y-4">
         <ImageUpload bucket="images" label={t('p.profilePhoto')} currentUrl={form.avatar_url} onUpload={(url) => setForm({ ...form, avatar_url: url })} />
 
         <div>
@@ -406,7 +406,7 @@ export default function PortalProfilePage() {
           The number here is read-only, pulled straight from this account —
           never a box to retype it into — so nobody can accidentally attach
           themselves to somebody else's real water usage history. */}
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px] mt-6">
         <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2 mb-1">
           <Droplets size={15} className="text-dp-secondary" /> {t('p.waterConnection')}
         </h2>
@@ -440,7 +440,7 @@ export default function PortalProfilePage() {
         )}
       </div>
 
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md mt-6 space-y-4">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px] mt-6 space-y-4">
         <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><KeyRound size={15} className="text-dp-secondary" /> {t('p.changePassword')}</h2>
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('p.currentPassword')}</label>

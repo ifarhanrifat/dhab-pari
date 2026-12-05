@@ -104,7 +104,7 @@ export default function PostJobPage() {
         </button>
       </div>
 
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 max-w-xl flex gap-3">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 max-w-[1200px] flex gap-3">
         <Megaphone size={18} className="text-amber-700 shrink-0 mt-0.5" />
         <p className={`font-sans text-[13px] text-amber-900 ${isUrdu ? 'leading-[22px]' : 'leading-[20px]'}`}>
           {t('p.jobsPublicWarning')}
@@ -114,11 +114,11 @@ export default function PostJobPage() {
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : listings.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('p.noListings')}</p>
         </div>
       ) : (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-xl">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-[1200px]">
           {listings.map((l) => (
             <div key={l.id} className={`bg-white border border-dp-outline-variant rounded-lg p-4 ${!l.is_active ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-3">

@@ -112,11 +112,11 @@ export default function FundManagementPage() {
       <p className="font-sans text-[14px] text-dp-on-surface-variant mb-6">{t('fnd.pageIntro')}</p>
 
       {hasNothing ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('fnd.noneManaged')}</p>
         </div>
       ) : (
-        <div className="space-y-8 max-w-2xl">
+        <div className="space-y-8 max-w-[1200px]">
           {salamiAccounts.length > 0 && (
             <div>
               <h2 className="font-heading text-[14px] font-bold text-dp-on-surface flex items-center gap-2 mb-3"><Gift size={15} className="text-dp-secondary" /> {t('fnd.weddingSalamiSection')}</h2>

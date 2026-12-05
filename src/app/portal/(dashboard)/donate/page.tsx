@@ -196,7 +196,7 @@ function PortalDonatePageInner() {
           Entirely optional: every checkbox left unticked submits just the
           new gift below, same as this page always did. */}
       {pendingLoaded && pendingItems.length > 0 && (
-        <div className="bg-white rounded-lg border border-amber-200 overflow-hidden mb-4 max-w-md">
+        <div className="bg-white rounded-lg border border-amber-200 overflow-hidden mb-4 max-w-[1200px]">
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="px-5 py-3 border-b border-amber-200 bg-amber-50">
             <span className="font-sans text-[14px] font-bold text-amber-800">{t('p.alsoSettle')}</span>
             <p className="font-sans text-[12px] text-amber-800 mt-0.5">{t('p.alsoSettleHint')}</p>
@@ -214,7 +214,7 @@ function PortalDonatePageInner() {
         </div>
       )}
 
-      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-md space-y-4">
+      <div className="bg-white border border-dp-outline-variant rounded-lg p-6 max-w-[1200px] space-y-4">
         <div dir={isUrdu ? 'rtl' : 'ltr'}>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.amountPkr')}</label>
           <input type="number" min={0} value={amount || ''} onChange={(e) => setAmount(+e.target.value)} className="input-field" />

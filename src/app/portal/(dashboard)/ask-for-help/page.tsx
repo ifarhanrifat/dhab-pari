@@ -87,7 +87,7 @@ export default function AskForHelpPage() {
         </button>
       </div>
 
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 max-w-xl flex items-center justify-between gap-3">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 max-w-[1200px] flex items-center justify-between gap-3">
         <p className="font-sans text-[13px] text-red-900"><Droplet size={14} className="inline me-1" /> {t('hr.bloodRedirect')}</p>
         <Link href="/blood" className="text-red-700 font-semibold text-[11px] shrink-0 hover:underline">{t('hr.goToBlood')}</Link>
       </div>
@@ -95,11 +95,11 @@ export default function AskForHelpPage() {
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : requests.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('hr.noRequests')}</p>
         </div>
       ) : (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-xl">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-[1200px]">
           {requests.map((r) => (
             <div key={r.id} className={`bg-white border border-dp-outline-variant rounded-lg p-4 ${r.status === 'resolved' ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-3">

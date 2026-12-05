@@ -92,11 +92,11 @@ export default function DeathAnnouncementPage() {
       {loading ? (
         <p className="font-sans text-[14px] text-dp-on-surface-variant"><LoadingDots /></p>
       ) : items.length === 0 ? (
-        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-xl">
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-10 text-center max-w-[1200px]">
           <p className="font-sans text-[14px] text-dp-on-surface-variant">{t('da.noAnnouncements')}</p>
         </div>
       ) : (
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-xl">
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-3 max-w-[1200px]">
           {items.map((a) => (
             <div key={a.id} className="bg-white border border-dp-outline-variant rounded-lg p-4">
               <div className="flex items-start justify-between gap-3">
