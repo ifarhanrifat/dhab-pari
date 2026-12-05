@@ -324,6 +324,17 @@ function DriveOperationsPageInner() {
   // while the panel was collapsed, so a closed chat still surfaces
   // that something came in instead of going silent.
   const [rosterOpen, setRosterOpen] = useState(false)
+  // Job Calendar grouping, 2026-12-05: real complaint -- the 14-day
+  // window (942) rendered one near-identical row PER DAY for a route a
+  // driver runs on the same fixed weekdays every week, so a normal week
+  // showed up as 6-7 rows that only differ by date, reading as a wall
+  // of repeated text. Default-schedule days now collapse into one row
+  // per route (next date + a count of how many more through the window
+  // end), expandable on tap for the full per-day list when actually
+  // wanted. Roster-override "covering" days and leave days stay as
+  // their own individual rows either way -- those are the real
+  // exceptions worth seeing one by one, not routine repetition.
+  const [expandedJobRoutes, setExpandedJobRoutes] = useState<Set<string>>(new Set())
   const [chatOpen, setChatOpen] = useState(false)
   const [chatUnseen, setChatUnseen] = useState(0)
   const chatMessageCountRef = useRef(0)
@@ -1810,32 +1821,73 @@ function DriveOperationsPageInner() {
           {/* 942: "when and where is my next job" — merges my own
               default routes with any day I've been roster-assigned to
               cover someone else's, and my own upcoming leave days. */}
-          {(jobCalendar.length > 0 || leaveDays.length > 0) && (
+          {(jobCalendar.length > 0 || leaveDays.length > 0) && (() => {
+            const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+            const overrideJobs = jobCalendar.filter((j) => j.via === 'roster_override')
+            const defaultJobs = jobCalendar.filter((j) => j.via !== 'roster_override')
+            const groups = new Map<string, JobCalendarEntry[]>()
+            for (const j of defaultJobs) groups.set(j.route_id, [...(groups.get(j.route_id) ?? []), j])
+            return (
             <FleetPanel>
               <FleetPanelHead icon={<CalendarDays size={14} />} title={t('dr.jobCalendarHeading')} description={t('dr.jobCalendarDesc')} />
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
-                {jobCalendar.slice(0, 7).map((j) => (
+                {[...groups.entries()].map(([routeId, days]) => {
+                  const first = days[0]
+                  const isOpen = expandedJobRoutes.has(routeId)
+                  return (
+                    <div key={routeId}>
+                      <button
+                        type="button"
+                        onClick={() => days.length > 1 && setExpandedJobRoutes((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(routeId)) next.delete(routeId); else next.add(routeId)
+                          return next
+                        })}
+                        className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start ${days.length > 1 ? 'cursor-pointer' : ''}`}
+                      >
+                        <div className="min-w-0">
+                          <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{first.origin} → {first.destination}</p>
+                          <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
+                            {shortDate(first.the_date)}
+                            {first.departure_time ? ` · ${first.departure_time.slice(0, 5)}` : ''} · {first.vehicle_number || first.vehicle_type}
+                            {days.length > 1 ? ` · ${t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}` : ''}
+                          </p>
+                        </div>
+                        {days.length > 1 && (isOpen ? <ChevronUp size={15} style={{ color: '#94a3b8' }} /> : <ChevronDown size={15} style={{ color: '#94a3b8' }} />)}
+                      </button>
+                      {isOpen && days.length > 1 && (
+                        <div className="pb-1.5 flex flex-col">
+                          {days.slice(1).map((j) => (
+                            <p key={j.the_date} className="px-3.5 py-1.5 font-sans text-[11px] text-[#7a857d] ltr-num" style={{ paddingInlineStart: '2.25rem' }}>{shortDate(j.the_date)}</p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+                {overrideJobs.map((j) => (
                   <div key={`${j.route_id}|${j.the_date}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{j.origin} → {j.destination}</p>
                       <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
-                        {new Date(j.the_date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+                        {shortDate(j.the_date)}
                         {j.departure_time ? ` · ${j.departure_time.slice(0, 5)}` : ''} · {j.vehicle_number || j.vehicle_type}
                       </p>
                     </div>
-                    {j.via === 'roster_override' && <FleetStatusPill tone="amber">{t('dr.coveringForLabel')}</FleetStatusPill>}
+                    <FleetStatusPill tone="amber">{t('dr.coveringForLabel')}</FleetStatusPill>
                   </div>
                 ))}
                 {leaveDays.map((l) => (
                   <div key={l.the_date} className="px-3.5 py-2.5 flex items-center justify-between gap-2" style={{ background: '#FEF2F2' }}>
                     <p className="font-sans text-[12px] font-semibold text-[#b91c1c]">
-                      {t('dr.onLeaveLabel')} · {new Date(l.the_date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{l.reason ? ` · ${l.reason}` : ''}
+                      {t('dr.onLeaveLabel')} · {shortDate(l.the_date)}{l.reason ? ` · ${l.reason}` : ''}
                     </p>
                   </div>
                 ))}
               </div>
             </FleetPanel>
-          )}
+            )
+          })()}
         </>
       )}
 
