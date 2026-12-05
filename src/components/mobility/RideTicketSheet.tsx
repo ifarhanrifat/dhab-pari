@@ -123,6 +123,30 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     onClose()
   }
 
+  // Real gap found live, 2026-12-05: this sheet (the one the floating
+  // button and the Trips page now open for any booking with a
+  // ticket_no — effectively every current booking) only ever had a
+  // cancel action for the neverDeparted ghost-departure case above.
+  // The ordinary "still waiting for the driver/fleet to confirm" state
+  // had no cancel path anywhere reachable from here at all — only the
+  // older, heavier RouteDetailPanel "My Bookings" card (reached via a
+  // separate route-browse navigation) has cancel_ride_booking wired.
+  // Same RPC, same confirm-hint copy RouteDetailPanel's own
+  // cancelMyBooking already uses — just made reachable from this sheet
+  // too, for both the unconfirmed and the already-confirmed-but-not-
+  // yet-boarded cases.
+  const cancelMySeat = async () => {
+    const hint = info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
+    if (!window.confirm(hint)) return
+    setCancelling(true)
+    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: t('mp.riderCancelledReason') })
+    setCancelling(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('mp.bookingCancelledToast'))
+    onPaid?.()
+    onClose()
+  }
+
   const departsLine = info.departureTime
     ? t('mv.busDepartsMessage').replace('{destination}', info.destination).replace('{date}', info.travelDate).replace('{time}', info.departureTime.slice(0, 5))
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
@@ -239,6 +263,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 </div>
               )}
             </div>
+          )}
+
+          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && (
+            <button onClick={cancelMySeat} disabled={cancelling}
+              className="h-[44px] rounded-2xl border border-[#fecaca] text-[#b91c1c] font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
+              {cancelling ? t('action.loading') : t('mp.cancelBookingBtn')}
+            </button>
           )}
 
           <button onClick={onClose} className="h-[48px] rounded-2xl bg-[#166534] text-white font-sans text-[14px] font-bold cursor-pointer">{t('action.close')}</button>

@@ -123,7 +123,7 @@ export default function TripsPage() {
       // Filtered to the signed-in rider: ride_bookings' keeper policy also
       // lets a driver read every booking on their own routes, which landed
       // other people's seats in the driver's own "My Bookings".
-      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, dropped_off_at, ticket_no, seat_accepted_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, dropped_off_at, ticket_no, seat_accepted_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
       supabase.rpc('my_shadi_events'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_rental_bookings'),
@@ -156,7 +156,7 @@ export default function TripsPage() {
     const rideRows = (ride.data ?? []) as unknown as Array<{
       id: string; route_id: string | null; status: string; seats: number; total_amount_pkr: number; travel_date: string; direction: string; announced_proof_url: string | null; dropped_off_at: string | null
       ticket_no: string | null; seat_accepted_at: string | null
-      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
+      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
     }>
     const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean }>
     const delayByLeg = new Map(routeDelayRows.map((d) => [`${d.route_id}|${d.travel_date}|${d.direction}`, d]))
@@ -172,17 +172,32 @@ export default function TripsPage() {
       const vr = b.vehicle_routes
       const isLive = !!b.route_id && rideActiveRunRouteIds.has(b.route_id)
       const delay = b.route_id ? delayByLeg.get(`${b.route_id}|${b.travel_date}|${b.direction}`) : undefined
+      // Real bug found live, 2026-12-05: a 'return' booking (made via
+      // book_standalone_return_seat/OwnReturnLegSheet, or the plain
+      // one-way-search return flow) was always shown using the route's
+      // FORWARD origin/destination/departure_time regardless of which
+      // direction was actually booked — a rider who booked Karachi→
+      // Peshawar (the return leg of a Peshawar→Karachi route) saw
+      // "Peshawar → Karachi" here and never recognized this row as
+      // their own booking. Same fix FloatingBookingsHub.tsx already got
+      // (2026-11-27) for the exact same bug, ported here.
+      const isReturnLeg = b.direction === 'return'
+      const effOrigin = vr ? (isReturnLeg ? vr.destination : vr.origin) : null
+      const effOriginUr = vr ? (isReturnLeg ? vr.destination_ur : vr.origin_ur) : null
+      const effDestination = vr ? (isReturnLeg ? vr.origin : vr.destination) : null
+      const effDestinationUr = vr ? (isReturnLeg ? vr.origin_ur : vr.destination_ur) : null
+      const effDepartureTime = vr ? (isReturnLeg ? vr.return_departure_time : vr.departure_time) : null
       // Real bug reported live: a seat already boarded AND dropped off
       // (end_route_run) kept showing in the Active tab forever — status
       // alone only ever tracks payment ('announced'/'confirmed'), never
       // the physical trip, so dropped_off_at is the real completion signal.
       out.push({
-        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && vr.origin_ur ? vr.origin_ur : vr.origin} → ${isUrdu && vr.destination_ur ? vr.destination_ur : vr.destination}` : '—', amount: b.total_amount_pkr, status: b.dropped_off_at ? 'completed' : mapStatus(b.status), date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url,
+        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: b.dropped_off_at ? 'completed' : mapStatus(b.status), date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url,
         isLiveRoute: isLive,
         ticket: (!isLive && vr && b.ticket_no && !b.dropped_off_at && ['announced', 'confirmed'].includes(b.status)) ? {
           bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no,
-          origin: isUrdu && vr.origin_ur ? vr.origin_ur : vr.origin, destination: isUrdu && vr.destination_ur ? vr.destination_ur : vr.destination,
-          travelDate: b.travel_date, departureTime: vr.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
+          origin: isUrdu && effOriginUr ? effOriginUr : effOrigin!, destination: isUrdu && effDestinationUr ? effDestinationUr : effDestination!,
+          travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
           paymentConfirmed: !!b.seat_accepted_at, isPerOrder: vr.vehicles?.commission_mode === 'per_order',
           delayMinutes: delay?.delay_minutes ?? null, delayNote: delay?.delay_note ?? null, delayAutoDetected: delay?.auto_detected ?? false,
         } : undefined,

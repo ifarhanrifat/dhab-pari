@@ -54,7 +54,7 @@ interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: num
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
 interface DepositPreview { monthly_fee_pkr: number; deposit_pkr: number; days_remaining: number; days_total: number }
 interface AttendanceRow { run_date: string; present: boolean; marked_at: string }
-interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null }
+interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string }
 
 // Approximate only — interpolated proportionally along the driver's
 // own chosen road path using its real OSRM duration, not a live ETA.
@@ -189,7 +189,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // moves off 'announced'/'confirmed' for a route booking (that
     // dimension only tracks payment, not the physical trip), so
     // dropped_off_at is the real "this trip is over" signal.
-    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no')
+    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction')
       .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
     setMyBookings((data ?? []) as MyBooking[])
   }
@@ -735,11 +735,21 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
               {b.ticket_no && (
                 <button onClick={() => {
                   const boardStop = b.board_stop_id ? stops.find((s) => s.id === b.board_stop_id) : null
+                  // Real bug found live, 2026-12-05: same direction-
+                  // reversal bug already fixed on the floating button
+                  // (2026-11-27) and the Trips page (today) — a 'return'
+                  // leg booking always showed this route's forward
+                  // origin/destination/departure_time here too.
+                  const isReturnLeg = b.direction === 'return'
                   setTicketView({
                     bookingId: b.id, vehicleId: route.vehicle_id, ticketNo: b.ticket_no!,
-                    origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
-                    destination: isUrdu && route.destination_ur ? route.destination_ur : route.destination,
-                    travelDate: b.travel_date, departureTime: route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
+                    origin: isUrdu
+                      ? (isReturnLeg ? route.destination_ur ?? route.destination : route.origin_ur ?? route.origin)
+                      : (isReturnLeg ? route.destination : route.origin),
+                    destination: isUrdu
+                      ? (isReturnLeg ? route.origin_ur ?? route.origin : route.destination_ur ?? route.destination)
+                      : (isReturnLeg ? route.origin : route.destination),
+                    travelDate: b.travel_date, departureTime: isReturnLeg ? route.return_departure_time : route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
                   })
