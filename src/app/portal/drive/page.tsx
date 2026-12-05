@@ -27,7 +27,7 @@ import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
-  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon,
+  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -89,7 +89,7 @@ interface Payroll {
 }
 interface CashPosition { vehicle_id: string; cash_in_hand_pkr: number }
 interface CatchRequestRow {
-  id: string; name: string; seats: number; seat_accepted_at: string | null; boarded_at: string | null
+  id: string; name: string; mobile: string | null; seats: number; seat_accepted_at: string | null; boarded_at: string | null
   is_mid_route_catch: boolean; catch_lat: number | null; catch_lng: number | null; catch_updated_at: string | null
   alight_stop_id: string | null; total_amount_pkr: number | null; announced_method: string | null
   catch_request_expires_at: string | null
@@ -207,6 +207,15 @@ function DriveOperationsPageInner() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('home')
   const [fleetId, setFleetId] = useState<string | null>(null)
+  // Which of this driver's OWN routes (could be more than one — own
+  // vehicle + co-driver routes) currently has a live run -- real gap
+  // found doing the Home-tab mockup match: a single "Current Trip" hero
+  // card can't honestly represent a driver covering two routes, since
+  // `routeId`/`chalan` only ever reflect ONE of them at a time. A
+  // direct table read (route_runs RLS already allows any route member
+  // via is_route_member, 719) across every route id this driver has,
+  // rather than one more RPC, is read once right after `routes` loads.
+  const [activeRouteIds, setActiveRouteIds] = useState<Set<string>>(new Set())
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<MyRoute[]>([])
   const [jobCalendar, setJobCalendar] = useState<JobCalendarEntry[]>([])
@@ -369,6 +378,10 @@ function DriveOperationsPageInner() {
 
     setRoutes(myRoutes)
     setFleetId(myFleetId)
+    if (myRoutes.length > 0) {
+      supabase.from('route_runs').select('route_id').in('route_id', myRoutes.map((r) => r.id)).is('ended_at', null)
+        .then(({ data }) => setActiveRouteIds(new Set((data ?? []).map((row) => (row as { route_id: string }).route_id))))
+    }
     if (requestedRouteId && myRoutes.find((r) => r.id === requestedRouteId)) { setRouteId(requestedRouteId); setTab('trip') }
     else if (myRoutes.length > 0 && !routeId) setRouteId(myRoutes[0].id)
 
@@ -1305,22 +1318,58 @@ function DriveOperationsPageInner() {
                           const ss = msLeft != null && msLeft > 0 ? Math.floor((msLeft % 60000) / 1000) : 0
                           const alightStop = stops.find((s) => s.id === r.alight_stop_id)
                           const distKm = myLivePos && r.catch_lat != null && r.catch_lng != null ? haversineKm(myLivePos, { lat: r.catch_lat, lng: r.catch_lng }) : null
+                          // Restyled, 2026-12-05, to match a reference
+                          // driver-app mockup's "Ride Now" card exactly
+                          // (urgent-request banner, labeled field rows,
+                          // Accept Request/Reject buttons) -- the trigger
+                          // and data are unchanged (still this same real
+                          // pendingCatch list, same acceptCatch/declineCatch
+                          // RPCs), only the visual layout changed. Pickup
+                          // Location has no real place name in this flow
+                          // (a mid-route catch is the rider's raw live GPS,
+                          // not a fixed terminal) -- shown as distance-
+                          // ahead-on-route instead, the real signal this
+                          // page actually has for it.
                           return (
-                            <div key={r.id} className="rounded-xl p-2.5 flex flex-col gap-1" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-sans text-[12.5px] font-bold" style={{ color: '#16221c' }}>{r.name || t('dr.catchRequestRiderFallback')}</span>
-                                <span className="rounded-full px-2 py-0.5 font-sans text-[10px] font-bold ltr-num" style={{ background: expired ? '#eeece3' : '#fbf2de', color: expired ? '#7a857d' : '#b8862f' }}>
-                                  {expired ? t('dr.catchRequestExpiredLabel') : t('dr.catchRequestExpiresLabel').replace('{mmss}', `${mm}:${String(ss).padStart(2, '0')}`)}
-                                </span>
+                            <div key={r.id} className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                              <div className="flex items-start gap-2.5 px-3.5 py-3" style={{ background: '#E6F4EC' }}>
+                                <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: '#166534', color: '#fff' }}><Navigation size={16} /></span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="font-sans text-[13.5px] font-bold" style={{ color: '#14532d' }}>{t('dr.urgentRequestLabel')}</p>
+                                    <span className="shrink-0 rounded-full px-2 py-0.5 font-sans text-[10px] font-bold ltr-num" style={{ background: expired ? '#eeece3' : '#fff', color: expired ? '#7a857d' : '#166534', border: expired ? 'none' : '1px solid rgba(22,101,52,.3)' }}>
+                                      {expired ? t('dr.catchRequestExpiredLabel') : t('dr.catchRequestExpiresLabel').replace('{mmss}', `${mm}:${String(ss).padStart(2, '0')}`)}
+                                    </span>
+                                  </div>
+                                  <p className="font-sans text-[10.5px] mt-0.5 leading-snug" style={{ color: '#2f6b4a' }}>{t('dr.urgentRequestHint')}</p>
+                                </div>
                               </div>
-                              <p className="font-sans text-[11px]" style={{ color: '#4a564e' }}>
-                                {t('dr.catchRequestSeatsLabel').replace('{n}', String(r.seats))}
-                                {alightStop ? ` · ${t('dr.catchRequestAlightLabel').replace('{stop}', alightStop.counter_name ? `${alightStop.counter_name} · ${alightStop.counter_city}` : alightStop.label)}` : ''}
-                                {distKm != null ? ` · ${t('dr.catchRequestDistanceLabel').replace('{km}', distKm.toFixed(1))}` : ''}
-                              </p>
-                              <div className="flex gap-2 mt-1">
-                                <button onClick={() => acceptCatch(r.id)} disabled={catchActionId === r.id || expired} className="flex-1 py-1.5 rounded-full font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#1c6a4c', color: '#fff' }}>{t('dr.acceptCatchBtn')}</button>
-                                <button onClick={() => declineCatch(r.id)} disabled={catchActionId === r.id} className="flex-1 py-1.5 rounded-full font-sans text-[11.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#b32b2b' }}>{t('dr.declineCatchBtn')}</button>
+                              <div className="p-3 flex flex-col gap-2">
+                                <div className="rounded-lg px-3 py-2" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
+                                  <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchPickupLabel')}</p>
+                                  <p className="font-sans text-[13px] font-semibold ltr-num" style={{ color: '#16221c' }}>
+                                    {distKm != null ? t('dr.catchPickupAheadValue').replace('{km}', distKm.toFixed(1)) : '—'}
+                                    {alightStop ? ` · ${t('dr.catchRequestAlightLabel').replace('{stop}', alightStop.counter_name ? `${alightStop.counter_name} · ${alightStop.counter_city}` : alightStop.label)}` : ''}
+                                  </p>
+                                </div>
+                                <div className="rounded-lg px-3 py-2" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
+                                  <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchPassengerNameLabel')}</p>
+                                  <p className="font-sans text-[13px] font-semibold" style={{ color: '#16221c' }}>{r.name || t('dr.catchRequestRiderFallback')}</p>
+                                </div>
+                                {r.mobile && (
+                                  <a href={`tel:${r.mobile.replace(/[^0-9+]/g, '')}`} className="rounded-lg px-3 py-2 cursor-pointer" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
+                                    <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchPhoneLabel')}</p>
+                                    <p className="font-sans text-[13px] font-semibold ltr-num flex items-center gap-1.5" style={{ color: '#166534' }}><Phone size={12} /> {r.mobile}</p>
+                                  </a>
+                                )}
+                                <div className="rounded-lg px-3 py-2" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
+                                  <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchSeatsRequestedLabel')}</p>
+                                  <p className="font-sans text-[13px] font-semibold ltr-num" style={{ color: '#16221c' }}>{r.seats}</p>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 mt-1">
+                                  <button onClick={() => acceptCatch(r.id)} disabled={catchActionId === r.id || expired} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}><CheckCircle2 size={14} /> {t('dr.acceptCatchBtn')}</button>
+                                  <button onClick={() => declineCatch(r.id)} disabled={catchActionId === r.id} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#b32b2b' }}><X size={14} /> {t('dr.declineCatchBtn')}</button>
+                                </div>
                               </div>
                             </div>
                           )
@@ -1578,19 +1627,35 @@ function DriveOperationsPageInner() {
                     already-started vs not) decides what actually shows;
                     this just makes the destination tappable instead of
                     inert. */}
-                {routes.map((r) => (
+                {routes.map((r) => {
+                  const isLive = activeRouteIds.has(r.id)
+                  return (
                   <button key={r.id} type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
-                    className="px-3.5 py-2.5 flex items-center justify-between gap-2 w-full text-start cursor-pointer active:bg-[#f8f7f2]">
-                    <div className="min-w-0">
+                    className="px-3.5 py-2.5 flex items-center gap-2.5 w-full text-start cursor-pointer active:bg-[#f8f7f2]">
+                    {/* Bus-icon badge, 2026-12-05: matches a reference
+                        driver-app mockup's "Current Trip" bus-icon
+                        treatment -- we can't source a real bus
+                        photograph safely (no such asset exists anywhere
+                        in this app's data today, and hot-linking an
+                        unverified stock photo into a production app
+                        isn't something to do silently), so this is a
+                        deliberate brand-consistent illustrated stand-in
+                        instead of a fake/unlicensed image. */}
+                    <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
+                    <div className="min-w-0 flex-1">
                       <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{r.origin} → {r.destination}</p>
                       <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${r.departure_time.slice(0, 5)}` : ''}</p>
                     </div>
-                    <div className="shrink-0 flex items-center gap-1.5">
-                      {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      <div className="flex items-center gap-1.5">
+                        {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
+                        {isLive && <FleetStatusPill tone="green">{t('dr.liveSharingOnLabel')}</FleetStatusPill>}
+                      </div>
                       <span className="flex items-center gap-1 font-sans text-[11px] font-bold text-[#166534]"><Play size={12} /> {t('dr.goToTripTabHint')}</span>
                     </div>
                   </button>
-                ))}
+                  )
+                })}
               </div>
             )}
           </FleetPanel>
