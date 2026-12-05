@@ -1666,7 +1666,7 @@ function DriveOperationsPageInner() {
             <FleetPanelBody className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => { if (window.confirm(t('dr.sosConfirmHint'))) window.location.href = 'tel:1122' }}
+                onClick={() => setShowEmergency(true)}
                 className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
                 style={{ background: '#FEF2F2' }}
               >
