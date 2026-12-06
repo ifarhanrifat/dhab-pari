@@ -473,14 +473,14 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
 
-      <div className="flex items-center justify-between mb-6 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6 print:hidden">
         <Link href="/admin/accounts" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold">
           <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('y.backToChart')}
         </Link>
         <div className="flex items-center gap-2">
           {!isParty && (
-            <button onClick={() => setShowManualForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
-              <PlusCircle size={15} /> {t('y.addManualEntry')}
+            <button onClick={() => setShowManualForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <PlusCircle size={14} /> {t('y.addManualEntry')}
             </button>
           )}
           <button disabled={printing} onClick={handlePrintStatement} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">

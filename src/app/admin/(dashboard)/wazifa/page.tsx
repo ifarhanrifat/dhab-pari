@@ -1097,8 +1097,8 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
         </div>
         <div className="flex gap-2">
           <button onClick={() => setShowGuide((v) => !v)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13.5px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
-            <HelpCircle size={16} /> {guideToggle}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
+            <HelpCircle size={15} /> {guideToggle}
             <ChevronDown size={14} className={`transition-transform ${showGuide ? 'rotate-180' : ''}`} />
           </button>
           <button onClick={rescoreAll} disabled={busy}
@@ -1106,7 +1106,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <Calculator size={15} /> {t('wz.rescore')}
           </button>
           <button onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <Plus size={16} /> {t('wz.addApplicant')}
           </button>
         </div>
@@ -1199,7 +1199,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
           ['collections', `${t('wz.tab.collections')}${(collAnnouncements.length + collLapsed.length + collShortMonths.length) ? ` (${collAnnouncements.length + collLapsed.length + collShortMonths.length})` : ''}`],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-3.5 py-2 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+            className={`px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {label}
           </button>
         ))}

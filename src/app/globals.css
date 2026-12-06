@@ -263,17 +263,26 @@
    which reads fine on a laptop but is genuinely too small on a phone.
    Scoped to .admin-shell only — the public marketing site is untouched —
    and to <768px to match the existing mobile-drawer breakpoint the sidebar
-   already uses, so "mobile mode" is one consistent threshold app-wide. */
+   already uses, so "mobile mode" is one consistent threshold app-wide.
+
+   button/a excluded, 2026-12-06: this was fighting the later pass that
+   normalized every admin button/pill to a flat ~11px to match the main
+   site's own button scale — re-inflating them back up on exactly the
+   screens (phones) where a fixed-width pill has the least room to spare,
+   which is what was actually causing button labels to wrap/truncate or
+   crowd each other on a real phone ("headings fonts way too big for the
+   buttons"). Paragraph/heading text still gets the upsize; a button's own
+   label does not. */
 @media (max-width: 767px) {
-  .admin-shell .text-\[10px\],
-  .admin-shell .text-\[10\.5px\] { font-size: 12px !important; }
-  .admin-shell .text-\[11px\],
-  .admin-shell .text-\[11\.5px\] { font-size: 13px !important; }
-  .admin-shell .text-\[12px\],
-  .admin-shell .text-\[12\.5px\] { font-size: 14px !important; }
-  .admin-shell .text-\[13px\],
-  .admin-shell .text-\[13\.5px\] { font-size: 15.5px !important; }
-  .admin-shell .text-\[14px\] { font-size: 16.5px !important; }
+  .admin-shell :not(button):not(a).text-\[10px\],
+  .admin-shell :not(button):not(a).text-\[10\.5px\] { font-size: 12px !important; }
+  .admin-shell :not(button):not(a).text-\[11px\],
+  .admin-shell :not(button):not(a).text-\[11\.5px\] { font-size: 13px !important; }
+  .admin-shell :not(button):not(a).text-\[12px\],
+  .admin-shell :not(button):not(a).text-\[12\.5px\] { font-size: 14px !important; }
+  .admin-shell :not(button):not(a).text-\[13px\],
+  .admin-shell :not(button):not(a).text-\[13\.5px\] { font-size: 15.5px !important; }
+  .admin-shell :not(button):not(a).text-\[14px\] { font-size: 16.5px !important; }
 }
 
 /* --- Admin panel: buttons must not wrap their own label on phones ---

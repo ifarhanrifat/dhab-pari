@@ -250,26 +250,26 @@ export default function BillInvoicePage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <div className="mb-6 flex items-center justify-between gap-4 print:hidden">
-        <Link href="/admin/billing" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold">
+        <Link href="/admin/billing" className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold">
           <ArrowLeft size={16} /> {t('y.backToBilling')}
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href={`/admin/finance/water_supply?action=generate_bill&bill=${bill.id}&consumer=${bill.consumer_id}`}
             title={paidAmount > 0 ? 'A payment is recorded — delete it first to edit this bill' : undefined}
-            className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"
           >
             <Pencil size={14} /> {t('g.editBill')}
           </Link>
           <button
             onClick={() => setConfirmDelete(true)}
-            className="flex items-center gap-1.5 px-3 py-2 border border-dp-error/30 text-dp-error rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-error/10 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 border border-dp-error/30 text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-error/10 transition-all cursor-pointer"
           >
             <Trash2 size={14} /> {t('action.delete')}
           </button>
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
-            <button onClick={() => chooseFormat('pdf')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${format === 'pdf' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PDF</button>
-            <button onClick={() => chooseFormat('png')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${format === 'png' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PNG</button>
+            <button onClick={() => chooseFormat('pdf')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${format === 'pdf' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PDF</button>
+            <button onClick={() => chooseFormat('png')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${format === 'png' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PNG</button>
           </div>
         </div>
       </div>
@@ -285,16 +285,16 @@ export default function BillInvoicePage({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="flex items-center gap-2 mt-5 print:hidden">
-        <button disabled={busy} onClick={handlePrint} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+        <button disabled={busy} onClick={handlePrint} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
           <Printer size={16} /> {t('a.print')}
         </button>
-        <button disabled={busy} onClick={handleDownload} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+        <button disabled={busy} onClick={handleDownload} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
           <Download size={16} /> Download {format.toUpperCase()}
         </button>
-        <button disabled={busy} onClick={handleEmail} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+        <button disabled={busy} onClick={handleEmail} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
           <Mail size={16} /> {t('a.email')}
         </button>
-        <button disabled={busy} onClick={handleWhatsApp} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+        <button disabled={busy} onClick={handleWhatsApp} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
           <Share2 size={16} /> {whatsappPhone ? `WhatsApp (${normalizePakPhone(whatsappPhone) ?? whatsappPhone})` : 'WhatsApp'}
         </button>
       </div>
