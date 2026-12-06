@@ -257,33 +257,16 @@
   }
 }
 
-/* --- Admin panel: bigger, more readable text on phones ---
-   The admin UI is built almost entirely on fixed arbitrary text-size
-   utilities (text-[13px], text-[14px], etc.) with no responsive variants,
-   which reads fine on a laptop but is genuinely too small on a phone.
-   Scoped to .admin-shell only — the public marketing site is untouched —
-   and to <768px to match the existing mobile-drawer breakpoint the sidebar
-   already uses, so "mobile mode" is one consistent threshold app-wide.
-
-   button/a excluded, 2026-12-06: this was fighting the later pass that
-   normalized every admin button/pill to a flat ~11px to match the main
-   site's own button scale — re-inflating them back up on exactly the
-   screens (phones) where a fixed-width pill has the least room to spare,
-   which is what was actually causing button labels to wrap/truncate or
-   crowd each other on a real phone ("headings fonts way too big for the
-   buttons"). Paragraph/heading text still gets the upsize; a button's own
-   label does not. */
-@media (max-width: 767px) {
-  .admin-shell :not(button):not(a).text-\[10px\],
-  .admin-shell :not(button):not(a).text-\[10\.5px\] { font-size: 12px !important; }
-  .admin-shell :not(button):not(a).text-\[11px\],
-  .admin-shell :not(button):not(a).text-\[11\.5px\] { font-size: 13px !important; }
-  .admin-shell :not(button):not(a).text-\[12px\],
-  .admin-shell :not(button):not(a).text-\[12\.5px\] { font-size: 14px !important; }
-  .admin-shell :not(button):not(a).text-\[13px\],
-  .admin-shell :not(button):not(a).text-\[13\.5px\] { font-size: 15.5px !important; }
-  .admin-shell :not(button):not(a).text-\[14px\] { font-size: 16.5px !important; }
-}
+/* --- Admin panel mobile text upsize: RETIRED, 2026-12-06 ---
+   This used to force every non-button/non-link admin text element back up
+   on phones (a "too small on mobile" fix from before the site-wide font
+   pass). It directly fought that pass: every paragraph/heading/input size
+   brought down this session to match the main site's compact scale
+   (10.5-14px) got silently re-inflated back up by 1.5-2.5px on exactly the
+   screens — phones — the user kept screenshotting as "still too big".
+   Removed instead of re-tuned: the whole point of this session's work is
+   for the admin panel to render at the SAME scale as the main site on
+   every screen size, and the main site gets no such mobile exception. */
 
 /* --- Admin panel: buttons must not wrap their own label on phones ---
    The block above is right for paragraph text, but most buttons/pills
