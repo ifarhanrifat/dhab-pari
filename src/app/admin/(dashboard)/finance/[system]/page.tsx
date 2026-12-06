@@ -2185,7 +2185,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               <div className="space-y-4">
                 <h2 className="font-heading text-[14px] font-bold text-dp-primary">Edit Bill {editingBill.bill_number}</h2>
                 <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-4">
-                  <p className="font-sans text-[14px] font-semibold text-dp-error mb-1.5">
+                  <p className="font-sans text-[13px] font-semibold text-dp-error mb-1.5">
                     {renderTemplate(t('lock.billPaid'), { receipt: lockedReceipts.join(', ') })}
                   </p>
                   {lockedReceipts.length > 0 && (
@@ -2289,13 +2289,13 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           return (
                             <div key={i} className="flex items-center gap-3 ps-3 pe-4 py-3 border-s-[3px] border-dp-secondary hover:bg-dp-surface-container-low/40 transition-colors">
                               <div className="min-w-0 flex-1">
-                                <p className="font-sans text-[14.5px] font-bold text-dp-on-surface truncate">{l.description}</p>
-                                <p className="font-sans text-[12.5px] text-dp-on-surface-variant">
+                                <p className="font-sans text-[11.5px] font-bold text-dp-on-surface truncate">{l.description}</p>
+                                <p className="font-sans text-[10.5px] text-dp-on-surface-variant">
                                   {l.quantity} × {fmtAmount(l.unit_price)}{l.is_recurring ? ' · Recurring' : ''}
                                 </p>
                               </div>
                               <div className="text-end shrink-0">
-                                <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(lineGross - lineDiscount)}</p>
+                                <p className="font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(lineGross - lineDiscount)}</p>
                                 {lineDiscount > 0 && <p className="font-sans text-[11px] text-emerald-700">− {fmtAmount(lineDiscount)}</p>}
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
@@ -2323,7 +2323,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <div className="border border-dp-outline-variant rounded-lg p-3.5">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={showOtherCharge} onChange={(e) => setShowOtherCharge(e.target.checked)} className="accent-dp-secondary w-4 h-4" />
-                    <span className="font-sans text-[14px] font-semibold text-dp-on-surface">{t('f.addOtherCharge')}</span>
+                    <span className="font-sans text-[13px] font-semibold text-dp-on-surface">{t('f.addOtherCharge')}</span>
                   </label>
                   {showOtherCharge && (
                     <div className="mt-3 space-y-3">
@@ -2337,11 +2337,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('a.descriptionOptional')}</label>
-                          <input value={otherChargeDescription} onChange={(e) => setOtherChargeDescription(e.target.value)} placeholder="e.g. Cartage charged" className="input-field !py-2.5 text-[15px]" />
+                          <input value={otherChargeDescription} onChange={(e) => setOtherChargeDescription(e.target.value)} placeholder="e.g. Cartage charged" className="input-field !py-2.5 text-[13px]" />
                         </div>
                         <div>
                           <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.amount')}</label>
-                          <input type="number" min={0} value={otherChargeAmount || ''} onChange={(e) => setOtherChargeAmount(+e.target.value)} className="input-field !py-2.5 text-[15px]" />
+                          <input type="number" min={0} value={otherChargeAmount || ''} onChange={(e) => setOtherChargeAmount(+e.target.value)} className="input-field !py-2.5 text-[13px]" />
                         </div>
                       </div>
                       <button onClick={addOtherChargeLine} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer"><Plus size={14} /> {t('f.addCharge')}</button>
@@ -2366,7 +2366,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         <div className="border border-dp-outline-variant rounded-lg p-3.5">
                           <label className="flex items-center gap-2 cursor-pointer mb-2">
                             <input type="checkbox" checked={receiveDepositNow} onChange={(e) => setReceiveDepositNow(e.target.checked)} className="accent-dp-secondary" />
-                            <span className="font-sans text-[14px] font-semibold flex items-center gap-1.5"><Banknote size={14} /> {t('f.receiveDepositNow')}</span>
+                            <span className="font-sans text-[13px] font-semibold flex items-center gap-1.5"><Banknote size={13} /> {t('f.receiveDepositNow')}</span>
                           </label>
                           {receiveDepositNow ? (
                             <SearchableField
@@ -2391,7 +2391,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         onChange={(e) => { setShowDiscountOnTotal(e.target.checked); if (!e.target.checked) { setDiscountPercent(0); setBillForm({ ...billForm, discount_amount: 0 }) } }}
                         className="accent-dp-secondary w-4 h-4"
                       />
-                      <span className="font-sans text-[14px] font-semibold text-dp-on-surface">{t('f.addDiscount')}</span>
+                      <span className="font-sans text-[13px] font-semibold text-dp-on-surface">{t('f.addDiscount')}</span>
                     </label>
                     {showDiscountOnTotal && (
                       <div className="mt-3 flex items-end gap-3">
@@ -2404,10 +2404,10 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                               setDiscountPercent(pct)
                               setBillForm({ ...billForm, discount_amount: (itemsSubtotal * pct) / 100 })
                             }}
-                            placeholder="0" className="input-field !py-2.5 text-[15px]"
+                            placeholder="0" className="input-field !py-2.5 text-[13px]"
                           />
                         </div>
-                        <p className="shrink-0 pb-2.5 font-sans text-[16px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(billForm.discount_amount)}</p>
+                        <p className="shrink-0 pb-2.5 font-sans text-[13px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(billForm.discount_amount)}</p>
                       </div>
                     )}
                   </div>
@@ -2428,7 +2428,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   onUpload={(url) => setBillForm({ ...billForm, attachment_url: url })}
                 />
 
-                <div className="w-full sm:w-1/2 bg-white border border-dp-outline-variant rounded-xl p-5 space-y-2 text-[14px] font-sans">
+                <div className="w-full sm:w-1/2 bg-white border border-dp-outline-variant rounded-xl p-5 space-y-2 text-[13px] font-sans">
                   <div className="flex justify-between"><span className="text-dp-on-surface-variant">{t('f.subtotal')}</span><span className="font-semibold">{fmtAmount(itemsSubtotal)}</span></div>
                   {otherChargeLinesTotal > 0 && <div className="flex justify-between"><span className="text-dp-on-surface-variant">{t('f.otherCharges')}</span><span className="font-semibold">{fmtAmount(otherChargeLinesTotal)}</span></div>}
                   {billForm.discount_amount > 0 && <div className="flex justify-between text-emerald-700"><span>{t('f.discount')}</span><span className="font-semibold">− {fmtAmount(billForm.discount_amount)}</span></div>}
@@ -2452,17 +2452,17 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <div className="border border-dp-outline-variant rounded-lg p-3.5">
                   <label className="flex items-center gap-2 cursor-pointer mb-2">
                     <input type="checkbox" checked={receivePaymentNow} onChange={(e) => { setReceivePaymentNow(e.target.checked); if (e.target.checked && !paymentAmount) setPaymentAmount(billNet) }} className="accent-dp-secondary" />
-                    <span className="font-sans text-[14px] font-semibold flex items-center gap-1.5"><Banknote size={14} /> {t('f.receivePaymentNow')}</span>
+                    <span className="font-sans text-[13px] font-semibold flex items-center gap-1.5"><Banknote size={13} /> {t('f.receivePaymentNow')}</span>
                   </label>
                   {receivePaymentNow && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
-                        <input type="number" min={1} value={paymentAmount || ''} onChange={(e) => setPaymentAmount(+e.target.value)} className="input-field !py-2.5 text-[15px]" />
+                        <input type="number" min={1} value={paymentAmount || ''} onChange={(e) => setPaymentAmount(+e.target.value)} className="input-field !py-2.5 text-[13px]" />
                       </div>
                       <div>
                         <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.method')}</label>
-                        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)} className="input-field !py-2.5 text-[15px]">
+                        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)} className="input-field !py-2.5 text-[13px]">
                           <option value="cash">{t('w.cash')}</option>
                           <option value="jazzcash">{t('w.jazzcash')}</option>
                           <option value="easypaisa">{t('w.easypaisa')}</option>
@@ -2504,10 +2504,10 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         {purchaseLines.map((l, i) => (
                           <div key={i} className="flex items-center gap-3 ps-3 pe-4 py-3 border-s-[3px] border-dp-secondary hover:bg-dp-surface-container-low/40 transition-colors">
                             <div className="min-w-0 flex-1">
-                              <p className="font-sans text-[14.5px] font-bold text-dp-on-surface truncate">{l.description}</p>
-                              <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{l.quantity} × {fmtAmount(l.unit_cost)}</p>
+                              <p className="font-sans text-[11.5px] font-bold text-dp-on-surface truncate">{l.description}</p>
+                              <p className="font-sans text-[10.5px] text-dp-on-surface-variant">{l.quantity} × {fmtAmount(l.unit_cost)}</p>
                             </div>
-                            <p className="text-end shrink-0 font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(l.quantity * l.unit_cost)}</p>
+                            <p className="text-end shrink-0 font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(l.quantity * l.unit_cost)}</p>
                             <div className="flex items-center gap-1 shrink-0">
                               <button onClick={() => openEditPurchaseLine(i)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={14} /></button>
                               <button onClick={() => removePurchaseLine(i)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={14} /></button>
@@ -2658,7 +2658,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={donationForm.is_anonymous} onChange={(e) => setDonationForm({ ...donationForm, is_anonymous: e.target.checked })} className="accent-dp-secondary" />
-                  <span className="font-sans text-[14px]">{t('f.anonymousDonor')}</span>
+                  <span className="font-sans text-[13px]">{t('f.anonymousDonor')}</span>
                 </label>
                 <button disabled={saving} onClick={saveDonation} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={16} /> {t('f.recordDonation')}
@@ -2674,7 +2674,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               <div className="px-4 py-3 border-b border-dp-outline-variant bg-amber-50 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <Clock size={15} className="text-amber-700" />
-                  <span className="font-sans text-[14px] font-bold text-amber-900">Pending Approval ({pendingApprovals.length})</span>
+                  <span className="font-sans text-[12px] font-bold text-amber-900">Pending Approval ({pendingApprovals.length})</span>
                 </span>
                 <Link href="/admin/approvals" className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline">{t('f.viewAll')}</Link>
               </div>
@@ -2682,8 +2682,8 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 {pendingApprovals.map((v) => (
                   <div key={v.id} className="flex items-center justify-between gap-3 px-4 py-3 border-t border-dp-outline-variant first:border-t-0">
                     <div className="min-w-0">
-                      <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{v.particular}</p>
-                      <p className="font-sans text-[12px] text-dp-on-surface-variant">{v.kind === 'purchase' ? 'Purchase Bill' : 'Voucher'} · {new Date(v.created_at).toLocaleDateString('en-GB')} · {fmtAmount(v.amount_pkr)}</p>
+                      <p className="font-sans text-[11.5px] font-semibold text-dp-on-surface truncate">{v.particular}</p>
+                      <p className="font-sans text-[10.5px] text-dp-on-surface-variant">{v.kind === 'purchase' ? 'Purchase Bill' : 'Voucher'} · {new Date(v.created_at).toLocaleDateString('en-GB')} · {fmtAmount(v.amount_pkr)}</p>
                     </div>
                     <ShieldCheck size={16} className="text-amber-600 shrink-0" />
                   </div>
@@ -2695,7 +2695,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           {/* Recent transactions log */}
           <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
             <div className="px-4 py-3 border-b border-dp-outline-variant bg-dp-surface-container-low/60 flex items-center justify-between flex-wrap gap-2">
-              <span className="font-sans text-[14px] font-bold text-dp-on-surface">{t('f.recentTransactions')}</span>
+              <span className="font-sans text-[12px] font-bold text-dp-on-surface">{t('f.recentTransactions')}</span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setFilterLogByType(!filterLogByType)}
@@ -2730,7 +2730,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <input
                   value={logSearch} onChange={(e) => setLogSearch(e.target.value)}
                   placeholder={t('tx.searchPlaceholder')}
-                  className="input-field !ps-9 text-[14px] w-full"
+                  className="input-field !ps-9 text-[11.5px] w-full"
                 />
               </div>
               <button
@@ -2758,11 +2758,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1.5">{t('fr.startDate')}</label>
-                  <input type="date" value={logFrom} onChange={(e) => setLogFrom(e.target.value)} className="input-field text-[14px]" />
+                  <input type="date" value={logFrom} onChange={(e) => setLogFrom(e.target.value)} className="input-field text-[11.5px]" />
                 </div>
                 <div>
                   <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1.5">{t('fr.endDate')}</label>
-                  <input type="date" value={logTo} onChange={(e) => setLogTo(e.target.value)} className="input-field text-[14px]" />
+                  <input type="date" value={logTo} onChange={(e) => setLogTo(e.target.value)} className="input-field text-[11.5px]" />
                 </div>
               </div>
             </FilterSheet>
@@ -2795,20 +2795,20 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       <>
                       <div className="flex justify-between items-start gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{c.voucherToName}</p>
+                          <p className="font-sans text-[11.5px] font-bold text-dp-on-surface truncate">{c.voucherToName}</p>
                           {c.voucherFromName && (
-                            <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{c.voucherFromName}</p>
+                            <p className="font-sans text-[10.5px] text-dp-on-surface-variant truncate">{c.voucherFromName}</p>
                           )}
                           {c.projectName && (
-                            <p className="flex items-center gap-1 font-sans text-[11.5px] font-semibold text-dp-secondary truncate mt-0.5">
-                              <Heart size={11} className="shrink-0" /> {c.projectName}
+                            <p className="flex items-center gap-1 font-sans text-[10.5px] font-semibold text-dp-secondary truncate mt-0.5">
+                              <Heart size={10} className="shrink-0" /> {c.projectName}
                             </p>
                           )}
                         </div>
                         <div className="text-end shrink-0">
-                          <p className="font-sans text-[13px] font-bold text-dp-on-surface whitespace-nowrap">{c.docLabel}</p>
-                          <p className="font-sans text-[12px] text-dp-on-surface-variant whitespace-nowrap">{new Date(c.date).toLocaleDateString('en-GB')}</p>
-                          <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap mt-1">{fmtAmount(c.amount)}</p>
+                          <p className="font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap">{c.docLabel}</p>
+                          <p className="font-sans text-[10.5px] text-dp-on-surface-variant whitespace-nowrap">{new Date(c.date).toLocaleDateString('en-GB')}</p>
+                          <p className="font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap mt-1">{fmtAmount(c.amount)}</p>
                           <div className="flex flex-wrap justify-end gap-1 mt-1">
                             {c.isRecurring && (
                               <span className="inline-block px-1.5 py-0.5 rounded font-sans text-[10px] font-bold uppercase tracking-wide bg-indigo-100 text-indigo-700" title="Generated automatically by a recurring schedule, not entered by hand">
@@ -2829,15 +2829,15 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         </div>
                       </div>
                       {c.description && (
-                        <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 whitespace-normal break-words">{c.description}</p>
+                        <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1 whitespace-normal break-words">{c.description}</p>
                       )}
                       </>
                     ) : (
                       <>
                         <div className="flex justify-between items-start gap-3">
                           <div className="min-w-0">
-                            {c.typeLabel && <p className="font-sans text-[11.5px] text-dp-on-surface-variant leading-tight">{c.typeLabel}</p>}
-                            <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{c.partyName}</p>
+                            {c.typeLabel && <p className="font-sans text-[10.5px] text-dp-on-surface-variant leading-tight">{c.typeLabel}</p>}
+                            <p className="font-sans text-[11.5px] font-bold text-dp-on-surface truncate">{c.partyName}</p>
                             {c.isRecurring && (
                               <span className="inline-block mt-0.5 me-1 px-1.5 py-0.5 rounded font-sans text-[10px] font-bold uppercase tracking-wide bg-indigo-100 text-indigo-700" title="Generated automatically by a recurring schedule, not entered by hand">
                                 {t('a.recurring')}
@@ -2855,14 +2855,14 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                             )}
                           </div>
                           <div className="text-end shrink-0">
-                            <p className="font-sans text-[13px] font-bold text-dp-on-surface whitespace-nowrap">{c.docLabel}</p>
-                            <p className="font-sans text-[12px] text-dp-on-surface-variant whitespace-nowrap">{new Date(c.date).toLocaleDateString('en-GB')}</p>
+                            <p className="font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap">{c.docLabel}</p>
+                            <p className="font-sans text-[10.5px] text-dp-on-surface-variant whitespace-nowrap">{new Date(c.date).toLocaleDateString('en-GB')}</p>
                           </div>
                         </div>
                         <div className="flex justify-between items-start gap-3 mt-1.5">
-                          <p className="font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-wide">{c.description && t('f.remark')}</p>
+                          <p className="font-sans text-[10.5px] font-bold text-dp-on-surface-variant uppercase tracking-wide">{c.description && t('f.remark')}</p>
                           <div className="text-end shrink-0">
-                            <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(c.amount)}</p>
+                            <p className="font-sans text-[11.5px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(c.amount)}</p>
                             {c.badge && (
                               c.isWaived ? (
                                 <button type="button" onClick={() => setWaiverDetail({ reason: c.waivedReason ?? '', at: c.waivedAt ?? null })}
@@ -2879,12 +2879,12 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           </div>
                         </div>
                         {c.description && (
-                          <p className="font-sans text-[13px] text-dp-on-surface-variant mt-0.5 whitespace-normal break-words">{c.description}</p>
+                          <p className="font-sans text-[11px] text-dp-on-surface-variant mt-0.5 whitespace-normal break-words">{c.description}</p>
                         )}
                       </>
                     )}
                     <div className="flex justify-between items-center gap-3 mt-2.5 pt-2.5 border-t border-dp-outline-variant/60">
-                      <p className="font-sans text-[12px] text-dp-on-surface-variant italic truncate">{c.note}</p>
+                      <p className="font-sans text-[10.5px] text-dp-on-surface-variant italic truncate">{c.note}</p>
                       <div className="flex items-center gap-0.5 shrink-0">
                         {c.kind === 'bill' && c.billId && (
                           <>
@@ -3000,7 +3000,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
         <div className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4" onClick={() => setWaiverDetail(null)}>
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="bg-white rounded-lg p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="font-sans text-[15px] font-bold text-dp-on-surface flex items-center gap-2"><HeartHandshake size={17} className="text-violet-600" /> {t('tx.waivedByLabel')}</h3>
+              <h3 className="font-sans text-[14px] font-bold text-dp-on-surface flex items-center gap-2"><HeartHandshake size={15} className="text-violet-600" /> {t('tx.waivedByLabel')}</h3>
               <button onClick={() => setWaiverDetail(null)} className="cursor-pointer"><X size={18} /></button>
             </div>
             <p className="font-sans text-[13.5px] text-dp-on-surface whitespace-pre-wrap">{waiverDetail.reason || '—'}</p>
@@ -3040,7 +3040,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="px-5 pt-4 shrink-0">
               <div className="relative mb-3">
                 <Search size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-dp-on-surface-variant pointer-events-none" />
-                <input autoFocus value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Search..." className="input-field !ps-10 text-[15px]" />
+                <input autoFocus value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Search..." className="input-field !ps-10 text-[13px]" />
               </div>
               <div className="flex gap-1.5 bg-dp-surface-container-low rounded-lg p-1">
                 <button onClick={() => setBillPickerTab('items')} className={`flex-1 py-2 rounded-md font-sans text-[11px] font-bold transition-all cursor-pointer ${billPickerTab === 'items' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('f.items')}</button>
@@ -3051,14 +3051,14 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="flex-1 overflow-y-auto px-2 py-1 min-h-[200px]">
               <button onClick={selectCustomCharge} className="w-full flex items-center gap-3 px-3.5 py-3 rounded-lg hover:bg-dp-surface-container-low transition-all cursor-pointer text-start">
                 <span className="w-8 h-8 rounded-full bg-dp-secondary/10 flex items-center justify-center shrink-0"><Plus size={16} className="text-dp-secondary" /></span>
-                <span className="font-sans text-[14.5px] font-bold text-dp-secondary">{t('f.customCharge')}</span>
+                <span className="font-sans text-[11.5px] font-bold text-dp-secondary">{t('f.customCharge')}</span>
               </button>
               {(billPickerTab === 'items' ? inventoryItems : serviceItems)
                 .filter((it) => it.name.toLowerCase().includes(catalogSearch.trim().toLowerCase()))
                 .map((it) => (
                   <button key={it.id} onClick={() => selectCatalogItem(billPickerTab === 'items' ? 'inventory' : 'service', it.id)} className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-lg hover:bg-dp-surface-container-low transition-all cursor-pointer text-start">
-                    <span className="font-sans text-[14.5px] font-semibold text-dp-on-surface truncate">{it.name}</span>
-                    <span className="font-sans text-[13.5px] font-semibold text-dp-on-surface-variant shrink-0">{fmtAmount('unit_price' in it ? it.unit_price : it.charge_amount)}</span>
+                    <span className="font-sans text-[11.5px] font-semibold text-dp-on-surface truncate">{it.name}</span>
+                    <span className="font-sans text-[11px] font-semibold text-dp-on-surface-variant shrink-0">{fmtAmount('unit_price' in it ? it.unit_price : it.charge_amount)}</span>
                   </button>
                 ))}
               {(billPickerTab === 'items' ? inventoryItems : serviceItems).length === 0 && (
@@ -3090,27 +3090,27 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               <div className="p-5 space-y-4">
                 <div>
                   <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('a.description')}</label>
-                  <input autoFocus={newLine.kind === 'custom'} value={newLine.description} onChange={(e) => setNewLine({ ...newLine, description: e.target.value })} placeholder="e.g. New Connection Charge" className="input-field text-[15px] font-medium" />
+                  <input autoFocus={newLine.kind === 'custom'} value={newLine.description} onChange={(e) => setNewLine({ ...newLine, description: e.target.value })} placeholder="e.g. New Connection Charge" className="input-field text-[13px] font-medium" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('a.quantity')}</label>
-                    <input type="number" min={0.01} step="0.01" value={newLine.quantity} onChange={(e) => setNewLine({ ...newLine, quantity: +e.target.value })} className="input-field text-[16px] font-semibold" />
+                    <input type="number" min={0.01} step="0.01" value={newLine.quantity} onChange={(e) => setNewLine({ ...newLine, quantity: +e.target.value })} className="input-field text-[13px] font-semibold" />
                   </div>
                   <div>
                     <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('f.rate')}</label>
-                    <input type="number" min={0} step="0.01" value={newLine.unit_price || ''} onChange={(e) => setNewLine({ ...newLine, unit_price: +e.target.value })} placeholder="0" className="input-field text-[16px] font-semibold" />
+                    <input type="number" min={0} step="0.01" value={newLine.unit_price || ''} onChange={(e) => setNewLine({ ...newLine, unit_price: +e.target.value })} placeholder="0" className="input-field text-[13px] font-semibold" />
                   </div>
                 </div>
                 {discountMode === 'per_item' && (
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('f.discountPct')}</label>
-                      <input type="number" min={0} max={100} step="0.01" value={newLine.discount_pct || ''} onChange={(e) => setNewLine({ ...newLine, discount_pct: +e.target.value })} placeholder="0" className="input-field text-[16px] font-semibold" />
+                      <input type="number" min={0} max={100} step="0.01" value={newLine.discount_pct || ''} onChange={(e) => setNewLine({ ...newLine, discount_pct: +e.target.value })} placeholder="0" className="input-field text-[13px] font-semibold" />
                     </div>
                     <div>
                       <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('f.discountValue')}</label>
-                      <p className="input-field text-[16px] font-semibold bg-dp-surface-container-low text-dp-on-surface-variant">{fmtAmount(disc)}</p>
+                      <p className="input-field text-[13px] font-semibold bg-dp-surface-container-low text-dp-on-surface-variant">{fmtAmount(disc)}</p>
                     </div>
                   </div>
                 )}
@@ -3140,14 +3140,14 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="px-5 pt-4 shrink-0">
               <div className="relative">
                 <Search size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-dp-on-surface-variant pointer-events-none" />
-                <input autoFocus value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Search items..." className="input-field !ps-10 text-[15px]" />
+                <input autoFocus value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Search items..." className="input-field !ps-10 text-[13px]" />
               </div>
             </div>
             <div className="flex-1 overflow-y-auto px-2 py-1 mt-2 min-h-[200px]">
               {inventoryItems.filter((it) => it.name.toLowerCase().includes(catalogSearch.trim().toLowerCase())).map((it) => (
                 <button key={it.id} onClick={() => selectPurchaseItem(it.id)} className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-lg hover:bg-dp-surface-container-low transition-all cursor-pointer text-start">
-                  <span className="font-sans text-[14.5px] font-semibold text-dp-on-surface truncate">{it.name}</span>
-                  <span className="font-sans text-[13.5px] font-semibold text-dp-on-surface-variant shrink-0">{fmtAmount(it.unit_cost)}</span>
+                  <span className="font-sans text-[11.5px] font-semibold text-dp-on-surface truncate">{it.name}</span>
+                  <span className="font-sans text-[11px] font-semibold text-dp-on-surface-variant shrink-0">{fmtAmount(it.unit_cost)}</span>
                 </button>
               ))}
               {inventoryItems.length === 0 && <p className="px-3.5 py-8 text-center font-sans text-[13.5px] text-dp-on-surface-variant">{t('a.noInventory')}</p>}
@@ -3176,11 +3176,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('a.quantity')}</label>
-                    <input autoFocus type="number" min={0.01} step="0.01" value={newPurchaseLine.quantity} onChange={(e) => setNewPurchaseLine({ ...newPurchaseLine, quantity: +e.target.value })} className="input-field text-[16px] font-semibold" />
+                    <input autoFocus type="number" min={0.01} step="0.01" value={newPurchaseLine.quantity} onChange={(e) => setNewPurchaseLine({ ...newPurchaseLine, quantity: +e.target.value })} className="input-field text-[13px] font-semibold" />
                   </div>
                   <div>
                     <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('f.unitCost')}</label>
-                    <input type="number" min={0} step="0.01" value={newPurchaseLine.unit_cost || ''} onChange={(e) => setNewPurchaseLine({ ...newPurchaseLine, unit_cost: +e.target.value })} className="input-field text-[16px] font-semibold" />
+                    <input type="number" min={0} step="0.01" value={newPurchaseLine.unit_cost || ''} onChange={(e) => setNewPurchaseLine({ ...newPurchaseLine, unit_cost: +e.target.value })} className="input-field text-[13px] font-semibold" />
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-dp-outline-variant">
@@ -3213,7 +3213,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <span className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${discountMode === mode ? 'border-dp-secondary' : 'border-dp-outline-variant'}`}>
                     {discountMode === mode && <span className="w-2 h-2 rounded-full bg-dp-secondary" />}
                   </span>
-                  <span className="font-sans text-[14.5px] font-semibold text-dp-on-surface">{mode === 'per_item' ? 'Per Item' : 'On Total'}</span>
+                  <span className="font-sans text-[11.5px] font-semibold text-dp-on-surface">{mode === 'per_item' ? 'Per Item' : 'On Total'}</span>
                 </button>
               ))}
             </div>
@@ -3246,11 +3246,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="space-y-3">
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
-                <input type="number" min={1} value={quickPayAmount || ''} onChange={(e) => setQuickPayAmount(+e.target.value)} className="input-field !py-2.5 text-[15px]" />
+                <input type="number" min={1} value={quickPayAmount || ''} onChange={(e) => setQuickPayAmount(+e.target.value)} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.method')}</label>
-                <select value={quickPayMethod} onChange={(e) => setQuickPayMethod(e.target.value as typeof quickPayMethod)} className="input-field !py-2.5 text-[15px]">
+                <select value={quickPayMethod} onChange={(e) => setQuickPayMethod(e.target.value as typeof quickPayMethod)} className="input-field !py-2.5 text-[13px]">
                   <option value="cash">{t('w.cash')}</option>
                   <option value="jazzcash">{t('w.jazzcash')}</option>
                   <option value="easypaisa">{t('w.easypaisa')}</option>
@@ -3286,19 +3286,19 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="space-y-3">
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
-                <input type="number" min={1} value={editVoucherForm.amount || ''} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, amount: +e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input type="number" min={1} value={editVoucherForm.amount || ''} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, amount: +e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.date')}</label>
-                <input type="date" value={editVoucherForm.date} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, date: e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input type="date" value={editVoucherForm.date} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, date: e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.particular')}</label>
-                <input value={editVoucherForm.particular} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, particular: e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input value={editVoucherForm.particular} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, particular: e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('f.partyOptional')}</label>
-                <input value={editVoucherForm.party_name} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, party_name: e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input value={editVoucherForm.party_name} onChange={(e) => setEditVoucherForm({ ...editVoucherForm, party_name: e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <SearchableField
@@ -3331,11 +3331,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="space-y-3">
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
-                <input type="number" min={1} value={editPaymentForm.amount || ''} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: +e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input type="number" min={1} value={editPaymentForm.amount || ''} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: +e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.method')}</label>
-                <select value={editPaymentForm.method} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, method: e.target.value as typeof editPaymentForm.method })} className="input-field !py-2.5 text-[15px]">
+                <select value={editPaymentForm.method} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, method: e.target.value as typeof editPaymentForm.method })} className="input-field !py-2.5 text-[13px]">
                   <option value="cash">{t('w.cash')}</option>
                   <option value="jazzcash">{t('w.jazzcash')}</option>
                   <option value="easypaisa">{t('w.easypaisa')}</option>
@@ -3344,11 +3344,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('w.date')}</label>
-                <input type="date" value={editPaymentForm.date} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, date: e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input type="date" value={editPaymentForm.date} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, date: e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('a.noteOptional')}</label>
-                <input value={editPaymentForm.note} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, note: e.target.value })} className="input-field !py-2.5 text-[15px]" />
+                <input value={editPaymentForm.note} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, note: e.target.value })} className="input-field !py-2.5 text-[13px]" />
               </div>
             </div>
             <div className="flex gap-2 mt-5">

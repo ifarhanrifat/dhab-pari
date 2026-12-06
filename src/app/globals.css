@@ -507,6 +507,13 @@ select.input-field {
    the mobile transaction-type selector button. */
 .txn-form .input-field {
   border-color: var(--color-dp-primary);
+  /* .input-field defaults to 16px, and most fields in these voucher/bill/
+     purchase/donation forms never overrode it (a few did, but only down to
+     14.5-16px) — every field in the form rendered noticeably bigger than
+     its own 13px label above it. Two-class selector so this also beats a
+     same-element text-[Npx] utility override (0,0,2,0 > 0,0,1,0), matching
+     the label scale throughout. */
+  font-size: 13px;
 }
 
 /* --- Urdu as the interface language ---------------------------------------
