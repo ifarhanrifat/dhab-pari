@@ -244,11 +244,11 @@ export default function PortalAccountsPage() {
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 <button onClick={() => toggleActive(r)} disabled={busyId === r.id}
-                  className={`px-3 py-1.5 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-50 ${r.is_active ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
+                  className={`px-3 py-1.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-50 ${r.is_active ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
                   {r.is_active ? <><Ban size={13} /> {t('pa.block')}</> : <><CheckCircle2 size={13} /> {t('pa.unblock')}</>}
                 </button>
                 {r.auth_user_id && (
-                  <button onClick={() => setPasswordFor(r.id)} className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:border-dp-secondary transition-all cursor-pointer flex items-center gap-1.5">
+                  <button onClick={() => setPasswordFor(r.id)} className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:border-dp-secondary transition-all cursor-pointer flex items-center gap-1.5">
                     <Lock size={13} /> {t('pa.resetPassword')}
                   </button>
                 )}

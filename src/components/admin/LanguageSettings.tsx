@@ -132,13 +132,13 @@ export function LanguageSettings() {
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <button
           onClick={() => setTab('terms')}
-          className={`px-3.5 py-2 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${tab === 'terms' ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}
+          className={`px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === 'terms' ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}
         >
           {t('settings.terminology')}
         </button>
         <button
           onClick={() => setTab('wording')}
-          className={`px-3.5 py-2 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${tab === 'wording' ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}
+          className={`px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === 'wording' ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}
         >
           {t('settings.wording')}
         </button>
@@ -199,7 +199,7 @@ export function LanguageSettings() {
           </div>
           <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-3">{t('settings.term.codeLocked')}</p>
           <button onClick={saveTerms} disabled={saving || Object.keys(dirtyTerms).length === 0}
-            className="mt-3 flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+            className="mt-3 flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             <Save size={16} /> {saving ? t('action.saving') : t('action.save')}
           </button>
         </>
@@ -255,7 +255,7 @@ export function LanguageSettings() {
             </p>
           )}
           <button onClick={saveWording} disabled={saving || Object.keys(dirtyWords).length === 0}
-            className="mt-3 flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+            className="mt-3 flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             <Save size={16} /> {saving ? t('action.saving') : t('action.save')}
           </button>
         </>

@@ -549,7 +549,7 @@ export default function ConnectionsPage() {
                 <p className="font-sans text-[15px] font-bold text-dp-on-surface shrink-0">{fmtAmount(r.total_amount)}</p>
                 <div className="flex items-center gap-1 shrink-0">
                   {r.status === 'pending_payment' && (
-                    <button onClick={() => setCashReceiveTarget(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                    <button onClick={() => setCashReceiveTarget(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                       <Banknote size={13} /> {t('cn.cashReceive')}
                     </button>
                   )}
@@ -685,7 +685,7 @@ export default function ConnectionsPage() {
                   <div className="p-3 bg-dp-surface-container-low/50 border-t border-dp-outline-variant">
                     <button
                       onClick={() => { setCatalogSearch(''); refetchCatalog(); setItemModalStep('picker') }}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-dp-secondary text-white rounded-full font-sans text-[14px] font-bold hover:bg-dp-primary transition-all cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer"
                     >
                       <Plus size={16} /> {t('a.addItem')}
                     </button>
@@ -729,7 +729,7 @@ export default function ConnectionsPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 p-4 border-t border-dp-outline-variant shrink-0">
-              <button onClick={() => setPreviewOpen(true)} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[14px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">
+              <button onClick={() => setPreviewOpen(true)} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dp-secondary rounded-full font-sans text-[11px] font-bold text-dp-secondary hover:bg-dp-secondary/5 transition-all cursor-pointer">
                 <Eye size={16} /> {t('cn.preview')}
               </button>
               <button disabled={saving} onClick={confirmRequest} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
@@ -918,7 +918,7 @@ export default function ConnectionsPage() {
               {cashReceiveTarget.consumer_name} — {fmtAmount(cashReceiveTarget.total_amount)}. This will create the consumer (if new), generate a bill, and record the payment as cash.
             </p>
             <div className="flex gap-2">
-              <button onClick={() => setCashReceiveTarget(null)} className="flex-1 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setCashReceiveTarget(null)} className="flex-1 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={receivingCash} onClick={doCashReceive} className="flex-1 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {receivingCash ? 'Processing...' : 'Confirm Receive'}
               </button>
@@ -971,7 +971,7 @@ export default function ConnectionsPage() {
               </label>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setActivationTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setActivationTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={activating || !activationForm.whatsapp_number.trim()} onClick={doActivate} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
                 <Wrench size={14} /> {activating ? 'Activating...' : 'Activate'}
               </button>

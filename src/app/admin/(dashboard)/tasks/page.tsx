@@ -146,14 +146,14 @@ export default function TasksPage() {
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         {t.task_status === 'unassigned' && (
-          <button onClick={() => openAssign(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          <button onClick={() => openAssign(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <UserPlus2 size={13} /> {tr('z.assignIncharge')}
           </button>
         )}
         {t.task_status === 'assigned' && (
           <>
             <button onClick={() => openAssign(t)} title="Edit assignment" className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={15} /></button>
-            <button onClick={() => markInProgress(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            <button onClick={() => markInProgress(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <PlayCircle size={13} /> {tr('z.markInProgress')}
             </button>
           </>
@@ -161,7 +161,7 @@ export default function TasksPage() {
         {t.task_status === 'in_progress' && (
           <>
             <button onClick={() => openAssign(t)} title="Edit assignment" className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={15} /></button>
-            <button onClick={() => markDone(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+            <button onClick={() => markDone(t)} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
               <CheckCircle2 size={13} /> {tr('mt.markDone')}
             </button>
           </>
@@ -275,7 +275,7 @@ export default function TasksPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setAssignTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
+              <button onClick={() => setAssignTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
               <button disabled={saving} onClick={saveAssign} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {saving ? 'Saving...' : 'Save'}
               </button>

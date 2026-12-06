@@ -132,7 +132,7 @@ export default function CommitteeNotesPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('cmn.title')}</h1>
-        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('cmn.newNote')}</button>
+        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('cmn.newNote')}</button>
       </div>
 
       <div className="space-y-4">
@@ -154,7 +154,7 @@ export default function CommitteeNotesPage() {
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button onClick={() => togglePublish(n)} className={`px-3 py-1 rounded text-[14px] font-sans font-semibold cursor-pointer transition-all ${n.is_published ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>{n.is_published ? t('nw.unpublishBtn') : t('nw.publishBtn')}</button>
+              <button onClick={() => togglePublish(n)} className={`px-3 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer transition-all ${n.is_published ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>{n.is_published ? t('nw.unpublishBtn') : t('nw.publishBtn')}</button>
               <button onClick={() => edit(n)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
               <button onClick={() => setConfirmDeleteId(n.id)} className="p-2 text-dp-error hover:bg-dp-error/10 rounded-lg cursor-pointer"><Trash2 size={16} /></button>
             </div>

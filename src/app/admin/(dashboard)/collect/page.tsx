@@ -311,7 +311,7 @@ export default function CollectPaymentPage() {
       {selectedConsumer && (
         <div className="bg-white rounded-lg border border-dp-outline-variant p-5 max-w-xl mt-4">
           {!showComplaintForm ? (
-            <button onClick={() => setShowComplaintForm(true)} className="flex items-center gap-2 text-dp-secondary font-sans text-[13.5px] font-semibold hover:underline cursor-pointer">
+            <button onClick={() => setShowComplaintForm(true)} className="flex items-center gap-2 text-dp-secondary font-sans text-[11px] font-semibold hover:underline cursor-pointer">
               <MessageSquareWarning size={15} /> Log an issue for {selectedConsumer.name}
             </button>
           ) : (
@@ -332,7 +332,7 @@ export default function CollectPaymentPage() {
                 <button disabled={savingComplaint} onClick={logComplaint} className="flex-1 flex items-center justify-center gap-2 bg-dp-secondary text-white py-2 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={14} /> {savingComplaint ? 'Saving...' : 'Save Complaint'}
                 </button>
-                <button onClick={() => { setShowComplaintForm(false); setComplaintCategory(''); setComplaintText('') }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                <button onClick={() => { setShowComplaintForm(false); setComplaintCategory(''); setComplaintText('') }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
                   {t('action.cancel')}
                 </button>
               </div>
@@ -358,7 +358,7 @@ export default function CollectPaymentPage() {
                 <p className="font-sans text-[12.5px] font-bold text-dp-on-surface mb-2">{t('y.notifyAccountant')}</p>
                 <div className="flex flex-col gap-1.5">
                   {notifyTargets.map((t) => (
-                    <button key={t.id} onClick={() => notifyViaWhatsApp(t)} className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#25d366] text-white rounded-lg font-sans text-[12px] font-semibold hover:opacity-90 transition-all cursor-pointer">
+                    <button key={t.id} onClick={() => notifyViaWhatsApp(t)} className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#25d366] text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer">
                       <MessageCircle size={13} /> {t.full_name}
                     </button>
                   ))}

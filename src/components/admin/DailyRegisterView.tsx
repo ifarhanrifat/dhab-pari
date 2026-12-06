@@ -133,7 +133,7 @@ export function DailyRegisterView({ system, backHref }: DailyRegisterViewProps) 
             <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('g.backToTransactions')}
           </Link>
         ) : <div />}
-        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           <Printer size={15} /> {t('g.print')}
         </button>
       </div>
@@ -147,7 +147,7 @@ export function DailyRegisterView({ system, backHref }: DailyRegisterViewProps) 
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">To</label>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field" />
         </div>
-        <button onClick={() => { setFrom(today()); setTo(today()) }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+        <button onClick={() => { setFrom(today()); setTo(today()) }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           {t('y.today')}
         </button>
       </div>

@@ -544,13 +544,13 @@ export default function AllTransactionsPage() {
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
             {access.canWaterSupply && (
-              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
+              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
             )}
             {access.canDonorsProjects && (
-              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
+              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
             )}
             {access.canMarketplace && (
-              <button onClick={() => setSystem('marketplace')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'marketplace' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.marketplaceSystem')}</button>
+              <button onClick={() => setSystem('marketplace')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'marketplace' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.marketplaceSystem')}</button>
             )}
           </div>
         )}
@@ -574,7 +574,7 @@ export default function AllTransactionsPage() {
         </div>
         <button
           onClick={() => setShowFilterSheet(true)}
-          className="relative shrink-0 flex items-center gap-1.5 px-3 py-2.5 bg-white border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:border-dp-primary/30 hover:text-dp-primary transition-all cursor-pointer"
+          className="relative shrink-0 flex items-center gap-1.5 px-3 py-2.5 bg-white border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:border-dp-primary/30 hover:text-dp-primary transition-all cursor-pointer"
         >
           <SlidersHorizontal size={15} />
           <span dir="ltr" className="whitespace-nowrap">{formatRangeLabel(from, to)}</span>

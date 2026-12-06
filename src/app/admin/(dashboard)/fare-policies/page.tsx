@@ -105,7 +105,7 @@ export default function AdminFarePoliciesPage() {
                 <span className="font-sans text-[12px] font-semibold text-dp-on-surface-variant">{t('fpa.field.notes_ur')}</span>
                 <textarea dir="rtl" value={d.notes_ur ?? ''} onChange={(e) => set(svc, 'notes_ur', e.target.value)} rows={2} className="dp2-input text-[13.5px]" />
               </label>
-              <button onClick={() => save(svc)} disabled={saving === svc} className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+              <button onClick={() => save(svc)} disabled={saving === svc} className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
                 {saving === svc ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('fpa.saveBtn')}
               </button>
             </div>

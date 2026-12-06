@@ -224,14 +224,14 @@ export default function ApprovalsPage() {
                       <button
                         disabled={busyId === c.id}
                         onClick={() => decide(c, true)}
-                        className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Check size={14} /> {t('ap.confirm')}
                       </button>
                       <button
                         disabled={busyId === c.id}
                         onClick={() => setConfirmReject(c)}
-                        className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-error text-dp-error rounded-lg font-sans text-[13px] font-semibold hover:bg-red-50 transition-all cursor-pointer disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-red-50 transition-all cursor-pointer disabled:opacity-50"
                       >
                         <X size={14} /> {t('ap.reject')}
                       </button>

@@ -88,7 +88,7 @@ export default function InstitutesPage() {
           </h1>
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1.5 leading-relaxed">{t('in.blurb')}</p>
         </div>
-        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-1.5 bg-dp-secondary text-white px-4 py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
           <Plus size={15} /> {t('in.newInstitute')}
         </button>
       </div>

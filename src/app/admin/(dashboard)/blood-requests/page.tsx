@@ -238,7 +238,7 @@ export default function AdminBloodRequestsPage() {
             {pendingCount > 0 && <span className="text-amber-700 font-semibold"> · {pendingCount} {t('br.awaitingApprovalSuffix')}</span>}
           </p>
         </div>
-        <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+        <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
           <Plus size={16} /> {t('br.recordCall')}
         </button>
       </div>
@@ -249,7 +249,7 @@ export default function AdminBloodRequestsPage() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('br.searchPlaceholder')} className="input-field !ps-9" />
         </div>
         {(['active', 'fulfilled', 'cancelled', 'all'] as const).map((f) => (
-          <button key={f} onClick={() => setStatusFilter(f)} className={`px-4 py-1.5 rounded-full font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${statusFilter === f ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-primary'}`}>
+          <button key={f} onClick={() => setStatusFilter(f)} className={`px-4 py-1.5 rounded-full font-sans text-[11px] font-semibold cursor-pointer transition-all ${statusFilter === f ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-primary'}`}>
             {f === 'all' ? t('br.filterAll') : f === 'active' ? t('br.filterActive') : f === 'fulfilled' ? t('br.filterFulfilled') : t('br.filterCancelled')}
           </button>
         ))}
@@ -291,37 +291,37 @@ export default function AdminBloodRequestsPage() {
               <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-dp-outline-variant/60">
                 {r.status === 'pending_approval' && (
                   r.source === 'public_form' ? (
-                    <button disabled={busy} onClick={() => { setVerifyFor(r); setVerifyChecked(false) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                    <button disabled={busy} onClick={() => { setVerifyFor(r); setVerifyChecked(false) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                       <Phone size={14} /> {t('br.verifyApprove')}
                     </button>
                   ) : (
-                    <button disabled={busy} onClick={() => approve(r.id)} className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                    <button disabled={busy} onClick={() => approve(r.id)} className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                       {t('br.approveNotify')}
                     </button>
                   )
                 )}
                 {(r.status === 'open' || r.status === 'paused') && (
                   <>
-                    <button onClick={() => toggleOpen(r.id)} className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                    <button onClick={() => toggleOpen(r.id)} className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
                       {openId === r.id ? t('br.hideDonors') : t('br.matchingDonors')}
                     </button>
-                    <button onClick={() => setPaused(r.id, r.status === 'open')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                    <button onClick={() => setPaused(r.id, r.status === 'open')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
                       {r.status === 'open' ? <><Pause size={14} /> {t('br.pause')}</> : <><Play size={14} /> {t('br.resume')}</>}
                     </button>
                     {!r.ticker_id && (
-                      <button onClick={() => { setTickerFor(r.id); setTickerNumber(r.requester_whatsapp) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                      <button onClick={() => { setTickerFor(r.id); setTickerNumber(r.requester_whatsapp) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all">
                         <Megaphone size={14} /> {t('br.postAppealBtn')}
                       </button>
                     )}
                   </>
                 )}
                 {!['cancelled', 'fulfilled'].includes(r.status) && (
-                  <button onClick={() => { setCancelFor(r.id); setCancelReason('') }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-error cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                  <button onClick={() => { setCancelFor(r.id); setCancelReason('') }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-error cursor-pointer hover:bg-dp-surface-container-low transition-all">
                     <Ban size={14} /> {t('action.cancel')}
                   </button>
                 )}
                 {r.status === 'fulfilled' && !r.thanks_ticker_id && (
-                  <button onClick={() => postThanks(r.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                  <button onClick={() => postThanks(r.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
                     <Heart size={14} /> {t('br.postThanks')}
                   </button>
                 )}
@@ -361,7 +361,7 @@ export default function AdminBloodRequestsPage() {
                   ))}
                 </div>
                 {eligible.length > 0 && (
-                  <button disabled={busy} onClick={() => fulfil(r.id)} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-dp-secondary text-white font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                  <button disabled={busy} onClick={() => fulfil(r.id)} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                     <CheckCircle2 size={15} /> {t('br.markDonated')}
                   </button>
                 )}
@@ -450,7 +450,7 @@ export default function AdminBloodRequestsPage() {
                 <div className="grid grid-cols-3 gap-2">
                   {([['man', 'br.patientMan'], ['woman', 'br.patientWoman'], ['child', 'br.patientChild']] as const).map(([v, l]) => (
                     <button key={v} type="button" onClick={() => setForm({ ...form, patient_kind: v })}
-                      className={`py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all ${form.patient_kind === v ? 'bg-dp-error text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-error'}`}>
+                      className={`py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${form.patient_kind === v ? 'bg-dp-error text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-error'}`}>
                       {t(l)}
                     </button>
                   ))}
@@ -462,7 +462,7 @@ export default function AdminBloodRequestsPage() {
               </div>
             </div>
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setShowForm(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setShowForm(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={saving} onClick={saveRequest} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{saving ? t('br.saving') : t('br.record')}</button>
             </div>
           </div>
@@ -488,11 +488,11 @@ export default function AdminBloodRequestsPage() {
               <p dir="ltr" className="font-mono text-[16px] font-bold text-dp-primary mt-1">{verifyFor.requester_whatsapp}</p>
               <div className="flex gap-2 mt-3">
                 <a href={`tel:${normalizePakPhone(verifyFor.requester_whatsapp)}`}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-dp-primary text-white font-sans text-[13px] font-semibold hover:opacity-90 transition-all">
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-dp-primary text-white font-sans text-[11px] font-semibold hover:opacity-90 transition-all">
                   <Phone size={14} /> {t('br.call')}
                 </a>
                 <a href={`https://wa.me/${normalizePakPhone(verifyFor.requester_whatsapp)}`} target="_blank" rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#25D366] text-white font-sans text-[13px] font-semibold hover:opacity-90 transition-all">
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#25D366] text-white font-sans text-[11px] font-semibold hover:opacity-90 transition-all">
                   <MessageCircle size={14} /> {t('w.whatsapp')}
                 </a>
               </div>
@@ -507,9 +507,9 @@ export default function AdminBloodRequestsPage() {
             </label>
 
             <div className="flex gap-2">
-              <button onClick={() => setVerifyFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
+              <button onClick={() => setVerifyFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
               <button disabled={busy || !verifyChecked} onClick={() => approve(verifyFor.id, true)}
-                className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer disabled:opacity-50">
+                className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                 {t('br.approveNotify')}
               </button>
             </div>
@@ -526,7 +526,7 @@ export default function AdminBloodRequestsPage() {
             </p>
             <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder={t('br.cancelReasonPlaceholder')} className="input-field !py-2.5 text-[15px]" />
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setCancelFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
+              <button onClick={() => setCancelFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
               <button disabled={busy || !cancelReason.trim()} onClick={doCancel} className="flex-1 px-4 py-2 bg-dp-error text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{t('br.cancelRequest')}</button>
             </div>
           </div>
@@ -548,7 +548,7 @@ export default function AdminBloodRequestsPage() {
             <div className="grid grid-cols-2 gap-2">
               {([['everyone', 'al.audEveryone'], ['villagers', 'al.audVillagers'], ['consumers', 'al.audConsumers'], ['donors', 'al.audDonors'], ['overseas', 'al.audOverseas']] as const).map(([v, l]) => (
                 <button key={v} type="button" onClick={() => setAppealAudience(v)}
-                  className={`py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer transition-all ${appealAudience === v ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-secondary'}`}>
+                  className={`py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${appealAudience === v ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-secondary'}`}>
                   {t(l)}
                 </button>
               ))}
@@ -569,7 +569,7 @@ export default function AdminBloodRequestsPage() {
               </span>
             </label>
             <div className="flex gap-2 mt-4">
-              <button onClick={() => { setTickerFor(null); setTickerNumber('') }} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
+              <button onClick={() => { setTickerFor(null); setTickerNumber('') }} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant cursor-pointer">{t('f.back')}</button>
               <button disabled={!tickerNumber.trim()} onClick={postTicker} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{t('br.postAppealBtn')}</button>
             </div>
           </div>

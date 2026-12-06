@@ -123,11 +123,11 @@ export default function AdminDirectoryPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><BookOpen size={15} /> {t('dir.title')}</h1>
-        <button onClick={() => { setForm({ ...empty, category: tab, subcategory: SUBCATEGORIES[tab][0] }); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('dir.add')}</button>
+        <button onClick={() => { setForm({ ...empty, category: tab, subcategory: SUBCATEGORIES[tab][0] }); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('dir.add')}</button>
       </div>
       <div className="flex gap-2 mb-5 flex-wrap">
         {CATEGORIES.map((c) => (
-          <button key={c} onClick={() => setTab(c)} className={`px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all ${tab === c ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+          <button key={c} onClick={() => setTab(c)} className={`px-4 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === c ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {t(`dir.cat.${c}`)}
           </button>
         ))}

@@ -446,10 +446,10 @@ export default function RunningCapitalPage() {
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
             {access.canWaterSupply && (
-              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
+              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
             )}
             {access.canDonorsProjects && (
-              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
+              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
             )}
           </div>
         )}
@@ -492,7 +492,7 @@ export default function RunningCapitalPage() {
           </div>
           {live.discount_by_consumer.length > 0 && (
             <>
-              <button onClick={() => setShowDiscountDetail(!showDiscountDetail)} className="flex items-center gap-1.5 text-dp-secondary font-sans text-[13px] font-semibold hover:underline cursor-pointer mt-3">
+              <button onClick={() => setShowDiscountDetail(!showDiscountDetail)} className="flex items-center gap-1.5 text-dp-secondary font-sans text-[11px] font-semibold hover:underline cursor-pointer mt-3">
                 {showDiscountDetail ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {dt(lang, 'discountByConsumer')}
               </button>
               {showDiscountDetail && (
@@ -694,7 +694,7 @@ export default function RunningCapitalPage() {
                 <p className="font-sans text-[14px] font-bold text-dp-on-surface">{monthNamesEn[r.report_month - 1]} {r.report_year}</p>
                 <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{fmtAmount(r.this_month_cash)} cash · {fmtAmount(r.net_surplus)} net surplus</p>
               </div>
-              <button onClick={() => openView(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={() => openView(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <FileText size={13} /> {dt(lang, 'viewPrint')}
               </button>
             </div>

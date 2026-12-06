@@ -164,10 +164,10 @@ export default function RecurringPage() {
         {!access.loading && (access.canWaterSupply || access.canDonorsProjects) && (
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
             {access.canWaterSupply && (
-              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
+              <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
             )}
             {access.canDonorsProjects && (
-              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
+              <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
             )}
           </div>
         )}
@@ -177,7 +177,7 @@ export default function RecurringPage() {
         {(['schedules', 'transactions'] as const).map((tabId) => (
           <button
             key={tabId} onClick={() => setTab(tabId)}
-            className={`px-4 py-2.5 font-sans text-[14px] font-semibold border-b-2 -mb-px transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === tabId ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}
+            className={`px-4 py-2.5 font-sans text-[11px] font-semibold border-b-2 -mb-px transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === tabId ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}
           >
             {tabId === 'schedules' ? <Repeat size={15} /> : <ListChecks size={15} />}
             {tabId === 'schedules' ? t('rc.schedules') : t('rc.recurringTransactions')}
@@ -272,7 +272,7 @@ export default function RecurringPage() {
               <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="input-field !py-2 text-[14px]" />
             </div>
             {dateFilter && (
-              <button onClick={() => setDateFilter('')} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+              <button onClick={() => setDateFilter('')} className="px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
                 {t('rc.clearDate')}
               </button>
             )}

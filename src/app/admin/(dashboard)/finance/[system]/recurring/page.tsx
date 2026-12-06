@@ -280,7 +280,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
           </Link>
           <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{systemLabels[system]} — Recurring</h1>
         </div>
-        <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="shrink-0 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+        <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="shrink-0 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <PlusCircle size={15} /> {t('z.newSchedule')}
         </button>
       </div>
@@ -298,7 +298,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
                 <p className="font-sans text-[12px] text-dp-on-surface-variant">{fmtAmount(item.amount)} · {new Date(item.date).toLocaleDateString('en-GB')}</p>
               </div>
               {item.type !== 'expense' && (
-                <button onClick={() => openReceiptFor(item)} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                <button onClick={() => openReceiptFor(item)} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                   <Share2 size={13} /> {t('z.shareReceipt')}
                 </button>
               )}

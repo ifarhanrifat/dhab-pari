@@ -479,7 +479,7 @@ export default function AccountsPage() {
       <div className={`flex gap-2 ${isUrdu ? 'mb-6' : 'mb-4'}`}>
         {access.canWaterSupply && <button
           onClick={() => setTab('water_supply')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'water_supply' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[11px] py-2'} ${tab === 'water_supply' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
           <Droplets size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.waterSupplySystem')}</span>
@@ -487,7 +487,7 @@ export default function AccountsPage() {
         </button>}
         {access.canDonorsProjects && <button
           onClick={() => setTab('donors_projects')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'donors_projects' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[11px] py-2'} ${tab === 'donors_projects' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
           <Heart size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.donorsProjects')}</span>
@@ -495,7 +495,7 @@ export default function AccountsPage() {
         </button>}
         {access.canMarketplace && <button
           onClick={() => setTab('marketplace')}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[12px] py-2'} ${tab === 'marketplace' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-2 rounded-lg font-sans font-semibold transition-all cursor-pointer ${isUrdu ? 'text-[9.5px] py-2' : 'text-[11px] py-2'} ${tab === 'marketplace' ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
         >
           <Store size={isUrdu ? 13 : 15} className="shrink-0" />
           <span className="truncate">{t('a.marketplaceSystem')}</span>
@@ -576,7 +576,7 @@ export default function AccountsPage() {
                 {partyType === 'consumer' && (
                   <button
                     onClick={() => router.push('/admin/reports?report=consumer_outstanding&system=water_supply')}
-                    className="shrink-0 text-[12px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer"
+                    className="shrink-0 text-[11px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer"
                   >
                     {t('ac.viewReceivable')}
                   </button>
@@ -713,7 +713,7 @@ export default function AccountsPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant">{t('ac.accountHeader')}</label>
-                  <button onClick={() => setShowHeaderForm(true)} className="text-[12.5px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer">{t('ac.newHeaderBtn')}</button>
+                  <button onClick={() => setShowHeaderForm(true)} className="text-[11px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer">{t('ac.newHeaderBtn')}</button>
                 </div>
                 <select value={form.headerId} onChange={(e) => setForm({ ...form, headerId: e.target.value })} className="input-field">
                   <option value="" disabled>{t('ac.selectHeader')}</option>

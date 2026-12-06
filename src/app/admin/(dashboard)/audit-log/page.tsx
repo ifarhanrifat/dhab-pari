@@ -186,7 +186,7 @@ export default function AuditLogPage() {
             <option value="reverse">{t('z.reversed')}</option>
           </select>
         </div>
-        <button onClick={() => setSortAsc((s) => !s)} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+        <button onClick={() => setSortAsc((s) => !s)} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           <ArrowUpDown size={15} /> {sortAsc ? t('z.oldestFirst') : t('z.newestFirst')}
         </button>
         <span className="font-sans text-[12.5px] text-dp-on-surface-variant ms-auto">{t('z.recordsOf').replace('{shown}', String(filteredRows.length)).replace('{total}', String(rows.length))}</span>
@@ -234,7 +234,7 @@ export default function AuditLogPage() {
                   </td>
                   <td className="px-4 py-3 text-end">
                     {r.action === 'delete' && !r.restored_at && canRestore && (
-                      <button onClick={() => setConfirmRestore(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto">
+                      <button onClick={() => setConfirmRestore(r)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto">
                         <RotateCcw size={13} /> {t('g.restore')}
                       </button>
                     )}

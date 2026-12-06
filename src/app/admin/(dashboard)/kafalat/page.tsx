@@ -860,12 +860,12 @@ export default function KafalatPage() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setShowGuide((v) => !v)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13.5px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
+            className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
             <HelpCircle size={16} /> {guideToggle}
             <ChevronDown size={14} className={`transition-transform ${showGuide ? 'rotate-180' : ''}`} />
           </button>
           <button onClick={() => { setForm(emptyChild); setRegisteringNomination(null); setShowForm(true) }}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <UserPlus size={16} /> {t('kf.addChild')}
           </button>
         </div>
@@ -954,7 +954,7 @@ export default function KafalatPage() {
           ['reverify', `${t('kf.tab.reverify')}${dueList.length ? ` (${dueList.length})` : ''}`],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-3.5 py-2 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+            className={`px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {label}
           </button>
         ))}
@@ -1024,29 +1024,29 @@ export default function KafalatPage() {
                   <div className="flex flex-wrap gap-2 shrink-0">
                     {c.status === 'active' && (
                       <button onClick={() => openMonthlyPayment(c)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer whitespace-nowrap">
                         <HandCoins size={13} /> {t('kf.monthly.button')}
                       </button>
                     )}
                     {c.status === 'active' && (
                       <button onClick={() => openPrintRecord(c)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                         <Receipt size={13} /> {t('kf.record.button')}
                       </button>
                     )}
                     <button onClick={() => openPackage(c)}
-                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                       {t('kf.editPackage')}
                     </button>
                     {c.status !== 'active' && (
                       <button onClick={() => activate(c)}
-                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer whitespace-nowrap">
                         {t('kf.activate')}
                       </button>
                     )}
                     {c.status === 'active' && (
                       <button onClick={() => setEndTarget(c)}
-                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                         {t('kf.endSponsorship')}
                       </button>
                     )}
@@ -1085,11 +1085,11 @@ export default function KafalatPage() {
               {n.status === 'new' ? (
                 <div className="flex gap-2 shrink-0">
                   <button onClick={() => reviewNomination(n, 'screening')}
-                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                     {t('kf.startScreening')}
                   </button>
                   <button onClick={() => reviewNomination(n, 'declined')}
-                    className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-error transition-all cursor-pointer">
+                    className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer">
                     {t('es.decline')}
                   </button>
                 </div>
@@ -1097,11 +1097,11 @@ export default function KafalatPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">{t(`kf.nstatus.${n.status}`)}</span>
                   <button onClick={() => openRegisterFromNomination(n)}
-                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                     Register this Child
                   </button>
                   <button onClick={() => reviewNomination(n, 'declined')}
-                    className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-error transition-all cursor-pointer">
+                    className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer">
                     {t('es.decline')}
                   </button>
                 </div>
@@ -1147,11 +1147,11 @@ export default function KafalatPage() {
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => { setUniformForm({ received_by: '', signed_note: '', method: u.uniform_mode === 'cash' ? 'cash' : 'cash' }); setIssuingUniform(u) }}
-                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">
+                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer">
                         {t('kf.issue')}
                       </button>
                       <button onClick={() => skipUniform(u.id)}
-                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">
+                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer">
                         {t('kf.skip')}
                       </button>
                     </div>
@@ -1181,11 +1181,11 @@ export default function KafalatPage() {
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => { setDisbursementForm({ method: 'cash', signed_by: '', driver_name: '', signed_note: '' }); setPayingDisbursement(d) }}
-                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">
+                        className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer">
                         {t('kf.pay')}
                       </button>
                       <button onClick={() => skipDisbursement(d.id)}
-                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">
+                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer">
                         {t('kf.skip')}
                       </button>
                     </div>
@@ -1219,7 +1219,7 @@ export default function KafalatPage() {
                       </p>
                     </div>
                     <button onClick={() => openPayFee(f)}
-                      className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer shrink-0">
+                      className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer shrink-0">
                       {t('kf.pay')}
                     </button>
                   </div>
@@ -1282,16 +1282,16 @@ export default function KafalatPage() {
                     <div className="flex items-center gap-3 shrink-0">
                       {a.proof_url && (
                         <button onClick={() => viewProof(a.id, a.proof_url!)} disabled={viewingProofId === a.id}
-                          className="font-sans text-[12px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
+                          className="font-sans text-[11px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
                           {viewingProofId === a.id ? '...' : t('pool.viewProof')}
                         </button>
                       )}
                       <button onClick={() => confirmAnnouncement(a)} disabled={busy}
-                        className="bg-dp-secondary text-white font-sans text-[12px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
+                        className="bg-dp-secondary text-white font-sans text-[11px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
                         {t('pool.confirmThis')}
                       </button>
                       <button onClick={() => declineAnnouncement(a.id)}
-                        className="font-sans text-[12px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
+                        className="font-sans text-[11px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
                         {t('pool.declineThis')}
                       </button>
                     </div>
@@ -1338,7 +1338,7 @@ export default function KafalatPage() {
                     </div>
                     <p className="font-heading text-[18px] font-bold text-dp-secondary">{fmt(m.remaining)}</p>
                     <button onClick={() => openCover(m)}
-                      className="bg-dp-primary text-white font-sans text-[12.5px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
+                      className="bg-dp-primary text-white font-sans text-[11px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
                       {t('pool.coverIt')}
                     </button>
                   </div>
@@ -1398,7 +1398,7 @@ export default function KafalatPage() {
                 </p>
               </div>
               <button onClick={() => openReverify(d)}
-                className="px-3.5 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer shrink-0">
+                className="px-3.5 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer shrink-0">
                 {t('kf.reverify.recordVisit')}
               </button>
             </div>
@@ -1549,7 +1549,7 @@ export default function KafalatPage() {
                 )}
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer font-sans text-[13.5px]">
+              <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
                 <input type="checkbox" checked={form.is_orphan} onChange={(e) => setForm({ ...form, is_orphan: e.target.checked })} className="accent-dp-secondary" />
                 {t('kf.f.isOrphan')}
               </label>
@@ -1563,12 +1563,12 @@ export default function KafalatPage() {
 
               <div className="bg-dp-surface-container-low rounded-lg px-3.5 py-3 space-y-2">
                 <p className="font-sans text-[12.5px] font-bold text-dp-on-surface">{t('kf.consentHeading')}</p>
-                <label className="flex items-start gap-2 cursor-pointer font-sans text-[13px]">
+                <label className="flex items-start gap-2 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={form.guardian_consent_signed}
                     onChange={(e) => setForm({ ...form, guardian_consent_signed: e.target.checked })} className="accent-dp-secondary mt-0.5" />
                   <span>{t('kf.f.consentSigned')}</span>
                 </label>
-                <label className="flex items-start gap-2 cursor-pointer font-sans text-[13px]">
+                <label className="flex items-start gap-2 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={form.photo_consent}
                     onChange={(e) => setForm({ ...form, photo_consent: e.target.checked })} className="accent-dp-secondary mt-0.5" />
                   <span>{t('kf.f.photoConsent')}</span>
@@ -1772,7 +1772,7 @@ export default function KafalatPage() {
 
               <div className="bg-dp-surface-container-low rounded-lg p-3 space-y-2.5">
                 <p className="font-sans text-[12.5px] font-bold text-dp-on-surface">{t('kf.reverify.whatChanged')}</p>
-                <label className="flex items-start gap-2 cursor-pointer font-sans text-[13px]">
+                <label className="flex items-start gap-2 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={reverifyForm.father_employment_changed}
                     onChange={(e) => setReverifyForm({ ...reverifyForm, father_employment_changed: e.target.checked })} className="accent-dp-secondary mt-0.5" />
                   {t('kf.reverify.fatherEmploymentChanged')}
@@ -1781,7 +1781,7 @@ export default function KafalatPage() {
                   <input value={reverifyForm.father_employment_note} placeholder={t('kf.f.note')}
                     onChange={(e) => setReverifyForm({ ...reverifyForm, father_employment_note: e.target.value })} className="input-field !py-2" />
                 )}
-                <label className="flex items-start gap-2 cursor-pointer font-sans text-[13px]">
+                <label className="flex items-start gap-2 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={reverifyForm.siblings_employment_changed}
                     onChange={(e) => setReverifyForm({ ...reverifyForm, siblings_employment_changed: e.target.checked })} className="accent-dp-secondary mt-0.5" />
                   {t('kf.reverify.siblingsEmploymentChanged')}

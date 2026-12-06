@@ -133,10 +133,10 @@ export default function AdminShadiBookingsPage() {
                     ))}
                   </div>
                   <div className="flex gap-2 mt-3">
-                    <button onClick={() => confirm_(e.id)} disabled={busyId === e.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                    <button onClick={() => confirm_(e.id)} disabled={busyId === e.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                       <CheckCircle size={14} /> {t('sb.confirmBtn')}
                     </button>
-                    <button onClick={() => reject(e.id)} disabled={busyId === e.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
+                    <button onClick={() => reject(e.id)} disabled={busyId === e.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
                       <XCircle size={14} /> {t('sb.rejectBtn')}
                     </button>
                   </div>

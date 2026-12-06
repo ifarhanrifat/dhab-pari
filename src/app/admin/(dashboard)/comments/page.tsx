@@ -69,7 +69,7 @@ export default function AdminCommentsPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5"><MessageSquare size={15} /> {t('y.projectComments')}</h1>
-        <label className="flex items-center gap-2 cursor-pointer font-sans text-[14px]">
+        <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
           <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="accent-dp-secondary" />
           {t('y.showHidden')}
         </label>
@@ -91,7 +91,7 @@ export default function AdminCommentsPage() {
                 <p className="font-sans text-[14px] text-dp-on-surface mt-1">{c.content}</p>
                 <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{new Date(c.created_at).toLocaleString('en-GB')}</p>
               </div>
-              <button onClick={() => setHidden(c, !c.is_hidden)} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all shrink-0">
+              <button onClick={() => setHidden(c, !c.is_hidden)} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all shrink-0">
                 {c.is_hidden ? <><Eye size={13} /> {t('g.restore')}</> : <><EyeOff size={13} /> {t('y.hide')}</>}
               </button>
             </div>

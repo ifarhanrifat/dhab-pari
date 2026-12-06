@@ -289,26 +289,26 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
               </select>
             )}
             {isHandler && me && complaint.assigned_to !== me.id && complaint.status !== 'verified' && (
-              <button onClick={() => assign(me.id)} disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
+              <button onClick={() => assign(me.id)} disabled={busy} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
                 <UserPlus size={13} /> {t('cp.assignMe')}
               </button>
             )}
             {complaint.status === 'open' && (
               <>
-                <button onClick={() => setShowExtend(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                <button onClick={() => setShowExtend(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">
                   <CalendarPlus size={13} /> {t('cp.extendDeadline')}
                 </button>
-                <button onClick={() => setShowResolve(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                <button onClick={() => setShowResolve(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                   <CheckCircle2 size={13} /> {t('cp.markResolved')}
                 </button>
               </>
             )}
             {complaint.status === 'awaiting_verification' && canVerify && (
               <>
-                <button onClick={() => setShowVerifyDecision('reopen')} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-red-50 transition-all cursor-pointer">
+                <button onClick={() => setShowVerifyDecision('reopen')} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-red-50 transition-all cursor-pointer">
                   <RotateCcw size={13} /> {t('cp.sendBack')}
                 </button>
-                <button onClick={() => setShowVerifyDecision('verify')} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                <button onClick={() => setShowVerifyDecision('verify')} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                   <CheckCircle2 size={13} /> {t('cp.verifyClose')}
                 </button>
               </>
@@ -338,7 +338,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
                   {matchingLinkConsumers.map((c) => (
                     <button
                       key={c.consumer_id} type="button" onClick={() => linkConsumer(c.consumer_id)}
-                      className="w-full text-start px-3 py-2 hover:bg-dp-surface-container-low font-sans text-[13px] cursor-pointer"
+                      className="w-full text-start px-3 py-2 hover:bg-dp-surface-container-low font-sans text-[11px] cursor-pointer"
                     >
                       <strong>{c.consumer_id}</strong> — {c.name} {c.mobile && <span className="text-dp-on-surface-variant">· {c.mobile}</span>}
                     </button>

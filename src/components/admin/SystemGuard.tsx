@@ -48,7 +48,7 @@ export function SystemGuard({ system, children }: { system: SystemTab; children:
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-dp-surface-container text-dp-on-surface-variant mb-4">
         <Lock size={24} />
       </div>
-      <h1 className="font-heading text-[22px] font-bold text-dp-primary mb-2">
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary mb-2">
         {t(LABEL_KEY[system])} {t('sg.notPartOfAccount')}
       </h1>
       <p className="font-sans text-[14px] text-dp-on-surface-variant leading-relaxed mb-6">
@@ -57,14 +57,14 @@ export function SystemGuard({ system, children }: { system: SystemTab; children:
       {hasOther ? (
         <Link
           href={`/admin/finance/${other}`}
-          className="inline-block px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all"
+          className="inline-block px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all"
         >
           {t('sg.goToPrefix')} {t(LABEL_KEY[other])}
         </Link>
       ) : (
         <Link
           href="/admin"
-          className="inline-block px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all"
+          className="inline-block px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all"
         >
           {t('g.backToDashboard')}
         </Link>

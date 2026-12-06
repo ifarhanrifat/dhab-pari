@@ -446,7 +446,7 @@ export default function AdminUsersPage() {
           <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('us.title')}</h1>
           <p className="font-sans text-[14px] text-dp-on-surface-variant mt-1">{t('z.usersBlurb')}</p>
         </div>
-        <button onClick={() => { setForm(emptyInvite); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+        <button onClick={() => { setForm(emptyInvite); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <PlusCircle size={16} /> {t('us.inviteUser')}
         </button>
       </div>
@@ -593,7 +593,7 @@ export default function AdminUsersPage() {
                           value={u.role}
                           onChange={(e) => changeRole(u, e.target.value)}
                           title={t('us.changeRoleTitle')}
-                          className="text-[12px] font-sans border border-dp-outline-variant rounded px-1.5 py-1 cursor-pointer bg-white"
+                          className="text-[11px] font-sans border border-dp-outline-variant rounded px-1.5 py-1 cursor-pointer bg-white"
                         >
                           {(currentRole === 'super_admin' ? availableRoles : availableRoles.filter((r) => r !== 'super_admin')).map((r) => (
                             <option key={r} value={r}>{t(roleLabelKey[r])}</option>

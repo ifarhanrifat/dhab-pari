@@ -1787,7 +1787,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
   }
 
   const newAccountLink = (types: string[], onPick: (a: NewAccount) => void) => types.length === 0 ? null : (
-    <button type="button" onClick={() => setQuickAddFor({ types, onPick })} className="text-[12px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer -mt-2">
+    <button type="button" onClick={() => setQuickAddFor({ types, onPick })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer -mt-2">
       + {t('y.newAccount')}
     </button>
   )
@@ -1810,7 +1810,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               {access.canWaterSupply && (
                 <button
                   onClick={() => system !== 'water_supply' && router.push('/admin/finance/water_supply')}
-                  className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
                 >
                   {t('a.waterSupply')}
                 </button>
@@ -1818,7 +1818,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               {access.canDonorsProjects && (
                 <button
                   onClick={() => system !== 'donors_projects' && router.push('/admin/finance/donors_projects')}
-                  className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
                 >
                   {t('a.donorsProjects')}
                 </button>
@@ -1826,7 +1826,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               {access.canMarketplace && (
                 <button
                   onClick={() => system !== 'marketplace' && router.push('/admin/finance/marketplace')}
-                  className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'marketplace' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'marketplace' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
                 >
                   {t('a.marketplaceSystem')}
                 </button>
@@ -1847,7 +1847,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       <div dir="ltr" className="md:hidden relative mb-4">
         <button
           onClick={() => setMobileTypeMenuOpen((v) => !v)}
-          className="w-full flex items-center justify-between gap-2.5 px-4 py-3.5 bg-white rounded-lg border-2 border-dp-primary font-sans text-[15px] font-bold text-dp-primary cursor-pointer"
+          className="w-full flex items-center justify-between gap-2.5 px-4 py-3.5 bg-white rounded-lg border-2 border-dp-primary font-sans text-[11px] font-bold text-dp-primary cursor-pointer"
         >
           <span className="flex items-center gap-2.5">
             {(() => { const ActiveIcon = types.find((t) => t.key === activeType)?.icon ?? Wallet; return <ActiveIcon size={18} /> })()}
@@ -1866,7 +1866,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <button
                     key={t.key}
                     onClick={() => { selectType(t.key); setMobileTypeMenuOpen(false) }}
-                    className={`w-full flex items-center gap-2.5 px-4 py-3.5 text-start font-sans text-[15px] font-bold border-b border-dp-outline-variant last:border-b-0 cursor-pointer transition-colors ${isActive ? 'bg-dp-primary text-white' : 'text-dp-on-surface hover:bg-dp-surface-container-low'}`}
+                    className={`w-full flex items-center gap-2.5 px-4 py-3.5 text-start font-sans text-[11px] font-bold border-b border-dp-outline-variant last:border-b-0 cursor-pointer transition-colors ${isActive ? 'bg-dp-primary text-white' : 'text-dp-on-surface hover:bg-dp-surface-container-low'}`}
                   >
                     <Icon size={18} className="shrink-0" /> {t.label}
                   </button>
@@ -1892,7 +1892,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <button
                   key={t.key}
                   onClick={() => selectType(t.key)}
-                  className={`w-full flex items-center gap-2.5 px-4 py-3 text-start font-sans text-[14px] font-semibold border-b border-dp-outline-variant last:border-b-0 cursor-pointer transition-colors ${isActive ? 'bg-dp-primary text-white' : 'text-dp-on-surface hover:bg-dp-surface-container-low'}`}
+                  className={`w-full flex items-center gap-2.5 px-4 py-3 text-start font-sans text-[11px] font-semibold border-b border-dp-outline-variant last:border-b-0 cursor-pointer transition-colors ${isActive ? 'bg-dp-primary text-white' : 'text-dp-on-surface hover:bg-dp-surface-container-low'}`}
                 >
                   <Icon size={16} className="shrink-0" /> {t.label}
                 </button>
@@ -1958,7 +1958,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           )}
                         </div>
                       ))}
-                      <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[13.5px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
+                      <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
                         <Plus size={15} /> {t('f.addLine')}
                       </button>
                       <div className="bg-dp-surface-container-low rounded-lg px-4 py-3 flex items-center justify-between">
@@ -2209,7 +2209,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 {editingBill && (
                   <div className="flex items-center justify-between gap-3 bg-dp-secondary/10 border border-dp-secondary/30 rounded-lg px-4 py-3">
                     <p className="font-sans text-[13.5px] font-semibold text-dp-primary">Editing an existing bill — consumer can&apos;t be changed here.</p>
-                    <button onClick={() => { selectType('bill'); router.push('/admin/finance/water_supply?action=generate_bill') }} className="shrink-0 font-sans text-[12.5px] font-semibold text-dp-secondary hover:underline cursor-pointer">{t('action.cancel')}</button>
+                    <button onClick={() => { selectType('bill'); router.push('/admin/finance/water_supply?action=generate_bill') }} className="shrink-0 font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer">{t('action.cancel')}</button>
                   </div>
                 )}
 
@@ -2273,7 +2273,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant">{t('f.billingItems')}</label>
                     <button
                       onClick={() => setShowDiscountModePicker(true)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold text-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer"
                     >
                       Discount: {discountMode === 'per_item' ? 'Per Item' : 'On Total'}
                     </button>
@@ -2312,7 +2312,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     <div className="p-4 bg-dp-surface-container-low/50 border-t border-dp-outline-variant">
                       <button
                         onClick={() => { setCatalogSearch(''); setBillPickerTab('items'); setEditingLineIndex(null); setNewLine(emptyNewLine); refetchCatalog(); setBillModalStep('picker') }}
-                        className="w-full flex items-center justify-center gap-2 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[15.5px] font-bold hover:bg-dp-primary transition-all cursor-pointer shadow-sm"
+                        className="w-full flex items-center justify-center gap-2 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer shadow-sm"
                       >
                         <Plus size={19} /> {t('f.addItemService')}
                       </button>
@@ -2519,7 +2519,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     <div className="p-4 bg-dp-surface-container-low/50 border-t border-dp-outline-variant">
                       <button
                         onClick={() => { setCatalogSearch(''); setEditingPurchaseLineIndex(null); setNewPurchaseLine(emptyNewPurchaseLine); refetchCatalog(); setPurchaseModalStep('picker') }}
-                        className="w-full flex items-center justify-center gap-2 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[15.5px] font-bold hover:bg-dp-primary transition-all cursor-pointer shadow-sm"
+                        className="w-full flex items-center justify-center gap-2 py-3.5 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer shadow-sm"
                       >
                         <Plus size={19} /> {t('a.addItem')}
                       </button>
@@ -2699,14 +2699,14 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setFilterLogByType(!filterLogByType)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-lg font-sans text-[12px] font-semibold transition-all cursor-pointer ${filterLogByType ? 'border-dp-secondary bg-dp-secondary/10 text-dp-primary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-white'}`}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${filterLogByType ? 'border-dp-secondary bg-dp-secondary/10 text-dp-primary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-white'}`}
                   title="Toggle filtering Recent Transactions to only the currently selected posting type"
                 >
                   <Filter size={13} /> {filterLogByType ? `Only ${activeTypeLabel}` : 'All types'}
                 </button>
                 <button
                   onClick={() => setLogSortDir(logSortDir === 'desc' ? 'asc' : 'desc')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold text-dp-on-surface-variant hover:bg-white transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-white transition-all cursor-pointer"
                   title="Toggle date sort order"
                 >
                   <ArrowUpDown size={13} /> Date {logSortDir === 'desc' ? 'Newest first' : 'Oldest first'}
@@ -2735,7 +2735,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
               <button
                 onClick={() => setShowLogFilterSheet(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface hover:border-dp-primary/30 hover:text-dp-primary transition-all cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:border-dp-primary/30 hover:text-dp-primary transition-all cursor-pointer"
               >
                 <SlidersHorizontal size={15} />
                 <span dir="ltr" className="whitespace-nowrap">{formatRangeLabel(logFrom, logTo)}</span>
@@ -3024,7 +3024,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <span key={r} className="px-2.5 py-1 bg-red-50 border border-red-200 rounded-full font-sans text-[12.5px] font-semibold text-dp-error">Receipt #{r}</span>
               ))}
             </div>
-            <button onClick={() => setBillDeleteBlock(null)} className="w-full px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('f.gotIt')}</button>
+            <button onClick={() => setBillDeleteBlock(null)} className="w-full px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('f.gotIt')}</button>
           </div>
         </div>
       )}
@@ -3043,8 +3043,8 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                 <input autoFocus value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Search..." className="input-field !ps-10 text-[15px]" />
               </div>
               <div className="flex gap-1.5 bg-dp-surface-container-low rounded-lg p-1">
-                <button onClick={() => setBillPickerTab('items')} className={`flex-1 py-2 rounded-md font-sans text-[13.5px] font-bold transition-all cursor-pointer ${billPickerTab === 'items' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('f.items')}</button>
-                <button onClick={() => setBillPickerTab('services')} className={`flex-1 py-2 rounded-md font-sans text-[13.5px] font-bold transition-all cursor-pointer ${billPickerTab === 'services' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('f.services')}</button>
+                <button onClick={() => setBillPickerTab('items')} className={`flex-1 py-2 rounded-md font-sans text-[11px] font-bold transition-all cursor-pointer ${billPickerTab === 'items' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('f.items')}</button>
+                <button onClick={() => setBillPickerTab('services')} className={`flex-1 py-2 rounded-md font-sans text-[11px] font-bold transition-all cursor-pointer ${billPickerTab === 'services' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('f.services')}</button>
               </div>
             </div>
 
@@ -3067,7 +3067,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             </div>
 
             <div className="border-t border-dp-outline-variant p-3 shrink-0">
-              <a href="/admin/inventory" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 font-sans text-[13.5px] font-bold text-dp-secondary hover:underline cursor-pointer">
+              <a href="/admin/inventory" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 font-sans text-[11px] font-bold text-dp-secondary hover:underline cursor-pointer">
                 <PlusCircle size={15} /> Add New {billPickerTab === 'items' ? 'Item' : 'Service'}
               </a>
             </div>
@@ -3153,7 +3153,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               {inventoryItems.length === 0 && <p className="px-3.5 py-8 text-center font-sans text-[13.5px] text-dp-on-surface-variant">{t('a.noInventory')}</p>}
             </div>
             <div className="border-t border-dp-outline-variant p-3 shrink-0">
-              <a href="/admin/inventory" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 font-sans text-[13.5px] font-bold text-dp-secondary hover:underline cursor-pointer">
+              <a href="/admin/inventory" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 font-sans text-[11px] font-bold text-dp-secondary hover:underline cursor-pointer">
                 <PlusCircle size={15} /> {t('f.addNewItem')}
               </a>
             </div>
@@ -3231,7 +3231,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               placeholder="e.g. Late Payment Surcharge" className="input-field mb-3"
             />
             <div className="flex gap-2">
-              <button onClick={() => setShowAddChargeAccount(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setShowAddChargeAccount(false)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button onClick={createChargeAccount} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('action.save')}</button>
             </div>
           </div>
@@ -3259,7 +3259,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
             </div>
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setReceivePaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setReceivePaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={quickPaySaving} onClick={saveQuickPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{quickPaySaving ? 'Saving...' : 'Receive'}</button>
             </div>
           </div>
@@ -3316,7 +3316,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
             </div>
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setEditVoucherTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setEditVoucherTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={editVoucherSaving} onClick={saveEditVoucher} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editVoucherSaving ? t('action.saving') : t('action.save')}</button>
             </div>
           </div>
@@ -3352,7 +3352,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               </div>
             </div>
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setEditPaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setEditPaymentTarget(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={editPaymentSaving} onClick={saveEditPayment} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{editPaymentSaving ? 'Saving...' : 'Save'}</button>
             </div>
           </div>

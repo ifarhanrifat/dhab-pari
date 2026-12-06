@@ -1280,7 +1280,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                       point: a committee deciding before anybody has stood in
                       the courtyard is deciding on a claim. */}
                   <button onClick={() => openSheet(a)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                     <FileText size={15} /> {t('wz.viewApplication')}
                   </button>
                   {/* Screening runs the zakat-family check as part of moving
@@ -1288,12 +1288,12 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                       that decides which of the two tracks this award ends
                       up on (migration 275). */}
                   <button onClick={() => openScreen(a)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       s?.is_zakat_family ? 'border border-emerald-600 text-emerald-700' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:text-dp-primary'}`}>
                     <ShieldCheck size={15} /> {a.status === 'submitted' ? t('wz.screen.button') : t('wz.screen.recheck')}
                   </button>
                   <button onClick={() => runFamilyCheck(a)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                     <Users size={15} /> {t('wz.familyCheck')}
                   </button>
                   <button onClick={() => {
@@ -1304,7 +1304,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                       setCoVerifiers(v?.co_verifier_ids ?? [])
                       setCoNames((v?.co_verifier_names ?? []).join(', '))
                     }}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap ${myVerification(a.id) ? 'border border-dp-outline-variant text-dp-on-surface-variant' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${myVerification(a.id) ? 'border border-dp-outline-variant text-dp-on-surface-variant' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
                     <ClipboardCheck size={15} /> {myVerification(a.id) ? t('wz.editVerification') : t('wz.enterVerification')}
                   </button>
                   <button
@@ -1331,7 +1331,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         settlement_trigger: 'course_end', settlement_due_day: 10,
                       })
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+                    className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                     <Gavel size={15} /> {t('wz.decide')}
                   </button>
                 </div>
@@ -1425,7 +1425,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         this award's own application, so the student edits
                         what changed instead of starting from nothing. */}
                     <button onClick={() => startRenewal(aw)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                       <RotateCcw size={14} /> {t('wz.startRenewal')}
                     </button>
                     {/* ── Everything below here only applies to the
@@ -1439,7 +1439,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         award or already superseded. */}
                     {studentOf(aw.student_id)?.is_zakat_family && (
                       <button onClick={() => setInstalmentTarget(aw)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
                         <Plus size={14} /> {t('wz.addInstalment')}
                       </button>
                     )}
@@ -1450,15 +1450,15 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                     {aw.is_loan && studentOf(aw.student_id)?.is_zakat_family && (
                       <>
                         <button onClick={() => { setPlanTarget(aw); setPlanForm({ starts_on: '', instalments: 12 }) }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                          className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                           <CalendarClock size={14} /> {t('wz.plan.button')}
                         </button>
                         <button onClick={() => { setRepayTarget(aw); setRepayForm({ amount: 0, method: 'cash', note: '' }) }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                           <HandCoins size={14} /> {t('wz.takeRepayment')}
                         </button>
                         <button onClick={() => { setWriteOffTarget(aw); setWriteOffForm({ amount: 0, reason: '' }) }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-error transition-all cursor-pointer">
+                          className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer">
                           <Ban size={14} /> {t('wz.writeOff')}
                         </button>
                       </>
@@ -1481,7 +1481,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                             <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">{i.receipt_no}</span>
                           ) : (
                             <button disabled={busy} onClick={() => { setPayTarget(i); setPayForm({ method: 'bank', challan_no: '', school_id: '', note: '' }) }}
-                              className="flex items-center gap-1 px-2.5 py-1 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer disabled:opacity-50">
+                              className="flex items-center gap-1 px-2.5 py-1 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer disabled:opacity-50">
                               <HandCoins size={13} /> {t('wz.pay')}
                             </button>
                           )}
@@ -1534,7 +1534,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                                 start_date: aw.installment_start_date ?? '', end_date: aw.installment_end_date ?? '',
                                 due_day: dueDay || 10, pay_to: aw.installment_pay_to ?? 'student',
                               }) }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                             <Pencil size={13} /> {monthly > 0 ? t('wz.ins.revise') : t('wz.ins.setPlan')}
                           </button>
                         )}
@@ -1544,19 +1544,19 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                             itself (migration 293). */}
                         {ag?.status === 'signed' && !aw.installment_active && !isDisburseThenSettle && (
                           <button onClick={() => setVerifyAgreementTarget(ag)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 border border-violet-600 text-violet-700 rounded-lg font-sans text-[12.5px] font-semibold hover:bg-violet-600 hover:text-white transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-violet-600 text-violet-700 rounded-lg font-sans text-[11px] font-semibold hover:bg-violet-600 hover:text-white transition-all cursor-pointer">
                             <ShieldCheck size={13} /> {t('wz.ag.verifyButton')}
                           </button>
                         )}
                         {ag?.status === 'verified' && !aw.installment_active && !isDisburseThenSettle && (
                           <button onClick={() => activateAward(aw)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                             <UserCheck size={13} /> {t('wz.ins.activate')}
                           </button>
                         )}
                         {isDisburseThenSettle && aw.settlement_trigger === 'employment' && !aw.installment_active && (
                           <button onClick={() => triggerSettlement(aw)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                             <UserCheck size={13} /> {t('wz.plan.markEmployed')}
                           </button>
                         )}
@@ -1567,7 +1567,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         {aw.installment_active && (
                           <button onClick={() => { setReadjustTarget({ award: aw, kind: 'settlement' })
                               setReadjustForm({ new_end_date: aw.installment_end_date ?? '', new_due_day: String(dueDay ?? ''), reason: '' }) }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                             <RotateCcw size={13} /> {t('wz.readjust.button')}
                           </button>
                         )}
@@ -1692,23 +1692,23 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         <div className="flex flex-wrap gap-2">
                           {!activeGrant && student.employment_status !== 'employed' && (
                             <button onClick={() => { setGrantTarget(aw); setGrantForm({ months: 3, monthly_amount: 0, pay_to: 'institution' }) }}
-                              className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
+                              className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
                               <Plus size={13} /> {t('wz.grant.start')}
                             </button>
                           )}
                           {activeGrant && (
                             <button onClick={() => { setStopGrantTarget(activeGrant); setStopGrantReason('') }}
-                              className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-error hover:text-white transition-all cursor-pointer">
+                              className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-error hover:text-white transition-all cursor-pointer">
                               <StopCircle size={13} /> {t('wz.grant.stop')}
                             </button>
                           )}
                           <button onClick={() => setCheckInTarget(aw)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                             <PhoneCall size={13} /> {t('wz.checkin.record')}
                           </button>
                           {student.employment_status !== 'employed' ? (
                             <button onClick={() => { setEmployTarget(student); setEmployForm({ monthly_amount: 0, note: '' }) }}
-                              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                               <Briefcase size={13} /> {t('wz.employ.button')}
                             </button>
                           ) : (
@@ -1789,16 +1789,16 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                     <div className="flex items-center gap-3 shrink-0">
                       {a.proof_url && (
                         <button onClick={() => viewProof(a.id, a.proof_url!)} disabled={viewingProofId === a.id}
-                          className="font-sans text-[12px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
+                          className="font-sans text-[11px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
                           {viewingProofId === a.id ? '...' : t('pool.viewProof')}
                         </button>
                       )}
                       <button onClick={() => confirmCollAnnouncement(a)} disabled={busy}
-                        className="bg-dp-secondary text-white font-sans text-[12px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
+                        className="bg-dp-secondary text-white font-sans text-[11px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
                         {t('pool.confirmThis')}
                       </button>
                       <button onClick={() => declineCollAnnouncement(a.id)}
-                        className="font-sans text-[12px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
+                        className="font-sans text-[11px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
                         {t('pool.declineThis')}
                       </button>
                     </div>
@@ -1845,7 +1845,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                     </div>
                     <p className="font-heading text-[18px] font-bold text-dp-secondary">{fmt(m.remaining)}</p>
                     <button onClick={() => openCollCover(m)}
-                      className="bg-dp-primary text-white font-sans text-[12.5px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
+                      className="bg-dp-primary text-white font-sans text-[11px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
                       {t('pool.coverIt')}
                     </button>
                   </div>
@@ -2114,7 +2114,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <div className="flex gap-2 mb-3">
               {(['full', 'percentage'] as const).map((b) => (
                 <button key={b} type="button" onClick={() => setPlanAwardForm({ ...planAwardForm, basis: b })}
-                  className={`flex-1 py-2 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer ${
+                  className={`flex-1 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${
                     planAwardForm.basis === b ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
                   {b === 'full' ? t('wz.ins.basisFull') : t('wz.ins.basisPercentage')}
                 </button>
@@ -2191,7 +2191,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                       </p>
                     </div>
                     <button onClick={() => confirmZakatMatch(studentOf(screenTarget.student_id)!.id, c.register_id)}
-                      className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                      className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                       <ShieldCheck size={13} /> {t('wz.screen.thisIsThem')}
                     </button>
                   </div>
@@ -2201,7 +2201,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
 
             {studentOf(screenTarget.student_id)?.is_zakat_family && (
               <button onClick={() => confirmZakatMatch(studentOf(screenTarget.student_id)!.id, null)}
-                className="w-full flex items-center justify-center gap-2 border border-dp-outline-variant text-dp-on-surface-variant py-2 rounded-lg font-sans text-[13px] font-semibold hover:text-dp-error transition-all cursor-pointer">
+                className="w-full flex items-center justify-center gap-2 border border-dp-outline-variant text-dp-on-surface-variant py-2 rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer">
                 {t('wz.screen.clearMatch')}
               </button>
             )}
@@ -2275,7 +2275,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <div className="flex gap-2 mb-3">
               {([[true, 'wz.checkin.ok'], [false, 'wz.checkin.notOk']] as const).map(([val, label]) => (
                 <button key={String(val)} onClick={() => setCheckInForm({ ...checkInForm, confirmed: val })}
-                  className={`flex-1 py-2 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer ${
+                  className={`flex-1 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${
                     checkInForm.confirmed === val ? (val ? 'bg-emerald-600 text-white' : 'bg-dp-error text-white') : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
                   {t(label)}
                 </button>
@@ -2344,12 +2344,12 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         const unpaid = calendarMonths.filter((m) => m.status !== 'paid' && m.status !== 'waived').slice(0, n).map((m) => m.month)
                         setCalendarSelected(new Set(unpaid))
                       }}
-                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                       {t('wz.cal.quickNext').replace('{n}', String(n))}
                     </button>
                   ))}
                   <button type="button" onClick={() => setCalendarSelected(new Set())}
-                    className="px-3 py-1.5 text-dp-on-surface-variant font-sans text-[12px] hover:text-dp-error transition-all cursor-pointer">
+                    className="px-3 py-1.5 text-dp-on-surface-variant font-sans text-[11px] hover:text-dp-error transition-all cursor-pointer">
                     {t('wz.cal.clear')}
                   </button>
                 </div>
@@ -2427,12 +2427,12 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         const unpaid = payoutCalendarMonths.filter((m) => m.status !== 'paid').slice(0, n).map((m) => m.month)
                         setPayoutCalendarSelected(new Set(unpaid))
                       }}
-                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                      className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                       {t('wz.cal.quickNext').replace('{n}', String(n))}
                     </button>
                   ))}
                   <button type="button" onClick={() => setPayoutCalendarSelected(new Set())}
-                    className="px-3 py-1.5 text-dp-on-surface-variant font-sans text-[12px] hover:text-dp-error transition-all cursor-pointer">
+                    className="px-3 py-1.5 text-dp-on-surface-variant font-sans text-[11px] hover:text-dp-error transition-all cursor-pointer">
                     {t('wz.cal.clear')}
                   </button>
                 </div>
@@ -2498,7 +2498,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
 
             {verifyAgreementTarget.signed_document_url && (
               <button onClick={() => viewAgreementDocument(verifyAgreementTarget.signed_document_url!)}
-                className="w-full flex items-center justify-center gap-2 border border-dp-secondary text-dp-secondary py-2 rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer mb-3">
+                className="w-full flex items-center justify-center gap-2 border border-dp-secondary text-dp-secondary py-2 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer mb-3">
                 <FileText size={15} /> {t('wz.ag.viewDocument')}
               </button>
             )}
@@ -2725,7 +2725,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mb-3">
                 {committee.map((m) => (
-                  <label key={m.id} className="flex items-center gap-2 cursor-pointer font-sans text-[13px]">
+                  <label key={m.id} className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
                     <input type="checkbox" checked={coVerifiers.includes(m.id)}
                       onChange={(e) => setCoVerifiers(e.target.checked
                         ? [...coVerifiers, m.id]
@@ -2770,7 +2770,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         )}
                       </div>
                       <button onClick={() => markDocSeen(d.id, !d.original_seen)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-sans text-[12px] font-bold cursor-pointer transition-all ${d.original_seen ? 'bg-emerald-600 text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-emerald-500'}`}>
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-sans text-[11px] font-bold cursor-pointer transition-all ${d.original_seen ? 'bg-emerald-600 text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-emerald-500'}`}>
                         <ClipboardCheck size={13} /> {d.original_seen ? t('wz.v.originalSeen') : t('wz.v.markSeen')}
                       </button>
                     </div>
@@ -2795,7 +2795,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                   <div className="flex gap-1 shrink-0">
                     {(['yes', 'no', 'na'] as const).map((v) => (
                       <button key={v} onClick={() => setVForm({ ...vForm, [ansKey]: v })}
-                        className={`px-2.5 py-1.5 rounded-lg font-sans text-[12px] font-bold cursor-pointer transition-all ${vForm[ansKey] === v ? (v === 'yes' ? 'bg-emerald-600 text-white' : v === 'no' ? 'bg-dp-error text-white' : 'bg-dp-outline text-white') : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+                        className={`px-2.5 py-1.5 rounded-lg font-sans text-[11px] font-bold cursor-pointer transition-all ${vForm[ansKey] === v ? (v === 'yes' ? 'bg-emerald-600 text-white' : v === 'no' ? 'bg-dp-error text-white' : 'bg-dp-outline text-white') : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
                         {t(`pwz.v.${v}`)}
                       </button>
                     ))}
@@ -2957,7 +2957,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                         <div className="flex gap-2">
                           {(['disburse_then_settle', 'collect_now'] as const).map((k) => (
                             <button key={k} type="button" onClick={() => setDForm({ ...dForm, plan_kind: k })}
-                              className={`flex-1 py-2 rounded-lg font-sans text-[12.5px] font-semibold transition-all cursor-pointer ${
+                              className={`flex-1 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${
                                 dForm.plan_kind === k ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
                               {k === 'disburse_then_settle' ? t('wz.plan.kindDisburse') : t('wz.plan.kindCollect')}
                             </button>
@@ -3051,7 +3051,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                             <div className="flex gap-2">
                               {(['full', 'percentage'] as const).map((b) => (
                                 <button key={b} type="button" onClick={() => setDForm({ ...dForm, installment_basis: b })}
-                                  className={`flex-1 py-2 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer ${
+                                  className={`flex-1 py-2 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${
                                     dForm.installment_basis === b ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
                                   {b === 'full' ? t('wz.ins.basisFull') : t('wz.ins.basisPercentage')}
                                 </button>
@@ -3283,7 +3283,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer font-sans text-[13.5px]">
+              <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
                 <input type="checkbox" checked={form.is_orphan} onChange={(e) => setForm({ ...form, is_orphan: e.target.checked })} className="accent-dp-secondary" />
                 {t('kf.f.isOrphan')}
               </label>

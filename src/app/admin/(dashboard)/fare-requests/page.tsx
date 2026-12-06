@@ -87,15 +87,15 @@ export default function AdminFareRequestsPage() {
                 <div className="mt-2.5 flex gap-2">
                   <input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={t('vreg.reasonPlaceholder')}
                     className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                  <button onClick={reject} disabled={busy === r.id} className="shrink-0 px-3 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{t('action.confirm')}</button>
-                  <button onClick={() => setRejectingId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] cursor-pointer">{t('action.cancel')}</button>
+                  <button onClick={reject} disabled={busy === r.id} className="shrink-0 px-3 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50">{t('action.confirm')}</button>
+                  <button onClick={() => setRejectingId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[11px] cursor-pointer">{t('action.cancel')}</button>
                 </div>
               ) : (
                 <div className="mt-2.5 flex gap-2">
-                  <button onClick={() => approve(r.id)} disabled={busy === r.id} className="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
+                  <button onClick={() => approve(r.id)} disabled={busy === r.id} className="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
                     <CheckCircle2 size={14} /> {t('action.approve')}
                   </button>
-                  <button onClick={() => setRejectingId(r.id)} className="flex-1 px-3 py-2 rounded-lg border border-[#e5e2d0] text-[#b91c1c] font-sans text-[12.5px] font-bold cursor-pointer flex items-center justify-center gap-1.5">
+                  <button onClick={() => setRejectingId(r.id)} className="flex-1 px-3 py-2 rounded-lg border border-[#e5e2d0] text-[#b91c1c] font-sans text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5">
                     <XCircle size={14} /> {t('action.reject')}
                   </button>
                 </div>

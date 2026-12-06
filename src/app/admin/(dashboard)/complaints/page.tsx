@@ -120,14 +120,14 @@ export default function ComplaintsPage() {
           {!access.loading && (access.canWaterSupply || access.canDonorsProjects) && (
             <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
               {access.canWaterSupply && (
-                <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
+                <button onClick={() => setSystem('water_supply')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.waterSupply')}</button>
               )}
               {access.canDonorsProjects && (
-                <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
+                <button onClick={() => setSystem('donors_projects')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>{t('a.donorsProjects')}</button>
               )}
             </div>
           )}
-          <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
             <PlusCircle size={16} /> {t('y.registerComplaint')}
           </button>
         </div>
@@ -138,7 +138,7 @@ export default function ComplaintsPage() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all border ${statusFilter === s ? 'bg-dp-secondary text-white border-dp-secondary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+            className={`px-3 py-1.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all border ${statusFilter === s ? 'bg-dp-secondary text-white border-dp-secondary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
           >
             {s === 'all' ? t('cp.filterAll') : t(statusLabelKey[s])}
           </button>
@@ -225,7 +225,7 @@ export default function ComplaintsPage() {
                             <button
                               key={c.consumer_id} type="button"
                               onClick={() => { setForm({ ...form, consumer_id: c.consumer_id }); setConsumerQuery('') }}
-                              className="w-full text-start px-3 py-2 hover:bg-dp-surface-container-low font-sans text-[13px] cursor-pointer"
+                              className="w-full text-start px-3 py-2 hover:bg-dp-surface-container-low font-sans text-[11px] cursor-pointer"
                             >
                               <strong>{c.consumer_id}</strong> — {c.name} {c.mobile && <span className="text-dp-on-surface-variant">· {c.mobile}</span>}
                             </button>

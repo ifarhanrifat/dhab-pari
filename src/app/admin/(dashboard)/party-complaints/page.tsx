@@ -68,7 +68,7 @@ export default function PartyComplaintsPage() {
 
       <div className="flex items-center gap-1 bg-dp-surface-container rounded-lg p-1 mb-5 w-fit">
         {(['open', 'upheld', 'dismissed'] as const).map((s) => (
-          <button key={s} onClick={() => setTab(s)} className={`px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === s ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>
+          <button key={s} onClick={() => setTab(s)} className={`px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === s ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>
             {t(`pc.tab.${s}`)}
           </button>
         ))}
@@ -97,10 +97,10 @@ export default function PartyComplaintsPage() {
               <div className="mt-3 pt-3 border-t border-dp-outline-variant/60 space-y-2">
                 <input value={noteById[c.id] ?? ''} onChange={(e) => setNoteById({ ...noteById, [c.id]: e.target.value })} placeholder={t('pc.resolutionNotePlaceholder')} className="input-field" />
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <button onClick={() => resolve(c, 'dismissed', false)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50"><XCircle size={13} /> {t('pc.dismissBtn')}</button>
-                  <button onClick={() => resolve(c, 'upheld', false)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50"><CheckCircle2 size={13} /> {t('pc.upholdBtn')}</button>
+                  <button onClick={() => resolve(c, 'dismissed', false)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50"><XCircle size={13} /> {t('pc.dismissBtn')}</button>
+                  <button onClick={() => resolve(c, 'upheld', false)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50"><CheckCircle2 size={13} /> {t('pc.upholdBtn')}</button>
                   {c.against_party_type === 'vehicle' && (
-                    <button onClick={() => resolve(c, 'upheld', true)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer bg-dp-error text-white hover:opacity-90 disabled:opacity-50"><Ban size={13} /> {t('pc.upholdAndBlockBtn')}</button>
+                    <button onClick={() => resolve(c, 'upheld', true)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer bg-dp-error text-white hover:opacity-90 disabled:opacity-50"><Ban size={13} /> {t('pc.upholdAndBlockBtn')}</button>
                   )}
                 </div>
               </div>

@@ -176,11 +176,11 @@ export default function MarketplaceReferencePage() {
       </div>
 
       <div className="flex items-center gap-1 bg-dp-surface-container rounded-lg p-1 mb-5 w-fit flex-wrap">
-        <button onClick={() => { setTab('cities'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'cities' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><MapPin size={14} /> {t('mr.citiesTab')}</button>
-        <button onClick={() => { setTab('services'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'services' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Truck size={14} /> {t('mr.servicesTab')}</button>
-        <button onClick={() => { setTab('villages'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'villages' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Home size={14} /> {t('mr.villagesTab')}</button>
-        <button onClick={() => { setTab('fareBands'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'fareBands' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Gauge size={14} /> {t('mr.fareBandsTab')}</button>
-        <button onClick={() => { setTab('vehicleCategories'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'vehicleCategories' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Truck size={14} /> {t('mr.vehicleCategoriesTab')}</button>
+        <button onClick={() => { setTab('cities'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'cities' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><MapPin size={14} /> {t('mr.citiesTab')}</button>
+        <button onClick={() => { setTab('services'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'services' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Truck size={14} /> {t('mr.servicesTab')}</button>
+        <button onClick={() => { setTab('villages'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'villages' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Home size={14} /> {t('mr.villagesTab')}</button>
+        <button onClick={() => { setTab('fareBands'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'fareBands' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Gauge size={14} /> {t('mr.fareBandsTab')}</button>
+        <button onClick={() => { setTab('vehicleCategories'); setShowForm(false) }} className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'vehicleCategories' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}><Truck size={14} /> {t('mr.vehicleCategoriesTab')}</button>
       </div>
 
       {tab === 'cities' && <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('mr.citiesHint')}</p>}
@@ -200,7 +200,7 @@ export default function MarketplaceReferencePage() {
                 <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{fmt(c.distance_km)}km</p>
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => toggleActive('cities', c.id, c.is_active)} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{c.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
+                <button onClick={() => toggleActive('cities', c.id, c.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{c.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
                 <button onClick={() => openEditCity(c)} className="p-2 rounded text-dp-secondary hover:bg-dp-surface-container cursor-pointer"><Pencil size={14} /></button>
               </div>
             </div>
@@ -221,7 +221,7 @@ export default function MarketplaceReferencePage() {
                 {s.capacity_label && <p className="font-sans text-[12px] text-dp-on-surface-variant">{s.capacity_label}</p>}
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => toggleActive('service_classes', s.id, s.is_active)} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{s.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
+                <button onClick={() => toggleActive('service_classes', s.id, s.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{s.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
                 <button onClick={() => openEditService(s)} className="p-2 rounded text-dp-secondary hover:bg-dp-surface-container cursor-pointer"><Pencil size={14} /></button>
               </div>
             </div>
@@ -238,7 +238,7 @@ export default function MarketplaceReferencePage() {
                 <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{fmt(v.delivery_fee_pkr)}</p>
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => toggleActive('villages', v.id, v.is_active)} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{v.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
+                <button onClick={() => toggleActive('villages', v.id, v.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{v.is_active ? t('mr.deactivateBtn') : t('mr.activateBtn')}</button>
                 <button onClick={() => openEditVillage(v)} className="p-2 rounded text-dp-secondary hover:bg-dp-surface-container cursor-pointer"><Pencil size={14} /></button>
               </div>
             </div>
@@ -281,19 +281,19 @@ export default function MarketplaceReferencePage() {
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant ltr-num">{t('mr.fareCardHeading')}: ±{Math.round((vc.fare_spread_pct ?? 0.25) * 100)}%{(isUrdu ? vc.example_models_hint_ur : vc.example_models_hint) ? ` · ${isUrdu ? vc.example_models_hint_ur : vc.example_models_hint}` : ''}</p>
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => toggleActive('vehicle_categories', vc.id, vc.is_active)} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('mr.deactivateBtn')}</button>
+                <button onClick={() => toggleActive('vehicle_categories', vc.id, vc.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('mr.deactivateBtn')}</button>
                 <button onClick={() => openEditVehicleCategory(vc)} className="p-2 rounded text-dp-secondary hover:bg-dp-surface-container cursor-pointer"><Pencil size={14} /></button>
               </div>
             </div>
           ))}
           {vehicleCategories.some((vc) => !vc.is_active) && (
             <details className="mt-2">
-              <summary className="font-sans text-[12px] text-dp-on-surface-variant cursor-pointer">{t('mr.inactiveCategoriesToggle')}</summary>
+              <summary className="font-sans text-[11px] text-dp-on-surface-variant cursor-pointer">{t('mr.inactiveCategoriesToggle')}</summary>
               <div className="space-y-2 mt-2">
                 {vehicleCategories.filter((vc) => !vc.is_active).map((vc) => (
                   <div key={vc.id} className="bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3 opacity-50">
                     <p className="font-sans text-[14px] font-semibold text-dp-on-surface">{vc.emoji} {isUrdu && vc.name_ur ? vc.name_ur : vc.name}</p>
-                    <button onClick={() => toggleActive('vehicle_categories', vc.id, vc.is_active)} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('mr.activateBtn')}</button>
+                    <button onClick={() => toggleActive('vehicle_categories', vc.id, vc.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('mr.activateBtn')}</button>
                   </div>
                 ))}
               </div>
@@ -375,7 +375,7 @@ export default function MarketplaceReferencePage() {
                     <option value="machinery">{t('mr.categoryGroupMachinery')}</option>
                   </select>
                 </Field>
-                <label className="flex items-center gap-2 font-sans text-[13px] text-dp-on-surface cursor-pointer">
+                <label className="flex items-center gap-2 font-sans text-[11px] text-dp-on-surface cursor-pointer">
                   <input type="checkbox" checked={vehicleCategoryForm.out_of_city_eligible} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, out_of_city_eligible: e.target.checked })} className="cursor-pointer" />
                   {t('mr.outOfCityEligibleLabel')}
                 </label>
@@ -441,7 +441,7 @@ export default function MarketplaceReferencePage() {
             )}
 
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setShowForm(false)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setShowForm(false)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer">{t('action.cancel')}</button>
               <button onClick={save} disabled={saving} className="flex-1 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
             </div>
           </div>

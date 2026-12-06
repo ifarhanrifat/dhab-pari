@@ -210,7 +210,7 @@ export default function AdminVolunteersPage() {
           <button
             key={f}
             onClick={() => setStatusFilter(f)}
-            className={`px-4 py-1.5 rounded-full font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${
+            className={`px-4 py-1.5 rounded-full font-sans text-[11px] font-semibold cursor-pointer transition-all ${
               statusFilter === f ? 'bg-dp-primary text-white' : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-primary'
             }`}
           >
@@ -262,12 +262,12 @@ export default function AdminVolunteersPage() {
               </select>
 
               {v.status === 'offered' && (
-                <button onClick={() => setStatus(v, 'assigned')} className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('g.accept')}</button>
+                <button onClick={() => setStatus(v, 'assigned')} className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('g.accept')}</button>
               )}
               {v.status === 'assigned' && (
                 <>
-                  <button onClick={() => setTaskFor(v)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"><Plus size={14} /> {t('z.giveTask')}</button>
-                  <button onClick={() => setStatus(v, 'completed')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"><CheckCircle2 size={14} /> {t('z.markDone')}</button>
+                  <button onClick={() => setTaskFor(v)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"><Plus size={14} /> {t('z.giveTask')}</button>
+                  <button onClick={() => setStatus(v, 'completed')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"><CheckCircle2 size={14} /> {t('z.markDone')}</button>
                 </>
               )}
               <button onClick={() => whatsapp(v)} className="inline-flex items-center justify-center p-2 rounded-lg border border-dp-outline-variant text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all shrink-0" title={t('w.whatsapp')} aria-label={t('w.whatsapp')}><MessageCircle size={15} /></button>
@@ -319,7 +319,7 @@ export default function AdminVolunteersPage() {
               </div>
             </div>
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setTaskFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setTaskFor(null)} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{savingTask ? t('vo.sending') : t('vo.sendTask')}</button>
             </div>
           </div>

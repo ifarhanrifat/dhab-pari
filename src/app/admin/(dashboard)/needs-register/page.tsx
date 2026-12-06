@@ -341,12 +341,12 @@ export default function NeedsRegisterPage() {
                 {isVerifier && (
                   <div className="flex gap-2 mt-3">
                     <button onClick={() => openEdit(r)}
-                      className="flex-1 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                      className="flex-1 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
                       {t('action.edit')}
                     </button>
                     {['pending', 'surveying', 'expired'].includes(r.status) && (
                       <button onClick={() => { setVerifyTarget(r); setVerifyForm({ decision: 'verify', relationship: 'none', reason: '' }) }}
-                        className="flex-1 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
+                        className="flex-1 px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer">
                         {t('nr.verify')}
                       </button>
                     )}
@@ -416,12 +416,12 @@ export default function NeedsRegisterPage() {
                         {isVerifier && (
                           <div className="flex justify-end gap-2">
                             <button onClick={() => openEdit(r)}
-                              className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer whitespace-nowrap">
+                              className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer whitespace-nowrap">
                               {t('action.edit')}
                             </button>
                             {['pending', 'surveying', 'expired'].includes(r.status) && (
                               <button onClick={() => { setVerifyTarget(r); setVerifyForm({ decision: 'verify', relationship: 'none', reason: '' }) }}
-                                className="px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
+                                className="px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
                                 {t('nr.verify')}
                               </button>
                             )}
@@ -531,7 +531,7 @@ export default function NeedsRegisterPage() {
                   ['receives_bisp', 'nr.f.bisp'],
                   ['receives_govt_zakat', 'nr.f.govtZakat'],
                 ] as const).map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-2 cursor-pointer font-sans text-[13.5px]">
+                  <label key={key} className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
                     <input type="checkbox" checked={form[key] as boolean}
                       onChange={(e) => setForm({ ...form, [key]: e.target.checked })} className="accent-dp-secondary" />
                     {t(label)}
@@ -544,7 +544,7 @@ export default function NeedsRegisterPage() {
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="input-field resize-none" />
               </div>
 
-              <label className="flex items-start gap-2 cursor-pointer font-sans text-[13px] bg-dp-surface-container-low rounded-lg px-3 py-2.5">
+              <label className="flex items-start gap-2 cursor-pointer font-sans text-[11px] bg-dp-surface-container-low rounded-lg px-3 py-2.5">
                 <input type="checkbox" checked={form.family_consented}
                   onChange={(e) => setForm({ ...form, family_consented: e.target.checked })} className="accent-dp-secondary mt-0.5" />
                 <span>{t('nr.f.consent')}</span>

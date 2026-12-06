@@ -430,7 +430,7 @@ export default function EsalESawabPage() {
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('es.blurb')}</p>
         </div>
         <button onClick={() => setShowGuide((v) => !v)}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13.5px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
+          className="flex items-center gap-1.5 px-3.5 py-2.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:border-dp-secondary transition-all cursor-pointer">
           <HelpCircle size={16} /> {guideToggle}
           <ChevronDown size={14} className={`transition-transform ${showGuide ? 'rotate-180' : ''}`} />
         </button>
@@ -492,7 +492,7 @@ export default function EsalESawabPage() {
           ['catalogue', t('es.tab.catalogue')],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-3.5 py-2 rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+            className={`px-3.5 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === key ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {label}
           </button>
         ))}
@@ -504,7 +504,7 @@ export default function EsalESawabPage() {
         <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
           <div className="flex justify-end p-3 border-b border-dp-outline-variant">
             <button onClick={() => { setItemForm({ name: '', name_ur: '', capital_cost: 0, annual_running_cost: 0, expected_life_years: 0, description: '' }); setShowNewItem(true) }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <Plus size={14} /> {t('es.addItem')}
             </button>
           </div>
@@ -595,11 +595,11 @@ export default function EsalESawabPage() {
                   {o.status === 'proposed' && (
                     <>
                       <button onClick={() => openApprove(o)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                         <Check size={14} /> {t('es.approve')}
                       </button>
                       <button onClick={() => decline(o)}
-                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-error transition-all cursor-pointer">
+                        className="px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-error transition-all cursor-pointer">
                         {t('es.decline')}
                       </button>
                     </>
@@ -614,7 +614,7 @@ export default function EsalESawabPage() {
                       })
                       setReceiptTarget(o)
                     }}
-                      className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[12.5px] font-semibold cursor-pointer">
+                      className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer">
                       {t('es.recordReceipt')}
                     </button>
                   )}
@@ -625,7 +625,7 @@ export default function EsalESawabPage() {
                                     bill_date: '', invoice_url: '', note: '' })
                       setBillTarget(o)
                     }}
-                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[12.5px] font-semibold text-dp-on-surface cursor-pointer">
+                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer">
                       {t('es.sendBill')}
                     </button>
                   )}
@@ -633,20 +633,20 @@ export default function EsalESawabPage() {
                   {o.maintenance_mode === 'committee' && (o.annual_running_cost_pkr ?? 0) > 0
                     && !o.maintenance_pool_id && (
                     <button onClick={() => publishPool(o)}
-                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[12.5px] font-semibold text-dp-on-surface cursor-pointer">
+                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer">
                       {t('es.publishPool')}
                     </button>
                   )}
 
                   {FLOW[o.status] && (
                     <button onClick={() => advance(o)}
-                      className="px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
+                      className="px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
                       {t(`es.moveTo.${FLOW[o.status]}`)}
                     </button>
                   )}
                   {['in_service', 'needs_repair', 'installed'].includes(o.status) && (
                     <button onClick={() => setMaintTarget(o)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer">
                       <Wrench size={14} /> {t('es.logMaintenance')}
                     </button>
                   )}
@@ -709,16 +709,16 @@ export default function EsalESawabPage() {
                     <div className="flex items-center gap-3 shrink-0">
                       {a.proof_url && (
                         <button onClick={() => viewProof(a.id, a.proof_url!)} disabled={viewingProofId === a.id}
-                          className="font-sans text-[12px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
+                          className="font-sans text-[11px] font-bold text-dp-secondary hover:underline cursor-pointer disabled:opacity-50">
                           {viewingProofId === a.id ? '...' : t('pool.viewProof')}
                         </button>
                       )}
                       <button onClick={() => confirmAnnouncement(a)} disabled={busy}
-                        className="bg-dp-secondary text-white font-sans text-[12px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
+                        className="bg-dp-secondary text-white font-sans text-[11px] font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 cursor-pointer">
                         {t('pool.confirmThis')}
                       </button>
                       <button onClick={() => declineAnnouncement(a.id)}
-                        className="font-sans text-[12px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
+                        className="font-sans text-[11px] font-bold text-dp-on-surface-variant hover:underline cursor-pointer">
                         {t('pool.declineThis')}
                       </button>
                     </div>
@@ -765,7 +765,7 @@ export default function EsalESawabPage() {
                     </div>
                     <p className="font-heading text-[18px] font-bold text-dp-secondary">{fmt(m.remaining)}</p>
                     <button onClick={() => openCover(m)}
-                      className="bg-dp-primary text-white font-sans text-[12.5px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
+                      className="bg-dp-primary text-white font-sans text-[11px] font-bold px-4 py-2 rounded-lg hover:opacity-90 cursor-pointer">
                       {t('pool.coverIt')}
                     </button>
                   </div>

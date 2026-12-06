@@ -145,7 +145,7 @@ export default function ZakatPage() {
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('zk.blurb')}</p>
         </div>
         <button onClick={() => setShowNew(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <Plus size={16} /> {t('zk.newRound')}
         </button>
       </div>
@@ -191,13 +191,13 @@ export default function ZakatPage() {
               <div className="flex flex-wrap gap-2">
                 {active.status === 'open' && (
                   <button disabled={busy} onClick={() => runStep('zakat_freeze_round', 'zk.ok.frozen')}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     <Lock size={14} /> {t('zk.freeze')}
                   </button>
                 )}
                 {['frozen', 'distributing'].includes(active.status) && (
                   <button disabled={busy} onClick={() => runStep('zakat_compute_round', 'zk.ok.computed')}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     <Calculator size={14} /> {t('zk.compute')}
                   </button>
                 )}
@@ -285,7 +285,7 @@ export default function ZakatPage() {
                     <td className="p-3 border-b border-dp-outline-variant text-end">
                       {b.status === 'pending' && b.amount_pkr > 0 && (
                         <button onClick={() => setPayTarget(b)}
-                          className="flex items-center gap-1.5 ms-auto px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
+                          className="flex items-center gap-1.5 ms-auto px-3 py-1.5 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer whitespace-nowrap">
                           <HandCoins size={14} /> {t('zk.handOver')}
                         </button>
                       )}

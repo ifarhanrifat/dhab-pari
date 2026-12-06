@@ -397,7 +397,7 @@ function AdminDonorsPageInner() {
             </p>
           )}
         </div>
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('dn.addDonor')}</button>
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('dn.addDonor')}</button>
       </div>
 
       {/* ── Combined payments ─────────────────────────────────────────────
@@ -507,16 +507,16 @@ function AdminDonorsPageInner() {
                     <button
                       onClick={() => openProof(d)}
                       disabled={proofLoadingId === d.id}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-secondary hover:bg-dp-surface-container disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-secondary hover:bg-dp-surface-container disabled:opacity-50"
                     >
                       <Paperclip size={12} /> {proofLoadingId === d.id ? '...' : t('dn.proof')}
                     </button>
                   )}
-                  <button onClick={() => openEdit(d)} className="px-2.5 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">
+                  <button onClick={() => openEdit(d)} className="px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">
                     {d.is_verified ? t('action.edit') : t('dn.review')}
                   </button>
                   {d.is_verified && (
-                    <button onClick={() => unverify(d.id)} className="px-2.5 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('dn.unverify')}</button>
+                    <button onClick={() => unverify(d.id)} className="px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('dn.unverify')}</button>
                   )}
                 </div>
               </div>
@@ -587,16 +587,16 @@ function AdminDonorsPageInner() {
                         onClick={() => openProof(d)}
                         disabled={proofLoadingId === d.id}
                         title={t('dn.viewProofTooltip')}
-                        className="inline-flex items-center gap-1 px-2 py-1 me-2 rounded text-[13px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-secondary hover:bg-dp-surface-container disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2 py-1 me-2 rounded text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-secondary hover:bg-dp-surface-container disabled:opacity-50"
                       >
                         <Paperclip size={13} /> {proofLoadingId === d.id ? '...' : t('dn.proof')}
                       </button>
                     )}
-                    <button onClick={() => openEdit(d)} className="px-3 py-1 rounded text-[14px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container me-2">
+                    <button onClick={() => openEdit(d)} className="px-3 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container me-2">
                       {d.is_verified ? t('action.edit') : t('dn.review')}
                     </button>
                     {d.is_verified && (
-                      <button onClick={() => unverify(d.id)} className="px-3 py-1 rounded text-[14px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('dn.unverify')}</button>
+                      <button onClick={() => unverify(d.id)} className="px-3 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer transition-all border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('dn.unverify')}</button>
                     )}
                   </td>
                 </tr>
@@ -614,12 +614,12 @@ function AdminDonorsPageInner() {
           {totalPages > 1 && (
             <div className="flex items-center gap-2 order-1 sm:order-2">
               <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-40 disabled:cursor-not-allowed">
+                className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-40 disabled:cursor-not-allowed">
                 {t('dn.prevPage')}
               </button>
               <span className="font-sans text-[13px] text-dp-on-surface-variant px-1">{page} / {totalPages}</span>
               <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-40 disabled:cursor-not-allowed">
+                className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container disabled:opacity-40 disabled:cursor-not-allowed">
                 {t('dn.nextPage')}
               </button>
             </div>

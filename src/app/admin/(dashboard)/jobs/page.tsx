@@ -65,7 +65,7 @@ export default function AdminJobsPage() {
           <option value="">{t('x.allCategories')}</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{t(CATEGORY_KEY[c])}</option>)}
         </select>
-        <label className="flex items-center gap-2 cursor-pointer font-sans text-[14px]">
+        <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
           <input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} className="accent-dp-secondary" />
           {t('y.activeOnly')}
         </label>

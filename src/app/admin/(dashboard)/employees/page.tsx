@@ -255,7 +255,7 @@ export default function EmployeesPage() {
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('em.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setShowManageRoles(true)} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
+          <button onClick={() => setShowManageRoles(true)} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
             <Settings2 size={16} /> {t('em.manageRoles')}
           </button>
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
@@ -289,7 +289,7 @@ export default function EmployeesPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                    <button onClick={() => openAdvance(e)} title={t('em.giveAdvanceTitle')} className="flex items-center gap-1 px-2.5 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><HandCoins size={13} /> {t('em.advance')}</button>
+                    <button onClick={() => openAdvance(e)} title={t('em.giveAdvanceTitle')} className="flex items-center gap-1 px-2.5 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer"><HandCoins size={13} /> {t('em.advance')}</button>
                     <PayslipButton
                       employee={e} roleLabelEn={roleLabelEn} accountsByCode={accountsByCode}
                       employeeAccountId={employeeAccountIds[e.id]} branding={branding} onSettled={load}
@@ -352,7 +352,7 @@ export default function EmployeesPage() {
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1">{t('em.accruesNote')}</p>
               </div>
               {formTarget !== 'new' && (
-                <label className="flex items-center gap-2 font-sans text-[13px] text-dp-on-surface cursor-pointer">
+                <label className="flex items-center gap-2 font-sans text-[11px] text-dp-on-surface cursor-pointer">
                   <input type="checkbox" checked={form.is_active} onChange={(ev) => setForm({ ...form, is_active: ev.target.checked })} /> {t('em.active')}
                 </label>
               )}
@@ -543,7 +543,7 @@ function HiringRequestGenerator({ employees, employeeRoles, branding }: { employ
             <button disabled={savingTemplates} onClick={saveTemplates} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
               {savingTemplates ? t('em.saving') : t('em.saveAsDefaultBtn')}
             </button>
-            <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto">
+            <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer ms-auto">
               <FileText size={15} /> {t('z.generateDocument')}
             </button>
           </div>
@@ -811,7 +811,7 @@ function PayslipButton({
 
   return (
     <>
-      <button onClick={() => { setShowDoc(false); setOpen(true) }} title={t('em.generatePayslipTitle')} className="flex items-center gap-1 px-2.5 py-1.5 border border-dp-secondary/40 text-dp-secondary rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer">
+      <button onClick={() => { setShowDoc(false); setOpen(true) }} title={t('em.generatePayslipTitle')} className="flex items-center gap-1 px-2.5 py-1.5 border border-dp-secondary/40 text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer">
         <Receipt size={13} /> {t('em.payslip')}
       </button>
 
@@ -902,7 +902,7 @@ function PayslipButton({
                     </div>
                   </div>
 
-                  <button onClick={() => setShowDoc(true)} className="flex items-center gap-2 text-dp-secondary font-sans text-[13px] font-semibold hover:underline cursor-pointer">
+                  <button onClick={() => setShowDoc(true)} className="flex items-center gap-2 text-dp-secondary font-sans text-[11px] font-semibold hover:underline cursor-pointer">
                     <FileText size={15} /> {t('z.viewPayslip')}
                   </button>
                 </>

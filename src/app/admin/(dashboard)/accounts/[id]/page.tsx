@@ -513,7 +513,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
           ) : !showLinkSearch ? (
             <div className="flex items-center justify-between gap-3">
               <p className="font-sans text-[13px] text-dp-on-surface-variant">No portal account linked yet — this consumer can't see their bills online.</p>
-              <button onClick={() => setShowLinkSearch(true)} className="flex items-center gap-1.5 px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0">
+              <button onClick={() => setShowLinkSearch(true)} className="flex items-center gap-1.5 px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0">
                 <Link2 size={13} /> Link Portal Account
               </button>
             </div>
@@ -540,14 +540,14 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                         </p>
                       </div>
                       <button disabled={linking === m.id} onClick={() => linkPortalUser(m)}
-                        className="shrink-0 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                        className="shrink-0 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                         {linking === m.id ? 'Linking…' : 'Link'}
                       </button>
                     </div>
                   ))}
                 </div>
               )}
-              <button onClick={() => { setShowLinkSearch(false); setLinkQuery(''); setLinkResults([]) }} className="font-sans text-[12px] text-dp-on-surface-variant hover:underline cursor-pointer">Cancel</button>
+              <button onClick={() => { setShowLinkSearch(false); setLinkQuery(''); setLinkResults([]) }} className="font-sans text-[11px] text-dp-on-surface-variant hover:underline cursor-pointer">Cancel</button>
             </div>
           )}
         </div>

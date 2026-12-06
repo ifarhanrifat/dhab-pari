@@ -67,10 +67,10 @@ export function WaiverDialog({ recordId, kind, label, onClose, onWaived }: Waive
           placeholder={t('tx.waiverReasonPlaceholder')} className="input-field resize-none mb-5"
         />
         <div className="flex gap-3">
-          <button onClick={close} disabled={submitting} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container transition-all cursor-pointer disabled:opacity-50">
+          <button onClick={close} disabled={submitting} className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container transition-all cursor-pointer disabled:opacity-50">
             {t('action.cancel')}
           </button>
-          <button onClick={submit} disabled={submitting} className="flex-1 px-4 py-2 bg-violet-600 text-white rounded-lg font-sans text-[14px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
+          <button onClick={submit} disabled={submitting} className="flex-1 px-4 py-2 bg-violet-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
             {submitting ? t('tx.waiving') : t('tx.waiverConfirmBtn')}
           </button>
         </div>

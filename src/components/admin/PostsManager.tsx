@@ -141,8 +141,8 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-        <h1 className="font-heading text-[32px] font-bold leading-[40px] text-dp-primary">{t(titleKey)}</h1>
-        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t(newPostKey)}</button>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t(titleKey)}</h1>
+        <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t(newPostKey)}</button>
       </div>
 
       <BulkActionsBar
@@ -179,7 +179,7 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button onClick={() => togglePublish(p.id, p.is_published)} className={`px-3 py-1 rounded text-[14px] font-sans font-semibold cursor-pointer transition-all ${p.is_published ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>{p.is_published ? t('nw.unpublishBtn') : t('nw.publishBtn')}</button>
+              <button onClick={() => togglePublish(p.id, p.is_published)} className={`px-3 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer transition-all ${p.is_published ? 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>{p.is_published ? t('nw.unpublishBtn') : t('nw.publishBtn')}</button>
               <button onClick={() => edit(p)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
               <button onClick={() => remove(p.id)} className="p-2 text-dp-error hover:bg-dp-error/10 rounded-lg cursor-pointer"><Trash2 size={16} /></button>
             </div>

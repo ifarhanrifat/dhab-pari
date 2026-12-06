@@ -81,8 +81,8 @@ export default function AdminDisputesPage() {
       </div>
 
       <div className="flex items-center gap-1 bg-dp-surface-container rounded-lg p-1 mb-5 w-fit">
-        <button onClick={() => setTab('open')} className={`px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'open' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('dq.openTab')}</button>
-        <button onClick={() => setTab('closed')} className={`px-4 py-2 rounded-md text-[13px] font-sans font-semibold cursor-pointer transition-all ${tab === 'closed' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('dq.closedTab')}</button>
+        <button onClick={() => setTab('open')} className={`px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'open' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('dq.openTab')}</button>
+        <button onClick={() => setTab('closed')} className={`px-4 py-2 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${tab === 'closed' ? 'bg-white text-dp-primary shadow-sm' : 'text-dp-on-surface-variant'}`}>{t('dq.closedTab')}</button>
       </div>
 
       {loading && <p className="font-sans text-[13.5px] text-dp-on-surface-variant"><LoadingDots /></p>}
@@ -128,14 +128,14 @@ export default function AdminDisputesPage() {
                 <p className="font-sans text-[12.5px] font-semibold text-dp-on-surface">{t('dq.ruledFor')}: {pendingRuling && t(`dq.ruling.${pendingRuling}`)}</p>
                 <textarea value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} placeholder={t('dq.resolutionNotePlaceholder')} className="input-field" rows={2} />
                 <div className="flex gap-2">
-                  <button onClick={() => setResolvingId(null)} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
+                  <button onClick={() => setResolvingId(null)} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer">{t('action.cancel')}</button>
                   <button onClick={confirmResolve} disabled={saving} className="flex-1 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{saving ? t('action.saving') : t('dq.resolveBtn')}</button>
                 </div>
               </div>
             ) : (
               <div className="flex gap-2 mt-2.5 pt-2.5 border-t border-dp-outline-variant">
-                <button onClick={() => startResolve(d.id, 'rider')} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-surface-container">{t('dq.ruleRiderBtn')}</button>
-                <button onClick={() => startResolve(d.id, 'driver')} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-surface-container">{t('dq.ruleDriverBtn')}</button>
+                <button onClick={() => startResolve(d.id, 'rider')} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container">{t('dq.ruleRiderBtn')}</button>
+                <button onClick={() => startResolve(d.id, 'driver')} className="flex-1 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container">{t('dq.ruleDriverBtn')}</button>
               </div>
             )}
           </div>

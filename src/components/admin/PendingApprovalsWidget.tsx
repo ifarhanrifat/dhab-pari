@@ -81,7 +81,7 @@ export function PendingApprovalsWidget() {
               <button
                 disabled={resendingId === r.id || waiting.length === 0}
                 onClick={() => resend(r.id)}
-                className="rtl-icon-row shrink-0 flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-40"
+                className="rtl-icon-row shrink-0 flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-40"
               >
                 <Send size={12} /> <span dir={isUrdu ? 'rtl' : undefined}>{t('y.resend')}</span>
               </button>

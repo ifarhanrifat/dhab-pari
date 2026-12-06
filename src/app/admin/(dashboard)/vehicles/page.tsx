@@ -798,11 +798,11 @@ function AdminVehiclesInner() {
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Bus size={15} /> {t('mk.vehiclesTitle')}</h1>
             <div className="flex items-center gap-2">
-              <button onClick={() => setShowAddaPanel((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('af.addaQueueBtn')}</button>
-              <button onClick={() => setShowRates((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.ratesBtn')}</button>
-              <button onClick={() => setShowDispatchBands((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.dispatchBandsBtn')}</button>
-              <button onClick={() => setShowShareAgreements((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.shareAgreementsBtn')}</button>
-              <button onClick={() => setShowNotStarted((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('mv.notStartedBtn')}</button>
+              <button onClick={() => setShowAddaPanel((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('af.addaQueueBtn')}</button>
+              <button onClick={() => setShowRates((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.ratesBtn')}</button>
+              <button onClick={() => setShowDispatchBands((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.dispatchBandsBtn')}</button>
+              <button onClick={() => setShowShareAgreements((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Percent size={14} /> {t('cm.shareAgreementsBtn')}</button>
+              <button onClick={() => setShowNotStarted((s) => !s)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Signpost size={14} /> {t('mv.notStartedBtn')}</button>
               <button onClick={openNewVehicle} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newVehicleBtn')}</button>
             </div>
           </div>
@@ -872,7 +872,7 @@ function AdminVehiclesInner() {
                           <option value="request">{t('af.rideRequestOption')}</option>
                         </select>
                         <input type="number" value={checkInSeats[a.id] || ''} onChange={(e) => setCheckInSeats((s) => ({ ...s, [a.id]: +e.target.value }))} placeholder={t('af.seatsAvailablePlaceholder')} className="input-field !w-24 text-[12px] py-1.5" />
-                        <button onClick={() => doCheckIn(a.id)} disabled={addaActionId === a.id} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('af.checkInBtn')}</button>
+                        <button onClick={() => doCheckIn(a.id)} disabled={addaActionId === a.id} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">{t('af.checkInBtn')}</button>
                       </div>
                     </div>
                   )
@@ -1052,7 +1052,7 @@ function AdminVehiclesInner() {
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <div>
-              <button onClick={() => setSelected(null)} className="font-sans text-[13px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToVehicles')}</button>
+              <button onClick={() => setSelected(null)} className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToVehicles')}</button>
               <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">
                 {selected.owner_name}
                 {trustByVehicle[selected.id] && (() => {
@@ -1068,14 +1068,14 @@ function AdminVehiclesInner() {
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => toggleVehicleActive(selected)} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer ${selected.is_active ? 'border border-dp-error text-dp-error hover:bg-red-50' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
+              <button onClick={() => toggleVehicleActive(selected)} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer ${selected.is_active ? 'border border-dp-error text-dp-error hover:bg-red-50' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
                 {selected.is_active ? <><Ban size={14} /> {t('mk.blockVehicleBtn')}</> : <><CheckCircle2 size={14} /> {t('mk.unblockVehicleBtn')}</>}
               </button>
-              <button onClick={() => openEditVehicle(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editVehicleBtn')}</button>
+              <button onClick={() => openEditVehicle(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editVehicleBtn')}</button>
               {/* Temporary — for cleaning up test vehicles during development.
                   Remove this button once real vehicles are live (deleting a
                   real vehicle should go through blocking, not a hard delete). */}
-              <button onClick={() => deleteVehicle(selected)} title={t('mk.deleteVehicleTempNote')} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-red-50 hover:text-dp-error hover:border-dp-error"><Trash2 size={14} /> {t('mk.deleteVehicleBtn')}</button>
+              <button onClick={() => deleteVehicle(selected)} title={t('mk.deleteVehicleTempNote')} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-red-50 hover:text-dp-error hover:border-dp-error"><Trash2 size={14} /> {t('mk.deleteVehicleBtn')}</button>
               <button onClick={openNewRoute} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newRouteBtn')}</button>
             </div>
           </div>
@@ -1130,8 +1130,8 @@ function AdminVehiclesInner() {
                       {b.status === 'announced' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={12} /> {t('mp.awaitingStatus')}</span>}
                       {b.status === 'announced' && (
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => rejectBooking(b)} disabled={bookingActionId === b.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
-                          <button onClick={() => confirmBooking(b)} disabled={bookingActionId === b.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
+                          <button onClick={() => rejectBooking(b)} disabled={bookingActionId === b.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
+                          <button onClick={() => confirmBooking(b)} disabled={bookingActionId === b.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
                         </div>
                       )}
                     </div>
@@ -1149,8 +1149,8 @@ function AdminVehiclesInner() {
                   <div key={tp.id} className="flex items-center justify-between gap-3 bg-white border border-dp-outline-variant rounded-lg p-3.5">
                     <p className="font-sans text-[14px] font-bold text-dp-secondary">{fmt(tp.amount_pkr)}</p>
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => rejectTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
-                      <button onClick={() => confirmTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
+                      <button onClick={() => rejectTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
+                      <button onClick={() => confirmTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
                     </div>
                   </div>
                 ))}
@@ -1228,7 +1228,7 @@ function AdminVehiclesInner() {
                 {modelResults.length > 0 && !vehicleForm.model && (
                   <div className="border border-dp-outline-variant rounded-lg mt-1.5 overflow-hidden">
                     {modelResults.map((m) => (
-                      <button key={m.id} type="button" onClick={() => pickModel(m)} className="w-full text-start px-3 py-2 font-sans text-[13px] cursor-pointer hover:bg-dp-surface-container border-b border-dp-outline-variant/40 last:border-0">
+                      <button key={m.id} type="button" onClick={() => pickModel(m)} className="w-full text-start px-3 py-2 font-sans text-[11px] cursor-pointer hover:bg-dp-surface-container border-b border-dp-outline-variant/40 last:border-0">
                         {m.make} {m.model}
                       </button>
                     ))}
@@ -1237,7 +1237,7 @@ function AdminVehiclesInner() {
                 {modelQuery.trim() && modelResults.length === 0 && !vehicleForm.model && (
                   <div className="mt-1.5">
                     {!showAddModel ? (
-                      <button type="button" onClick={() => { setShowAddModel(true); setNewModel(modelQuery) }} className="flex items-center gap-1 font-sans text-[12px] font-semibold text-dp-secondary cursor-pointer">
+                      <button type="button" onClick={() => { setShowAddModel(true); setNewModel(modelQuery) }} className="flex items-center gap-1 font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer">
                         <Plus size={12} /> {t('vr.modelNotListedHint')} {t('vr.addModelBtn')}
                       </button>
                     ) : (
@@ -1288,7 +1288,7 @@ function AdminVehiclesInner() {
                           return (
                             <button key={sc.id} type="button"
                               onClick={() => setVehicleClassIds((ids) => ids.includes(sc.id) ? ids.filter((x) => x !== sc.id) : [...ids, sc.id])}
-                              className={`px-2.5 py-1.5 rounded-full text-[12px] font-sans font-semibold cursor-pointer transition-colors ${on ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant border border-dp-outline-variant'}`}>
+                              className={`px-2.5 py-1.5 rounded-full text-[11px] font-sans font-semibold cursor-pointer transition-colors ${on ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant border border-dp-outline-variant'}`}>
                               {isUrdu && sc.name_ur ? sc.name_ur : sc.name}
                             </button>
                           )
@@ -1501,7 +1501,7 @@ function AdminVehiclesInner() {
                     <button onClick={addNewFleet} disabled={addingFleet || !vehicleForm.portal_user_id} className="shrink-0 px-3 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">{addingFleet ? t('action.saving') : t('action.add')}</button>
                   </div>
                 ) : (
-                  <button onClick={() => setShowAddFleet(true)} className="mt-2 font-sans text-[12.5px] font-semibold text-dp-secondary cursor-pointer">+ {t('mk.fleetAddNewBtn')}</button>
+                  <button onClick={() => setShowAddFleet(true)} className="mt-2 font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer">+ {t('mk.fleetAddNewBtn')}</button>
                 )}
                 {!vehicleForm.portal_user_id && <p className="font-sans text-[10.5px] text-dp-on-surface-variant mt-1">{t('mk.fleetNeedsKeeperHint')}</p>}
               </div>
@@ -1537,7 +1537,7 @@ function AdminVehiclesInner() {
                 <div className="flex items-center gap-1.5 bg-dp-surface-container rounded-lg p-1 w-fit mb-1.5">
                   {(['fixed', 'flex'] as const).map((m) => (
                     <button key={m} type="button" onClick={() => setRouteForm({ ...routeForm, fare_mode: m })}
-                      className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] font-semibold cursor-pointer transition-all ${routeForm.fare_mode === m ? 'bg-white text-dp-secondary shadow-sm' : 'text-dp-on-surface-variant hover:text-dp-on-surface'}`}>
+                      className={`px-3.5 py-1.5 rounded-md font-sans text-[11px] font-semibold cursor-pointer transition-all ${routeForm.fare_mode === m ? 'bg-white text-dp-secondary shadow-sm' : 'text-dp-on-surface-variant hover:text-dp-on-surface'}`}>
                       {m === 'fixed' ? t('mk.fareModeFixed') : t('mk.fareModeFlex')}
                     </button>
                   ))}
@@ -1560,7 +1560,7 @@ function AdminVehiclesInner() {
                 <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mk.daysOfWeekLabel')}</label>
                 <div className="flex flex-wrap gap-1.5">
                   {DAY_KEYS.map((k, i) => (
-                    <button key={i} type="button" onClick={() => toggleDay(i)} className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-sans font-semibold cursor-pointer transition-all ${routeForm.days_of_week.includes(i) ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>
+                    <button key={i} type="button" onClick={() => toggleDay(i)} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all ${routeForm.days_of_week.includes(i) ? 'bg-dp-secondary text-white' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>
                       {t(k)}
                     </button>
                   ))}

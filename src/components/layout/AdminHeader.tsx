@@ -21,9 +21,9 @@ export function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
         className="text-white p-1.5 -ms-1.5 shrink-0"
         aria-label="Toggle menu"
       >
-        <Menu size={26} />
+        <Menu size={18} />
       </button>
-      <h1 className="text-white font-heading text-[20px] font-bold leading-[28px] truncate">
+      <h1 className="text-white font-heading text-[15px] font-bold leading-tight truncate">
         {site.name} {t('g.portalSuffix')}
       </h1>
     </header>

@@ -792,7 +792,7 @@ export default function AdminSettingsPage() {
                           <button
                             type="button"
                             onClick={() => setValues({ ...values, [key]: FUND_NOTE_SUGGESTION })}
-                            className="mt-2 px-3 py-1.5 rounded-md border border-dp-outline-variant font-sans text-[12.5px] font-semibold text-dp-secondary hover:bg-white cursor-pointer"
+                            className="mt-2 px-3 py-1.5 rounded-md border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-secondary hover:bg-white cursor-pointer"
                           >
                             Use this wording
                           </button>
@@ -891,7 +891,7 @@ export default function AdminSettingsPage() {
         <div dir={isUrdu ? 'rtl' : 'ltr'} className={`flex-1 min-w-0 space-y-6 ${mobileMenuOpen ? 'hidden' : 'block'} md:block`}>
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="md:hidden flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold cursor-pointer mb-1"
+            className="md:hidden flex items-center gap-1.5 text-dp-secondary font-sans text-[11px] font-semibold cursor-pointer mb-1"
           >
             <ChevronLeft size={17} className={isUrdu ? 'rotate-180' : ''} /> {tr('st.allSettings')}
           </button>
@@ -1001,7 +1001,7 @@ export default function AdminSettingsPage() {
                       <button
                         disabled={savingTemplate === t.key}
                         onClick={() => saveTemplate(t.key)}
-                        className="mt-3 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50"
+                        className="mt-3 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Save size={14} /> {savingTemplate === t.key ? tr('action.saving') : tr('st.saveTemplate')}
                       </button>
@@ -1366,7 +1366,7 @@ export default function AdminSettingsPage() {
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                       <span className="font-sans text-[14px] font-semibold text-dp-on-surface">{sys === 'water_supply' ? 'Water Supply' : 'Donors & Projects'}</span>
                       {resetSystem !== sys && (
-                        <button onClick={() => { setResetSystem(sys); setResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
+                        <button onClick={() => { setResetSystem(sys); setResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
                       )}
                     </div>
                     {resetSystem === sys && (
@@ -1379,11 +1379,11 @@ export default function AdminSettingsPage() {
                           placeholder={tr('st.typeToConfirmPlaceholder')} className="input-field !py-2 text-[14px]"
                         />
                         <div className="flex gap-2">
-                          <button onClick={() => setResetSystem(null)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
+                          <button onClick={() => setResetSystem(null)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
                           <button
                             disabled={resetConfirmText !== resetLabel(sys) || resetting}
                             onClick={() => handleReset(sys)}
-                            className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[13px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex-1 px-3 py-2 bg-dp-error text-white rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {resetting ? tr('st.resetting') : tr('st.confirmReset')}
                           </button>
@@ -1402,7 +1402,7 @@ export default function AdminSettingsPage() {
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <span className="font-sans text-[14px] font-semibold text-dp-on-surface">{tr('st.welfareResetLabel')}</span>
                     {!welfareResetOpen && (
-                      <button onClick={() => { setWelfareResetOpen(true); setWelfareResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
+                      <button onClick={() => { setWelfareResetOpen(true); setWelfareResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
                     )}
                   </div>
                   {welfareResetOpen && (
@@ -1415,7 +1415,7 @@ export default function AdminSettingsPage() {
                         placeholder={tr('st.typeToConfirmPlaceholder')} className="input-field !py-2 text-[14px]"
                       />
                       <div className="flex gap-2">
-                        <button onClick={() => setWelfareResetOpen(false)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
+                        <button onClick={() => setWelfareResetOpen(false)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
                         <button
                           disabled={welfareResetConfirmText !== 'RESET WELFARE DATA' || welfareResetting}
                           onClick={handleWelfareReset}
@@ -1436,7 +1436,7 @@ export default function AdminSettingsPage() {
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <span className="font-sans text-[14px] font-semibold text-dp-on-surface">{tr('st.opsResetLabel')}</span>
                   {!opsResetOpen && (
-                    <button onClick={() => { setOpsResetOpen(true); setOpsResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
+                    <button onClick={() => { setOpsResetOpen(true); setOpsResetConfirmText('') }} className="px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-error/5 transition-all cursor-pointer">{tr('st.reset')}</button>
                   )}
                 </div>
                 {opsResetOpen && (
@@ -1449,7 +1449,7 @@ export default function AdminSettingsPage() {
                       placeholder={tr('st.typeToConfirmPlaceholder')} className="input-field !py-2 text-[14px]"
                     />
                     <div className="flex gap-2">
-                      <button onClick={() => setOpsResetOpen(false)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
+                      <button onClick={() => setOpsResetOpen(false)} className="flex-1 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{tr('action.cancel')}</button>
                       <button
                         disabled={opsResetConfirmText !== 'RESET OPERATIONAL DATA' || opsResetting}
                         onClick={handleOpsReset}

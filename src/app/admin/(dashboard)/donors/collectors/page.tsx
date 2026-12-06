@@ -204,7 +204,7 @@ export default function DonorCollectorsPage() {
                     <td className={`px-5 py-3 text-end font-bold ${r.balance > 0 ? 'text-dp-error' : 'text-dp-on-surface-variant'}`}>{fmt(r.balance)}</td>
                     <td className="px-5 py-3 text-end">
                       {canSettle && r.balance > 0 && (
-                        <button onClick={() => openSettle({ kind: 'collector', id: r.collector.id, name: r.collector.full_name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                        <button onClick={() => openSettle({ kind: 'collector', id: r.collector.id, name: r.collector.full_name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                           {t('a.settle')}
                         </button>
                       )}
@@ -244,7 +244,7 @@ export default function DonorCollectorsPage() {
                     <td className={`px-5 py-3 text-end font-bold ${r.balance > 0 ? 'text-dp-error' : 'text-dp-on-surface-variant'}`}>{fmt(r.balance)}</td>
                     <td className="px-5 py-3 text-end">
                       {canSettle && r.balance > 0 && (
-                        <button onClick={() => openSettle({ kind: 'shop', id: r.shop.id, name: r.shop.name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                        <button onClick={() => openSettle({ kind: 'shop', id: r.shop.id, name: r.shop.name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                           {t('a.settle')}
                         </button>
                       )}
@@ -281,7 +281,7 @@ export default function DonorCollectorsPage() {
                     <td className={`px-5 py-3 text-end font-bold ${r.balance > 0 ? 'text-dp-error' : 'text-dp-on-surface-variant'}`}>{fmt(r.balance)}</td>
                     <td className="px-5 py-3 text-end">
                       {canSettle && r.balance > 0 && (
-                        <button onClick={() => openSettle({ kind: 'vehicle', id: r.vehicle.id, name: r.vehicle.owner_name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                        <button onClick={() => openSettle({ kind: 'vehicle', id: r.vehicle.id, name: r.vehicle.owner_name, balance: r.balance })} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                           {t('a.settle')}
                         </button>
                       )}

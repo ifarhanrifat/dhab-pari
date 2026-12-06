@@ -800,7 +800,7 @@ export default function MeetingsAgendaPage() {
                         {replyOpenFor === c.id ? (
                           <div className="mt-2 flex gap-2">
                             <input value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)} placeholder="Type the committee's reply..." className="input-field flex-1 text-[13px]" />
-                            <button onClick={() => postReply(c.id)} disabled={postingReply} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
+                            <button onClick={() => postReply(c.id)} disabled={postingReply} className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 shrink-0">
                               {postingReply ? 'Posting...' : 'Post Reply'}
                             </button>
                             <button onClick={() => { setReplyOpenFor(null); setReplyDraft('') }} className="p-1.5 text-dp-on-surface-variant hover:text-dp-error cursor-pointer shrink-0"><X size={14} /></button>
@@ -867,11 +867,11 @@ export default function MeetingsAgendaPage() {
                       </span>
                     )}
                     {meeting.status === 'finalized' ? (
-                      <span onClick={(e) => { e.stopPropagation(); setPrintMeetingId(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('mt.viewMinutes')}</span>
+                      <span onClick={(e) => { e.stopPropagation(); setPrintMeetingId(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('mt.viewMinutes')}</span>
                     ) : meeting.status === 'open' ? (
                       <>
-                        <span onClick={(e) => { e.stopPropagation(); setConfirmCancel(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-red-700 hover:bg-red-50 transition-all cursor-pointer">{t('mt.cancelMeeting')}</span>
-                        <span onClick={(e) => { e.stopPropagation(); setConfirmFinalize(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('mt.finalize')}</span>
+                        <span onClick={(e) => { e.stopPropagation(); setConfirmCancel(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-red-700 hover:bg-red-50 transition-all cursor-pointer">{t('mt.cancelMeeting')}</span>
+                        <span onClick={(e) => { e.stopPropagation(); setConfirmFinalize(meeting.id) }} className="px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('mt.finalize')}</span>
                       </>
                     ) : null}
                     {isOpen ? <ChevronUp size={18} className="shrink-0 text-dp-on-surface-variant" /> : <ChevronDown size={18} className="shrink-0 text-dp-on-surface-variant" />}
@@ -892,7 +892,7 @@ export default function MeetingsAgendaPage() {
                   <div className="fixed inset-0 z-[100] bg-[#F5F8F6] overflow-y-auto print:static print:bg-white">
                     <div className="sticky top-0 z-10 bg-white border-b border-dp-outline-variant px-4 py-3 flex items-center gap-3 print:hidden">
                       <button onClick={() => setExpanded(null)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer shrink-0">
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer shrink-0">
                         <ChevronDown size={16} className="rotate-90" /> {t('mt.backToMeetings', 'Back to meetings')}
                       </button>
                       <div className="min-w-0">
@@ -940,12 +940,12 @@ export default function MeetingsAgendaPage() {
                         <p className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] flex items-center gap-1.5"><ListChecks size={14} /> {t('mt.tasks')}</p>
                         <div className="flex items-center gap-3">
                           {meeting.status === 'open' && meeting.agenda_photo_urls && meeting.agenda_photo_urls.length > 0 && (
-                            <button onClick={() => openExtract(meeting)} className="flex items-center gap-1 text-[12.5px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
+                            <button onClick={() => openExtract(meeting)} className="flex items-center gap-1 text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
                               <Sparkles size={13} /> {t('mt.extractAI')}
                             </button>
                           )}
                           {meeting.status === 'open' && (
-                            <button onClick={() => openAddTask(meeting.id)} className="text-[12.5px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">+ Add Point</button>
+                            <button onClick={() => openAddTask(meeting.id)} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">+ Add Point</button>
                           )}
                         </div>
                       </div>
@@ -995,11 +995,11 @@ export default function MeetingsAgendaPage() {
                                       {item.status !== 'done' && meeting.status === 'open' && (
                                         <div className="mt-2 flex items-center gap-3 flex-wrap">
                                           {currentUserId && canMarkDone(item, meeting) ? (
-                                            <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                                            <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                                               <CheckCircle2 size={13} /> {t('mt.markDone')}
                                             </button>
                                           ) : (
-                                            <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                                            <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
                                               <CheckCircle2 size={13} /> {t('z.markDoneOverride')}
                                             </button>
                                           )}
@@ -1027,10 +1027,10 @@ export default function MeetingsAgendaPage() {
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] flex items-center gap-1.5"><Lightbulb size={14} /> {t('g.suggestions')}</p>
                         <div className="flex items-center gap-3">
-                          <button onClick={() => openImportSuggestions(meeting.id)} className="flex items-center gap-1 text-[12.5px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
+                          <button onClick={() => openImportSuggestions(meeting.id)} className="flex items-center gap-1 text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
                             <Globe2 size={13} /> {t('mt.importWebsite')}
                           </button>
-                          <button onClick={() => openAddSuggestion(meeting.id)} className="text-[12.5px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">+ Add Suggestion</button>
+                          <button onClick={() => openAddSuggestion(meeting.id)} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">+ Add Suggestion</button>
                         </div>
                       </div>
                       {suggestions.length === 0 ? (
@@ -1118,11 +1118,11 @@ export default function MeetingsAgendaPage() {
                               {item.status !== 'done' && meeting.status === 'open' && (
                                 <div className="mt-2 flex items-center gap-3 flex-wrap">
                                   {currentUserId && canMarkDone(item, meeting) ? (
-                                    <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
+                                    <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer">
                                       <CheckCircle2 size={13} /> {t('mt.markDone')}
                                     </button>
                                   ) : (
-                                    <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
+                                    <button onClick={() => markDone(item, !!privateChecks[item.id])} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-surface-container-low transition-all cursor-pointer">
                                       <CheckCircle2 size={13} /> {t('z.markDoneOverride')}
                                     </button>
                                   )}
@@ -1141,7 +1141,7 @@ export default function MeetingsAgendaPage() {
                       </div>
                     )}
 
-                    <button onClick={() => setPrintMeetingId(meeting.id)} className="inline-flex items-center gap-2 text-[12.5px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
+                    <button onClick={() => setPrintMeetingId(meeting.id)} className="inline-flex items-center gap-2 text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">
                       <FileText size={14} /> {t('mt.viewPrintMinutes')}
                     </button>
                     </div>
@@ -1191,7 +1191,7 @@ export default function MeetingsAgendaPage() {
               <MultiImageUpload bucket="attachments" label="Agenda Scan (reference photo, optional)" max={4} currentUrls={meetingForm.agenda_photo_urls} onUpload={(urls) => setMeetingForm({ ...meetingForm, agenda_photo_urls: urls })} />
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setShowMeetingForm(false)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setShowMeetingForm(false)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={savingMeeting} onClick={saveMeeting} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingMeeting ? 'Creating...' : 'Create Meeting'}
               </button>
@@ -1248,7 +1248,7 @@ export default function MeetingsAgendaPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setTaskMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setTaskMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={savingTask} onClick={saveTask} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingTask ? 'Saving...' : 'Allocate'}
               </button>
@@ -1279,7 +1279,7 @@ export default function MeetingsAgendaPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setSuggestionMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setSuggestionMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={savingSuggestion} onClick={saveSuggestion} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingSuggestion ? 'Saving...' : 'Add'}
               </button>
@@ -1306,7 +1306,7 @@ export default function MeetingsAgendaPage() {
                   <p className="font-sans text-[12px] text-dp-on-surface-variant">Review and correct each point, then assign it. Nothing is saved until you click "Save Selected" below.</p>
                   {recentDonePoints.length > 0 && (
                     <details className="border border-dp-outline-variant rounded-lg p-3">
-                      <summary className="font-sans text-[12px] font-bold text-dp-on-surface-variant cursor-pointer">
+                      <summary className="font-sans text-[11px] font-bold text-dp-on-surface-variant cursor-pointer">
                         Already Resolved Recently ({recentDonePoints.length}) — check against these before including a point
                       </summary>
                       <p className="font-sans text-[11px] text-dp-on-surface-variant mt-2 mb-1.5">AI extraction doesn't auto-remove already-resolved points (Urdu handwriting isn't reliable enough to match automatically) — compare against this list yourself.</p>
@@ -1362,7 +1362,7 @@ export default function MeetingsAgendaPage() {
             </div>
             {!extracting && (
               <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-                <button onClick={() => setExtractMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+                <button onClick={() => setExtractMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
                 <button disabled={savingExtracted} onClick={saveExtractedPoints} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   {savingExtracted ? 'Saving...' : 'Save Selected'}
                 </button>
@@ -1433,7 +1433,7 @@ export default function MeetingsAgendaPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setEmergencyMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setEmergencyMeetingId(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={savingEmergency} onClick={raiseEmergencyJob} className="flex-1 px-4 py-3 bg-red-600 text-white rounded-full font-sans text-[11px] font-bold hover:bg-red-700 transition-all cursor-pointer disabled:opacity-50">
                 {savingEmergency ? 'Broadcasting...' : 'Broadcast to All'}
               </button>

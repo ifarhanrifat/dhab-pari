@@ -475,7 +475,7 @@ export default function AdminNotificationsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {SEVERITIES.map(([v, l]) => (
               <button key={v} type="button" onClick={() => setASeverity(v)}
-                className={`py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer transition-all ${aSeverity === v ? 'bg-dp-error text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-error'}`}>
+                className={`py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${aSeverity === v ? 'bg-dp-error text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-error'}`}>
                 {l}
               </button>
             ))}
@@ -512,7 +512,7 @@ export default function AdminNotificationsPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {AUDIENCE_KEYS.map(([v, l]) => (
               <button key={v} type="button" onClick={() => setAAudience(v)}
-                className={`py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer transition-all ${aAudience === v ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-secondary'}`}>
+                className={`py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${aAudience === v ? 'bg-dp-secondary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-secondary'}`}>
                 {t(l)}
               </button>
             ))}
@@ -596,11 +596,11 @@ export default function AdminNotificationsPage() {
                       compose form above instead of only being able to
                       close and re-post it from scratch. */}
                   <button onClick={() => startEdit(a)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
                     <Pencil size={14} /> {t('g.edit')}
                   </button>
                   <button onClick={() => closeAppeal(a.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-error cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-error cursor-pointer hover:bg-dp-surface-container-low transition-all">
                     <X size={14} /> {t('g.close')}
                   </button>
                 </div>
@@ -657,7 +657,7 @@ export default function AdminNotificationsPage() {
                   </div>
                   {h.status !== 'active' && (
                     <button onClick={() => reopenAppeal(h.id)}
-                      className="shrink-0 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
+                      className="shrink-0 px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer hover:bg-dp-surface-container-low transition-all">
                       {t('al.showAgain')}
                     </button>
                   )}

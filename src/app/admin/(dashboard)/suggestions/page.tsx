@@ -158,7 +158,7 @@ export default function AdminSuggestionsPage() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-1.5 rounded-full font-sans text-[14px] font-semibold tracking-[0.05em] cursor-pointer transition-all ${
+            className={`px-4 py-1.5 rounded-full font-sans text-[11px] font-semibold tracking-[0.05em] cursor-pointer transition-all ${
               filter === f
                 ? 'bg-dp-primary text-white'
                 : 'bg-white border border-dp-outline-variant text-dp-on-surface-variant hover:border-dp-primary'
@@ -279,13 +279,13 @@ export default function AdminSuggestionsPage() {
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => updateStatus(selected.id, 'reviewed')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-sans font-semibold cursor-pointer transition-all ${selected.status === 'reviewed' ? 'bg-amber-100 text-amber-800' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all ${selected.status === 'reviewed' ? 'bg-amber-100 text-amber-800' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
               >
                 <Eye size={12} /> {t('z.reviewed')}
               </button>
               <button
                 onClick={() => updateStatus(selected.id, 'actioned')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-sans font-semibold cursor-pointer transition-all ${selected.status === 'actioned' ? 'bg-dp-secondary-container text-dp-on-secondary-container' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all ${selected.status === 'actioned' ? 'bg-dp-secondary-container text-dp-on-secondary-container' : 'border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
               >
                 <CheckCircle size={12} /> {t('z.actioned')}
               </button>
@@ -297,14 +297,14 @@ export default function AdminSuggestionsPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => useTemplate(selected.type === 'role_request' ? 'role_request_accepted' : 'volunteer_accepted')}
-                    className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"
+                    className="px-3 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"
                   >
                     {t('g.accept')}
                   </button>
                   {selected.type === 'role_request' && (
                     <button
                       onClick={() => useTemplate('role_request_declined')}
-                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[13px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"
+                      className="px-3 py-1.5 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold text-dp-on-surface cursor-pointer hover:bg-dp-surface-container-low transition-all"
                     >
                       {t('z.declineKindly')}
                     </button>

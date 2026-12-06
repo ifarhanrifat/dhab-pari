@@ -73,10 +73,10 @@ export default function AdminClassifiedsPage() {
       <div className="mb-6 flex items-center justify-between flex-wrap gap-3">
         <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2.5"><ShoppingBag size={15} className="text-dp-secondary" /> {t('cl.pageTitle')}</h1>
         <div className="flex gap-2">
-          <button onClick={() => setTab('pending')} className={`px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all ${tab === 'pending' ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+          <button onClick={() => setTab('pending')} className={`px-4 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === 'pending' ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {t('mod.pending')} {pending.length > 0 && `(${pending.length})`}
           </button>
-          <button onClick={() => setTab('approved')} className={`px-4 py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer transition-all ${tab === 'approved' ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
+          <button onClick={() => setTab('approved')} className={`px-4 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer transition-all ${tab === 'approved' ? 'bg-dp-primary text-white' : 'border border-dp-outline-variant text-dp-on-surface-variant'}`}>
             {t('mod.approved')}
           </button>
         </div>
@@ -107,7 +107,7 @@ export default function AdminClassifiedsPage() {
               <option value="">{t('x.allCategories')}</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{t(`cl.cat.${c}`)}</option>)}
             </select>
-            <label className="flex items-center gap-2 cursor-pointer font-sans text-[14px]">
+            <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
               <input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} className="accent-dp-secondary" />
               {t('y.activeOnly')}
             </label>

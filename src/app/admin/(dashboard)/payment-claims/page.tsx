@@ -109,10 +109,10 @@ export default function AdminPaymentClaimsPage() {
                 {c.note && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-2">{c.note}</p>}
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant/70 mt-1">{t('pc.submittedPrefix')} {new Date(c.created_at).toLocaleDateString('en-GB')}</p>
                 <div className="flex gap-2 mt-3">
-                  <button onClick={() => approve(c.id)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                  <button onClick={() => approve(c.id)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                     <CheckCircle size={14} /> {t('y.approvePost')}
                   </button>
-                  <button onClick={() => reject(c.id)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
+                  <button onClick={() => reject(c.id)} disabled={busyId === c.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
                     <XCircle size={14} /> {t('ap.reject')}
                   </button>
                   {!signedUrls[c.id] && <span className="flex items-center gap-1 text-[12px] text-dp-on-surface-variant"><ImageIcon size={13} /> {t('y.noPreview')}</span>}

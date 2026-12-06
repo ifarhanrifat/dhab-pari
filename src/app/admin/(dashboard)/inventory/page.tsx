@@ -308,7 +308,7 @@ export default function InventoryPage() {
           <button
             key={tabId}
             onClick={() => setTab(tabId)}
-            className={`px-4 py-2.5 font-sans text-[14px] font-semibold border-b-2 -mb-px transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === tabId ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}
+            className={`px-4 py-2.5 font-sans text-[11px] font-semibold border-b-2 -mb-px transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${tab === tabId ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}
           >
             {tabId === 'items' && <Boxes size={15} />}
             {tabId === 'services' && <Wrench size={15} />}
@@ -331,7 +331,7 @@ export default function InventoryPage() {
               <p className="font-heading text-[20px] font-bold text-dp-primary">{fmt(items.reduce((s, i) => s + i.quantity_on_hand * i.unit_cost, 0))}</p>
               <p className="font-sans text-[11px] text-dp-on-surface-variant">{tr('iv.stockValueNote')}</p>
             </div>
-            <button onClick={() => { setItemForm(emptyItemForm); setShowItemForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            <button onClick={() => { setItemForm(emptyItemForm); setShowItemForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <PlusCircle size={15} /> {tr('a.addItem')}
             </button>
           </div>
@@ -393,7 +393,7 @@ export default function InventoryPage() {
       {tab === 'services' && (
         <>
           <div className="flex justify-end mb-4">
-            <button onClick={() => { setServiceForm(emptyServiceForm); setShowServiceForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            <button onClick={() => { setServiceForm(emptyServiceForm); setShowServiceForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <PlusCircle size={15} /> {tr('iv.addService')}
             </button>
           </div>
@@ -440,7 +440,7 @@ export default function InventoryPage() {
       {tab === 'templates' && (
         <>
           <div className="flex justify-end mb-4">
-            <button onClick={() => setShowAddTemplate(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+            <button onClick={() => setShowAddTemplate(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <PlusCircle size={15} /> {tr('iv.newTemplate')}
             </button>
           </div>
@@ -467,7 +467,7 @@ export default function InventoryPage() {
                   {isOpen && (
                     <div className="border-t border-dp-outline-variant px-5 py-4 space-y-3">
                       {!t.is_default && (
-                        <button onClick={() => setDefaultTemplate(t)} className="text-[12px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer flex items-center gap-1"><Star size={13} /> {tr('iv.setDefault')}</button>
+                        <button onClick={() => setDefaultTemplate(t)} className="text-[11px] font-sans font-semibold text-dp-secondary hover:text-dp-primary cursor-pointer flex items-center gap-1"><Star size={13} /> {tr('iv.setDefault')}</button>
                       )}
                       {lines.map((l) => (
                         <div key={l.id} className="flex items-center justify-between gap-3 bg-dp-surface-container-low/50 rounded-lg px-3 py-2">
@@ -488,7 +488,7 @@ export default function InventoryPage() {
                           {(addLineForm.item_type === 'inventory' ? items : services).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                         </select>
                         <input type="number" min={1} value={addLineForm.quantity || ''} onChange={(e) => setAddLineForm({ ...addLineForm, quantity: +e.target.value })} className="input-field !py-2 w-20" placeholder="Qty" />
-                        <button onClick={() => addTemplateLine(t.id)} className="px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0">Add</button>
+                        <button onClick={() => addTemplateLine(t.id)} className="px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer shrink-0">Add</button>
                       </div>
                     </div>
                   )}
@@ -586,7 +586,7 @@ export default function InventoryPage() {
                         <td className="px-5 py-3 text-end font-bold text-dp-error">{fmt(i.quantity_on_hand)} {i.unit}</td>
                         <td className="px-5 py-3 text-end text-dp-on-surface-variant">{fmt(i.reorder_level)} {i.unit}</td>
                         <td className="px-5 py-3 text-end">
-                          <button onClick={() => openPurchase(i)} className="flex items-center gap-1.5 ms-auto px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                          <button onClick={() => openPurchase(i)} className="flex items-center gap-1.5 ms-auto px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                             <ShoppingCart size={13} /> {tr('iv.purchase')}
                           </button>
                         </td>
@@ -606,7 +606,7 @@ export default function InventoryPage() {
                   <button
                     key={p}
                     onClick={() => setTopSellingPeriod(p)}
-                    className={`px-2.5 py-1 rounded-md font-sans text-[12px] font-semibold cursor-pointer transition-all ${topSellingPeriod === p ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
+                    className={`px-2.5 py-1 rounded-md font-sans text-[11px] font-semibold cursor-pointer transition-all ${topSellingPeriod === p ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container-low'}`}
                   >
                     {p === 'month' ? 'This Month' : p === '90d' ? 'Last 90 Days' : 'All Time'}
                   </button>

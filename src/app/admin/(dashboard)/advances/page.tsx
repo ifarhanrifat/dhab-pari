@@ -210,7 +210,7 @@ export default function AdvancesPage() {
               <div className="flex items-center gap-1 shrink-0">
                 <button onClick={() => openView(a)} title={t('av.viewTitle')} className="p-1.5 text-dp-on-surface-variant hover:text-dp-primary cursor-pointer"><Eye size={15} /></button>
                 {canManage && !a.settled_at && a.status === 'posted' && (
-                  <button onClick={() => openSettle(a)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                  <button onClick={() => openSettle(a)} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                     <CheckCircle2 size={13} /> {t('a.settle')}
                   </button>
                 )}
@@ -253,7 +253,7 @@ export default function AdvancesPage() {
                       <option value="">{t('rp.selectAccount')}</option>
                       {expenseAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
-                    <button type="button" onClick={() => setQuickAddFor({ types: ['expense'], onPick: (a) => handleAccountCreated(a, (acc) => updateSettleLine(i, { account_id: acc.id })) })} className="text-[12px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">{t('av.newAccountBtn')}</button>
+                    <button type="button" onClick={() => setQuickAddFor({ types: ['expense'], onPick: (a) => handleAccountCreated(a, (acc) => updateSettleLine(i, { account_id: acc.id })) })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">{t('av.newAccountBtn')}</button>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="number" min={0} value={line.amount || ''} onChange={(e) => updateSettleLine(i, { amount: +e.target.value })} placeholder={t('av.amountPlaceholder')} className="input-field" />
                       <input value={line.description} onChange={(e) => updateSettleLine(i, { description: e.target.value })} placeholder={t('av.notePlaceholder')} className="input-field" />
@@ -274,7 +274,7 @@ export default function AdvancesPage() {
                   <option value="">{t('rp.selectAccount')}</option>
                   {cashBankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
-                <button type="button" onClick={() => setQuickAddFor({ types: ['cash', 'bank'], onPick: (a) => handleAccountCreated(a, (acc) => setSettleFromAccount(acc.id)) })} className="text-[12px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer mt-1">{t('av.newAccountBtn')}</button>
+                <button type="button" onClick={() => setQuickAddFor({ types: ['cash', 'bank'], onPick: (a) => handleAccountCreated(a, (acc) => setSettleFromAccount(acc.id)) })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer mt-1">{t('av.newAccountBtn')}</button>
               </div>
 
               <FileAttachment label={t('av.attachBillLabel')} currentUrl={settleAttachment} onUpload={setSettleAttachment} />
@@ -289,7 +289,7 @@ export default function AdvancesPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant shrink-0">
-              <button onClick={() => setSettleTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setSettleTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={settling} onClick={saveSettlement} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {settling ? t('av.settling') : t('av.confirmSettlement')}
               </button>
@@ -327,7 +327,7 @@ export default function AdvancesPage() {
               )}
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setViewTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('g.close')}</button>
+              <button onClick={() => setViewTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('g.close')}</button>
             </div>
           </div>
         </div>
@@ -356,7 +356,7 @@ export default function AdvancesPage() {
                   <option value="">{t('rp.selectAccount')}</option>
                   {cashBankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
-                <button type="button" onClick={() => setQuickAddFor({ types: ['cash', 'bank'], onPick: (a) => handleAccountCreated(a, (acc) => setEditForm({ ...editForm, from_account_id: acc.id })) })} className="text-[12px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer mt-1">+ New Account</button>
+                <button type="button" onClick={() => setQuickAddFor({ types: ['cash', 'bank'], onPick: (a) => handleAccountCreated(a, (acc) => setEditForm({ ...editForm, from_account_id: acc.id })) })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer mt-1">+ New Account</button>
               </div>
               <div>
                 <label className="block font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1.5">{t('w.date')}</label>
@@ -368,7 +368,7 @@ export default function AdvancesPage() {
               </div>
             </div>
             <div className="flex gap-2 p-4 border-t border-dp-outline-variant">
-              <button onClick={() => setEditTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
+              <button onClick={() => setEditTarget(null)} className="flex-1 px-4 py-3 border border-dp-outline-variant rounded-full font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low transition-all cursor-pointer">{t('action.cancel')}</button>
               <button disabled={editing} onClick={saveEdit} className="flex-1 px-4 py-3 bg-dp-secondary text-white rounded-full font-sans text-[11px] font-bold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {editing ? t('av.saving') : t('av.saveChanges')}
               </button>

@@ -94,7 +94,7 @@ export default function AdminGalleryPage() {
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.galleryAlbums')}</h1>
-            <button onClick={() => setShowAlbumForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.newAlbum')}</button>
+            <button onClick={() => setShowAlbumForm(true)} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.newAlbum')}</button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {loading && [1,2,3].map((i) => <div key={i} className="aspect-[4/3] bg-dp-surface-container rounded-lg animate-pulse" />)}
@@ -117,9 +117,9 @@ export default function AdminGalleryPage() {
       ) : (
         <>
           <div className="flex items-center gap-4 mb-6">
-            <button onClick={() => { setSelectedAlbum(null); setItems([]) }} className="flex items-center gap-2 text-dp-secondary font-sans text-[14px] font-semibold hover:underline cursor-pointer"><ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('z.albums')}</button>
+            <button onClick={() => { setSelectedAlbum(null); setItems([]) }} className="flex items-center gap-2 text-dp-secondary font-sans text-[11px] font-semibold hover:underline cursor-pointer"><ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('z.albums')}</button>
             <h1 className="font-heading text-[14px] font-bold text-dp-primary">{selectedAlbumData?.title}</h1>
-            <button onClick={() => setShowItemForm(true)} className="ms-auto flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.addPhoto')}</button>
+            <button onClick={() => setShowItemForm(true)} className="ms-auto flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.addPhoto')}</button>
           </div>
           <BulkActionsBar
             count={selectedItems.size}

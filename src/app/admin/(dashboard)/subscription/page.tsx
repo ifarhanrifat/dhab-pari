@@ -165,14 +165,14 @@ function SubscriptionPageInner() {
                         <button
                           onClick={() => payInvoice(inv, 'jazzcash')}
                           disabled={payingId === inv.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white hover:opacity-90 rounded-lg text-[12.5px] font-semibold cursor-pointer transition-all disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white hover:opacity-90 rounded-lg text-[11px] font-semibold cursor-pointer transition-all disabled:opacity-50"
                         >
                           <CheckCircle2 size={13} /> {payingId === inv.id ? t('sub.starting') : 'JazzCash'}
                         </button>
                         <button
                           onClick={() => payInvoice(inv, 'easypaisa')}
                           disabled={payingId === inv.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-primary text-white hover:opacity-90 rounded-lg text-[12.5px] font-semibold cursor-pointer transition-all disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dp-primary text-white hover:opacity-90 rounded-lg text-[11px] font-semibold cursor-pointer transition-all disabled:opacity-50"
                         >
                           <CheckCircle2 size={13} /> {payingId === inv.id ? t('sub.starting') : 'EasyPaisa'}
                         </button>

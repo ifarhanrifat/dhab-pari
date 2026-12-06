@@ -90,13 +90,13 @@ export default function AdminUserVerificationPage() {
                 <s.Icon size={13} /> {t(`tr.tier.${row.trust.tier}`)} · <span className="ltr-num">{row.trust.score}</span>
               </span>
               <div className="flex items-center gap-4">
-                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[12.5px]">
+                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={row.cnic_verified} disabled={savingId === row.id} onChange={(e) => save(row, 'cnic_verified', e.target.checked)} className="accent-dp-secondary" /> {t('uv.cnicLabel')}
                 </label>
-                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[12.5px]">
+                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={row.phone_verified} disabled={savingId === row.id} onChange={(e) => save(row, 'phone_verified', e.target.checked)} className="accent-dp-secondary" /> {t('uv.phoneLabel')}
                 </label>
-                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[12.5px]">
+                <label className="flex items-center gap-1.5 cursor-pointer font-sans text-[11px]">
                   <input type="checkbox" checked={row.is_village_resident} disabled={savingId === row.id} onChange={(e) => save(row, 'is_village_resident', e.target.checked)} className="accent-dp-secondary" /> {t('uv.residentLabel')}
                 </label>
               </div>

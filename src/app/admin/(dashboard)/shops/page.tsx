@@ -467,19 +467,19 @@ function AdminShopsInner() {
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
             <div>
-              <button onClick={() => setSelected(null)} className="font-sans text-[13px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToShops')}</button>
+              <button onClick={() => setSelected(null)} className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer mb-1">{t('mk.backToShops')}</button>
               <h1 className="font-heading text-[14px] font-bold text-dp-primary">{isUrdu && selected.name_ur ? selected.name_ur : selected.name}</h1>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => openEditShop(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editShopBtn')}</button>
+              <button onClick={() => openEditShop(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editShopBtn')}</button>
               <button
                 onClick={() => toggleShopStatus(selected)}
-                className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container"
+                className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"
               >
                 {selected.status === 'active' ? <PauseCircle size={14} /> : <PlayCircle size={14} />}
                 {selected.status === 'active' ? t('cm.pauseShopBtn') : t('cm.reactivateShopBtn')}
               </button>
-              <button onClick={() => deleteShop(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] font-semibold text-dp-error cursor-pointer hover:bg-red-50"><Trash2 size={14} /> {t('cm.deleteShopBtn')}</button>
+              <button onClick={() => deleteShop(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-error cursor-pointer hover:bg-red-50"><Trash2 size={14} /> {t('cm.deleteShopBtn')}</button>
             </div>
           </div>
 
@@ -495,8 +495,8 @@ function AdminShopsInner() {
                         <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{getCategoryLabel(s.category, isUrdu)} · {s.items.length} {t('mk.productsCount')} · {new Date(s.created_at).toLocaleDateString('en-GB')}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button onClick={() => reviewBrand(s.id, false)} disabled={reviewingId === s.id} className="px-2.5 py-1.5 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('bb.rejectBtn')}</button>
-                        <button onClick={() => reviewBrand(s.id, true)} disabled={reviewingId === s.id} className="px-2.5 py-1.5 rounded text-[12px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('bb.approveBtn')}</button>
+                        <button onClick={() => reviewBrand(s.id, false)} disabled={reviewingId === s.id} className="px-2.5 py-1.5 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('bb.rejectBtn')}</button>
+                        <button onClick={() => reviewBrand(s.id, true)} disabled={reviewingId === s.id} className="px-2.5 py-1.5 rounded text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('bb.approveBtn')}</button>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -581,8 +581,8 @@ function AdminShopsInner() {
                       {o.status === 'announced' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={12} /> {t('mp.awaitingStatus')}</span>}
                       {o.status === 'announced' && (
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => rejectOrder(o)} disabled={orderActionId === o.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
-                          <button onClick={() => confirmOrder(o)} disabled={orderActionId === o.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
+                          <button onClick={() => rejectOrder(o)} disabled={orderActionId === o.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
+                          <button onClick={() => confirmOrder(o)} disabled={orderActionId === o.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
                         </div>
                       )}
                     </div>
@@ -601,8 +601,8 @@ function AdminShopsInner() {
                   <div key={tp.id} className="flex items-center justify-between gap-3 bg-white border border-dp-outline-variant rounded-lg p-3.5">
                     <p className="font-sans text-[14px] font-bold text-dp-secondary">{fmt(tp.amount_pkr)}</p>
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => rejectTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
-                      <button onClick={() => confirmTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[12px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
+                      <button onClick={() => rejectTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>
+                      <button onClick={() => confirmTopup(tp.id)} disabled={topupActionId === tp.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary disabled:opacity-50">{t('mp.confirmBtn')}</button>
                     </div>
                   </div>
                 ))}
@@ -733,7 +733,7 @@ function AdminShopsInner() {
                 {!changingCategory ? (
                   <div className="flex items-center justify-between gap-2 bg-dp-secondary-container/40 rounded-lg px-3 py-2.5">
                     <span className="font-sans text-[13.5px] font-semibold text-dp-secondary">{getCategoryLabel(productForm.category, isUrdu)}</span>
-                    <button type="button" onClick={() => setChangingCategory(true)} className="font-sans text-[12px] font-semibold text-dp-secondary hover:underline cursor-pointer shrink-0">{t('sk.changeCategoryBtn')}</button>
+                    <button type="button" onClick={() => setChangingCategory(true)} className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer shrink-0">{t('sk.changeCategoryBtn')}</button>
                   </div>
                 ) : (
                   <CategoryPicker primaryType={selected?.primary_type ?? 'general_store'} value={productForm.category}

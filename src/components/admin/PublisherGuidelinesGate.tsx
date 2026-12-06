@@ -66,7 +66,7 @@ export function PublisherGuidelinesGate() {
         <div className="px-6 py-4 border-b border-dp-outline-variant flex items-start gap-3">
           <ShieldAlert size={24} className="text-dp-primary shrink-0 mt-0.5" />
           <div>
-            <h2 className="font-heading text-[20px] font-bold text-dp-primary">{t('y.beforeYouPublish')}</h2>
+            <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('y.beforeYouPublish')}</h2>
             <p className="font-sans text-[13px] text-dp-on-surface-variant">Please read these rules. They protect the people of the village, and they protect you.</p>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function PublisherGuidelinesGate() {
           <button
             onClick={accept}
             disabled={!agreed || saving}
-            className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'I agree'}
           </button>

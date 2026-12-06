@@ -259,8 +259,8 @@ export default function TalentShowcaseAdminPage() {
                     {r.video_url && <div className="max-w-xs mt-2"><VideoEmbed url={r.video_url} /></div>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <button onClick={() => review(r.id, true)} disabled={busyId === r.id} className="flex items-center gap-1 text-[12px] font-sans font-bold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50"><CheckCircle2 size={13} /> {t('pa.approve')}</button>
-                    <button onClick={() => review(r.id, false)} disabled={busyId === r.id} className="flex items-center gap-1 text-[12px] font-sans font-bold text-dp-error hover:underline cursor-pointer disabled:opacity-50"><XCircle size={13} /> {t('pa.reject')}</button>
+                    <button onClick={() => review(r.id, true)} disabled={busyId === r.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50"><CheckCircle2 size={13} /> {t('pa.approve')}</button>
+                    <button onClick={() => review(r.id, false)} disabled={busyId === r.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-dp-error hover:underline cursor-pointer disabled:opacity-50"><XCircle size={13} /> {t('pa.reject')}</button>
                     <button onClick={() => openEdit(r)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={14} /></button>
                   </div>
                 </div>

@@ -82,7 +82,7 @@ export function SalamiAdminPanel({ eventId, onClose }: { eventId: string; onClos
   return (
     <div className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5"><h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('sl.title')}</h2><button onClick={onClose} className="cursor-pointer"><X size={20} /></button></div>
+        <div className="flex items-center justify-between mb-5"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('sl.title')}</h2><button onClick={onClose} className="cursor-pointer"><X size={20} /></button></div>
         {loading ? <p className="text-center py-8 text-dp-on-surface-variant">…</p> : (
           <div className="space-y-6">
             {(['groom', 'bride'] as const).map((side) => {
@@ -104,7 +104,7 @@ export function SalamiAdminPanel({ eventId, onClose }: { eventId: string; onClos
                     {forms[side].payment_method === 'bank' && (
                       <input placeholder={t('sl.bankName')} value={forms[side].bank_name} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], bank_name: e.target.value } })} className="input-field" />
                     )}
-                    <button onClick={() => save(side)} className="w-full bg-dp-secondary text-white py-2 rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{existing ? t('ic.updateBtn') : t('sl.setUp')}</button>
+                    <button onClick={() => save(side)} className="w-full bg-dp-secondary text-white py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{existing ? t('ic.updateBtn') : t('sl.setUp')}</button>
 
                     {existing && (
                       <div className="border-t border-dp-outline-variant pt-3">

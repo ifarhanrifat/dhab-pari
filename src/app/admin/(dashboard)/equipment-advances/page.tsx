@@ -108,10 +108,10 @@ export default function AdminEquipmentAdvancesPage() {
                   </div>
                 </div>
                 <div className="flex gap-2 mt-3">
-                  <button onClick={() => act(r.id, 'confirm_equipment_advance', 'sb.confirmedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                  <button onClick={() => act(r.id, 'confirm_equipment_advance', 'sb.confirmedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                     <CheckCircle size={14} /> {t('sb.confirmBtn')}
                   </button>
-                  <button onClick={() => act(r.id, 'reject_equipment_advance', 'sb.rejectedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[13px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
+                  <button onClick={() => act(r.id, 'reject_equipment_advance', 'sb.rejectedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-4 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
                     <XCircle size={14} /> {t('sb.rejectBtn')}
                   </button>
                 </div>
@@ -130,7 +130,7 @@ export default function AdminEquipmentAdvancesPage() {
                 <div>{head(r)}</div>
                 <div className="text-end shrink-0 flex flex-col items-end gap-2">
                   <p className="font-heading text-[18px] font-bold text-dp-secondary ltr-num">{fmt(r.advance_amount_pkr)}</p>
-                  <button onClick={() => act(r.id, 'refund_equipment_advance', 'ea.refundedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50">
+                  <button onClick={() => act(r.id, 'refund_equipment_advance', 'ea.refundedToast')} disabled={busyId === r.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                     <RotateCcw size={13} /> {t('ea.refundBtn')}
                   </button>
                 </div>

@@ -31,7 +31,7 @@ export function BulkActionsBar({ count, onClear, actions }: BulkActionsBarProps)
           <button
             key={action.label}
             onClick={action.onClick}
-            className={`px-3 py-1.5 rounded-lg text-[14px] font-sans font-semibold cursor-pointer transition-all ${variantClasses[action.variant ?? 'primary']}`}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold cursor-pointer transition-all ${variantClasses[action.variant ?? 'primary']}`}
           >
             {action.label}
           </button>

@@ -834,7 +834,7 @@ function BillingPageInner() {
           order — only the Urdu text inside gets font/direction styling. */}
       <div className="flex items-center justify-between gap-4 mb-5">
         <div className="flex items-center gap-2">
-          <button onClick={() => setShowAddConsumer(true)} className="flex items-center gap-1.5 border-[1.5px] border-dp-secondary bg-white text-dp-secondary rounded-[10px] px-3.5 py-2 font-sans text-[12.5px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer">
+          <button onClick={() => setShowAddConsumer(true)} className="flex items-center gap-1.5 border-[1.5px] border-dp-secondary bg-white text-dp-secondary rounded-[10px] px-3.5 py-2 font-sans text-[11px] font-semibold hover:bg-dp-secondary/5 transition-all cursor-pointer">
             <Plus size={14} /> <span dir={isUrdu ? 'rtl' : undefined}>{t('billing.addConsumer')}</span>
           </button>
           <Link href="/admin/finance/water_supply?action=generate_bill" className="flex items-center gap-1.5 bg-dp-secondary text-white rounded-[10px] px-4 py-2 font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
@@ -867,7 +867,7 @@ function BillingPageInner() {
           </span>
           <button
             onClick={() => setQuickFilter('none')}
-            className="text-dp-secondary font-sans text-[13px] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+            className="text-dp-secondary font-sans text-[11px] font-semibold hover:underline cursor-pointer whitespace-nowrap"
           >
             {t('billing.clear')}
           </button>
@@ -1575,7 +1575,7 @@ function BillingPageInner() {
                 <button onClick={recordPayment} className="flex-1 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                   {t('billing.recordPayment')}
                 </button>
-                <button onClick={() => setPaymentForm(null)} className="px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[14px] text-dp-on-surface-variant hover:bg-dp-surface-container cursor-pointer">
+                <button onClick={() => setPaymentForm(null)} className="px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] text-dp-on-surface-variant hover:bg-dp-surface-container cursor-pointer">
                   {t('action.cancel')}
                 </button>
               </div>

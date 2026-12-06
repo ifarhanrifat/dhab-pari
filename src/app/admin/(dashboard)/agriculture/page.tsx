@@ -218,7 +218,7 @@ export default function AdminAgriculturePage() {
       <div className="flex gap-2 mb-6 border-b border-dp-outline-variant">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 font-sans text-[13.5px] font-semibold cursor-pointer border-b-2 transition-all ${tab === key ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}>
+            className={`flex items-center gap-1.5 px-4 py-2.5 font-sans text-[11px] font-semibold cursor-pointer border-b-2 transition-all ${tab === key ? 'border-dp-secondary text-dp-primary' : 'border-transparent text-dp-on-surface-variant hover:text-dp-on-surface'}`}>
             <Icon size={15} /> {label}
           </button>
         ))}
@@ -227,7 +227,7 @@ export default function AdminAgriculturePage() {
       {/* ── Schemes tab ── */}
       {tab === 'schemes' && (
         <div>
-          <button onClick={() => { setSchemeForm(emptyScheme); setEditingScheme(null); setShowSchemeForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addScheme')}</button>
+          <button onClick={() => { setSchemeForm(emptyScheme); setEditingScheme(null); setShowSchemeForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addScheme')}</button>
           <div className="space-y-3">
             {loadingSchemes && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingSchemes && schemes.map((s) => (
@@ -239,7 +239,7 @@ export default function AdminAgriculturePage() {
                     <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('agh.lastVerified')}: <span className="ltr-num">{s.last_verified_at}</span></p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <button onClick={() => markVerifiedToday(s.id)} className="px-2.5 py-1.5 text-[12px] font-sans font-semibold text-emerald-700 border border-emerald-200 rounded-lg cursor-pointer hover:bg-emerald-50">{t('agh.verifyToday')}</button>
+                    <button onClick={() => markVerifiedToday(s.id)} className="px-2.5 py-1.5 text-[11px] font-sans font-semibold text-emerald-700 border border-emerald-200 rounded-lg cursor-pointer hover:bg-emerald-50">{t('agh.verifyToday')}</button>
                     <button onClick={() => editScheme(s)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
                     <button onClick={() => removeScheme(s.id)} className="p-2 text-dp-error hover:bg-dp-error/10 rounded-lg cursor-pointer"><Trash2 size={16} /></button>
                   </div>
@@ -254,7 +254,7 @@ export default function AdminAgriculturePage() {
       {/* ── Disease guides tab ── */}
       {tab === 'diseases' && (
         <div>
-          <button onClick={() => { setDiseaseForm(emptyDisease); setEditingDisease(null); setShowDiseaseForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addDisease')}</button>
+          <button onClick={() => { setDiseaseForm(emptyDisease); setEditingDisease(null); setShowDiseaseForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addDisease')}</button>
           <div className="space-y-3">
             {loadingDiseases && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingDiseases && diseases.map((d) => (
@@ -277,7 +277,7 @@ export default function AdminAgriculturePage() {
       {/* ── Help centers tab ── */}
       {tab === 'centers' && (
         <div>
-          <button onClick={() => { setCenterForm(emptyCenter); setEditingCenter(null); setShowCenterForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addCenter')}</button>
+          <button onClick={() => { setCenterForm(emptyCenter); setEditingCenter(null); setShowCenterForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addCenter')}</button>
           <div className="space-y-3">
             {loadingCenters && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingCenters && centers.map((c) => (
@@ -301,7 +301,7 @@ export default function AdminAgriculturePage() {
       {/* ── Livestock guides tab ── */}
       {tab === 'livestock' && (
         <div>
-          <button onClick={() => { setLivestockForm(emptyLivestock); setEditingLivestock(null); setShowLivestockForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addLivestock')}</button>
+          <button onClick={() => { setLivestockForm(emptyLivestock); setEditingLivestock(null); setShowLivestockForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all mb-4"><PlusCircle size={16} /> {t('agh.addLivestock')}</button>
           <div className="space-y-3">
             {loadingLivestock && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingLivestock && livestock.map((l) => (

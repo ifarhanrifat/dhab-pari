@@ -83,7 +83,7 @@ export function IlanApprovalSection() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="space-y-5">
       <div>
-        <h2 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2"><Megaphone size={20} /> {t('il.adminHeading')}</h2>
+        <h2 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><Megaphone size={15} /> {t('il.adminHeading')}</h2>
         <p className="text-dp-on-surface-variant text-[13px] font-sans mt-0.5">{t('il.adminHint')}</p>
       </div>
 
@@ -124,10 +124,10 @@ export function IlanApprovalSection() {
                         <Pencil size={14} />
                       </button>
                     )}
-                    <button onClick={() => reject(ilan.id)} disabled={actionId === ilan.id} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dp-outline-variant text-dp-error font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50">
+                    <button onClick={() => reject(ilan.id)} disabled={actionId === ilan.id} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dp-outline-variant text-dp-error font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                       <XCircle size={14} /> {t('pf.rejectBtn')}
                     </button>
-                    <button onClick={() => approve(ilan)} disabled={actionId === ilan.id} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-dp-primary text-white font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50">
+                    <button onClick={() => approve(ilan)} disabled={actionId === ilan.id} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-dp-primary text-white font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                       <CheckCircle2 size={14} /> {t('il.approveCashReceivedBtn')}
                     </button>
                   </div>

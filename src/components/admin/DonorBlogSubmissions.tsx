@@ -83,11 +83,11 @@ export function DonorBlogSubmissions() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button disabled={busyId === r.id} onClick={() => approve(r.id)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                   <CheckCircle2 size={14} /> {t('db.blog.approve')}
                 </button>
                 <button disabled={busyId === r.id} onClick={() => reject(r.id)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-error rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-error/5 transition-all disabled:opacity-50">
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-error rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-error/5 transition-all disabled:opacity-50">
                   <XCircle size={14} /> {t('db.blog.reject')}
                 </button>
               </div>

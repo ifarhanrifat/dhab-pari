@@ -425,7 +425,7 @@ function AcademyFeesInner() {
           <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('af.pageTitle')}</h1>
         </div>
         {myTrainerProfile && (
-          <button onClick={() => setShowMyProfile(true)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] font-semibold text-dp-on-surface-variant hover:border-dp-secondary cursor-pointer">
+          <button onClick={() => setShowMyProfile(true)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:border-dp-secondary cursor-pointer">
             <UserCircle2 size={15} /> {t('af.editMyProfileBtn')}
           </button>
         )}
@@ -513,7 +513,7 @@ function AcademyFeesInner() {
         <div>
           <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <button onClick={() => setSelected(null)} className="text-dp-secondary font-sans text-[13px] font-semibold cursor-pointer hover:underline">{t('af.backToList')}</button>
+              <button onClick={() => setSelected(null)} className="text-dp-secondary font-sans text-[11px] font-semibold cursor-pointer hover:underline">{t('af.backToList')}</button>
               <h2 className="font-heading text-[14px] font-bold text-dp-primary">{selected.display_name || selected.title}</h2>
             </div>
             <div className="flex items-center gap-2">
@@ -599,10 +599,10 @@ function AcademyFeesInner() {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button onClick={() => openEdit(r)} title={t('af.editBtn')} className="p-2 rounded-lg text-amber-800 hover:bg-amber-100 cursor-pointer"><Pencil size={15} /></button>
-                      <button onClick={() => confirmRequest(r)} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-emerald-700 disabled:opacity-50">
+                      <button onClick={() => confirmRequest(r)} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-emerald-700 disabled:opacity-50">
                         <UserCheck size={13} /> {t('af.confirmBtn')}
                       </button>
-                      <button onClick={() => rejectRequest(r)} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer hover:bg-dp-error/10 disabled:opacity-50">
+                      <button onClick={() => rejectRequest(r)} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-error/10 disabled:opacity-50">
                         <UserX size={13} /> {t('af.rejectBtn')}
                       </button>
                     </div>
@@ -717,7 +717,7 @@ function AcademyFeesInner() {
                 <div className="flex flex-wrap gap-1.5">
                   {DAY_KEYS.map((key, d) => (
                     <button key={d} type="button" onClick={() => toggleDay(d)}
-                      className={`px-2.5 py-1.5 rounded-lg font-sans text-[12px] font-semibold cursor-pointer border ${
+                      className={`px-2.5 py-1.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer border ${
                         batchForm.session_days.includes(d) ? 'bg-dp-secondary text-white border-dp-secondary' : 'border-dp-outline-variant text-dp-on-surface-variant'}`}>
                       {t(key)}
                     </button>
@@ -865,7 +865,7 @@ function AcademyFeesInner() {
             <p className="font-heading text-[17px] font-bold text-dp-primary">{t('af.paymentRecorded')}</p>
             <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">{lastReceipt.voucherNo} — {fmt(lastReceipt.amount)}</p>
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setLastReceipt(null)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[13.5px] font-semibold cursor-pointer hover:bg-dp-surface-container">
+              <button onClick={() => setLastReceipt(null)} className="flex-1 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container">
                 {t('af.closeBtn')}
               </button>
               <button onClick={printReceipt} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary">

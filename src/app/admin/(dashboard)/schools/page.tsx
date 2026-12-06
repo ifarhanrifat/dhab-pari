@@ -181,7 +181,7 @@ export default function SchoolsPage() {
           <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('sc.blurb')}</p>
         </div>
         <button onClick={() => open()}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[14px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <Plus size={16} /> {t('sc.addSchool')}
         </button>
       </div>
@@ -261,11 +261,11 @@ export default function SchoolsPage() {
 
                 <div className="flex flex-wrap gap-2 shrink-0">
                   <button onClick={() => openTiers(s)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[12.5px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold hover:text-dp-primary transition-all cursor-pointer whitespace-nowrap">
                     <Layers size={14} /> {t('sc.feeTiers')}
                   </button>
                   <button onClick={() => open(s)}
-                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[12.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                    className="px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                     {t('action.edit')}
                   </button>
                 </div>
@@ -376,7 +376,7 @@ export default function SchoolsPage() {
               </div>
 
               <div className="border border-dp-outline-variant rounded-lg p-3.5">
-                <label className="flex items-center gap-2 cursor-pointer font-sans text-[13.5px] mb-2">
+                <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px] mb-2">
                   <input type="checkbox" checked={form.provides_transport}
                     onChange={(e) => setForm({ ...form, provides_transport: e.target.checked })} className="accent-dp-secondary" />
                   {t('sc.f.providesTransport')}
@@ -403,7 +403,7 @@ export default function SchoolsPage() {
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="input-field resize-none" />
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer font-sans text-[13.5px]">
+              <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
                 <input type="checkbox" checked={form.is_active}
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="accent-dp-secondary" />
                 {t('sc.f.active')}
@@ -472,7 +472,7 @@ export default function SchoolsPage() {
             </div>
 
             <button onClick={() => setTierRows([...tierRows, { label: '', class_from: 0, class_to: 12, monthly_fee_pkr: 0, annual_charges_pkr: 0 }])}
-              className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[13px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer mb-4">
+              className="flex items-center gap-1.5 px-3.5 py-2 border border-dp-secondary text-dp-secondary rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-secondary hover:text-white transition-all cursor-pointer mb-4">
               <Plus size={15} /> {t('sc.t.add')}
             </button>
 

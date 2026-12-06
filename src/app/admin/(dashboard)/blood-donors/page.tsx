@@ -41,7 +41,7 @@ export default function AdminBloodDonorsPage() {
           <option value="">{t('y.allBloodGroups')}</option>
           {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
         </select>
-        <label className="flex items-center gap-2 cursor-pointer font-sans text-[14px]">
+        <label className="flex items-center gap-2 cursor-pointer font-sans text-[11px]">
           <input type="checkbox" checked={availableOnly} onChange={(e) => setAvailableOnly(e.target.checked)} className="accent-dp-secondary" />
           {t('y.availableOnly')}
         </label>

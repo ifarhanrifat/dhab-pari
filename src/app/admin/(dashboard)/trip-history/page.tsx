@@ -91,7 +91,7 @@ export default function AdminTripHistoryPage() {
     const profit = (detail?.earnings_pkr ?? 0) - (detail?.expenses_pkr ?? 0)
     return (
       <div className="shop-ink-theme">
-        <button onClick={() => { setSelectedRunId(null); setDetail(null) }} className="flex items-center gap-1.5 font-sans text-[13px] font-semibold text-dp-secondary cursor-pointer mb-3">
+        <button onClick={() => { setSelectedRunId(null); setDetail(null) }} className="flex items-center gap-1.5 font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer mb-3">
           <ArrowLeft size={15} /> {t('th.backToListBtn')}
         </button>
         {loadingDetail || !detail ? (
