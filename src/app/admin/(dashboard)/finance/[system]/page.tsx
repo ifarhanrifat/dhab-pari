@@ -1811,7 +1811,17 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           and the type list to the right under the page's ambient RTL, and
           they're clearer left-anchored regardless of language. Everything
           else on the page keeps the scoped flip. */}
-      <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      {/* justify-between (not used here) only pushes two items apart when
+          BOTH share the same flex line — on a phone, the switcher + title
+          together don't fit one line, flex-wrap drops the title onto its
+          own second line, and a lone item on a justify-between line just
+          sits at that line's start (left) instead of staying right-anchored.
+          Real report, 2026-12-06: looked right on a desktop window (wide
+          enough for one line) and wrong on mobile for exactly this reason.
+          ms-auto on the title div below is the wrap-safe fix instead --
+          auto margins resolve PER FLEX LINE, so it flushes the title to the
+          end of whichever line it ends up on, alone or not. */}
+      <div dir="ltr" className="mb-6 flex flex-wrap items-start gap-4">
         {/* Under Urdu this switcher sits as its own row item at the row's
             start (left, since the row is forced dir="ltr") instead of
             stacked under the title — the title moved to the right side of
@@ -1846,7 +1856,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             )}
           </div>
         )}
-        <div>
+        <div className={isUrdu ? 'ms-auto' : ''}>
           {/* The title text itself flips with the language independently of
               this row's own forced LTR anchoring above — otherwise the Urdu
               half of the string ("لین دین") landed on the wrong side, stuck
@@ -1985,7 +1995,20 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <div className={`bg-dp-surface-container-low/60 rounded-xl p-4 grid ${activeType === 'expense' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
                     <div>
                       <label className="voucher-label">{t('w.date')}</label>
-                      <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline" />
+                      {/* ltr-num: the established app-wide pattern (every other
+                          date input) -- dates stay Latin-digit/LTR even inside
+                          Urdu text, same as money and phone numbers. Without it
+                          the browser's native date control was rendering under
+                          the page's ambient dir="rtl", which several engines
+                          (this app's own Android WebView included) don't fully
+                          support for a native date picker -- its internal
+                          day/month/year cluster and calendar icon stayed
+                          LTR-positioned regardless, so the value sat adrift
+                          from the right edge every other field's text hugs.
+                          text-end flush-rights it once it's forced ltr itself
+                          (ltr-num sets direction:ltr on the element, so "end"
+                          here resolves to its right side, not the page's). */}
+                      <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline ltr-num text-end" />
                     </div>
                     {activeType !== 'expense' && (
                       <div>
@@ -2110,7 +2133,8 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="voucher-label">{t('w.date')}</label>
-                      <input type="date" value={transferForm.date} onChange={(e) => setTransferForm({ ...transferForm, date: e.target.value })} className="voucher-underline" />
+                      {/* Same ltr-num + text-end fix as the voucher form's own date field above. */}
+                      <input type="date" value={transferForm.date} onChange={(e) => setTransferForm({ ...transferForm, date: e.target.value })} className="voucher-underline ltr-num text-end" />
                     </div>
                     <div>
                       <label className="voucher-label">{t('w.amountPkr')}</label>
@@ -2782,16 +2806,23 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             <div className="px-4 py-3 border-b border-dp-outline-variant bg-dp-surface-container-low/60 flex items-center justify-between flex-wrap gap-2">
               <span className="font-sans text-[12px] font-bold text-dp-on-surface">{t('f.recentTransactions')}</span>
               <div className="flex items-center gap-2">
+                {/* leading-tight: these two are small pill-chip toggles, not
+                    regular buttons -- the blanket html[lang='ur'] button rule
+                    gives every button line-height:1.75 (room for Nastaliq's
+                    descenders), which is the right call for a normal-sized
+                    button but reads as an oversized pill here. leading-tight
+                    dials that down to 1.5 -- still a safe, non-clipping ratio
+                    (the same one h1/h2/h3 use), just tighter. */}
                 <button
                   onClick={() => setFilterLogByType(!filterLogByType)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer ${filterLogByType ? 'border-dp-secondary bg-dp-secondary/10 text-dp-primary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-white'}`}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-lg font-sans text-[11px] font-semibold leading-tight transition-all cursor-pointer ${filterLogByType ? 'border-dp-secondary bg-dp-secondary/10 text-dp-primary' : 'border-dp-outline-variant text-dp-on-surface-variant hover:bg-white'}`}
                   title="Toggle filtering Recent Transactions to only the currently selected posting type"
                 >
                   <Filter size={13} /> {filterLogByType ? `Only ${activeTypeLabel}` : 'All types'}
                 </button>
                 <button
                   onClick={() => setLogSortDir(logSortDir === 'desc' ? 'asc' : 'desc')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-white transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold leading-tight text-dp-on-surface-variant hover:bg-white transition-all cursor-pointer"
                   title="Toggle date sort order"
                 >
                   <ArrowUpDown size={13} /> Date {logSortDir === 'desc' ? 'Newest first' : 'Oldest first'}
