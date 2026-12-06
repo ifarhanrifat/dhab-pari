@@ -1913,7 +1913,25 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       type="button"
                       onClick={() => setQuickAddFor({
                         types: Array.from(new Set([...voucherAccountTypes[activeType as VoucherType].from, ...voucherAccountTypes[activeType as VoucherType].to, 'expense'])),
-                        onPick: (a) => handleAccountCreated(a, () => {}),
+                        // Not tied to one field (it covers every type this
+                        // voucher could need), but a created account that's
+                        // never dropped into anything still reads as "I
+                        // picked an account and it's not showing up" — so
+                        // slot it into the first place it obviously belongs:
+                        // an empty expense line for 'expense', else whichever
+                        // of Paid From/To is still unset and matches its type.
+                        onPick: (a) => handleAccountCreated(a, (acc) => {
+                          if (activeType === 'expense' && acc.type === 'expense') {
+                            setVoucherLines((prev) => {
+                              const emptyIdx = prev.findIndex((l) => !l.account_id)
+                              return emptyIdx === -1 ? prev : prev.map((l, idx) => (idx === emptyIdx ? { ...l, account_id: acc.id } : l))
+                            })
+                          } else if (!voucherForm.fromId && voucherAccountTypes[activeType as VoucherType].from.includes(acc.type)) {
+                            setVoucherForm((f) => (f.fromId ? f : { ...f, fromId: acc.id }))
+                          } else if (!voucherForm.toId && voucherAccountTypes[activeType as VoucherType].to.includes(acc.type)) {
+                            setVoucherForm((f) => (f.toId ? f : { ...f, toId: acc.id }))
+                          }
+                        }),
                       })}
                       className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer shrink-0"
                     >
