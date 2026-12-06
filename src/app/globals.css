@@ -1012,9 +1012,23 @@ html[lang='ur'] .section-title {
     --color-dp-outline-variant: #8a8f8c;
     --color-dp-outline: #55605a;
   }
+  /* Real report, 2026-12-06: the Account Statement's [table-layout:fixed]
+     min-w-[925px] table (and any other report built the same way) printed
+     with its Credit and Balance columns -- including the opening/closing
+     balance figures themselves -- silently clipped off the page edge. A
+     fixed layout holds every <col> to its on-screen px width regardless of
+     the printed page's actual content width (~750px at A4), so anything
+     past that width just never reaches paper; there's no horizontal
+     scrollbar on a printed page to reveal it. Forcing auto layout at 100%
+     width here lets every column shrink to fit the real page instead,
+     print-only -- the on-screen scrollable table (and its explicit colgroup
+     widths, still useful for that overflow-x-auto scroll) is untouched. */
   table {
     border-collapse: collapse !important;
     font-size: 10.5px !important;
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
   }
   table th, table td, table th *, table td * {
     font-size: 10.5px !important;
