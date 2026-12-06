@@ -1811,7 +1811,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           and the type list to the right under the page's ambient RTL, and
           they're clearer left-anchored regardless of language. Everything
           else on the page keeps the scoped flip. */}
-      <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div dir="ltr" className={`mb-6 flex flex-wrap items-start gap-4 ${isUrdu ? 'justify-end' : 'justify-between'}`}>
         <div>
           {/* The title text itself flips with the language independently of
               this row's own forced LTR anchoring above — otherwise the Urdu
