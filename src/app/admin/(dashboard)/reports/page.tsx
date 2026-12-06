@@ -731,14 +731,25 @@ function ReportsPageInner() {
                       balance (Rs. 10,000,000+) still fits on one line, and
                       bumped the floor to 900px so particular keeps well over
                       double any single amount column's width. */}
+                  {/* Round 4, real report 2026-12-06: px widths above were
+                      fine at the 925px screen floor but meant nothing once
+                      print forced this table down to a real page's ~750px --
+                      fixed layout holds every px column to its exact value
+                      regardless of the table's actual resolved width, so
+                      particular (the only unconstrained column) got squeezed
+                      to almost nothing and wrapped one word per line. % widths
+                      scale WITH the table instead of fighting it -- same
+                      proportions at 925px on screen, same proportions shrunk
+                      to fit a printed page, particular still gets roughly
+                      half the row either way. */}
                   <table className="w-full text-start min-w-[925px] [table-layout:fixed]">
                     <colgroup>
-                      <col className="w-[110px]" />
+                      <col className="w-[9%]" />
                       <col />
-                      <col className="w-[150px]" />
-                      <col className="w-[120px]" />
-                      <col className="w-[120px]" />
-                      <col className="w-[135px]" />
+                      <col className="w-[13%]" />
+                      <col className="w-[9%]" />
+                      <col className="w-[9%]" />
+                      <col className="w-[11%]" />
                     </colgroup>
                     <thead>
                       <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">

@@ -1016,17 +1016,23 @@ html[lang='ur'] .section-title {
      min-w-[925px] table (and any other report built the same way) printed
      with its Credit and Balance columns -- including the opening/closing
      balance figures themselves -- silently clipped off the page edge. A
-     fixed layout holds every <col> to its on-screen px width regardless of
+     fixed layout holds every column to its SPECIFIED width regardless of
      the printed page's actual content width (~750px at A4), so anything
      past that width just never reaches paper; there's no horizontal
-     scrollbar on a printed page to reveal it. Forcing auto layout at 100%
-     width here lets every column shrink to fit the real page instead,
-     print-only -- the on-screen scrollable table (and its explicit colgroup
-     widths, still useful for that overflow-x-auto scroll) is untouched. */
+     scrollbar on a printed page to reveal it.
+     Dropping the table's own min-width floor here (print-only -- the
+     on-screen scrollable version is untouched) lets it shrink to the real
+     page width. table-layout stays fixed rather than switching to auto: an
+     earlier attempt that forced auto layout let the browser's own content-
+     based column sizing take over instead, which gave every narrow numeric/
+     code column equal billing with the one long narrative column and wrapped
+     a Particular/Narration cell one word per line. Fixed layout combined
+     with that column's own %-based width (never touched here, set directly
+     on each report's <colgroup>) keeps the intended proportions and just
+     scales them down together. */
   table {
     border-collapse: collapse !important;
     font-size: 10.5px !important;
-    table-layout: auto !important;
     width: 100% !important;
     min-width: 0 !important;
   }
