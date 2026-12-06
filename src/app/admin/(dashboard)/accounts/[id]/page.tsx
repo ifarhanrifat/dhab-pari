@@ -31,6 +31,7 @@ interface LedgerRow {
   reference_id: string | null; bill_number: string | null; receipt_no: string | null
   voucher_type?: string | null; voucher_no?: string | null
   reversed_by_voucher_id?: string | null; reverses_voucher_id?: string | null
+  donor_name?: string | null; donor_name_ur?: string | null
 }
 interface BillStatus { status: string; paid_amount: number; amount_pkr: number; discount_amount: number }
 interface PortalUserMatch { id: string; full_name: string; mobile: string; whatsapp_number: string | null; consumer_id: string | null }
@@ -130,10 +131,10 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
     const donationIds = Array.from(new Set((entries ?? [])
       .filter((e) => e.reference_type === 'donation' && e.reference_id)
       .map((e) => e.reference_id as string)))
-    let donationById: Record<string, { voucher_no: string | null }> = {}
+    let donationById: Record<string, { voucher_no: string | null; name: string | null; name_ur: string | null }> = {}
     if (donationIds.length > 0) {
-      const { data: donationsData } = await supabase.from('donors').select('id, voucher_no').in('id', donationIds)
-      donationById = Object.fromEntries((donationsData ?? []).map((d) => [d.id, { voucher_no: d.voucher_no }]))
+      const { data: donationsData } = await supabase.from('donors').select('id, voucher_no, name, name_ur').in('id', donationIds)
+      donationById = Object.fromEntries((donationsData ?? []).map((d) => [d.id, { voucher_no: d.voucher_no, name: d.name, name_ur: d.name_ur }]))
     }
 
     // Same normal-balance rule as the Chart of Accounts list: income/liability/donor
@@ -149,6 +150,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
       return {
         ...e, voucher_type: v?.voucher_type ?? null, voucher_no: v?.voucher_no ?? d?.voucher_no ?? null, balance: running,
         reversed_by_voucher_id: v?.reversed_by_voucher_id ?? null, reverses_voucher_id: v?.reverses_voucher_id ?? null,
+        donor_name: d?.name ?? null, donor_name_ur: d?.name_ur ?? null,
       }
     })
     setRows(withBalance)
@@ -637,7 +639,18 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: {fmtAmount(row.balance)}</p>
               </div>
             </div>
-            <p className="font-sans text-[13.5px] text-dp-on-surface mt-2">{translateParticular(row.particular, t, isUrdu)}</p>
+            <p className="font-sans text-[13.5px] text-dp-on-surface mt-2">
+              {translateParticular(row.particular, t, isUrdu)}
+              {/* A donation row's particular is a generic "Donation [- Project]" string
+                  (trg_donor_ledger() never writes the donor's name into the cash/bank/
+                  project/fund legs it posts, only the donor's own account carries it in
+                  its header) — on any account OTHER than the donor's own, that leaves no
+                  trace of who actually gave the money. Surface it here from the already-
+                  joined donor row instead of changing the trigger. */}
+              {account?.type !== 'donor' && row.donor_name && (
+                <span className="block text-[12px] text-dp-on-surface-variant mt-0.5">{isUrdu && row.donor_name_ur ? row.donor_name_ur : row.donor_name}</span>
+              )}
+            </p>
             <p className="font-mono text-[11.5px] text-dp-on-surface-variant mt-1">
               {row.bill_number ?? row.voucher_no ?? '—'}
               {row.receipt_no && <span className="ms-1">· {dt(lang, 'receiptHash')}{row.receipt_no}</span>}
@@ -714,7 +727,12 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                       RTL off that first character, right-aligning it even in a dir="ltr" table. Fixed
                       dir (inherited, start=left in English mode) keeps alignment correct; isolate
                       still protects the Urdu run's own word order once it wraps across lines. */}
-                  <td className="px-4 py-3" style={{ unicodeBidi: 'isolate' }}>{translateParticular(row.particular, t, isUrdu)}</td>
+                  <td className="px-4 py-3" style={{ unicodeBidi: 'isolate' }}>
+                    {translateParticular(row.particular, t, isUrdu)}
+                    {account.type !== 'donor' && row.donor_name && (
+                      <span className="block text-[11px] text-dp-on-surface-variant mt-0.5">{isUrdu && row.donor_name_ur ? row.donor_name_ur : row.donor_name}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 font-mono text-[12px] text-dp-on-surface-variant whitespace-nowrap">
                     {row.bill_number ?? row.voucher_no ?? '—'}
                     {row.receipt_no && <span className="block text-dp-secondary">{dt(lang, 'receiptHash')}{row.receipt_no}</span>}
