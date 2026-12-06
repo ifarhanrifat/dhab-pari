@@ -2010,7 +2010,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         <p className="voucher-label">{t('z.paidTo')}</p>
                         <div className="divide-y divide-dp-outline-variant/60">
                           {voucherLines.map((line, i) => (
-                            <div key={i} className="flex items-center gap-2.5 py-2.5">
+                            <div key={i} className="flex items-start gap-2.5 py-2.5">
                               <button
                                 onClick={() => voucherLines.length > 1 && setVoucherLines(voucherLines.filter((_, idx) => idx !== i))}
                                 disabled={voucherLines.length <= 1}
