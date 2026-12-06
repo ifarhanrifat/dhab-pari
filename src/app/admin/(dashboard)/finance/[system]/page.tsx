@@ -1811,14 +1811,48 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           and the type list to the right under the page's ambient RTL, and
           they're clearer left-anchored regardless of language. Everything
           else on the page keeps the scoped flip. */}
-      <div dir="ltr" className={`mb-6 flex flex-wrap items-start gap-4 ${isUrdu ? 'justify-end' : 'justify-between'}`}>
+      <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        {/* Under Urdu this switcher sits as its own row item at the row's
+            start (left, since the row is forced dir="ltr") instead of
+            stacked under the title — the title moved to the right side of
+            the row on request, and the switcher follows it onto the same
+            row rather than staying centered under empty space. English
+            keeps the original stacked layout below the title, untouched. */}
+        {isUrdu && !access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
+          <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1 w-fit">
+            {access.canWaterSupply && (
+              <button
+                onClick={() => system !== 'water_supply' && router.push('/admin/finance/water_supply')}
+                className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'water_supply' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+              >
+                {t('a.waterSupply')}
+              </button>
+            )}
+            {access.canDonorsProjects && (
+              <button
+                onClick={() => system !== 'donors_projects' && router.push('/admin/finance/donors_projects')}
+                className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'donors_projects' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+              >
+                {t('a.donorsProjects')}
+              </button>
+            )}
+            {access.canMarketplace && (
+              <button
+                onClick={() => system !== 'marketplace' && router.push('/admin/finance/marketplace')}
+                className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${system === 'marketplace' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container'}`}
+              >
+                {t('a.marketplaceSystem')}
+              </button>
+            )}
+          </div>
+        )}
         <div>
           {/* The title text itself flips with the language independently of
               this row's own forced LTR anchoring above — otherwise the Urdu
               half of the string ("لین دین") landed on the wrong side, stuck
               reading in the row's LTR order instead of its own RTL order. */}
           <h1 dir={isUrdu ? 'rtl' : 'ltr'} className="font-heading text-[14px] font-bold sm: text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
-          {!access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
+          {!isUrdu && !access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
             <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1 mt-3 w-fit">
               {access.canWaterSupply && (
                 <button
