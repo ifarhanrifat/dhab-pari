@@ -8,7 +8,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import {
   Save, Wallet, ArrowDownCircle, ArrowLeftRight, ArrowUpFromLine,
   ArrowDownToLine, Receipt, Heart, Trash2, Clock, X, Repeat, Plus, FileText, ShoppingCart, Banknote, ArrowUpDown, Pencil, AlertTriangle, Filter, ShieldCheck, ChevronDown, Search, PlusCircle, ChevronLeft, HandCoins, SlidersHorizontal, HeartHandshake,
-  Calendar, ChevronRight, ListChecks, Landmark, RotateCcw,
+  Calendar, ChevronRight, ListChecks, Landmark, RotateCcw, Info,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
@@ -2059,25 +2059,45 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         </>
                       )}
 
-                      {/* Date -- its own bordered row (label+calendar icon on
-                          one side, value+chevron on the other) instead of the
-                          plain underline field shared by the other voucher
-                          types. ltr-num/the chevron here are decorative on top
-                          of a real native date input underneath; see the
-                          other voucher types' own date field below for why
-                          ltr-num matters under Urdu. */}
-                      <div className="bg-white border border-dp-outline-variant rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-                        <span className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-dp-on-surface-variant shrink-0">
-                          {t('w.date')} <Calendar size={15} />
-                        </span>
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <ChevronDown size={15} className="text-dp-on-surface-variant shrink-0" />
-                          <input
-                            type="date" value={voucherForm.date}
-                            onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })}
-                            className="ltr-num bg-transparent border-0 font-sans text-[13px] font-bold text-dp-on-surface focus:outline-none p-0 w-full"
-                          />
-                        </span>
+                      {/* Date + Paid From now share one row, half-width each,
+                          per the reference design's paired-field row (it
+                          pairs Date with a reference-number field we don't
+                          have; moved Paid From into that slot instead since
+                          that's a field we actually have). Paid From no
+                          longer gets its own colored pill header -- same
+                          compact bordered-row style as Date, just flex-1. */}
+                      <div className="flex items-stretch gap-3">
+                        <div className="flex-1 min-w-0 bg-white border border-dp-outline-variant rounded-xl px-3 py-3 flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-dp-on-surface-variant shrink-0">
+                            {t('w.date')} <Calendar size={14} />
+                          </span>
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <ChevronDown size={14} className="text-dp-on-surface-variant shrink-0" />
+                            <input
+                              type="date" value={voucherForm.date}
+                              onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })}
+                              className="ltr-num bg-transparent border-0 font-sans text-[12.5px] font-bold text-dp-on-surface focus:outline-none p-0 w-full"
+                            />
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowExpensePaidFromPicker(true)}
+                          className="flex-1 min-w-0 bg-white border border-dp-outline-variant rounded-xl px-3 py-3 flex items-center justify-between gap-2 cursor-pointer hover:border-dp-secondary/50 transition-all"
+                        >
+                          {(() => { const Icon = accountTypeIcon(accounts.find((a) => a.id === voucherForm.fromId)?.type); return <Icon size={15} className="text-dp-primary shrink-0" /> })()}
+                          <span className="flex-1 min-w-0 truncate text-center font-sans text-[12.5px] font-semibold text-dp-on-surface">
+                            {voucherForm.fromId ? (accounts.find((a) => a.id === voucherForm.fromId)?.name ?? t('v.paidFrom')) : t('v.paidFrom')}
+                          </span>
+                          <ChevronDown size={14} className="text-dp-on-surface-variant shrink-0" />
+                        </button>
+                        <SearchablePicker
+                          open={showExpensePaidFromPicker}
+                          title={t(cfg.fromLabelKey, cfg.fromLabel)}
+                          items={accountPickerItems(cfg.fromFilter)}
+                          onSelect={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
+                          onClose={() => setShowExpensePaidFromPicker(false)}
+                        />
                       </div>
 
                       <div className="space-y-3">
@@ -2086,15 +2106,17 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                             <ListChecks size={15} /> {t('v.expenseDetails')}
                           </span>
                         </div>
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                           {voucherLines.map((line, i) => (
-                            // items-start, not items-center: the account column is two lines tall
-                            // (picker button + note input), the trash button and amount box are
-                            // each one line -- items-center centered both of those against the
-                            // FULL two-line height, pushing them down below the account picker's
-                            // own row instead of sitting level with it. Same bug, same fix, as the
-                            // earlier underline-style design's line items.
-                            <div key={i} className="flex items-start gap-2.5 bg-white border border-dp-outline-variant rounded-xl p-2.5">
+                            // Reference design drops the per-line note entirely (one line
+                            // per row, not two) -- removed here too, which also kills the
+                            // items-start height-mismatch workaround this row needed before:
+                            // with no second line, the account picker and the amount box
+                            // are both single-line now, so items-center is fine again. The
+                            // amount box's own py-3 (was py-2.5) matches .input-field's own
+                            // vertical padding so the two really do render the same height,
+                            // rather than just not visibly clashing.
+                            <div key={i} className="flex items-center gap-2 bg-white border border-dp-outline-variant rounded-xl p-2">
                               <button
                                 onClick={() => voucherLines.length > 1 && setVoucherLines(voucherLines.filter((_, idx) => idx !== i))}
                                 disabled={voucherLines.length <= 1}
@@ -2109,19 +2131,13 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                                   items={accountPickerItems((a) => a.type === 'expense')}
                                   onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
                                 />
-                                <input
-                                  value={line.description}
-                                  onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, description: e.target.value } : l)))}
-                                  placeholder={t('v.noteOptional', 'Note (optional)')}
-                                  className="w-full bg-transparent border-0 font-sans text-[11px] text-dp-on-surface-variant mt-1 focus:outline-none"
-                                />
                               </div>
                               <input
                                 type="number" min={0} value={line.amount || ''}
                                 onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))}
                                 onKeyDown={blockNonNumericKeys}
                                 placeholder={t('v.amount', 'Amount')}
-                                className="w-24 shrink-0 bg-dp-surface-container-low rounded-lg px-2 py-2.5 text-end font-sans text-[14px] font-bold text-dp-on-surface border-0 focus:outline-none focus:ring-2 focus:ring-dp-secondary"
+                                className="w-24 shrink-0 bg-dp-surface-container-low rounded-lg px-2 py-3 text-end font-sans text-[14px] font-bold text-dp-on-surface border-0 focus:outline-none focus:ring-2 focus:ring-dp-secondary"
                               />
                             </div>
                           ))}
@@ -2130,36 +2146,6 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           <span className="w-5 h-5 flex items-center justify-center rounded-full bg-dp-primary text-white shrink-0"><Plus size={13} /></span>
                           {t('v.addMoreExpense')}
                         </button>
-                        <div className="bg-dp-tertiary-container/40 rounded-xl px-4 py-3 flex items-center justify-between">
-                          <span className="font-sans text-[13px] font-bold text-dp-primary">{t('v.totalAmountLabel')}</span>
-                          <span className="font-sans text-[18px] font-black text-dp-primary">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex justify-center">
-                          <span className="inline-flex items-center gap-2 bg-dp-primary text-white rounded-full px-4 py-2 font-sans text-[12px] font-bold text-center">
-                            {t('v.paidFromWhichAccount')}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowExpensePaidFromPicker(true)}
-                          className="w-full flex items-center justify-between gap-3 bg-white border border-dp-outline-variant rounded-xl px-4 py-3 cursor-pointer hover:border-dp-secondary/50 transition-all"
-                        >
-                          {(() => { const Icon = accountTypeIcon(accounts.find((a) => a.id === voucherForm.fromId)?.type); return <Icon size={18} className="text-dp-primary shrink-0" /> })()}
-                          <span className="flex-1 text-center font-sans text-[13px] font-semibold text-dp-on-surface truncate">
-                            {voucherForm.fromId ? (accounts.find((a) => a.id === voucherForm.fromId)?.name ?? t('a.select')) : t('a.select')}
-                          </span>
-                          <ChevronDown size={16} className="text-dp-on-surface-variant shrink-0" />
-                        </button>
-                        <SearchablePicker
-                          open={showExpensePaidFromPicker}
-                          title={t(cfg.fromLabelKey, cfg.fromLabel)}
-                          items={accountPickerItems(cfg.fromFilter)}
-                          onSelect={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                          onClose={() => setShowExpensePaidFromPicker(false)}
-                        />
                       </div>
 
                       {/* Reference design labels this "(optional)" -- relaxed
@@ -2184,7 +2170,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         key={expenseFormResetKey}
                         label={t('v.attachedFilesOptional')}
                         pillLabel
-                        icon="camera"
+                        icon="upload"
                         helperText={t('v.takePhotoOrAttachFile')}
                         currentUrl={voucherAttachment}
                         onUpload={setVoucherAttachment}
@@ -2197,6 +2183,16 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         <button type="button" onClick={clearExpenseForm} className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 border-2 border-dp-primary text-dp-primary rounded-lg font-sans text-[11px] font-bold hover:bg-dp-primary/5 transition-all cursor-pointer">
                           <RotateCcw size={15} /> {t('v.clearForm')}
                         </button>
+                      </div>
+
+                      {/* Moved to the bottom, below Save/Clear, matching the
+                          reference design's own layout -- was directly under
+                          the line items before. */}
+                      <div className="bg-dp-tertiary-container/40 rounded-xl px-4 py-3 flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 font-sans text-[13px] font-bold text-dp-primary">
+                          {t('v.totalAmountLabel')} <Info size={13} className="text-dp-primary/70" />
+                        </span>
+                        <span className="font-sans text-[18px] font-black text-dp-primary">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
                       </div>
                     </>
                   ) : (

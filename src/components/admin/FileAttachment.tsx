@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Paperclip, Camera, X, FileText, Loader2 } from 'lucide-react'
+import { Paperclip, Camera, UploadCloud, X, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface FileAttachmentProps {
@@ -16,7 +16,7 @@ interface FileAttachmentProps {
   // camera icon (plus a second helper line) on the empty-state button —
   // opt-in rather than forked, so one component still backs every call site.
   pillLabel?: boolean
-  icon?: 'paperclip' | 'camera'
+  icon?: 'paperclip' | 'camera' | 'upload'
   helperText?: string
 }
 
@@ -72,7 +72,7 @@ export function FileAttachment({ onUpload, currentUrl, label = 'Attachment', pil
     if (inputRef.current) inputRef.current.value = ''
   }
 
-  const EmptyIcon = icon === 'camera' ? Camera : Paperclip
+  const EmptyIcon = icon === 'camera' ? Camera : icon === 'upload' ? UploadCloud : Paperclip
 
   return (
     <div>
