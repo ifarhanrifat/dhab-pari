@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import {
   Save, Wallet, ArrowDownCircle, ArrowLeftRight, ArrowUpFromLine,
-  ArrowDownToLine, Receipt, Heart, Trash2, Clock, X, BookOpen, Repeat, Plus, FileText, ShoppingCart, Banknote, ArrowUpDown, Pencil, AlertTriangle, Filter, ShieldCheck, ChevronDown, Search, PlusCircle, ChevronLeft, HandCoins, SlidersHorizontal, HeartHandshake,
+  ArrowDownToLine, Receipt, Heart, Trash2, Clock, X, Repeat, Plus, FileText, ShoppingCart, Banknote, ArrowUpDown, Pencil, AlertTriangle, Filter, ShieldCheck, ChevronDown, Search, PlusCircle, ChevronLeft, HandCoins, SlidersHorizontal, HeartHandshake,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
@@ -1804,7 +1804,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
           else on the page keeps the scoped flip. */}
       <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
+          {/* The title text itself flips with the language independently of
+              this row's own forced LTR anchoring above — otherwise the Urdu
+              half of the string ("لین دین") landed on the wrong side, stuck
+              reading in the row's LTR order instead of its own RTL order. */}
+          <h1 dir={isUrdu ? 'rtl' : 'ltr'} className="font-heading text-[14px] font-bold sm: text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
           {!access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
             <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1 mt-3 w-fit">
               {access.canWaterSupply && (
@@ -1836,7 +1840,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
         </div>
         <div className="shrink-0 flex items-center gap-2">
           <Link href={`/admin/finance/${system}/register`} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all">
-            <BookOpen size={15} /> {t('f.dailyRegister')}
+            {t('f.dailyRegister')}
           </Link>
         </div>
       </div>
