@@ -426,11 +426,11 @@ export default function AccountsPage() {
             individual name's own script) fixes that regardless of which
             accounts happen to have a translation yet. */}
         <div className="min-w-0 flex-1" dir={isUrdu ? 'rtl' : 'ltr'}>
-          <p className={`font-sans font-semibold leading-snug text-dp-on-surface ${isUrduLine ? 'text-[13px]' : 'text-[13.5px]'}`} style={isUrduLine ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
+          <p className="font-sans font-medium leading-snug text-dp-on-surface text-[11.5px]" style={isUrduLine ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
             {indented && <span className="text-dp-on-surface-variant font-normal">↳ </span>}{primary}
           </p>
           {a.type === 'consumer' && a.consumer_id && consumers[a.consumer_id] && (
-            <p className="text-[12px] text-dp-on-surface-variant">{consumers[a.consumer_id].mobile}</p>
+            <p className="text-[10.5px] text-dp-on-surface-variant">{consumers[a.consumer_id].mobile}</p>
           )}
         </div>
         {/* Fixed widths, not flex-sized: a header total and the balances under
@@ -439,9 +439,9 @@ export default function AccountsPage() {
             line so the decimal points stack. */}
         <div className="flex items-center gap-1 shrink-0">
           {a.type === 'consumer' && bal < 0 ? (
-            <span className="font-sans text-[13.5px] font-bold text-emerald-600 w-24 sm:w-32 text-end tabular-nums ltr-num">-{fmtAmount(-bal)}</span>
+            <span className="font-sans text-[11.5px] font-bold text-emerald-600 w-24 sm:w-32 text-end tabular-nums ltr-num">-{fmtAmount(-bal)}</span>
           ) : (
-            <span className={`font-sans text-[13.5px] font-bold w-24 sm:w-32 text-end tabular-nums ltr-num ${a.type === 'consumer' && bal > 0 ? 'text-dp-error' : 'text-dp-on-surface'}`}>
+            <span className={`font-sans text-[11.5px] font-bold w-24 sm:w-32 text-end tabular-nums ltr-num ${a.type === 'consumer' && bal > 0 ? 'text-dp-error' : 'text-dp-on-surface'}`}>
               {fmtAmount(bal)}
             </span>
           )}
@@ -518,13 +518,13 @@ export default function AccountsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('ac.searchPlaceholder')}
-            className={`w-full ps-9 pe-3 rounded-lg border border-dp-outline-variant font-sans focus:outline-none focus:border-dp-primary ${isUrdu ? 'text-[13.5px] py-2.5' : 'text-[12.5px] py-2'}`}
+            className={`w-full ps-9 pe-3 rounded-lg border border-dp-outline-variant font-sans text-[11.5px] focus:outline-none focus:border-dp-primary ${isUrdu ? 'py-2.5' : 'py-2'}`}
           />
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => router.push(tab === 'donors_projects' ? '/admin/donors' : '/admin/billing')}
-            className={`shrink-0 px-4 rounded-lg bg-dp-surface-container-low text-dp-on-surface font-sans font-bold hover:bg-dp-surface-container transition-all cursor-pointer ${isUrdu ? 'text-[13.5px] py-2' : 'text-[12.5px] py-1.5'}`}
+            className={`shrink-0 px-4 rounded-lg bg-dp-surface-container-low text-dp-on-surface font-sans text-[11px] font-bold hover:bg-dp-surface-container transition-all cursor-pointer ${isUrdu ? 'py-2' : 'py-1.5'}`}
           >
             {tab === 'donors_projects' ? t('ac.donorBtn') : t('ac.consumerBtn')}
           </button>
@@ -535,7 +535,7 @@ export default function AccountsPage() {
           >
             <SlidersHorizontal size={16} />
           </button>
-          <label className={`min-w-0 flex-1 flex items-center gap-1.5 px-3 rounded-lg border border-dp-outline-variant cursor-pointer select-none font-sans font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low ${isUrdu ? 'py-2 text-[12.5px]' : 'py-1.5 text-[12px]'}`}>
+          <label className={`min-w-0 flex-1 flex items-center gap-1.5 px-3 rounded-lg border border-dp-outline-variant cursor-pointer select-none font-sans text-[11px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container-low ${isUrdu ? 'py-2' : 'py-1.5'}`}>
             <input type="checkbox" checked={showZeroBalance} onChange={(e) => setShowZeroBalance(e.target.checked)} className="shrink-0 accent-dp-secondary" />
             <span className="truncate">{t('ac.showZeroBalance')}</span>
           </label>
@@ -565,9 +565,9 @@ export default function AccountsPage() {
                   onClick={() => toggleGroup(partyType)}
                   className="flex-1 flex items-center justify-between gap-2 cursor-pointer min-w-0"
                 >
-                  <span className="font-sans text-[13.5px] font-bold text-dp-on-surface truncate">{partyLabel}</span>
+                  <span className="font-sans text-[12px] font-bold text-dp-on-surface truncate">{partyLabel}</span>
                   <span className="flex items-center gap-1 shrink-0">
-                    <span className="font-sans text-[13.5px] font-bold text-dp-secondary w-24 sm:w-32 text-end tabular-nums ltr-num">{fmtAmount(partyTotal)}</span>
+                    <span className="font-sans text-[12px] font-bold text-dp-secondary w-24 sm:w-32 text-end tabular-nums ltr-num">{fmtAmount(partyTotal)}</span>
                     <span className="w-6 flex justify-center">
                       {collapsed[partyType] ? <ChevronDown size={16} className="text-dp-on-surface-variant" /> : <ChevronUp size={16} className="text-dp-on-surface-variant" />}
                     </span>
@@ -596,9 +596,9 @@ export default function AccountsPage() {
                   onClick={() => toggleGroup(h.code)}
                   className={`w-full flex items-center justify-between gap-3 px-4 bg-dp-surface-container-low/60 hover:bg-dp-surface-container-low cursor-pointer transition-colors rounded-t-lg ${isUrdu ? 'py-3' : 'py-2.5'}`}
                 >
-                  <span className="font-sans text-[13.5px] font-bold text-dp-on-surface" style={lang === 'ur' && h.label_ur ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>{displayName(h.label, h.label_ur)}</span>
+                  <span className="font-sans text-[12px] font-bold text-dp-on-surface" style={lang === 'ur' && h.label_ur ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>{displayName(h.label, h.label_ur)}</span>
                   <span className="flex items-center gap-1 shrink-0">
-                    <span className="font-sans text-[13.5px] font-bold text-dp-secondary w-24 sm:w-32 text-end tabular-nums ltr-num">{fmtAmount(headerTotals[h.code] ?? 0)}</span>
+                    <span className="font-sans text-[12px] font-bold text-dp-secondary w-24 sm:w-32 text-end tabular-nums ltr-num">{fmtAmount(headerTotals[h.code] ?? 0)}</span>
                     <span className="w-6 flex justify-center">
                       {isCollapsed ? <ChevronDown size={16} className="text-dp-on-surface-variant" /> : <ChevronUp size={16} className="text-dp-on-surface-variant" />}
                     </span>
@@ -620,10 +620,10 @@ export default function AccountsPage() {
 
           {bySystem.length === 0 && (
             <div className="bg-white rounded-lg border border-dp-outline-variant p-12 text-center">
-              <p className="font-sans text-[16px] text-dp-on-surface-variant mb-4">{search ? t('ac.noAccountsMatchSearch') : t('ac.noAccountsYet')}</p>
+              <p className="font-sans text-[13px] text-dp-on-surface-variant mb-4">{search ? t('ac.noAccountsMatchSearch') : t('ac.noAccountsYet')}</p>
               {!search && (
-                <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer mx-auto">
-                  <PlusCircle size={16} /> {t('ac.createFirst')}
+                <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer mx-auto">
+                  <PlusCircle size={14} /> {t('ac.createFirst')}
                 </button>
               )}
             </div>
@@ -643,17 +643,17 @@ export default function AccountsPage() {
                 style={{ top: menuPos.top, left: menuPos.left, right: menuPos.right }}
                 className="fixed z-50 w-44 bg-white rounded-lg shadow-lg border border-dp-outline-variant py-1"
               >
-                <button onClick={() => viewAccount(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[13.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
+                <button onClick={() => viewAccount(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[11.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
                   <Eye size={14} /> {t('ac.viewAccount')}
                 </button>
                 {a.type === 'consumer' ? (
-                  <p className="px-3 py-2 text-[12px] font-sans text-dp-on-surface-variant">{t('ac.editFromBilling')}</p>
+                  <p className="px-3 py-2 text-[11px] font-sans text-dp-on-surface-variant">{t('ac.editFromBilling')}</p>
                 ) : (
                   <>
-                    <button onClick={() => openEdit(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[13.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
+                    <button onClick={() => openEdit(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[11.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
                       <Pencil size={14} /> {t('ac.editAccount')}
                     </button>
-                    <button onClick={() => toggleActive(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[13.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
+                    <button onClick={() => toggleActive(a)} className="w-full flex items-center gap-2 px-3 py-2 text-[11.5px] font-sans text-dp-on-surface hover:bg-dp-surface-container-low cursor-pointer">
                       <Power size={14} /> {a.is_active ? t('ac.disableAccount') : t('ac.enableAccount')}
                     </button>
                   </>
