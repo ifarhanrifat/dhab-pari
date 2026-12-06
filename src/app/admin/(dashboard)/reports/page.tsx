@@ -336,6 +336,25 @@ function ReportsPageInner() {
       const isCredit = creditNormal(acc.type)
       setStatementOpening(isCredit ? acc.opening_balance - priorNet : acc.opening_balance + priorNet)
 
+      // A voucher-sourced row (Expense/Income/Transfer/Contra/Withdrawal/Deposit,
+      // project_transfer, advance settlement...) only gets a bill_number column
+      // on ledger_entries when it's tied to a real bill_id (post_voucher_ledger_
+      // legs_base() looks that up once per voucher and copies it onto every leg,
+      // migration 264) -- an ordinary voucher with no bill leaves it NULL. Its
+      // real, serially-numbered document reference (e.g. DP-EXP-V-0249) lives on
+      // the vouchers table's own voucher_no, never on the ledger row directly,
+      // which is why "some payments, exp, transfer bill numbers" showed a bare
+      // "—" here -- most real vouchers have no bill_id. Same join the account
+      // detail page (/admin/accounts/[id]) already does.
+      const voucherIds = Array.from(new Set((range ?? [])
+        .filter((e) => e.reference_type === 'voucher' && e.reference_id)
+        .map((e) => e.reference_id as string)))
+      let voucherNoById: Record<string, string | null> = {}
+      if (voucherIds.length > 0) {
+        const { data: vouchersData } = await supabase.from('vouchers').select('id, voucher_no').in('id', voucherIds)
+        voucherNoById = Object.fromEntries((vouchersData ?? []).map((v) => [v.id, v.voucher_no]))
+      }
+
       // A donation ledger row stores reference_type='donation' with reference_id
       // pointing at the donors row, not a vouchers row — its real document number
       // (confirm_donation()'s voucher_no) lives there, never on the ledger row's
@@ -359,8 +378,9 @@ function ReportsPageInner() {
       const isDonorAccount = acc.type === 'donor'
       setStatementRows((range ?? []).map((r) => {
         const d = r.reference_id ? donationById[r.reference_id] : undefined
+        const v = r.reference_id ? voucherNoById[r.reference_id] : undefined
         return {
-          ...r, bill_number: r.bill_number ?? d?.voucher_no ?? null,
+          ...r, bill_number: r.bill_number ?? v ?? d?.voucher_no ?? null,
           donor_name: !isDonorAccount ? d?.name ?? null : null,
           donor_name_ur: !isDonorAccount ? d?.name_ur ?? null : null,
         }
