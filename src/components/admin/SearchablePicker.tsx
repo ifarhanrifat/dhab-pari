@@ -66,7 +66,17 @@ export function SearchablePicker({
         </div>
         <div className="p-3 border-b border-dp-outline-variant shrink-0">
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-dp-on-surface-variant pointer-events-none" />
+            {/* start-3 (not left-3): the input's own padding is logical
+                (ps-9/pe-3, reserving the big gap for this icon on whichever
+                side is "start" for the current direction) -- a literal
+                left-3 pinned the icon to the true left always, which under
+                Urdu's inherited dir="rtl" (this modal has no dir of its own,
+                so it inherits from wherever it's mounted) left the icon on
+                the wrong side entirely: a big empty gap sat on the actual
+                start/right side where ps-9 reserved room for it, while the
+                icon floated alone on the left, overlapping where typed text
+                would land. Read as "there's no real search box here." */}
+            <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-dp-on-surface-variant pointer-events-none" />
             <input
               ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
