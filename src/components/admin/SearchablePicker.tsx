@@ -137,7 +137,7 @@ export function SearchableField({
     <div>
       {label && (
         <label className={variant === 'underline'
-          ? 'block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1'
+          ? 'voucher-label'
           : 'block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5'}>
           {label}
         </label>

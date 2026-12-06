@@ -434,6 +434,19 @@ select.input-field {
 .voucher-underline:disabled {
   color: var(--color-dp-on-surface-variant);
 }
+/* The reference's field labels (Date, Payment No., Paid From, Paid To,
+   Narration) all render in one accent blue, not the muted gray every
+   other admin label uses — a deliberate, isolated exception matching
+   that specific screenshot. Scoped to this one class, not a site token,
+   so it never leaks into any other form's label color. */
+.voucher-label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #3b6ea5;
+  margin-bottom: 4px;
+}
 
 /* --- Toolbar / filter rows ---
    Filter bars mixed .input-field (py-3, 16px text) with buttons using
