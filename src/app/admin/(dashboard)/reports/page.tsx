@@ -49,7 +49,7 @@ const reportTypeDocKeys: Record<ReportType, DocStringKey> = {
 const cogsCode: Record<SystemTab, string> = { water_supply: 'WS-3007', donors_projects: 'DP-3004', marketplace: 'MP-NONE' }
 const discountCode: Record<SystemTab, string> = { water_supply: 'WS-3008', donors_projects: 'DP-3005', marketplace: 'MP-NONE' }
 
-interface Account { id: string; code: string; name: string; type: string; system: string; opening_balance: number; consumer_id: string | null }
+interface Account { id: string; code: string; name: string; name_ur: string | null; type: string; system: string; opening_balance: number; consumer_id: string | null }
 interface AccountHeader { system: string; code: string; label: string }
 interface LedgerAgg { account_id: string; debit: number; credit: number }
 interface Consumer { consumer_id: string; name: string; mobile: string; sector: string | null }
@@ -130,7 +130,7 @@ function ReportsPageInner() {
   const load = useCallback(async () => {
     setLoading(true)
     const [accountsRes, headersRes, ledgerRes, consumersRes] = await Promise.all([
-      supabase.from('accounts').select('id, code, name, type, system, opening_balance, consumer_id').eq('system', system).order('code'),
+      supabase.from('accounts').select('id, code, name, name_ur, type, system, opening_balance, consumer_id').eq('system', system).order('code'),
       supabase.from('account_headers').select('system, code, label').eq('system', system),
       // Aggregated in Postgres (migration 351), not fetched raw and summed
       // client-side — an unbounded select on ledger_entries silently
@@ -388,6 +388,8 @@ function ReportsPageInner() {
     })()
   }, [reportType, selectedAccountId, from, to, accounts, supabase])
 
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId)
+
   const handlePrint = () => {
     if (!printRef.current) return
     // A report table's own wrapper is overflow-x-auto so it can scroll on
@@ -399,7 +401,15 @@ function ReportsPageInner() {
     const prevOverflow = scrollers.map((el) => el.style.overflow)
     scrollers.forEach((el) => { el.style.overflow = 'visible' })
     try {
-      const ok = printNodeInPopup(printRef.current, `${reportTypeLabels[reportType]} - ${systemLabels[system]}`)
+      // An account statement is a statement OF one specific account --
+      // labelling it with the whole system ("Donors & Projects") instead of
+      // which account it actually is reads as if United Bank's own
+      // statement were somehow a donor/project report. Name the account
+      // itself here instead, same as the printed heading below.
+      const label = reportType === 'account_statement' && selectedAccount
+        ? `${reportTypeLabels[reportType]} - ${selectedAccount.name}`
+        : `${reportTypeLabels[reportType]} - ${systemLabels[system]}`
+      const ok = printNodeInPopup(printRef.current, label)
       if (!ok) toast.error('Please allow pop-ups to print this report')
     } finally {
       scrollers.forEach((el, i) => { el.style.overflow = prevOverflow[i] })
@@ -483,7 +493,18 @@ function ReportsPageInner() {
         <div className="bg-white rounded-lg border border-dp-outline-variant p-12 text-center text-dp-on-surface-variant font-sans"><LoadingDots /></div>
       ) : (
         <div ref={printRef} dir={lang === 'ur' ? 'rtl' : 'ltr'} style={lang === 'ur' ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
-          <DocumentHeader title={`${dt(lang, reportTypeDocKeys[reportType])} — ${dt(lang, systemLabelKeys[system])}`} className="hidden print:block" lang={lang} />
+          {/* An account statement is a statement OF one specific account --
+              every other report type here is genuinely system-wide (Trial
+              Balance, P&L...), so the system name belongs in that heading,
+              but labelling United Bank's own statement "Donors & Projects"
+              said nothing about which account this actually was. Name the
+              account instead, once one's picked. */}
+          <DocumentHeader
+            title={reportType === 'account_statement' && selectedAccount
+              ? `${dt(lang, reportTypeDocKeys[reportType])} — ${lang === 'ur' && selectedAccount.name_ur ? selectedAccount.name_ur : selectedAccount.name}`
+              : `${dt(lang, reportTypeDocKeys[reportType])} — ${dt(lang, systemLabelKeys[system])}`}
+            className="hidden print:block" lang={lang}
+          />
 
           {reportType === 'trial_balance' && (
             <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
