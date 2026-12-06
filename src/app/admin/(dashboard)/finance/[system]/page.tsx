@@ -1838,11 +1838,6 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             </div>
           )}
         </div>
-        <div className="shrink-0 flex items-center gap-2">
-          <Link href={`/admin/finance/${system}/register`} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all">
-            {t('f.dailyRegister')}
-          </Link>
-        </div>
       </div>
 
       {/* Transaction type — mobile menu button (opens a dropdown of the same options
