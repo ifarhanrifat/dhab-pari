@@ -261,11 +261,13 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
   const [mobileTypeMenuOpen, setMobileTypeMenuOpen] = useState(false)
   const [voucherForm, setVoucherForm] = useState(emptyVoucherForm)
   const [voucherAttachment, setVoucherAttachment] = useState('')
-  // Expense-only: split one cash-out event across several expense accounts
-  // instead of just one. Reuses the same draft -> line items -> finalize
-  // path the Advance settlement flow uses (migration 083) — degrades to an
-  // ordinary single-account expense when only one line is used.
-  const [multiLineExpense, setMultiLineExpense] = useState(false)
+  // Expense always posts through the line-items list below (one row by
+  // default, add more to split across several expense accounts) — reuses
+  // the same draft -> line items -> finalize path the Advance settlement
+  // flow uses (migration 083), which degrades to an ordinary single-
+  // account expense when only one line is used. Used to be gated behind a
+  // separate "split across multiple accounts" toggle; removed per request
+  // since the line-items list already covers the single-line case.
   const [voucherLines, setVoucherLines] = useState<{ account_id: string; amount: number; description: string }[]>([{ account_id: '', amount: 0, description: '' }])
   const [quickAddFor, setQuickAddFor] = useState<{ types: string[]; onPick: (a: NewAccount) => void } | null>(null)
   const [billForm, setBillForm] = useState(emptyBillForm)
@@ -1262,7 +1264,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
   }
 
   const saveVoucher = async () => {
-    if (activeType === 'expense' && multiLineExpense) return saveMultiLineExpense()
+    if (activeType === 'expense') return saveMultiLineExpense()
 
     const cfg = voucherConfig[activeType as VoucherType]
     if (!voucherForm.fromId || !voucherForm.toId) { toast.error(`${t('v.chooseBoth', 'Choose both')} ${t(cfg.fromLabelKey, cfg.fromLabel)} ${t('v.and', 'and')} ${t(cfg.toLabelKey, cfg.toLabel)}`); return }
@@ -1294,7 +1296,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       particular: voucherForm.particular, amount_pkr: voucherForm.amount,
       from_account_id: voucherForm.fromId, to_account_id: voucherForm.toId,
       party_name: voucherForm.party || null, attachment_url: voucherAttachment || null,
-      project_id: (system === 'donors_projects' && activeType === 'expense' && voucherForm.projectId) || null,
+      // Project tagging only ever applied to expense vouchers, which now
+      // always take the early-return saveMultiLineExpense() path above (it
+      // has its own project_id handling) — every voucher_type that reaches
+      // this insert is never 'expense', so this is always null here.
+      project_id: null,
     }).select('id, voucher_type, voucher_date, particular, amount_pkr, status, voucher_no').single()
     setSaving(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -1786,12 +1792,6 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
     onPick(a)
   }
 
-  const newAccountLink = (types: string[], onPick: (a: NewAccount) => void) => types.length === 0 ? null : (
-    <button type="button" onClick={() => setQuickAddFor({ types, onPick })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer -mt-2">
-      + {t('y.newAccount')}
-    </button>
-  )
-
   return (
     // Scoped text-direction flip, same technique as the wazifa form — dir
     // mirrors reading order and alignment for this page's own text under
@@ -1908,23 +1908,26 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               const cfg = voucherConfig[activeType as VoucherType]
               return (
                 <div className="space-y-3">
-                  <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t(cfg.labelKey, cfg.label)}</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t(cfg.labelKey, cfg.label)}</h2>
+                    <button
+                      type="button"
+                      onClick={() => setQuickAddFor({
+                        types: Array.from(new Set([...voucherAccountTypes[activeType as VoucherType].from, ...voucherAccountTypes[activeType as VoucherType].to, 'expense'])),
+                        onPick: (a) => handleAccountCreated(a, () => {}),
+                      })}
+                      className="font-sans text-[11px] font-semibold text-dp-secondary hover:underline cursor-pointer shrink-0"
+                    >
+                      + {t('y.newAccount')}
+                    </button>
+                  </div>
 
-                  {activeType === 'expense' && (
-                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={multiLineExpense} onChange={(e) => setMultiLineExpense(e.target.checked)} className="accent-dp-secondary w-4 h-4" />
-                        <span className="font-sans text-[13px] font-semibold text-dp-on-surface">{t('f.splitAccounts')}</span>
-                      </label>
-                    </div>
-                  )}
-
-                  <div className={`bg-dp-surface-container-low/60 rounded-xl p-4 grid ${multiLineExpense && activeType === 'expense' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
+                  <div className={`bg-dp-surface-container-low/60 rounded-xl p-4 grid ${activeType === 'expense' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
                     <div>
                       <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.date')}</label>
                       <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline" />
                     </div>
-                    {!(multiLineExpense && activeType === 'expense') && (
+                    {activeType !== 'expense' && (
                       <div>
                         <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
                         <input type="number" value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} className="voucher-underline" />
@@ -1932,7 +1935,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     )}
                   </div>
 
-                  {multiLineExpense && activeType === 'expense' ? (
+                  {activeType === 'expense' ? (
                     <>
                       <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
                         <SearchableField
@@ -1940,7 +1943,6 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
                           items={accountPickerItems(cfg.fromFilter)}
                           onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                          extraAction={{ label: '+ ' + t('y.newAccount'), onClick: () => setQuickAddFor({ types: voucherAccountTypes[activeType as VoucherType].from, onPick: (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, fromId: acc.id }))) }) }}
                         />
                       </div>
 
@@ -1962,7 +1964,6 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                                   value={line.account_id} placeholder={t('z.expenseAccount', 'Expense Account')}
                                   items={accountPickerItems((a) => a.type === 'expense')}
                                   onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
-                                  extraAction={{ label: '+ ' + t('y.newAccount'), onClick: () => setQuickAddFor({ types: ['expense'], onPick: (a) => handleAccountCreated(a, (acc) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: acc.id } : l)))) }) }}
                                 />
                                 <input
                                   value={line.description}
@@ -1990,25 +1991,19 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       </div>
                     </>
                   ) : (
-                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <SearchableField
-                          variant="underline"
-                          label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
-                          items={accountPickerItems(cfg.fromFilter)}
-                          onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                        />
-                        {newAccountLink(voucherAccountTypes[activeType as VoucherType].from, (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, fromId: acc.id }))))}
-                      </div>
-                      <div className="space-y-1.5">
-                        <SearchableField
-                          variant="underline"
-                          label={t(cfg.toLabelKey, cfg.toLabel)} value={voucherForm.toId} placeholder={t('a.select')}
-                          items={accountPickerItems(cfg.toFilter)}
-                          onChange={(id) => setVoucherForm({ ...voucherForm, toId: id })}
-                        />
-                        {newAccountLink(voucherAccountTypes[activeType as VoucherType].to, (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, toId: acc.id }))))}
-                      </div>
+                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
+                      <SearchableField
+                        variant="underline"
+                        label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
+                        items={accountPickerItems(cfg.fromFilter)}
+                        onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
+                      />
+                      <SearchableField
+                        variant="underline"
+                        label={t(cfg.toLabelKey, cfg.toLabel)} value={voucherForm.toId} placeholder={t('a.select')}
+                        items={accountPickerItems(cfg.toFilter)}
+                        onChange={(id) => setVoucherForm({ ...voucherForm, toId: id })}
+                      />
                     </div>
                   )}
 
