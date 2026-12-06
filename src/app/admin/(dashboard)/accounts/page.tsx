@@ -171,12 +171,25 @@ export default function AccountsPage() {
   // The menu's position is captured once, at open time — close it on
   // scroll rather than trying to keep a fixed-position portal glued to a
   // row that just moved out from under it.
+  //
+  // Real bug found live, 2026-12-06: "the 3 dots disappear right after
+  // click", on every row. Root cause was the capture:true here — scroll
+  // events don't bubble, so capture was added to also catch a scrolling
+  // *descendant*, not just the page itself. But the admin layout's
+  // top ticker (AnnouncementBar) animates by writing to its own
+  // container's scrollLeft every animation frame, which fires a native
+  // 'scroll' event ~60x/second on that nested element. Capture-phase
+  // caught every one of those too, closing the menu within a frame of it
+  // opening. Dropping capture keeps the real intent (close on page
+  // scroll, since the fixed-position portal would drift from the row)
+  // without reacting to an unrelated element's own internal scrolling —
+  // window's own scroll event targets window directly, no capture needed.
   useEffect(() => {
     if (!menuId) return
     const close = () => { setMenuId(null); setMenuPos(null) }
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', close)
     window.addEventListener('resize', close)
-    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close) }
+    return () => { window.removeEventListener('scroll', close); window.removeEventListener('resize', close) }
   }, [menuId])
 
   const displayName = (name: string, name_ur: string | null) => (lang === 'ur' && name_ur) ? name_ur : name
@@ -453,17 +466,9 @@ export default function AccountsPage() {
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      {/* Real ask, 2026-09-25: "at least 3 account rows are missing in
-          English vs Urdu on the same screen." Urdu's own downscale table
-          (globals.css) already shrinks its 32px heading down to 20px
-          effective -- English's 26px heading never gets an equivalent cut,
-          so the page-level chrome alone was costing English several rows'
-          worth of height before the list even starts. Tightened here and
-          through the search/filter card and renderRow below, English-only,
-          so Urdu (already reported as "superb") isn't touched. */}
       <div className={isUrdu ? 'mb-6' : 'mb-4'}>
-        <h1 className={`font-heading font-bold text-dp-primary ${isUrdu ? 'text-[32px] leading-[40px]' : 'text-[22px] leading-[28px]'}`}>{t('ac.title')}</h1>
-        <p className={`font-sans text-dp-on-surface-variant mt-1 ${isUrdu ? 'text-[14px]' : 'text-[12.5px]'}`}>{t('ac.subtitle')}</p>
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('ac.title')}</h1>
+        <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('ac.subtitle')}</p>
       </div>
 
       {/* Real ask, 2026-09-25: force these two onto one row instead of
