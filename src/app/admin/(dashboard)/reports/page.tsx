@@ -55,7 +55,7 @@ interface LedgerAgg { account_id: string; debit: number; credit: number }
 interface Consumer { consumer_id: string; name: string; mobile: string; sector: string | null }
 interface Donation { id: string; name: string; amount_pkr: number; date: string; donor_type: string | null; project_id: string | null; payment_method: string | null; voucher_no: string | null }
 interface Project { id: string; title: string }
-interface LedgerRow { id: string; entry_date: string; particular: string; bill_number: string | null; receipt_no: string | null; reference_type: string | null; reference_id: string | null; debit: number; credit: number }
+interface LedgerRow { id: string; entry_date: string; particular: string; bill_number: string | null; receipt_no: string | null; reference_type: string | null; reference_id: string | null; debit: number; credit: number; donor_name?: string | null; donor_name_ur?: string | null }
 
 const today = () => new Date().toISOString().slice(0, 10)
 const monthStart = () => { const d = new Date(); d.setDate(1); return d.toISOString().slice(0, 10) }
@@ -344,14 +344,27 @@ function ReportsPageInner() {
       const donationIds = Array.from(new Set((range ?? [])
         .filter((e) => e.reference_type === 'donation' && e.reference_id)
         .map((e) => e.reference_id as string)))
-      let donationVoucherById: Record<string, string | null> = {}
+      let donationById: Record<string, { voucher_no: string | null; name: string | null; name_ur: string | null }> = {}
       if (donationIds.length > 0) {
-        const { data: donationsData } = await supabase.from('donors').select('id, voucher_no').in('id', donationIds)
-        donationVoucherById = Object.fromEntries((donationsData ?? []).map((d) => [d.id, d.voucher_no]))
+        const { data: donationsData } = await supabase.from('donors').select('id, voucher_no, name, name_ur').in('id', donationIds)
+        donationById = Object.fromEntries((donationsData ?? []).map((d) => [d.id, { voucher_no: d.voucher_no, name: d.name, name_ur: d.name_ur }]))
       }
-      setStatementRows((range ?? []).map((r) => ({
-        ...r, bill_number: r.bill_number ?? (r.reference_id ? donationVoucherById[r.reference_id] ?? null : null),
-      })))
+      // Same gap as above, same fix as /admin/accounts/[id]: a donation row's
+      // particular is a generic "Donation [- Project]" string with no donor
+      // name on it anywhere -- only this account_statement report's own
+      // donor-only account shows the name in context (its own header), so
+      // every other account (the bank, a project, a restricted fund) showed
+      // no trace of who actually gave the money. Only worth showing here when
+      // the account being viewed ISN'T the donor itself.
+      const isDonorAccount = acc.type === 'donor'
+      setStatementRows((range ?? []).map((r) => {
+        const d = r.reference_id ? donationById[r.reference_id] : undefined
+        return {
+          ...r, bill_number: r.bill_number ?? d?.voucher_no ?? null,
+          donor_name: !isDonorAccount ? d?.name ?? null : null,
+          donor_name_ur: !isDonorAccount ? d?.name_ur ?? null : null,
+        }
+      }))
     })()
   }, [reportType, selectedAccountId, from, to, accounts, supabase])
 
@@ -436,19 +449,12 @@ function ReportsPageInner() {
           </div>
         )}
         {reportType === 'account_statement' && (
-          <div className="flex items-end gap-2 flex-1 min-w-[220px] flex-wrap">
-            <div className="flex-1 min-w-[200px]">
-              <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('rp.account')}</label>
-              <select value={selectedAccountId} onChange={(e) => setSelectedAccountId(e.target.value)} className="filter-field">
-                <option value="">{t('rp.selectAccount')}</option>
-                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-            </div>
-            {selectedAccountId && (
-              <Link href={`/admin/accounts/${selectedAccountId}`} className="filter-btn text-dp-secondary hover:underline px-0 sm:px-2">
-                <ExternalLink size={13} /> {t('rp.openInChart')}
-              </Link>
-            )}
+          <div className="flex-1 min-w-[200px]">
+            <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('rp.account')}</label>
+            <select value={selectedAccountId} onChange={(e) => setSelectedAccountId(e.target.value)} className="filter-field">
+              <option value="">{t('rp.selectAccount')}</option>
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
           </div>
         )}
       </div>
@@ -662,7 +668,20 @@ function ReportsPageInner() {
               {!selectedAccountId ? (
                 <div className="px-4 py-12 text-center text-dp-on-surface-variant font-sans">{dt(lang, 'selectAccountToView')}</div>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                  {/* Moved out of the filter bar's own cramped flex row, where it
+                      shared space with 4 other filters and the account select
+                      itself -- it kept wrapping onto its own line under the
+                      select at ordinary widths (worse under Urdu's RTL flip),
+                      reading as if the select had jumped position. It only
+                      makes sense once an account is actually picked, so it
+                      belongs with the statement it opens, not the picker. */}
+                  <div className="flex justify-end px-4 py-2.5 border-b border-dp-outline-variant bg-dp-surface-container-low/40 print:hidden">
+                    <Link href={`/admin/accounts/${selectedAccountId}`} className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-dp-secondary hover:underline">
+                      <ExternalLink size={13} /> {t('rp.openInChart')}
+                    </Link>
+                  </div>
+                  <div className="overflow-x-auto">
                   {/* Fixed layout via <colgroup> (not just <th> widths) --
                       more reliable across engines, including the Android
                       WebView this app also runs in, than relying on the
@@ -742,7 +761,12 @@ function ReportsPageInner() {
                                   Urdu mode, matching every other column) keeps alignment correct;
                                   isolate still keeps the Urdu run's own internal word order from being
                                   affected by that surrounding direction once it wraps across lines. */}
-                              <td className="ps-6 pe-4 py-3" style={{ unicodeBidi: 'isolate' }}>{translateParticular(r.particular, t, isUrdu)}</td>
+                              <td className="ps-6 pe-4 py-3" style={{ unicodeBidi: 'isolate' }}>
+                                {translateParticular(r.particular, t, isUrdu)}
+                                {r.donor_name && (
+                                  <span className="block text-[11.5px] text-dp-on-surface-variant mt-0.5">{isUrdu && r.donor_name_ur ? r.donor_name_ur : r.donor_name}</span>
+                                )}
+                              </td>
                               <td className="px-4 py-3 font-mono text-[12px] text-dp-on-surface-variant">
                                 {r.bill_number ?? '—'}
                                 {r.receipt_no && <span className="block text-dp-secondary">{dt(lang, 'receiptHash')}{r.receipt_no}</span>}
@@ -774,7 +798,8 @@ function ReportsPageInner() {
                       )
                     })()}
                   </table>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           )}
