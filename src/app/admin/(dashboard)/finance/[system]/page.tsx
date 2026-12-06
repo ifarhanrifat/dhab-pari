@@ -8,11 +8,12 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import {
   Save, Wallet, ArrowDownCircle, ArrowLeftRight, ArrowUpFromLine,
   ArrowDownToLine, Receipt, Heart, Trash2, Clock, X, Repeat, Plus, FileText, ShoppingCart, Banknote, ArrowUpDown, Pencil, AlertTriangle, Filter, ShieldCheck, ChevronDown, Search, PlusCircle, ChevronLeft, HandCoins, SlidersHorizontal, HeartHandshake,
+  Calendar, ChevronRight, ListChecks, Landmark, RotateCcw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
-import { SearchableField } from '@/components/admin/SearchablePicker'
+import { SearchableField, SearchablePicker } from '@/components/admin/SearchablePicker'
 import { FilterSheet, FilterSheetSection, DateRangePillGroup } from '@/components/admin/FilterSheet'
 import { presetRange, detectPreset, formatRangeLabel, presetLabelKey, PRESET_ORDER, type DateRangePreset } from '@/lib/dateRangePresets'
 import { FileAttachment } from '@/components/admin/FileAttachment'
@@ -261,6 +262,15 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
   const [mobileTypeMenuOpen, setMobileTypeMenuOpen] = useState(false)
   const [voucherForm, setVoucherForm] = useState(emptyVoucherForm)
   const [voucherAttachment, setVoucherAttachment] = useState('')
+  // FileAttachment only reads its currentUrl prop once, on mount (it owns
+  // its own displayed file/name state from there) -- resetting
+  // voucherAttachment back to '' after a save, or from the new Clear Form
+  // button, updated the data that would be SENT on the next save but left
+  // the already-uploaded file still showing on screen. Bumping this key
+  // forces a clean remount exactly when the form itself resets.
+  const [expenseFormResetKey, setExpenseFormResetKey] = useState(0)
+  const [showExpenseProjectPicker, setShowExpenseProjectPicker] = useState(false)
+  const [showExpensePaidFromPicker, setShowExpensePaidFromPicker] = useState(false)
   // Expense always posts through the line-items list below (one row by
   // default, add more to split across several expense accounts) — reuses
   // the same draft -> line items -> finalize path the Advance settlement
@@ -1321,7 +1331,13 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
   // flow uses.
   const saveMultiLineExpense = async () => {
     if (!voucherForm.fromId) { toast.error(t('fw.choosePayFrom')); return }
-    if (!voucherForm.particular.trim()) { toast.error(t('fw.descriptionRequired')); return }
+    // Relaxed from a hard requirement to match the new design, which labels
+    // this field "(optional)" -- each line already has its own account (what
+    // the money went to), so a blank overall note no longer leaves the
+    // voucher meaningless the way it would have on the old single-account
+    // form. Falls back to a real label below (not an empty string) so
+    // nothing downstream (the recent-transactions log, a printed receipt)
+    // reads as blank when left empty.
     const validLines = voucherLines.filter((l) => l.account_id && l.amount > 0)
     if (validLines.length === 0) { toast.error(t('fw.addExpenseLine')); return }
     // Same cross-system guard as saveVoucher — the account picker isn't
@@ -1337,7 +1353,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
 
     const { data: draft, error: draftErr } = await supabase.from('vouchers').insert({
       system, voucher_type: 'expense', voucher_date: voucherForm.date,
-      particular: voucherForm.particular, amount_pkr: 0, from_account_id: voucherForm.fromId,
+      particular: voucherForm.particular.trim() || t(voucherConfig.expense.labelKey, voucherConfig.expense.label), amount_pkr: 0, from_account_id: voucherForm.fromId,
       party_name: voucherForm.party || null, attachment_url: voucherAttachment || null, status: 'draft',
       project_id: (system === 'donors_projects' && voucherForm.projectId) || null,
     }).select('id').single()
@@ -1356,7 +1372,19 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
     setVoucherForm({ ...emptyVoucherForm, date: voucherForm.date })
     setVoucherAttachment('')
     setVoucherLines([{ account_id: '', amount: 0, description: '' }])
+    setExpenseFormResetKey((k) => k + 1)
     load()
+  }
+
+  // "Clear Form" -- a deliberate, explicit wipe the admin reaches for
+  // mid-entry, distinct from the automatic reset saveMultiLineExpense
+  // already does after a successful save (today's date carries over there;
+  // here it's reset too, since the admin is abandoning this entry entirely).
+  const clearExpenseForm = () => {
+    setVoucherForm(emptyVoucherForm)
+    setVoucherAttachment('')
+    setVoucherLines([{ account_id: '', amount: 0, description: '' }])
+    setExpenseFormResetKey((k) => k + 1)
   }
 
   const saveBill = async () => {
@@ -1796,6 +1824,12 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
       group: `${systemLabels[a.system as SystemTab] ?? a.system} — ${a.type.charAt(0).toUpperCase() + a.type.slice(1)}`,
     }))
 
+  // The "Paid From" account row's own icon, matched to the selected
+  // account's real type rather than a single fixed icon for every account —
+  // a bank account reads a bank icon, anything else (cash, in practice the
+  // only other type this field ever points at) keeps the plain wallet.
+  const accountTypeIcon = (type: string | undefined) => (type === 'bank' ? Landmark : Wallet)
+
   const handleAccountCreated = (a: NewAccount, onPick: (a: NewAccount) => void) => {
     setAccounts((prev) => [...prev, { id: a.id, name: a.name, name_ur: null, type: a.type, code: a.code, system, opening_balance: 0 }])
     onPick(a)
@@ -1992,58 +2026,79 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     </button>
                   </div>
 
-                  <div className={`bg-dp-surface-container-low/60 rounded-xl p-4 grid ${activeType === 'expense' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
-                    <div>
-                      <label className="voucher-label">{t('w.date')}</label>
-                      {/* ltr-num: the established app-wide pattern (every other
-                          date input) -- dates stay Latin-digit/LTR even inside
-                          Urdu text, same as money and phone numbers. Without it
-                          the browser's native date control was rendering under
-                          the page's ambient dir="rtl", which several engines
-                          (this app's own Android WebView included) don't fully
-                          support for a native date picker -- its internal
-                          day/month/year cluster and calendar icon stayed
-                          LTR-positioned regardless, so the value sat adrift
-                          from the right edge every other field's text hugs.
-                          text-end flush-rights it once it's forced ltr itself
-                          (ltr-num sets direction:ltr on the element, so "end"
-                          here resolves to its right side, not the page's). */}
-                      <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline ltr-num text-end" />
-                    </div>
-                    {activeType !== 'expense' && (
-                      <div>
-                        <label className="voucher-label">{t('w.amountPkr')}</label>
-                        <input type="number" min={0} value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} onKeyDown={blockNonNumericKeys} className="voucher-underline" />
-                      </div>
-                    )}
-                  </div>
-
                   {activeType === 'expense' ? (
                     <>
-                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
-                        <SearchableField
-                          variant="underline"
-                          label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
-                          items={accountPickerItems(cfg.fromFilter)}
-                          onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                        />
+                      {/* Project tag -- a prominent, tappable banner rather than
+                          a buried select, per the reference design. Donors &
+                          Projects only; the select this replaces was already
+                          gated the same way. */}
+                      {system === 'donors_projects' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setShowExpenseProjectPicker(true)}
+                            className="w-full flex items-center justify-between gap-3 bg-dp-tertiary-container/50 hover:bg-dp-tertiary-container/70 rounded-xl px-4 py-3 text-start transition-all cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-sans text-[13px] font-bold text-dp-primary truncate">
+                                {voucherForm.projectId ? `${t('w.project')}: ${projects.find((p) => p.id === voucherForm.projectId)?.title ?? ''}` : t('f.notProjectSpecific')}
+                              </p>
+                              {voucherForm.projectId && (
+                                <p className="font-sans text-[11px] text-dp-on-surface-variant mt-0.5">{t('v.allExpensesForProject')}</p>
+                              )}
+                            </div>
+                            <ChevronRight size={18} className="text-dp-primary shrink-0" />
+                          </button>
+                          <SearchablePicker
+                            open={showExpenseProjectPicker}
+                            title={t('g.projectOptional')}
+                            items={[{ id: '', label: t('f.notProjectSpecific') }, ...projects.map((p) => ({ id: p.id, label: p.title }))]}
+                            onSelect={(id) => setVoucherForm({ ...voucherForm, projectId: id })}
+                            onClose={() => setShowExpenseProjectPicker(false)}
+                          />
+                        </>
+                      )}
+
+                      {/* Date -- its own bordered row (label+calendar icon on
+                          one side, value+chevron on the other) instead of the
+                          plain underline field shared by the other voucher
+                          types. ltr-num/the chevron here are decorative on top
+                          of a real native date input underneath; see the
+                          other voucher types' own date field below for why
+                          ltr-num matters under Urdu. */}
+                      <div className="bg-white border border-dp-outline-variant rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-dp-on-surface-variant shrink-0">
+                          {t('w.date')} <Calendar size={15} />
+                        </span>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <ChevronDown size={15} className="text-dp-on-surface-variant shrink-0" />
+                          <input
+                            type="date" value={voucherForm.date}
+                            onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })}
+                            className="ltr-num bg-transparent border-0 font-sans text-[13px] font-bold text-dp-on-surface focus:outline-none p-0 w-full"
+                          />
+                        </span>
                       </div>
 
-                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
-                        <p className="voucher-label">{t('z.paidTo')}</p>
-                        <div className="divide-y divide-dp-outline-variant/60">
+                      <div className="space-y-3">
+                        <div className="flex justify-center">
+                          <span className="inline-flex items-center gap-2 bg-dp-primary text-white rounded-full px-4 py-2 font-sans text-[12px] font-bold">
+                            <ListChecks size={15} /> {t('v.expenseDetails')}
+                          </span>
+                        </div>
+                        <div className="space-y-2.5">
                           {voucherLines.map((line, i) => (
-                            <div key={i} className="flex items-start gap-2.5 py-2.5">
+                            <div key={i} className="flex items-center gap-2.5 bg-white border border-dp-outline-variant rounded-xl p-2.5">
                               <button
                                 onClick={() => voucherLines.length > 1 && setVoucherLines(voucherLines.filter((_, idx) => idx !== i))}
                                 disabled={voucherLines.length <= 1}
-                                className="shrink-0 text-dp-on-surface-variant hover:text-dp-error cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-dp-error text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-opacity"
                               >
-                                <Trash2 size={15} />
+                                <Trash2 size={14} />
                               </button>
                               <div className="flex-1 min-w-0">
                                 <SearchableField
-                                  variant="underline" compact
+                                  compact
                                   value={line.account_id} placeholder={t('z.expenseAccount', 'Expense Account')}
                                   items={accountPickerItems((a) => a.type === 'expense')}
                                   onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
@@ -2060,64 +2115,129 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                                 onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))}
                                 onKeyDown={blockNonNumericKeys}
                                 placeholder={t('v.amount', 'Amount')}
-                                className="voucher-underline !w-24 text-end shrink-0"
+                                className="w-24 shrink-0 bg-dp-surface-container-low rounded-lg px-2 py-2.5 text-end font-sans text-[14px] font-bold text-dp-on-surface border-0 focus:outline-none focus:ring-2 focus:ring-dp-secondary"
                               />
                             </div>
                           ))}
                         </div>
-                        <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 mt-3 py-2 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
-                          <Plus size={15} /> {t('f.addLine')}
+                        <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 py-2.5 bg-dp-tertiary-container/70 text-dp-primary rounded-full font-sans text-[12px] font-bold hover:bg-dp-tertiary-container transition-all cursor-pointer">
+                          <span className="w-5 h-5 flex items-center justify-center rounded-full bg-dp-primary text-white shrink-0"><Plus size={13} /></span>
+                          {t('v.addMoreExpense')}
                         </button>
-                        <div className="bg-dp-on-surface rounded-lg px-4 py-3 mt-3 flex items-center justify-between">
-                          <span className="font-sans text-[11px] font-bold text-white/80 uppercase tracking-[0.05em]">{t('a.total')}</span>
-                          <span className="font-sans text-[15px] font-bold text-white">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
+                        <div className="bg-dp-tertiary-container/40 rounded-xl px-4 py-3 flex items-center justify-between">
+                          <span className="font-sans text-[13px] font-bold text-dp-primary">{t('v.totalAmountLabel')}</span>
+                          <span className="font-sans text-[18px] font-black text-dp-primary">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
                         </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex justify-center">
+                          <span className="inline-flex items-center gap-2 bg-dp-primary text-white rounded-full px-4 py-2 font-sans text-[12px] font-bold text-center">
+                            {t('v.paidFromWhichAccount')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowExpensePaidFromPicker(true)}
+                          className="w-full flex items-center justify-between gap-3 bg-white border border-dp-outline-variant rounded-xl px-4 py-3 cursor-pointer hover:border-dp-secondary/50 transition-all"
+                        >
+                          {(() => { const Icon = accountTypeIcon(accounts.find((a) => a.id === voucherForm.fromId)?.type); return <Icon size={18} className="text-dp-primary shrink-0" /> })()}
+                          <span className="flex-1 text-center font-sans text-[13px] font-semibold text-dp-on-surface truncate">
+                            {voucherForm.fromId ? (accounts.find((a) => a.id === voucherForm.fromId)?.name ?? t('a.select')) : t('a.select')}
+                          </span>
+                          <ChevronDown size={16} className="text-dp-on-surface-variant shrink-0" />
+                        </button>
+                        <SearchablePicker
+                          open={showExpensePaidFromPicker}
+                          title={t(cfg.fromLabelKey, cfg.fromLabel)}
+                          items={accountPickerItems(cfg.fromFilter)}
+                          onSelect={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
+                          onClose={() => setShowExpensePaidFromPicker(false)}
+                        />
+                      </div>
+
+                      {/* Reference design labels this "(optional)" -- relaxed
+                          saveMultiLineExpense's previously-required narration
+                          check to match (was a hard validation error before,
+                          flagged separately since that's a behavior change,
+                          not just a style one). */}
+                      <div className="space-y-1.5">
+                        <span className="flex items-center gap-1.5 font-sans text-[12.5px] font-bold text-dp-on-surface">
+                          {t('v.detailedNoteOptional')} <Pencil size={13} className="text-dp-on-surface-variant" />
+                        </span>
+                        <textarea
+                          value={voucherForm.particular}
+                          onChange={(e) => setVoucherForm({ ...voucherForm, particular: e.target.value })}
+                          placeholder={t('v.noteWritePlaceholder')}
+                          rows={2}
+                          className="w-full bg-white border border-dp-outline-variant rounded-xl px-3 py-2.5 font-sans text-[13px] text-dp-on-surface focus:outline-none focus:border-dp-secondary resize-none"
+                        />
+                      </div>
+
+                      <FileAttachment
+                        key={expenseFormResetKey}
+                        label={t('v.attachedFilesOptional')}
+                        pillLabel
+                        icon="camera"
+                        helperText={t('v.takePhotoOrAttachFile')}
+                        currentUrl={voucherAttachment}
+                        onUpload={setVoucherAttachment}
+                      />
+
+                      <div className="flex items-center gap-3">
+                        <button disabled={saving} onClick={saveVoucher} className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                          <Save size={16} /> {t('action.save')}
+                        </button>
+                        <button type="button" onClick={clearExpenseForm} className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 border-2 border-dp-primary text-dp-primary rounded-lg font-sans text-[11px] font-bold hover:bg-dp-primary/5 transition-all cursor-pointer">
+                          <RotateCcw size={15} /> {t('v.clearForm')}
+                        </button>
                       </div>
                     </>
                   ) : (
-                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
-                      <SearchableField
-                        variant="underline"
-                        label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
-                        items={accountPickerItems(cfg.fromFilter)}
-                        onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                      />
-                      <SearchableField
-                        variant="underline"
-                        label={t(cfg.toLabelKey, cfg.toLabel)} value={voucherForm.toId} placeholder={t('a.select')}
-                        items={accountPickerItems(cfg.toFilter)}
-                        onChange={(id) => setVoucherForm({ ...voucherForm, toId: id })}
-                      />
-                    </div>
-                  )}
+                    <>
+                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="voucher-label">{t('w.date')}</label>
+                          <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline ltr-num text-end" />
+                        </div>
+                        <div>
+                          <label className="voucher-label">{t('w.amountPkr')}</label>
+                          <input type="number" min={0} value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} onKeyDown={blockNonNumericKeys} className="voucher-underline" />
+                        </div>
+                      </div>
 
-                  <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
-                    {cfg.partyLabel && (
-                      <div>
-                        <label className="voucher-label">{t(cfg.partyLabelKey ?? '', cfg.partyLabel)}</label>
-                        <input value={voucherForm.party} onChange={(e) => setVoucherForm({ ...voucherForm, party: e.target.value })} className="voucher-underline" />
+                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
+                        <SearchableField
+                          variant="underline"
+                          label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
+                          items={accountPickerItems(cfg.fromFilter)}
+                          onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
+                        />
+                        <SearchableField
+                          variant="underline"
+                          label={t(cfg.toLabelKey, cfg.toLabel)} value={voucherForm.toId} placeholder={t('a.select')}
+                          items={accountPickerItems(cfg.toFilter)}
+                          onChange={(id) => setVoucherForm({ ...voucherForm, toId: id })}
+                        />
                       </div>
-                    )}
-                    <div>
-                      <label className="voucher-label">{t('z.narration')}</label>
-                      <input value={voucherForm.particular} onChange={(e) => setVoucherForm({ ...voucherForm, particular: e.target.value })} className="voucher-underline" placeholder={t('v.whatForTransaction')} />
-                    </div>
-                    {system === 'donors_projects' && activeType === 'expense' && (
-                      <div>
-                        <label className="voucher-label">{t('g.projectOptional')}</label>
-                        <select value={voucherForm.projectId} onChange={(e) => setVoucherForm({ ...voucherForm, projectId: e.target.value })} className="voucher-underline">
-                          <option value="">{t('f.notProjectSpecific')}</option>
-                          {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                        </select>
+
+                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
+                        {cfg.partyLabel && (
+                          <div>
+                            <label className="voucher-label">{t(cfg.partyLabelKey ?? '', cfg.partyLabel)}</label>
+                            <input value={voucherForm.party} onChange={(e) => setVoucherForm({ ...voucherForm, party: e.target.value })} className="voucher-underline" />
+                          </div>
+                        )}
+                        <div>
+                          <label className="voucher-label">{t('z.narration')}</label>
+                          <input value={voucherForm.particular} onChange={(e) => setVoucherForm({ ...voucherForm, particular: e.target.value })} className="voucher-underline" placeholder={t('v.whatForTransaction')} />
+                        </div>
                       </div>
-                    )}
-                  </div>
-                  {activeType === 'expense' && (
-                    <FileAttachment label={t('v.attachBillOptional')} currentUrl={voucherAttachment} onUpload={setVoucherAttachment} />
+                      <button disabled={saving} onClick={saveVoucher} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                        <Save size={16} /> {t('action.save')}
+                      </button>
+                    </>
                   )}
-                  <button disabled={saving} onClick={saveVoucher} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
-                    <Save size={16} /> {t('action.save')}
-                  </button>
                 </div>
               )
             })()}

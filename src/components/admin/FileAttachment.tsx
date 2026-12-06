@@ -3,13 +3,21 @@
 import { useState, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Paperclip, X, FileText, Loader2 } from 'lucide-react'
+import { Paperclip, Camera, X, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface FileAttachmentProps {
   onUpload: (url: string) => void
   currentUrl?: string | null
   label?: string
+  // Every existing caller leaves these unset and keeps the original plain-
+  // label/paperclip look. Added for the Expense voucher's reference-design
+  // reskin, which wants the label itself as a colored pill badge and a
+  // camera icon (plus a second helper line) on the empty-state button —
+  // opt-in rather than forked, so one component still backs every call site.
+  pillLabel?: boolean
+  icon?: 'paperclip' | 'camera'
+  helperText?: string
 }
 
 const MAX_SIZE = 10 * 1024 * 1024
@@ -18,7 +26,7 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 // A receipt photo or scanned document attached to a bill or purchase — unlike
 // ImageUpload (gallery/news content), this also accepts PDFs and lives in its
 // own "attachments" bucket, kept separate from public site image content.
-export function FileAttachment({ onUpload, currentUrl, label = 'Attachment' }: FileAttachmentProps) {
+export function FileAttachment({ onUpload, currentUrl, label = 'Attachment', pillLabel, icon = 'paperclip', helperText }: FileAttachmentProps) {
   const [uploading, setUploading] = useState(false)
   const [fileUrl, setFileUrl] = useState<string | null>(currentUrl ?? null)
   const [fileName, setFileName] = useState<string | null>(currentUrl ? currentUrl.split('/').pop() ?? null : null)
@@ -64,9 +72,19 @@ export function FileAttachment({ onUpload, currentUrl, label = 'Attachment' }: F
     if (inputRef.current) inputRef.current.value = ''
   }
 
+  const EmptyIcon = icon === 'camera' ? Camera : Paperclip
+
   return (
     <div>
-      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{label}</label>
+      {pillLabel ? (
+        <div className="flex justify-center mb-2">
+          <span className="inline-flex items-center gap-2 bg-dp-tertiary-container/70 text-dp-primary rounded-full px-4 py-2 font-sans text-[12px] font-bold">
+            <Paperclip size={14} /> {label}
+          </span>
+        </div>
+      ) : (
+        <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{label}</label>
+      )}
       {fileUrl ? (
         <div className="flex items-center gap-2 px-3 py-2.5 border border-dp-outline-variant rounded-lg bg-dp-surface-container-low/40">
           {isImage(fileUrl) ? (
@@ -85,10 +103,12 @@ export function FileAttachment({ onUpload, currentUrl, label = 'Attachment' }: F
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 border-2 border-dashed border-dp-outline-variant rounded-lg font-sans text-[13.5px] text-dp-on-surface-variant hover:border-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50"
+          className={`w-full flex flex-col items-center justify-center gap-1 px-3 border-2 border-dashed border-dp-outline-variant rounded-lg font-sans text-dp-on-surface-variant hover:border-dp-secondary hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50 ${helperText ? 'py-4' : 'py-2.5'}`}
         >
-          {uploading ? <Loader2 size={16} className="animate-spin" /> : <Paperclip size={15} />}
-          {uploading ? 'Uploading...' : 'Attach receipt / photo / PDF'}
+          <span className="flex items-center gap-2 text-[13.5px]">
+            {uploading ? <Loader2 size={16} className="animate-spin" /> : <EmptyIcon size={15} />}
+            {uploading ? 'Uploading...' : (helperText ?? 'Attach receipt / photo / PDF')}
+          </span>
         </button>
       )}
       <input ref={inputRef} type="file" accept={ACCEPTED.join(',')} onChange={onInputChange} className="hidden" />

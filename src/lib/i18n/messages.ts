@@ -3944,6 +3944,11 @@ export const messages: Record<Locale, Record<string, string>> = {
     'v.noteOptional': 'Note (optional)', 'v.amount': 'Amount',
     'v.whatForTransaction': 'What is this transaction for?', 'v.attachBillOptional': 'Attach Bill (optional)',
     'v.chooseBoth': 'Choose both', 'v.and': 'and', 'v.transactions': 'Transactions',
+    'v.expenseDetails': 'Expense Details', 'v.addMoreExpense': 'Add More Expense', 'v.totalAmountLabel': 'Total Amount:',
+    'v.paidFromWhichAccount': 'Which account was this paid from?', 'v.detailedNoteOptional': 'Detailed Note (optional)',
+    'v.noteWritePlaceholder': 'Write a note...', 'v.attachedFilesOptional': 'Attached Files (optional)',
+    'v.takePhotoOrAttachFile': 'Take a photo or attach a file', 'v.clearForm': 'Clear Form',
+    'v.allExpensesForProject': 'All expenses are for this project',
 
 
 
@@ -10376,6 +10381,11 @@ export const messages: Record<Locale, Record<string, string>> = {
     'v.noteOptional': 'نوٹ (اختیاری)', 'v.amount': 'رقم',
     'v.whatForTransaction': 'یہ لین دین کس کے لیے ہے؟', 'v.attachBillOptional': 'بل منسلک کریں (اختیاری)',
     'v.chooseBoth': 'دونوں منتخب کریں', 'v.and': 'اور', 'v.transactions': 'لین دین',
+    'v.expenseDetails': 'اخراجات کی تفصیلات', 'v.addMoreExpense': 'مزید خرچ شامل کریں', 'v.totalAmountLabel': 'کل رقم:',
+    'v.paidFromWhichAccount': 'ادائیگی کس اکاؤنٹ سے کی گئی؟', 'v.detailedNoteOptional': 'تفصیلی نوٹ (اختیاری)',
+    'v.noteWritePlaceholder': 'کوئی نوٹ لکھیں...', 'v.attachedFilesOptional': 'منسلک فائلیں (اختیاری)',
+    'v.takePhotoOrAttachFile': 'تصویر لیں یا فائل شامل کریں', 'v.clearForm': 'فارم صاف کریں',
+    'v.allExpensesForProject': 'تمام اخراجات اسی پروجیکٹ کے لیے ہیں',
 
 
 
