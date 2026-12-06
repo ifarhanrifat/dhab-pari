@@ -1907,50 +1907,54 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
             {(['expense', 'income', 'contra', 'withdrawal', 'deposit'] as VoucherType[]).includes(activeType as VoucherType) && (() => {
               const cfg = voucherConfig[activeType as VoucherType]
               return (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t(cfg.labelKey, cfg.label)}</h2>
 
                   {activeType === 'expense' && (
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={multiLineExpense} onChange={(e) => setMultiLineExpense(e.target.checked)} className="accent-dp-secondary w-4 h-4" />
-                      <span className="font-sans text-[13.5px] font-semibold text-dp-on-surface">{t('f.splitAccounts')}</span>
-                    </label>
+                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" checked={multiLineExpense} onChange={(e) => setMultiLineExpense(e.target.checked)} className="accent-dp-secondary w-4 h-4" />
+                        <span className="font-sans text-[13px] font-semibold text-dp-on-surface">{t('f.splitAccounts')}</span>
+                      </label>
+                    </div>
                   )}
 
-                  <div className={multiLineExpense && activeType === 'expense' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
+                  <div className={`bg-dp-surface-container-low/60 rounded-xl p-4 grid ${multiLineExpense && activeType === 'expense' ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.date')}</label>
-                      <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="input-field" />
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.date')}</label>
+                      <input type="date" value={voucherForm.date} onChange={(e) => setVoucherForm({ ...voucherForm, date: e.target.value })} className="voucher-underline" />
                     </div>
                     {!(multiLineExpense && activeType === 'expense') && (
                       <div>
-                        <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.amountPkr')}</label>
-                        <input type="number" value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} className="input-field" />
+                        <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
+                        <input type="number" value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} className="voucher-underline" />
                       </div>
                     )}
                   </div>
 
                   {multiLineExpense && activeType === 'expense' ? (
-                    <>
+                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
                       <SearchableField
+                        variant="underline"
                         label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
                         items={accountPickerItems(cfg.fromFilter)}
                         onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
                       />
                       {newAccountLink(voucherAccountTypes[activeType as VoucherType].from, (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, fromId: acc.id }))))}
-                      <p className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em]">{t('f.expenseLines')}</p>
+                      <p className="font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] pt-1">{t('f.expenseLines')}</p>
                       {voucherLines.map((line, i) => (
-                        <div key={i} className="flex items-end gap-2 border border-dp-outline-variant rounded-lg p-3">
+                        <div key={i} className="flex items-end gap-2 bg-white border border-dp-outline-variant rounded-lg p-3">
                           <div className="flex-1 space-y-2">
                             <SearchableField
+                              variant="underline"
                               label={t('z.expenseAccount', 'Expense Account')} value={line.account_id} placeholder={t('a.select')}
                               items={accountPickerItems((a) => a.type === 'expense')}
                               onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
                             />
                             {newAccountLink(['expense'], (a) => handleAccountCreated(a, (acc) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: acc.id } : l)))))}
-                            <div className="grid grid-cols-2 gap-2">
-                              <input type="number" min={0} value={line.amount || ''} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))} placeholder={t('v.amount', 'Amount')} className="input-field" />
-                              <input value={line.description} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, description: e.target.value } : l)))} placeholder={t('v.noteOptional', 'Note (optional)')} className="input-field" />
+                            <div className="grid grid-cols-2 gap-3">
+                              <input type="number" min={0} value={line.amount || ''} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))} placeholder={t('v.amount', 'Amount')} className="voucher-underline" />
+                              <input value={line.description} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, description: e.target.value } : l)))} placeholder={t('v.noteOptional', 'Note (optional)')} className="voucher-underline" />
                             </div>
                           </div>
                           {voucherLines.length > 1 && (
@@ -1961,15 +1965,16 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
                         <Plus size={15} /> {t('f.addLine')}
                       </button>
-                      <div className="bg-dp-surface-container-low rounded-lg px-4 py-3 flex items-center justify-between">
-                        <span className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em]">{t('a.total')}</span>
-                        <span className="font-heading text-[20px] font-bold text-dp-primary">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
+                      <div className="bg-dp-on-surface rounded-lg px-4 py-3 flex items-center justify-between">
+                        <span className="font-sans text-[11px] font-bold text-white/80 uppercase tracking-[0.05em]">{t('a.total')}</span>
+                        <span className="font-sans text-[15px] font-bold text-white">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
                       </div>
-                    </>
+                    </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <SearchableField
+                          variant="underline"
                           label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
                           items={accountPickerItems(cfg.fromFilter)}
                           onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
@@ -1978,6 +1983,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       </div>
                       <div className="space-y-1.5">
                         <SearchableField
+                          variant="underline"
                           label={t(cfg.toLabelKey, cfg.toLabel)} value={voucherForm.toId} placeholder={t('a.select')}
                           items={accountPickerItems(cfg.toFilter)}
                           onChange={(id) => setVoucherForm({ ...voucherForm, toId: id })}
@@ -1987,25 +1993,27 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     </div>
                   )}
 
-                  {cfg.partyLabel && (
+                  <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
+                    {cfg.partyLabel && (
+                      <div>
+                        <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t(cfg.partyLabelKey ?? '', cfg.partyLabel)}</label>
+                        <input value={voucherForm.party} onChange={(e) => setVoucherForm({ ...voucherForm, party: e.target.value })} className="voucher-underline" />
+                      </div>
+                    )}
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t(cfg.partyLabelKey ?? '', cfg.partyLabel)}</label>
-                      <input value={voucherForm.party} onChange={(e) => setVoucherForm({ ...voucherForm, party: e.target.value })} className="input-field" />
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('f.descriptionReq')}</label>
+                      <input value={voucherForm.particular} onChange={(e) => setVoucherForm({ ...voucherForm, particular: e.target.value })} className="voucher-underline" placeholder={t('v.whatForTransaction')} />
                     </div>
-                  )}
-                  <div>
-                    <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('f.descriptionReq')}</label>
-                    <input value={voucherForm.particular} onChange={(e) => setVoucherForm({ ...voucherForm, particular: e.target.value })} className="input-field" placeholder={t('v.whatForTransaction')} />
+                    {system === 'donors_projects' && activeType === 'expense' && (
+                      <div>
+                        <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('g.projectOptional')}</label>
+                        <select value={voucherForm.projectId} onChange={(e) => setVoucherForm({ ...voucherForm, projectId: e.target.value })} className="voucher-underline">
+                          <option value="">{t('f.notProjectSpecific')}</option>
+                          {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                        </select>
+                      </div>
+                    )}
                   </div>
-                  {system === 'donors_projects' && activeType === 'expense' && (
-                    <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('g.projectOptional')}</label>
-                      <select value={voucherForm.projectId} onChange={(e) => setVoucherForm({ ...voucherForm, projectId: e.target.value })} className="input-field">
-                        <option value="">{t('f.notProjectSpecific')}</option>
-                        {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                      </select>
-                    </div>
-                  )}
                   {activeType === 'expense' && (
                     <FileAttachment label={t('v.attachBillOptional')} currentUrl={voucherAttachment} onUpload={setVoucherAttachment} />
                   )}
@@ -2020,25 +2028,25 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               const available = projectBalances[transferForm.fromProjectId] ?? 0
               const over = transferForm.fromProjectId !== '' && transferForm.amount > available
               return (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <h2 className="font-heading text-[14px] font-bold text-dp-primary">{t('pt.title')}</h2>
-                  <p className="font-sans text-[13px] text-dp-on-surface-variant -mt-2">{t('pt.blurb')}</p>
+                  <p className="font-sans text-[13px] text-dp-on-surface-variant -mt-1">{t('pt.blurb')}</p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.date')}</label>
-                      <input type="date" value={transferForm.date} onChange={(e) => setTransferForm({ ...transferForm, date: e.target.value })} className="input-field" />
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.date')}</label>
+                      <input type="date" value={transferForm.date} onChange={(e) => setTransferForm({ ...transferForm, date: e.target.value })} className="voucher-underline" />
                     </div>
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.amountPkr')}</label>
-                      <input type="number" value={transferForm.amount || ''} onChange={(e) => setTransferForm({ ...transferForm, amount: +e.target.value })} className="input-field" />
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('w.amountPkr')}</label>
+                      <input type="number" value={transferForm.amount || ''} onChange={(e) => setTransferForm({ ...transferForm, amount: +e.target.value })} className="voucher-underline" />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pt.fromProject')}</label>
-                      <select value={transferForm.fromProjectId} onChange={(e) => setTransferForm({ ...transferForm, fromProjectId: e.target.value })} className="input-field">
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('pt.fromProject')}</label>
+                      <select value={transferForm.fromProjectId} onChange={(e) => setTransferForm({ ...transferForm, fromProjectId: e.target.value })} className="voucher-underline">
                         <option value="">{t('pt.choose')}</option>
                         {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                       </select>
@@ -2046,36 +2054,38 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           that spends it — the alternative is finding out from
                           a refusal after the form is filled in. */}
                       {transferForm.fromProjectId && (
-                        <p className={`font-sans text-[12px] mt-1.5 font-semibold ${over ? 'text-dp-error' : 'text-dp-on-surface-variant'}`}>
+                        <p className={`font-sans text-[11px] mt-1.5 font-semibold ${over ? 'text-dp-error' : 'text-dp-on-surface-variant'}`}>
                           {t('pt.available')} {fmtAmount(available)}
                         </p>
                       )}
                     </div>
                     <div>
-                      <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pt.toProject')}</label>
-                      <select value={transferForm.toProjectId} onChange={(e) => setTransferForm({ ...transferForm, toProjectId: e.target.value })} className="input-field">
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('pt.toProject')}</label>
+                      <select value={transferForm.toProjectId} onChange={(e) => setTransferForm({ ...transferForm, toProjectId: e.target.value })} className="voucher-underline">
                         <option value="">{t('pt.choose')}</option>
                         {projects.filter((p) => p.id !== transferForm.fromProjectId).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                       </select>
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pt.meeting')}</label>
-                    <select value={transferForm.meetingId} onChange={(e) => setTransferForm({ ...transferForm, meetingId: e.target.value })} className="input-field">
-                      <option value="">{t('pt.noMeeting')}</option>
-                      {meetings.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {new Date(m.meeting_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}{m.title ? ` — ${m.title}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
+                    <div>
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('pt.meeting')}</label>
+                      <select value={transferForm.meetingId} onChange={(e) => setTransferForm({ ...transferForm, meetingId: e.target.value })} className="voucher-underline">
+                        <option value="">{t('pt.noMeeting')}</option>
+                        {meetings.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {new Date(m.meeting_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}{m.title ? ` — ${m.title}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div>
-                    <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('pt.reason')}</label>
-                    <textarea value={transferForm.particular} onChange={(e) => setTransferForm({ ...transferForm, particular: e.target.value })}
-                      rows={2} placeholder={t('pt.reasonPlaceholder')} className="input-field resize-none" />
+                    <div>
+                      <label className="block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1">{t('pt.reason')}</label>
+                      <textarea value={transferForm.particular} onChange={(e) => setTransferForm({ ...transferForm, particular: e.target.value })}
+                        rows={2} placeholder={t('pt.reasonPlaceholder')} className="voucher-underline resize-none" />
+                    </div>
                   </div>
 
                   {over && (

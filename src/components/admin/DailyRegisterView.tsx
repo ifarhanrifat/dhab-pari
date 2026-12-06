@@ -129,8 +129,8 @@ export function DailyRegisterView({ system, backHref }: DailyRegisterViewProps) 
           even in Urdu mode regardless of which page rendered it. */}
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center justify-between mb-6 print:hidden">
         {backHref ? (
-          <Link href={backHref} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[14px] font-semibold">
-            <ArrowLeft size={16} className={isUrdu ? 'rotate-180' : ''} /> {t('g.backToTransactions')}
+          <Link href={backHref} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold">
+            <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('g.backToTransactions')}
           </Link>
         ) : <div />}
         <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
@@ -141,11 +141,11 @@ export function DailyRegisterView({ system, backHref }: DailyRegisterViewProps) 
       <div className="bg-white rounded-lg border border-dp-outline-variant p-4 mb-4 flex flex-wrap items-end gap-4 print:hidden">
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('a.from')}</label>
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field" />
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field text-[13px]" />
         </div>
         <div>
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">To</label>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field text-[13px]" />
         </div>
         <button onClick={() => { setFrom(today()); setTo(today()) }} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer">
           {t('y.today')}

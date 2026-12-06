@@ -116,6 +116,11 @@ interface SearchableFieldProps {
   searchPlaceholder?: string
   extraAction?: { label: string; onClick: () => void }
   compact?: boolean
+  // 'boxed' (default) renders like every other .input-field across admin/
+  // portal. 'underline' is the Material label-above-underlined-value look
+  // requested for the voucher/transfer forms specifically — every existing
+  // caller omits this and keeps the boxed look unchanged.
+  variant?: 'boxed' | 'underline'
 }
 
 // Drop-in replacement for a plain <select> — renders like .input-field, opens
@@ -123,18 +128,26 @@ interface SearchableFieldProps {
 // where a native <select> becomes unusable without search.
 export function SearchableField({
   label, value, items, onChange, placeholder, disabled,
-  pickerTitle, searchPlaceholder, extraAction, compact,
+  pickerTitle, searchPlaceholder, extraAction, compact, variant = 'boxed',
 }: SearchableFieldProps) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const selected = items.find((i) => i.id === value)
   return (
     <div>
-      {label && <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{label}</label>}
+      {label && (
+        <label className={variant === 'underline'
+          ? 'block font-sans text-[11px] font-medium text-dp-on-surface-variant mb-1'
+          : 'block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5'}>
+          {label}
+        </label>
+      )}
       <button
         type="button" disabled={disabled}
         onClick={() => setOpen(true)}
-        className="input-field flex items-center justify-between text-start disabled:bg-dp-surface-container-low disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer"
+        className={variant === 'underline'
+          ? 'voucher-underline flex items-center justify-between text-start disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer'
+          : 'input-field flex items-center justify-between text-start disabled:bg-dp-surface-container-low disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer'}
       >
         <span className={`truncate ${selected ? 'text-dp-on-surface' : 'text-dp-on-surface-variant'}`}>{selected ? selected.label : (placeholder ?? t('a.select'))}</span>
         <ChevronDown size={15} className="text-dp-on-surface-variant shrink-0 ms-2" />

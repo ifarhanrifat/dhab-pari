@@ -403,6 +403,38 @@ select.input-field {
   height: 52px;
 }
 
+/* --- Voucher/Transfer forms: underlined Material-style fields, 2026-12-06 ---
+   Requested reskin to match a reference bookkeeping app's "Create Expense /
+   Create Receipt" screens — label above, underlined value, no box — instead
+   of the bordered .input-field look. Scoped to its own class rather than
+   changed on .input-field itself, which every other admin/portal form still
+   uses as-is; only the Expense/Income/Contra/Withdrawal/Deposit voucher
+   form and the Project Transfer form opt into this. */
+.voucher-underline {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--color-dp-outline-variant);
+  border-radius: 0;
+  padding: 7px 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-dp-on-surface);
+  transition: border-color .15s;
+}
+.voucher-underline:focus {
+  outline: none;
+  border-bottom-color: var(--color-dp-primary);
+}
+.voucher-underline::placeholder {
+  color: var(--color-dp-on-surface-variant);
+  font-weight: 400;
+}
+.voucher-underline:disabled {
+  color: var(--color-dp-on-surface-variant);
+}
+
 /* --- Toolbar / filter rows ---
    Filter bars mixed .input-field (py-3, 16px text) with buttons using
    px-4 py-2 / px-3 py-2.5 / px-5 py-2.5, so a row of controls stair-stepped
