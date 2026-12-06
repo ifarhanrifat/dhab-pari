@@ -2088,7 +2088,13 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                         </div>
                         <div className="space-y-2.5">
                           {voucherLines.map((line, i) => (
-                            <div key={i} className="flex items-center gap-2.5 bg-white border border-dp-outline-variant rounded-xl p-2.5">
+                            // items-start, not items-center: the account column is two lines tall
+                            // (picker button + note input), the trash button and amount box are
+                            // each one line -- items-center centered both of those against the
+                            // FULL two-line height, pushing them down below the account picker's
+                            // own row instead of sitting level with it. Same bug, same fix, as the
+                            // earlier underline-style design's line items.
+                            <div key={i} className="flex items-start gap-2.5 bg-white border border-dp-outline-variant rounded-xl p-2.5">
                               <button
                                 onClick={() => voucherLines.length > 1 && setVoucherLines(voucherLines.filter((_, idx) => idx !== i))}
                                 disabled={voucherLines.length <= 1}
