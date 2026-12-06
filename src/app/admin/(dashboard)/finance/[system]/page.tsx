@@ -1781,6 +1781,15 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
     return creditNormalType(a.type) ? a.opening_balance - net : a.opening_balance + net
   }
 
+  // A native <input type="number"> still accepts "e"/"E" (scientific
+  // notation) and "+"/"-" as valid keystrokes even with min={0} set — min
+  // only blocks the spinner arrows and form submission, not typing. An
+  // amount field has no legitimate use for any of those, so block them at
+  // the keystroke level instead of just relying on min/the number parse.
+  const blockNonNumericKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault()
+  }
+
   const accountPickerItems = (filter: (a: Account) => boolean) =>
     accounts.filter(filter).map((a) => ({
       id: a.id, label: a.name, sublabel: `${fmtAmount(accountBalanceOf(a))}`,
@@ -1947,7 +1956,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     {activeType !== 'expense' && (
                       <div>
                         <label className="voucher-label">{t('w.amountPkr')}</label>
-                        <input type="number" value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} className="voucher-underline" />
+                        <input type="number" min={0} value={voucherForm.amount || ''} onChange={(e) => setVoucherForm({ ...voucherForm, amount: +e.target.value })} onKeyDown={blockNonNumericKeys} className="voucher-underline" />
                       </div>
                     )}
                   </div>
@@ -1992,6 +2001,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                               <input
                                 type="number" min={0} value={line.amount || ''}
                                 onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))}
+                                onKeyDown={blockNonNumericKeys}
                                 placeholder={t('v.amount', 'Amount')}
                                 className="voucher-underline !w-24 text-end shrink-0"
                               />
@@ -2070,7 +2080,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                     </div>
                     <div>
                       <label className="voucher-label">{t('w.amountPkr')}</label>
-                      <input type="number" value={transferForm.amount || ''} onChange={(e) => setTransferForm({ ...transferForm, amount: +e.target.value })} className="voucher-underline" />
+                      <input type="number" min={0} value={transferForm.amount || ''} onChange={(e) => setTransferForm({ ...transferForm, amount: +e.target.value })} onKeyDown={blockNonNumericKeys} className="voucher-underline" />
                     </div>
                   </div>
 
