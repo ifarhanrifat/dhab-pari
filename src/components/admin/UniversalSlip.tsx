@@ -78,15 +78,21 @@ function L({ data, k, className = '', style, stack = false, phrase = false }: { 
           pixel size — sized down (em, so it scales with whatever this
           label's own size is) rather than up, so a bilingual pair like
           "Paid To / ادائیگی بنام" doesn't read as the Urdu half shouting
-          over the English half.
+          over the English half. Only when there's an English half to
+          shout over, though — real bug, found live: a slip set to Urdu-
+          only mode (no `en` at all) still got this same 0.82em shrink with
+          nothing beside it to balance against, so every label rendered
+          noticeably smaller than the same Urdu text elsewhere in the
+          admin UI, which was never shrunk this way.
           letterSpacing: 'normal' resets whatever tracking the caller (e.g.
           the type badge's uppercase-tracked pill) put on this element —
           real bug, found and confirmed with html2canvas-pro directly: any
           positive letter-spacing on this cursive Nastaliq run breaks its
           letter-joining specifically during rasterization (renders fine
           live in a browser, comes out as unconnected/garbled glyphs in the
-          exported PNG/PDF). Latin tracking is fine; Urdu never wants it. */}
-      {ur && <span style={{ fontFamily: 'var(--font-urdu), serif', fontSize: '0.82em', letterSpacing: 'normal', ...(phrase ? { whiteSpace: 'nowrap' } : null) }}>{ur.trim().replace(/:$/, '')}</span>}
+          exported PNG/PDF). Latin tracking is fine; Urdu never wants it.
+          Always applied, bilingual or not. */}
+      {ur && <span style={{ fontFamily: 'var(--font-urdu), serif', fontSize: en ? '0.82em' : '1em', letterSpacing: 'normal', ...(phrase ? { whiteSpace: 'nowrap' } : null) }}>{ur.trim().replace(/:$/, '')}</span>}
     </span>
   )
 }
@@ -275,6 +281,11 @@ export const UniversalSlip = forwardRef<HTMLDivElement, Props>(function Universa
 
   const titleKey: DocStringKey = data.kind === 'salary' ? 'titleSalarySlip' : isBill ? 'titleBill' : isPurchase ? 'titlePaymentVoucher' : 'titleReceipt'
   const partyKey: DocStringKey = data.kind === 'salary' ? 'employee' : isPurchase ? 'paidTo' : isDonation ? 'donor' : isBill ? 'billedTo' : 'receivedFrom'
+  // The meta block's number column used to head itself with titleKey again —
+  // the exact same words as the badge sitting right above it ("Payment
+  // Voucher" over "Payment Voucher"). This heads it with what the number
+  // actually is instead.
+  const numberLabelKey: DocStringKey = data.kind === 'salary' ? 'slipHash' : isBill ? 'billHash' : isPurchase ? 'voucherHash' : 'receiptHash'
 
   // A muted, desaturated badge per document type — the same "designate it at
   // a glance" job as this app's own status pills elsewhere (paid/overdue on a
@@ -513,7 +524,7 @@ export const UniversalSlip = forwardRef<HTMLDivElement, Props>(function Universa
               own would add three lines of roll while flattening the hierarchy
               that makes the number easy to find. */}
           <div style={{ marginTop: 6, borderTop: `1px solid ${RULE}`, paddingTop: 5, display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <Stacked data={data} k={titleKey} labelSize={f(1)} valueStyle={{ fontWeight: 700, fontSize: b(1.1) }}>
+            <Stacked data={data} k={numberLabelKey} labelSize={f(1)} valueStyle={{ fontWeight: 700, fontSize: b(1.1) }}>
               {unconfirmed
                 // The one value here that is words rather than a figure, so it
                 // gets the stacked bilingual treatment and is allowed to wrap —
@@ -569,7 +580,7 @@ export const UniversalSlip = forwardRef<HTMLDivElement, Props>(function Universa
           </div>
           <div style={{ minWidth: 0 }}>
             <Stacked
-              data={data} k={titleKey} labelSize={f(1)} align="right"
+              data={data} k={numberLabelKey} labelSize={f(1)} align="right"
               valueStyle={unconfirmed
                 ? { fontWeight: 700, fontSize: b(0.95), color: '#b3261e' }
                 : { fontWeight: 700, fontSize: b(1.15) - 2 }}

@@ -91,6 +91,15 @@ export const DOC_STRINGS = {
   titleBill: { en: 'Bill', ur: 'بل' },
   titlePaymentVoucher: { en: 'Payment Voucher', ur: 'ادائیگی واؤچر' },
   titleReceipt: { en: 'Receipt', ur: 'رسید' },
+  // The number-column heading on the meta block (Stacked, next to the party
+  // column) used to reuse titleKey itself — so a payment voucher's own
+  // document number sat under a heading that just repeated "Payment Voucher"
+  // a second time, right under the badge that already says it. These give
+  // each kind its own "<Thing> #" heading instead, matching billHash/
+  // receiptHash below, which already existed for bill/receipt but were never
+  // extended to voucher or salary slip.
+  voucherHash: { en: 'Voucher #', ur: 'واؤچر نمبر ' },
+  slipHash: { en: 'Slip #', ur: 'پرچی نمبر ' },
   // Donation receipts speak in donation vocabulary throughout, not the generic
   // debtor/collection vocabulary a water bill uses:
   //   donationReceived   — the amount on THIS receipt (replaces "Total"/کل)
