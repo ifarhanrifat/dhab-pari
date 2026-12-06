@@ -2009,7 +2009,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   {activeType === 'expense' && (
                     <FileAttachment label={t('v.attachBillOptional')} currentUrl={voucherAttachment} onUpload={setVoucherAttachment} />
                   )}
-                  <button disabled={saving} onClick={saveVoucher} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                  <button disabled={saving} onClick={saveVoucher} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     <Save size={16} /> {t('action.save')}
                   </button>
                 </div>
@@ -2085,7 +2085,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   )}
 
                   <button disabled={savingTransfer || over} onClick={saveProjectTransfer}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     <Save size={16} /> {t('pt.save')}
                   </button>
                 </div>
@@ -2169,7 +2169,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       <span className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em]">{t('f.receiptTotal')}</span>
                       <span className="font-heading text-[20px] font-bold text-dp-primary">{fmtAmount(cashReceiptBills.filter((b) => b.selected).reduce((s, b) => s + (b.amount || 0), 0) + (cashReceiptAdvance ? cashReceiptAdvanceAmount : 0))}</span>
                     </div>
-                    <button disabled={savingCashReceipt} onClick={saveCashReceipt} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                    <button disabled={savingCashReceipt} onClick={saveCashReceipt} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                       <Save size={16} /> {t('f.saveCashReceipt')}
                     </button>
                   </>
@@ -2473,7 +2473,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   )}
                 </div>
 
-                <button disabled={saving} onClick={editingBill ? updateBill : saveBill} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                <button disabled={saving} onClick={editingBill ? updateBill : saveBill} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={16} /> {editingBill ? 'Update Bill' : 'Generate Bill'}
                 </button>
               </div>
@@ -2550,7 +2550,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <span className="font-heading text-[26px] font-bold text-dp-primary">{fmtAmount(purchaseTotal)}</span>
                 </div>
 
-                <button disabled={saving} onClick={savePurchaseBill} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                <button disabled={saving} onClick={savePurchaseBill} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={16} /> {t('f.savePurchaseBill')}
                 </button>
               </div>
@@ -2660,7 +2660,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   <input type="checkbox" checked={donationForm.is_anonymous} onChange={(e) => setDonationForm({ ...donationForm, is_anonymous: e.target.checked })} className="accent-dp-secondary" />
                   <span className="font-sans text-[14px]">{t('f.anonymousDonor')}</span>
                 </label>
-                <button disabled={saving} onClick={saveDonation} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                <button disabled={saving} onClick={saveDonation} className="flex items-center gap-2 px-5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <Save size={16} /> {t('f.recordDonation')}
                 </button>
               </div>

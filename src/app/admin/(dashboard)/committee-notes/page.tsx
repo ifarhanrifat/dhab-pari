@@ -212,7 +212,7 @@ export default function CommitteeNotesPage() {
                 <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1.5">{t('cmn.linkedProjectHint')}</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('cmn.publishToHomepage')}</span></label>
-              <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{editing ? t('cmn.updateNote') : t('cmn.createNote')}</button>
+              <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{editing ? t('cmn.updateNote') : t('cmn.createNote')}</button>
             </div>
           </div>
         </div>

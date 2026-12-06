@@ -128,7 +128,7 @@ export function AddDonorModal({ onClose, onCreated }: AddDonorModalProps) {
               </div>
             )}
           </div>
-          <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+          <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             {saving ? t('dn.saving') : t('dn.addDonor')}
           </button>
         </div>

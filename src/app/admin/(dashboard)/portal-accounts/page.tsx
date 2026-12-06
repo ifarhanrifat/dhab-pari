@@ -268,7 +268,7 @@ export default function PortalAccountsPage() {
             </div>
             <input autoFocus type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder={t('pa.newPasswordPlaceholder')} className="input-field" />
             <PasswordChecklist password={newPassword} />
-            <button disabled={busyId === passwordFor} onClick={resetPassword} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 mt-4">
+            <button disabled={busyId === passwordFor} onClick={resetPassword} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 mt-4">
               {t('pa.confirmReset')}
             </button>
           </div>
@@ -287,7 +287,7 @@ export default function PortalAccountsPage() {
               <option value="">{t('pa.none')}</option>
               {consumers.map((c) => <option key={c.consumer_id} value={c.consumer_id}>{c.consumer_id}{c.name ? ` — ${c.name}` : ''}</option>)}
             </select>
-            <button disabled={busyId === linkingFor} onClick={saveLink} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+            <button disabled={busyId === linkingFor} onClick={saveLink} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
               {t('action.save')}
             </button>
           </div>
@@ -311,7 +311,7 @@ export default function PortalAccountsPage() {
                 label: `${a.donor_account_no ?? '—'} — ${a.name}${a.donor_key ? ` · ${a.donor_key}` : ''}`,
               }))}
             />
-            <button disabled={busyId === linkingDonorFor} onClick={saveLinkDonor} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 mt-4">
+            <button disabled={busyId === linkingDonorFor} onClick={saveLinkDonor} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50 mt-4">
               {t('action.save')}
             </button>
           </div>

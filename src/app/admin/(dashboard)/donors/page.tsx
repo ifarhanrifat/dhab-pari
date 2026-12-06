@@ -693,9 +693,9 @@ function AdminDonorsPageInner() {
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={editForm.is_anonymous} onChange={(e) => setEditForm({ ...editForm, is_anonymous: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('f.anonymousDonor')}</span></label>
 
               {editTarget.is_verified ? (
-                <button onClick={saveEdits} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('g.saveChanges')}</button>
+                <button onClick={saveEdits} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('g.saveChanges')}</button>
               ) : (
-                <button onClick={confirmDonation} disabled={confirming} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                <button onClick={confirmDonation} disabled={confirming} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                   <ShieldCheck size={16} /> {confirming ? t('dn.confirming') : t('dn.confirmDonationBtn')}
                 </button>
               )}
@@ -760,7 +760,7 @@ function AdminDonorsPageInner() {
             )}
 
             <button disabled={confirmingBatch || !batchItems} onClick={confirmWholeBatch}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
               <CheckCircle size={16} /> {confirmingBatch ? t('dn.confirmingEllipsis') : `${t('dn.confirmAll')} ${batchItems?.length ?? ''} ${t('dn.confirmAllItems')}`}
             </button>
             <p className="font-sans text-[11px] text-dp-on-surface-variant mt-2.5 text-center">

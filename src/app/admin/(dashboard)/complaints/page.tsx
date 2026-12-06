@@ -240,7 +240,7 @@ export default function ComplaintsPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('y.complaint')}</label>
                 <textarea value={form.complaint_text} onChange={(e) => setForm({ ...form, complaint_text: e.target.value })} rows={4} className="input-field resize-none" />
               </div>
-              <button disabled={saving} onClick={createComplaint} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={saving} onClick={createComplaint} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {saving ? t('cp.saving') : t('cp.registerComplaintBtn')}
               </button>
             </div>

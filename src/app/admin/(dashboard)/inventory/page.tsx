@@ -683,7 +683,7 @@ export default function InventoryPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('z.reorderOptional')}</label>
                 <input type="number" value={itemForm.reorder_level || ''} onChange={(e) => setItemForm({ ...itemForm, reorder_level: +e.target.value })} className="input-field" />
               </div>
-              <button onClick={saveItem} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={saveItem} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <Save size={16} /> {tr('iv.saveItem')}
               </button>
             </div>
@@ -711,7 +711,7 @@ export default function InventoryPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{tr('a.descriptionOptional')}</label>
                 <input value={serviceForm.description} onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })} className="input-field" />
               </div>
-              <button onClick={saveService} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={saveService} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <Save size={16} /> {tr('iv.saveService')}
               </button>
             </div>
@@ -750,7 +750,7 @@ export default function InventoryPage() {
                 <input value={purchaseForm.note} onChange={(e) => setPurchaseForm({ ...purchaseForm, note: e.target.value })} className="input-field" />
               </div>
               <p className="font-sans text-[12.5px] text-dp-on-surface-variant">Total: {fmt(purchaseForm.quantity * purchaseForm.unit_cost_at_time)}</p>
-              <button onClick={savePurchase} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={savePurchase} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <ShoppingCart size={16} /> {tr('iv.recordPurchase')}
               </button>
             </div>
@@ -770,7 +770,7 @@ export default function InventoryPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{tr('a.name')}</label>
                 <input value={newTemplateName} onChange={(e) => setNewTemplateName(e.target.value)} className="input-field" placeholder="e.g. Commercial Connection" />
               </div>
-              <button onClick={addTemplate} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={addTemplate} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <Save size={16} /> {tr('iv.create')}
               </button>
             </div>

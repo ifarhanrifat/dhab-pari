@@ -1506,7 +1506,7 @@ function AdminVehiclesInner() {
                 {!vehicleForm.portal_user_id && <p className="font-sans text-[10.5px] text-dp-on-surface-variant mt-1">{t('mk.fleetNeedsKeeperHint')}</p>}
               </div>
 
-              <button onClick={saveVehicle} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
+              <button onClick={saveVehicle} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
             </div>
           </div>
         </div>
@@ -1578,7 +1578,7 @@ function AdminVehiclesInner() {
                 />
               </div>
 
-              <button onClick={saveRoute} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
+              <button onClick={saveRoute} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
             </div>
           </div>
         </div>
@@ -1623,7 +1623,7 @@ function AdminVehiclesInner() {
                 <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('cm.mapPinsLabel')}</label>
                 <LeafletSinglePinPicker lat={addaForm.lat} lng={addaForm.lng} onChange={(pin) => setAddaForm({ ...addaForm, lat: pin?.lat ?? null, lng: pin?.lng ?? null })} />
               </div>
-              <button onClick={saveAdda} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
+              <button onClick={saveAdda} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{saving ? t('action.saving') : t('g.saveChanges')}</button>
             </div>
           </div>
         </div>

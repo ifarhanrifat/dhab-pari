@@ -421,7 +421,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
       {showResolve && (
         <Modal title="Mark Resolved" onClose={() => setShowResolve(false)}>
           <textarea value={resolveNote} onChange={(e) => setResolveNote(e.target.value)} rows={3} placeholder="What was done to fix it? (optional)" className="input-field resize-none mb-4" />
-          <button disabled={busy} onClick={resolve} className="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">{t('cp.submitVerification')}</button>
+          <button disabled={busy} onClick={resolve} className="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">{t('cp.submitVerification')}</button>
         </Modal>
       )}
       {showExtend && (
@@ -430,7 +430,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
           <input type="number" min={1} value={extendDays} onChange={(e) => setExtendDays(+e.target.value)} className="input-field mb-4" />
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('cp.reasonOptional')}</label>
           <textarea value={extendNote} onChange={(e) => setExtendNote(e.target.value)} rows={2} className="input-field resize-none mb-4" />
-          <button disabled={busy} onClick={extend} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{t('cp.extend')}</button>
+          <button disabled={busy} onClick={extend} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">{t('cp.extend')}</button>
         </Modal>
       )}
       {showVerifyDecision && (
@@ -439,7 +439,7 @@ export default function ComplaintDetailPage({ params }: { params: Promise<{ id: 
           <button
             disabled={busy}
             onClick={decideVerification}
-            className={`w-full py-2.5 rounded-lg font-sans font-semibold transition-all cursor-pointer disabled:opacity-50 text-white ${showVerifyDecision === 'verify' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-dp-error hover:opacity-90'}`}
+            className={`w-full py-2.5 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50 text-white ${showVerifyDecision === 'verify' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-dp-error hover:opacity-90'}`}
           >
             {showVerifyDecision === 'verify' ? 'Confirm Verified' : 'Send Back to Handler'}
           </button>

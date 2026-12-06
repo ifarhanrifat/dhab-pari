@@ -98,7 +98,7 @@ export default function AdminCropPricesPage() {
                   {UNITS.map((u) => <option key={u} value={u}>{t(`ag.unit.${u}`)}</option>)}
                 </select>
               </div>
-              <button onClick={save} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('ic.updateBtn') : t('ag.addBtn')}</button>
+              <button onClick={save} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('ic.updateBtn') : t('ag.addBtn')}</button>
             </div>
           </div>
         </div>

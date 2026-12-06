@@ -1641,7 +1641,7 @@ function BillingPageInner() {
                 <input type="number" value={newConsumer.monthly_rate || ''} onChange={(e) => setNewConsumer({ ...newConsumer, monthly_rate: +e.target.value })} className="input-field" />
               </Field>
             </div>
-            <button onClick={addConsumer} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('billing.addConsumer')}</button>
+            <button onClick={addConsumer} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{t('billing.addConsumer')}</button>
           </div>
         </Modal>
       )}
@@ -1693,7 +1693,7 @@ function BillingPageInner() {
                 <input type="number" value={editForm.monthly_rate || ''} onChange={(e) => setEditForm({ ...editForm, monthly_rate: +e.target.value })} className="input-field" />
               </Field>
             </div>
-            <button disabled={savingEdit} onClick={saveEditConsumer} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+            <button disabled={savingEdit} onClick={saveEditConsumer} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               {savingEdit ? t('em.saving') : t('g.saveChanges')}
             </button>
           </div>
@@ -1728,7 +1728,7 @@ function BillingPageInner() {
             <p dir={isUrdu ? 'rtl' : undefined} className="font-sans text-[12px] text-dp-on-surface-variant bg-red-50 border border-red-200 rounded-lg px-3 py-2">
               {t('billing.disconnectCannotUndo')}
             </p>
-            <button disabled={disconnecting || !disconnectPreview} onClick={confirmDisconnect} className="w-full bg-dp-error text-white py-3 rounded-lg font-sans font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
+            <button disabled={disconnecting || !disconnectPreview} onClick={confirmDisconnect} className="w-full bg-dp-error text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
               {disconnecting ? t('billing.processing') : t('billing.confirmPermanentDisconnection')}
             </button>
           </div>
@@ -1771,7 +1771,7 @@ function BillingPageInner() {
                 <option value="yearly">{t('billing.freqYearly')}</option>
               </select>
             )}
-            <button disabled={settingUpBilling} onClick={saveBillingSetup} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+            <button disabled={settingUpBilling} onClick={saveBillingSetup} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               {settingUpBilling ? 'Saving...' : 'Save'}
             </button>
           </div>

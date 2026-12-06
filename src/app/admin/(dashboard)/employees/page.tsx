@@ -356,7 +356,7 @@ export default function EmployeesPage() {
                   <input type="checkbox" checked={form.is_active} onChange={(ev) => setForm({ ...form, is_active: ev.target.checked })} /> {t('em.active')}
                 </label>
               )}
-              <button disabled={saving} onClick={saveEmployee} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={saving} onClick={saveEmployee} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {saving ? t('em.saving') : t('em.save')}
               </button>
             </div>
@@ -395,7 +395,7 @@ export default function EmployeesPage() {
                 <input value={advanceForm.note} onChange={(ev) => setAdvanceForm({ ...advanceForm, note: ev.target.value })} className="input-field" />
               </div>
               <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('em.reducesNote')}</p>
-              <button disabled={givingAdvance} onClick={giveAdvance} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={givingAdvance} onClick={giveAdvance} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <HandCoins size={15} /> {givingAdvance ? t('em.recording') : t('em.giveAdvanceTitle')}
               </button>
             </div>
@@ -427,7 +427,7 @@ export default function EmployeesPage() {
               <p className="font-sans text-[13px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em]">{t('em.addRole')}</p>
               <input value={newRole.label_en} onChange={(e) => setNewRole({ ...newRole, label_en: e.target.value })} placeholder={t('em.addRolePlaceholderEn')} className="input-field" />
               <input value={newRole.label_ur} onChange={(e) => setNewRole({ ...newRole, label_ur: e.target.value })} placeholder="اردو لیبل" dir="rtl" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} />
-              <button disabled={savingRole} onClick={addRole} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingRole} onClick={addRole} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {savingRole ? t('em.adding') : t('em.addRoleBtn')}
               </button>
             </div>
@@ -876,7 +876,7 @@ function PayslipButton({
                     </div>
                   )}
 
-                  <button disabled={saving} onClick={savePayslip} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                  <button disabled={saving} onClick={savePayslip} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                     {saving ? t('em.saving') : existing?.recognition_voucher_id ? t('em.updatePayslip') : t('em.savePayslip')}
                   </button>
 

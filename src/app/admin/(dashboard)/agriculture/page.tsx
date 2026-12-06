@@ -349,7 +349,7 @@ export default function AdminAgriculturePage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('agh.lastVerified')}</label>
                 <input type="date" value={schemeForm.last_verified_at} onChange={(e) => setSchemeForm({ ...schemeForm, last_verified_at: e.target.value })} className="input-field" />
               </div>
-              <button onClick={saveScheme} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingScheme ? t('ic.updateBtn') : t('agh.addBtn')}</button>
+              <button onClick={saveScheme} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingScheme ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
         </div>
@@ -373,7 +373,7 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.sprayTimingUr')} value={diseaseForm.spray_timing_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, spray_timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.preventionEn')} value={diseaseForm.prevention} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.preventionUr')} value={diseaseForm.prevention_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <button onClick={saveDisease} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingDisease ? t('ic.updateBtn') : t('agh.addBtn')}</button>
+              <button onClick={saveDisease} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingDisease ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
         </div>
@@ -395,7 +395,7 @@ export default function AdminAgriculturePage() {
               <input placeholder={t('agh.phone')} value={centerForm.phone} onChange={(e) => setCenterForm({ ...centerForm, phone: e.target.value })} className="input-field" dir="ltr" />
               <input placeholder={t('agh.addressEn')} value={centerForm.address} onChange={(e) => setCenterForm({ ...centerForm, address: e.target.value })} className="input-field" />
               <input placeholder={t('agh.addressUr')} value={centerForm.address_ur} onChange={(e) => setCenterForm({ ...centerForm, address_ur: e.target.value })} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <button onClick={saveCenter} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingCenter ? t('ic.updateBtn') : t('agh.addBtn')}</button>
+              <button onClick={saveCenter} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingCenter ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
         </div>
@@ -419,7 +419,7 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.timingUr')} value={livestockForm.timing_ur} onChange={(e) => setLivestockForm({ ...livestockForm, timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.careTipsEn')} value={livestockForm.care_tips} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.careTipsUr')} value={livestockForm.care_tips_ur} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <button onClick={saveLivestock} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingLivestock ? t('ic.updateBtn') : t('agh.addBtn')}</button>
+              <button onClick={saveLivestock} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingLivestock ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
         </div>

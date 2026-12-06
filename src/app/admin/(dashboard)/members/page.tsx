@@ -155,7 +155,7 @@ export default function AdminMembersPage() {
                   </div>
                 )}
               </div>
-              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('mb.updateMemberBtn') : t('mb.addMemberBtn')}</button>
+              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('mb.updateMemberBtn') : t('mb.addMemberBtn')}</button>
             </div>
           </div>
         </div>

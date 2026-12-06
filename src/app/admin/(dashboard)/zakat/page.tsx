@@ -360,7 +360,7 @@ export default function ZakatPage() {
               </div>
 
               <button disabled={busy} onClick={createRound}
-                className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 {busy ? t('action.saving') : t('zk.openRound')}
               </button>
             </div>
@@ -409,7 +409,7 @@ export default function ZakatPage() {
               rows={2} className="input-field resize-none mb-4" />
 
             <button disabled={busy} onClick={disburse}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <HandCoins size={16} /> {busy ? t('action.saving') : t('zk.recordHandover')}
             </button>
           </div>

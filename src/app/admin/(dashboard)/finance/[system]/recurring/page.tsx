@@ -397,7 +397,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
                 <button
                   disabled={selectedHistoryIds.size === 0}
                   onClick={() => setConfirmDeleteHistory(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40"
+                  className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-40"
                 >
                   <Trash2 size={16} /> Delete Selected ({selectedHistoryIds.size})
                 </button>
@@ -526,7 +526,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
                 <input value={form.particular} onChange={(e) => setForm({ ...form, particular: e.target.value })} className="input-field" />
               </div>
 
-              <button disabled={saving} onClick={save} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={saving} onClick={save} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {saving ? 'Creating...' : 'Create Recurring Schedule'}
               </button>
             </div>

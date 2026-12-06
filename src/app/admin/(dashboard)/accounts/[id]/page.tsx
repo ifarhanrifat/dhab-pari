@@ -846,7 +846,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('a.noteOptional')}</label>
                 <input value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} className="input-field" />
               </div>
-              <button disabled={paying} onClick={savePayment} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={paying} onClick={savePayment} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Banknote size={16} /> {t('billing.recordPayment')}
               </button>
             </div>
@@ -880,7 +880,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                   <input type="number" value={manualForm.credit || ''} onChange={(e) => setManualForm({ ...manualForm, credit: +e.target.value })} className="input-field" />
                 </div>
               </div>
-              <button onClick={saveManualEntry} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              <button onClick={saveManualEntry} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
                 <Save size={16} /> {t('y.addEntry')}
               </button>
             </div>

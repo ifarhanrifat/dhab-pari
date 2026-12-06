@@ -219,7 +219,7 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
                 <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('y.publishNow')}</span></label>
                 <label className="flex items-center gap-2 cursor-pointer" title={t('y.featuredHint')}><input type="checkbox" checked={form.is_featured} onChange={(e) => setForm({ ...form, is_featured: e.target.checked })} className="accent-amber-500" /><span className="font-sans text-[14px] flex items-center gap-1"><Star size={14} className="text-amber-600" />{t('y.featured')}</span></label>
               </div>
-              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('nw.updatePostBtn') : t('nw.createPostBtn')}</button>
+              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('nw.updatePostBtn') : t('nw.createPostBtn')}</button>
             </div>
           </div>
         </div>

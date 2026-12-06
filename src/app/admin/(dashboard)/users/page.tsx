@@ -1001,7 +1001,7 @@ export default function AdminUsersPage() {
                 </label>
                 <p className="font-sans text-[11.5px] text-indigo-800 mt-1.5">{t('us.needsVerifierNote')}</p>
               </div>
-              <button disabled={savingCollector} onClick={saveCollectorSettings} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              <button disabled={savingCollector} onClick={saveCollectorSettings} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {savingCollector ? t('em.saving') : t('g.saveChanges')}
               </button>
             </div>

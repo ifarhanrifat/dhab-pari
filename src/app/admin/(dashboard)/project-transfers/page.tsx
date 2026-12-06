@@ -98,7 +98,7 @@ export default function ProjectTransfersPage() {
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('y.agendaApprovalRef')}</label>
           <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={t('pt.referencePlaceholder')} className="input-field" />
         </div>
-        <button onClick={submit} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+        <button onClick={submit} disabled={saving} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
           {saving ? t('pt.transferring') : t('pt.transferFundsBtn')}
         </button>
       </div>

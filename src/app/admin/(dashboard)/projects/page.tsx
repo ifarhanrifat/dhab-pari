@@ -443,7 +443,7 @@ export default function AdminProjectsPage() {
                 </div>
               </div>
 
-              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">{editing ? t('pj.updateProjectBtn') : t('pj.createProjectBtn')}</button>
+              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{editing ? t('pj.updateProjectBtn') : t('pj.createProjectBtn')}</button>
             </div>
           </div>
         </div>

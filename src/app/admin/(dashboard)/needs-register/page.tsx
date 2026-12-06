@@ -551,7 +551,7 @@ export default function NeedsRegisterPage() {
               </label>
 
               <button disabled={saving} onClick={save}
-                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {saving ? t('action.saving') : editingId ? t('g.saveChanges') : t('nr.addHousehold')}
               </button>
             </div>
@@ -594,7 +594,7 @@ export default function NeedsRegisterPage() {
               rows={2} className="input-field resize-none mb-4" />
 
             <button onClick={submitVerification}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
               <CheckCircle2 size={16} /> {t('nr.v.record')}
             </button>
           </div>

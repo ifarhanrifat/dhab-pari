@@ -113,7 +113,7 @@ export default function AdminProfilePage() {
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ap.newEmail')}</label>
           <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="input-field" dir="ltr" />
         </div>
-        <button onClick={changeEmail} disabled={sendingEmailChange} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+        <button onClick={changeEmail} disabled={sendingEmailChange} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
           {sendingEmailChange ? t('ap.sending') : t('ap.sendConfirmation')}
         </button>
       </div>
@@ -143,7 +143,7 @@ export default function AdminProfilePage() {
           <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('g.confirmNewPassword')}</label>
           <input type={showNewPassword ? 'text' : 'password'} value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} autoComplete="new-password" className="input-field" />
         </div>
-        <button onClick={changePassword} disabled={changingPassword} className="w-full border border-dp-outline-variant text-dp-on-surface rounded-lg py-3 font-sans font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
+        <button onClick={changePassword} disabled={changingPassword} className="w-full border border-dp-outline-variant text-dp-on-surface rounded-lg py-3 font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container transition-all disabled:opacity-50">
           {changingPassword ? t('p.changing') : t('p.changePassword')}
         </button>
       </div>

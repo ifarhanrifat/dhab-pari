@@ -1899,7 +1899,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <label className="block font-sans text-[12.5px] font-bold text-dp-primary mb-1.5">{t('pool.coverNote')}</label>
             <textarea value={collCoverNote} onChange={(e) => setCollCoverNote(e.target.value)} rows={2} className="input-field mb-4" />
             <button onClick={submitCollCover} disabled={busy}
-              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? t('action.saving') : t('pool.confirmCover')}
             </button>
           </div>
@@ -2090,7 +2090,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             </select>
 
             <button disabled={busy} onClick={payInstalmentNow}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.pay')}
             </button>
           </div>
@@ -2156,7 +2156,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             </div>
             <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-4">{t('wz.ins.autoSendHint')}</p>
             <button disabled={busy} onClick={saveInstalmentPlan}
-              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               {busy ? t('action.saving') : t('action.save')}
             </button>
           </div>
@@ -2230,7 +2230,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               <option value="hostel">{t('wz.payTo.hostel')}</option>
             </select>
             <button disabled={busy} onClick={startGrant}
-              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               {busy ? t('action.saving') : t('wz.grant.start')}
             </button>
           </div>
@@ -2250,7 +2250,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <textarea value={stopGrantReason} onChange={(e) => setStopGrantReason(e.target.value)}
               rows={3} placeholder={t('wz.grant.stopReasonPlaceholder')} className="input-field mb-4" />
             <button disabled={busy} onClick={stopGrant}
-              className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
               <StopCircle size={16} /> {busy ? t('action.saving') : t('wz.grant.stop')}
             </button>
           </div>
@@ -2284,7 +2284,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <textarea value={checkInForm.note} onChange={(e) => setCheckInForm({ ...checkInForm, note: e.target.value })}
               rows={2} placeholder={t('wz.checkin.notePlaceholder')} className="input-field mb-4" />
             <button disabled={busy} onClick={submitCheckIn}
-              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               {busy ? t('action.saving') : t('action.save')}
             </button>
           </div>
@@ -2306,7 +2306,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('wz.employ.note')}</label>
             <input value={employForm.note} onChange={(e) => setEmployForm({ ...employForm, note: e.target.value })} className="input-field mb-4" />
             <button disabled={busy} onClick={submitMarkEmployed}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">
               <Briefcase size={16} /> {busy ? t('action.saving') : t('wz.employ.button')}
             </button>
           </div>
@@ -2396,7 +2396,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                   </p>
                 </div>
                 <button disabled={busy || calendarSelected.size === 0} onClick={submitCalendarPay}
-                  className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                  className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.cal.paySelected')}
                 </button>
               </>
@@ -2477,7 +2477,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
                   </p>
                 </div>
                 <button disabled={busy || payoutCalendarSelected.size === 0} onClick={submitPayoutCalendarPay}
-                  className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                  className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                   <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.pcal.paySelected')}
                 </button>
               </>
@@ -2525,7 +2525,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             </div>
 
             <button disabled={busy} onClick={verifyAgreement}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50 mt-4">
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50 mt-4">
               <ShieldCheck size={16} /> {busy ? t('action.saving') : t('wz.ag.confirmVerify')}
             </button>
           </div>
@@ -2558,7 +2558,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               onChange={(e) => setReadjustForm({ ...readjustForm, reason: e.target.value })} className="input-field mb-3" />
 
             <button disabled={busy || !readjustForm.new_end_date} onClick={submitReadjust}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <RotateCcw size={16} /> {busy ? t('action.saving') : t('wz.readjust.submit')}
             </button>
           </div>
@@ -2587,7 +2587,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               <option value="easypaisa">{t('w.easypaisa')}</option>
             </select>
             <button disabled={busy} onClick={submitPayCharge}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.ins.recordPayment')}
             </button>
           </div>
@@ -2613,7 +2613,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               <option value="easypaisa">{t('w.easypaisa')}</option>
             </select>
             <button disabled={busy} onClick={submitPayDisbursement}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50">
               <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.plan.releaseTitle')}
             </button>
           </div>
@@ -2640,7 +2640,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               rows={3} className="input-field resize-none mb-4" />
 
             <button disabled={busy} onClick={writeOff}
-              className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-error text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 transition-all cursor-pointer disabled:opacity-50">
               <Ban size={16} /> {busy ? t('action.saving') : t('wz.writeOff')}
             </button>
           </div>
@@ -2855,7 +2855,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               rows={3} className="input-field resize-none mb-4" />
 
             <button disabled={busy} onClick={saveVerification}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Save size={16} /> {busy ? t('action.saving') : t('wz.saveVerification')}
             </button>
           </div>
@@ -3125,7 +3125,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-4">{t('wz.d.internalHint')}</p>
 
             <button disabled={busy} onClick={recordDecision}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Gavel size={16} /> {busy ? t('action.saving') : t('wz.d.record')}
             </button>
           </div>
@@ -3163,7 +3163,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-4">{t('wz.plan.startHint')}</p>
 
             <button disabled={busy} onClick={generatePlan}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <CalendarClock size={16} /> {busy ? t('action.saving') : t('wz.plan.create')}
             </button>
           </div>
@@ -3200,7 +3200,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-4">{t('wz.repayHint')}</p>
 
             <button disabled={busy} onClick={recordRepayment}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <HandCoins size={16} /> {busy ? t('action.saving') : t('wz.repayRecord')}
             </button>
           </div>
@@ -3334,7 +3334,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               </div>
 
               <button disabled={busy} onClick={addApplicant}
-                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {busy ? t('action.saving') : t('wz.submitApplication')}
               </button>
             </div>
@@ -3376,7 +3376,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
               rows={2} placeholder={t('wz.f.conditionPlaceholder')} className="input-field resize-none mb-4" />
 
             <button disabled={busy} onClick={grantAward}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Award size={16} /> {busy ? t('action.saving') : t('wz.grantAward')}
             </button>
           </div>
@@ -3414,7 +3414,7 @@ const open = applications.filter((a) => ['submitted', 'screening', 'verified', '
             <input value={instalmentForm.description} onChange={(e) => setInstalmentForm({ ...instalmentForm, description: e.target.value })} className="input-field mb-4" />
 
             <button disabled={busy} onClick={addInstalment}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Plus size={16} /> {busy ? t('action.saving') : t('wz.addInstalment')}
             </button>
           </div>

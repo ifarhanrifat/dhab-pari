@@ -1576,7 +1576,7 @@ export default function KafalatPage() {
               </div>
 
               <button disabled={busy} onClick={addChild}
-                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+                className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
                 <Save size={16} /> {busy ? t('action.saving') : t('kf.addChild')}
               </button>
             </div>
@@ -1619,7 +1619,7 @@ export default function KafalatPage() {
             </div>
 
             <button disabled={busy} onClick={savePackage}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Plus size={16} /> {busy ? t('action.saving') : t('action.save')}
             </button>
           </div>
@@ -1872,7 +1872,7 @@ export default function KafalatPage() {
             <label className="block font-sans text-[12.5px] font-bold text-dp-primary mb-1.5">{t('pool.coverNote')}</label>
             <textarea value={coverNote} onChange={(e) => setCoverNote(e.target.value)} rows={2} className="input-field mb-4" />
             <button onClick={submitCover} disabled={busy}
-              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? t('action.saving') : t('pool.confirmCover')}
             </button>
           </div>
@@ -1919,7 +1919,7 @@ export default function KafalatPage() {
             <textarea value={feeForm.note} rows={2} onChange={(e) => setFeeForm({ ...feeForm, note: e.target.value })} className="input-field mb-4" />
 
             <button disabled={busy} onClick={submitPayFee}
-              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? t('action.saving') : t('kf.confirmPay')}
             </button>
           </div>
@@ -2040,7 +2040,7 @@ export default function KafalatPage() {
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-3">{t('kf.monthly.approvalNote')}</p>
 
                 <button disabled={monthlyBusy} onClick={submitMonthlyPayment}
-                  className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+                  className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
                   {monthlyBusy ? t('action.saving') : t('kf.monthly.save')}
                 </button>
               </>
@@ -2082,7 +2082,7 @@ export default function KafalatPage() {
             </div>
 
             <button onClick={printRecordNow}
-              className="w-full flex items-center justify-center gap-2 bg-dp-primary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 cursor-pointer">
+              className="w-full flex items-center justify-center gap-2 bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 cursor-pointer">
               <Printer size={16} /> {t('kf.record.print')}
             </button>
           </div>

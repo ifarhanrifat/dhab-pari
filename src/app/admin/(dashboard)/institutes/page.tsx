@@ -141,7 +141,7 @@ export default function InstitutesPage() {
                 <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-4 h-4 accent-dp-secondary" />
                 <span className="font-sans text-[13px] text-dp-on-surface">{t('g.active')}</span>
               </label>
-              <button onClick={save} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+              <button onClick={save} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                 {saving ? t('action.saving') : t('action.save')}
               </button>
             </div>

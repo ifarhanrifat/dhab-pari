@@ -76,7 +76,7 @@ export function QuickAddAccountModal({ system, allowedTypes, onClose, onCreated 
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('y.openingOptional')}</label>
             <input type="number" value={openingBalance || ''} onChange={(e) => setOpeningBalance(+e.target.value)} className="input-field" />
           </div>
-          <button disabled={saving} onClick={save} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+          <button disabled={saving} onClick={save} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
             <Save size={16} /> {saving ? 'Creating...' : 'Create Account'}
           </button>
         </div>

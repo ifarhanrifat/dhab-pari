@@ -828,7 +828,7 @@ export default function EsalESawabPage() {
             <input type="number" min={0} value={itemForm.expected_life_years || ''}
               onChange={(e) => setItemForm({ ...itemForm, expected_life_years: +e.target.value })} className="input-field mb-4" />
             <button disabled={busy} onClick={editingItem ? saveEditItem : saveNewItem}
-              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? t('action.saving') : t('action.save')}
             </button>
           </div>
@@ -854,7 +854,7 @@ export default function EsalESawabPage() {
             <label className="block font-sans text-[12.5px] font-bold text-dp-primary mb-1.5">{t('pool.coverNote')}</label>
             <textarea value={coverNote} onChange={(e) => setCoverNote(e.target.value)} rows={2} className="input-field mb-4" />
             <button onClick={submitCover} disabled={busy}
-              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              className="w-full bg-dp-primary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? t('action.saving') : t('pool.confirmCover')}
             </button>
           </div>
@@ -895,7 +895,7 @@ export default function EsalESawabPage() {
             )}
 
             <button disabled={busy} onClick={approve}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Check size={16} /> {busy ? t('action.saving') : t('es.approve')}
             </button>
           </div>
@@ -939,7 +939,7 @@ export default function EsalESawabPage() {
             </div>
 
             <button disabled={busy} onClick={logMaintenance}
-              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+              className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
               <Plus size={16} /> {busy ? t('action.saving') : t('es.m.save')}
             </button>
           </div>

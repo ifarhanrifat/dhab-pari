@@ -156,7 +156,7 @@ export default function ImportLegacyPage() {
           )}
 
           {phase === 'previewed' && (
-            <button onClick={startImport} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">
+            <button onClick={startImport} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">
               {t('il.startImport')}
             </button>
           )}

@@ -137,7 +137,7 @@ export default function AdminCivicReportsPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('cr.adminNotes')}</label>
                 <textarea value={notesDraft} onChange={(e) => setNotesDraft(e.target.value)} rows={3} className="input-field resize-none" placeholder={t('cr.adminNotesPlaceholder')} />
               </div>
-              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('ic.updateBtn')}</button>
+              <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{t('ic.updateBtn')}</button>
             </div>
           </div>
         </div>

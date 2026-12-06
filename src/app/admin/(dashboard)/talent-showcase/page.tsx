@@ -405,7 +405,7 @@ export default function TalentShowcaseAdminPage() {
                 </div>
               )}
 
-              <button onClick={save} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+              <button onClick={save} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
                 {saving ? t('action.saving') : editing ? t('action.save') : t('ts.submitForReview')}
               </button>
             </div>
