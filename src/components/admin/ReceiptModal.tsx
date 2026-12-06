@@ -157,17 +157,17 @@ export function ReceiptModal({ data, phone, onClose, system }: ReceiptModalProps
       <div className="bg-white rounded-lg max-h-[92vh] max-w-full overflow-y-auto print:max-h-none print:overflow-visible print:rounded-none shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-dp-outline-variant print:hidden">
           <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
-            <button onClick={() => chooseFormat('pdf')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${format === 'pdf' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PDF</button>
-            <button onClick={() => chooseFormat('png')} className={`px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${format === 'png' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PNG</button>
+            <button onClick={() => chooseFormat('pdf')} className={`px-2.5 py-1 rounded-md text-[10.5px] font-sans font-semibold cursor-pointer transition-all ${format === 'pdf' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PDF</button>
+            <button onClick={() => chooseFormat('png')} className={`px-2.5 py-1 rounded-md text-[10.5px] font-sans font-semibold cursor-pointer transition-all ${format === 'png' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>PNG</button>
           </div>
           <div className="flex items-center gap-2">
             {template === 'universal' && (
               <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1">
-                <button onClick={() => chooseSlipFormat('a4')} title="A4 printer / PDF" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${slipFormat === 'a4' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>
-                  <FileText size={13} /> A4
+                <button onClick={() => chooseSlipFormat('a4')} title="A4 printer / PDF" className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-sans font-semibold cursor-pointer transition-all ${slipFormat === 'a4' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>
+                  <FileText size={12} /> A4
                 </button>
-                <button onClick={() => chooseSlipFormat('thermal')} title="58/80mm Bluetooth thermal printer" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-sans font-semibold cursor-pointer transition-all ${slipFormat === 'thermal' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>
-                  <Receipt size={13} /> {t('y.thermal')}
+                <button onClick={() => chooseSlipFormat('thermal')} title="58/80mm Bluetooth thermal printer" className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-sans font-semibold cursor-pointer transition-all ${slipFormat === 'thermal' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant'}`}>
+                  <Receipt size={12} /> {t('y.thermal')}
                 </button>
               </div>
             )}
@@ -197,14 +197,14 @@ export function ReceiptModal({ data, phone, onClose, system }: ReceiptModalProps
             one you cannot read at all. shrink-0 is what makes that real —
             without it flex would shrink the buttons rather than overflow. */}
         <div className="flex items-center gap-2 px-4 py-3 border-t border-dp-outline-variant print:hidden overflow-x-auto">
-          <button disabled={busy || !template} onClick={handlePrint} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
-            <Printer size={14} className="shrink-0" /> {t('g.print')}
+          <button disabled={busy || !template} onClick={handlePrint} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[10.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+            <Printer size={13} className="shrink-0" /> {t('g.print')}
           </button>
-          <button disabled={busy || !template} onClick={handleDownload} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-4 py-2.5 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
-            <Download size={14} className="shrink-0" /> Download {format.toUpperCase()}
+          <button disabled={busy || !template} onClick={handleDownload} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[10.5px] font-semibold text-dp-on-surface hover:bg-dp-surface-container-low transition-all cursor-pointer disabled:opacity-50">
+            <Download size={13} className="shrink-0" /> Download {format.toUpperCase()}
           </button>
-          <button disabled={busy || !template} onClick={handleShare} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
-            <Share2 size={14} className="shrink-0" /> {t('y.shareWhatsapp')}
+          <button disabled={busy || !template} onClick={handleShare} className="flex-1 shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[10.5px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
+            <Share2 size={13} className="shrink-0" /> {t('y.shareWhatsapp')}
           </button>
         </div>
       </div>

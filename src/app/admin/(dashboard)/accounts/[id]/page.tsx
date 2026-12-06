@@ -559,7 +559,12 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="font-heading text-[14px] font-bold text-dp-primary">{accountPrimaryName}</h1>
-            {lang === 'ur' && accountSecondaryName && (
+            {/* A project's own title often has no real separate English
+                name -- name_ur was seeded as a copy of name rather than a
+                real translation, which showed the identical text twice
+                stacked on top of itself. Only show the second line when
+                it's actually a different string. */}
+            {lang === 'ur' && accountSecondaryName && accountSecondaryName.trim() !== accountPrimaryName.trim() && (
               <p className="text-[15px] text-dp-on-surface-variant">
                 {accountSecondaryName}
               </p>
