@@ -1933,43 +1933,62 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                   </div>
 
                   {multiLineExpense && activeType === 'expense' ? (
-                    <div className="bg-dp-surface-container-low/60 rounded-xl p-4 space-y-3">
-                      <SearchableField
-                        variant="underline"
-                        label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
-                        items={accountPickerItems(cfg.fromFilter)}
-                        onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
-                      />
-                      {newAccountLink(voucherAccountTypes[activeType as VoucherType].from, (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, fromId: acc.id }))))}
-                      <p className="font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] pt-1">{t('f.expenseLines')}</p>
-                      {voucherLines.map((line, i) => (
-                        <div key={i} className="flex items-end gap-2 bg-white border border-dp-outline-variant rounded-lg p-3">
-                          <div className="flex-1 space-y-2">
-                            <SearchableField
-                              variant="underline"
-                              label={t('z.expenseAccount', 'Expense Account')} value={line.account_id} placeholder={t('a.select')}
-                              items={accountPickerItems((a) => a.type === 'expense')}
-                              onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
-                            />
-                            {newAccountLink(['expense'], (a) => handleAccountCreated(a, (acc) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: acc.id } : l)))))}
-                            <div className="grid grid-cols-2 gap-3">
-                              <input type="number" min={0} value={line.amount || ''} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))} placeholder={t('v.amount', 'Amount')} className="voucher-underline" />
-                              <input value={line.description} onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, description: e.target.value } : l)))} placeholder={t('v.noteOptional', 'Note (optional)')} className="voucher-underline" />
-                            </div>
-                          </div>
-                          {voucherLines.length > 1 && (
-                            <button onClick={() => setVoucherLines(voucherLines.filter((_, idx) => idx !== i))} className="p-2 text-dp-on-surface-variant hover:text-dp-error cursor-pointer shrink-0"><Trash2 size={15} /></button>
-                          )}
-                        </div>
-                      ))}
-                      <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
-                        <Plus size={15} /> {t('f.addLine')}
-                      </button>
-                      <div className="bg-dp-on-surface rounded-lg px-4 py-3 flex items-center justify-between">
-                        <span className="font-sans text-[11px] font-bold text-white/80 uppercase tracking-[0.05em]">{t('a.total')}</span>
-                        <span className="font-sans text-[15px] font-bold text-white">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
+                    <>
+                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
+                        <SearchableField
+                          variant="underline"
+                          label={t(cfg.fromLabelKey, cfg.fromLabel)} value={voucherForm.fromId} placeholder={t('a.select')}
+                          items={accountPickerItems(cfg.fromFilter)}
+                          onChange={(id) => setVoucherForm({ ...voucherForm, fromId: id })}
+                          extraAction={{ label: '+ ' + t('y.newAccount'), onClick: () => setQuickAddFor({ types: voucherAccountTypes[activeType as VoucherType].from, onPick: (a) => handleAccountCreated(a, (acc) => setVoucherForm((f) => ({ ...f, fromId: acc.id }))) }) }}
+                        />
                       </div>
-                    </div>
+
+                      <div className="bg-dp-surface-container-low/60 rounded-xl p-4">
+                        <p className="font-sans text-[11px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-1">{t('f.expenseLines')}</p>
+                        <div className="divide-y divide-dp-outline-variant/60">
+                          {voucherLines.map((line, i) => (
+                            <div key={i} className="flex items-center gap-2.5 py-2.5">
+                              <button
+                                onClick={() => voucherLines.length > 1 && setVoucherLines(voucherLines.filter((_, idx) => idx !== i))}
+                                disabled={voucherLines.length <= 1}
+                                className="shrink-0 text-dp-on-surface-variant hover:text-dp-error cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                              <div className="flex-1 min-w-0">
+                                <SearchableField
+                                  variant="underline" compact
+                                  value={line.account_id} placeholder={t('z.expenseAccount', 'Expense Account')}
+                                  items={accountPickerItems((a) => a.type === 'expense')}
+                                  onChange={(id) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: id } : l)))}
+                                  extraAction={{ label: '+ ' + t('y.newAccount'), onClick: () => setQuickAddFor({ types: ['expense'], onPick: (a) => handleAccountCreated(a, (acc) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, account_id: acc.id } : l)))) }) }}
+                                />
+                                <input
+                                  value={line.description}
+                                  onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, description: e.target.value } : l)))}
+                                  placeholder={t('v.noteOptional', 'Note (optional)')}
+                                  className="w-full bg-transparent border-0 font-sans text-[11px] text-dp-on-surface-variant mt-1 focus:outline-none"
+                                />
+                              </div>
+                              <input
+                                type="number" min={0} value={line.amount || ''}
+                                onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))}
+                                placeholder={t('v.amount', 'Amount')}
+                                className="voucher-underline w-24 text-end shrink-0"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <button onClick={() => setVoucherLines([...voucherLines, { account_id: '', amount: 0, description: '' }])} className="w-full flex items-center justify-center gap-2 mt-3 py-2 border-2 border-dp-secondary text-dp-secondary rounded-full font-sans text-[11px] font-bold hover:bg-dp-secondary/5 transition-all cursor-pointer">
+                          <Plus size={15} /> {t('f.addLine')}
+                        </button>
+                        <div className="bg-dp-on-surface rounded-lg px-4 py-3 mt-3 flex items-center justify-between">
+                          <span className="font-sans text-[11px] font-bold text-white/80 uppercase tracking-[0.05em]">{t('a.total')}</span>
+                          <span className="font-sans text-[15px] font-bold text-white">{fmtAmount(voucherLines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
+                        </div>
+                      </div>
+                    </>
                   ) : (
                     <div className="bg-dp-surface-container-low/60 rounded-xl p-4 grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
