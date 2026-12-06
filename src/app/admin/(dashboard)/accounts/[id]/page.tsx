@@ -692,7 +692,35 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
 
       <div className="hidden md:block print:block bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-start min-w-[720px]">
+          {/* Real report, 2026-12-06: same bug as the Reports page's own
+              Account Statement (auto layout + 3 text-end amount columns,
+              each forced to a 120px floor by the global print rule below,
+              left almost nothing for Particular on a printed page -- it
+              wrapped one word per line). Same fix: table-layout:fixed with
+              its own %-based colgroup instead of leaving sizing to content,
+              so Particular gets a guaranteed, generous share of the row on
+              screen and on paper alike. Actions is print:hidden on its own
+              <col> too (not just its th/td) -- once it collapses in print,
+              its share folds into Particular's unconstrained column instead
+              of sitting there reserved and unused. */}
+          <table className="w-full text-start min-w-[720px] [table-layout:fixed]">
+            <colgroup>
+              <col className="w-[9%]" />
+              <col className="w-[9%]" />
+              <col />
+              <col className="w-[12%]" />
+              {consumerInfo && <col className="w-[8%]" />}
+              {account.type === 'donor' ? (
+                <col className="w-[11%]" />
+              ) : (
+                <>
+                  <col className="w-[11%]" />
+                  <col className="w-[11%]" />
+                </>
+              )}
+              <col className="w-[13%]" />
+              <col className="print:hidden w-[9%]" />
+            </colgroup>
             <thead>
               <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
                 <th className="px-4 py-2.5 w-[85px]">{dt(lang, 'date')}</th>
