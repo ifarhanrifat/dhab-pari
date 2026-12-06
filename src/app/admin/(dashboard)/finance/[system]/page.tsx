@@ -1993,7 +1993,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                                 type="number" min={0} value={line.amount || ''}
                                 onChange={(e) => setVoucherLines(voucherLines.map((l, idx) => (idx === i ? { ...l, amount: +e.target.value } : l)))}
                                 placeholder={t('v.amount', 'Amount')}
-                                className="voucher-underline w-24 text-end shrink-0"
+                                className="voucher-underline !w-24 text-end shrink-0"
                               />
                             </div>
                           ))}

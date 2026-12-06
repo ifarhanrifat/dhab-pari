@@ -409,43 +409,57 @@ select.input-field {
    of the bordered .input-field look. Scoped to its own class rather than
    changed on .input-field itself, which every other admin/portal form still
    uses as-is; only the Expense/Income/Contra/Withdrawal/Deposit voucher
-   form and the Project Transfer form opt into this. */
-.voucher-underline {
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1.5px solid var(--color-dp-outline-variant);
-  border-radius: 0;
-  padding: 7px 0;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-dp-on-surface);
-  transition: border-color .15s;
-}
-.voucher-underline:focus {
-  outline: none;
-  border-bottom-color: var(--color-dp-primary);
-}
-.voucher-underline::placeholder {
-  color: var(--color-dp-on-surface-variant);
-  font-weight: 400;
-}
-.voucher-underline:disabled {
-  color: var(--color-dp-on-surface-variant);
-}
-/* The reference's field labels (Date, Payment No., Paid From, Paid To,
-   Narration) all render in one accent blue, not the muted gray every
-   other admin label uses — a deliberate, isolated exception matching
-   that specific screenshot. Scoped to this one class, not a site token,
-   so it never leaks into any other form's label color. */
-.voucher-label {
-  display: block;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 600;
-  color: #3b6ea5;
-  margin-bottom: 4px;
+   form and the Project Transfer form opt into this.
+
+   Wrapped in @layer components (unlike .input-field above, which predates
+   this and gets away with it only because every one of ITS overrides uses
+   a forced !-important utility): Tailwind v4 emits its own utilities inside
+   @layer utilities, and per the CSS cascade-layers spec, any UNLAYERED rule
+   beats every layered one regardless of specificity. A plain top-level
+   `.voucher-underline { width: 100% }` silently beat a plain `w-24` on the
+   per-line amount field — real bug, found live: the amount box rendered at
+   full width instead of 24, fighting the account picker beside it for the
+   same space and squeezing its selected-account label down to nothing.
+   Layering this class lets an ordinary Tailwind utility override it like
+   any normal component class, no !-prefix required. */
+@layer components {
+  .voucher-underline {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--color-dp-outline-variant);
+    border-radius: 0;
+    padding: 7px 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-dp-on-surface);
+    transition: border-color .15s;
+  }
+  .voucher-underline:focus {
+    outline: none;
+    border-bottom-color: var(--color-dp-primary);
+  }
+  .voucher-underline::placeholder {
+    color: var(--color-dp-on-surface-variant);
+    font-weight: 400;
+  }
+  .voucher-underline:disabled {
+    color: var(--color-dp-on-surface-variant);
+  }
+  /* The reference's field labels (Date, Payment No., Paid From, Paid To,
+     Narration) all render in one accent blue, not the muted gray every
+     other admin label uses — a deliberate, isolated exception matching
+     that specific screenshot. Scoped to this one class, not a site token,
+     so it never leaks into any other form's label color. */
+  .voucher-label {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: #3b6ea5;
+    margin-bottom: 4px;
+  }
 }
 
 /* --- Toolbar / filter rows ---
