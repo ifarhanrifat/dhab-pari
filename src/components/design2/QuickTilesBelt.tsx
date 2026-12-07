@@ -46,20 +46,18 @@ export function QuickTilesBelt({ tiles }: { tiles: QuickTile[] }) {
       {tiles.map((tile, i) => {
         const inner = (
           <>
-            <span className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${tile.tint}`}><tile.emoji size={17} /></span>
-            {/* whitespace-nowrap removed, 2026-12-04: real overflow found live
-                -- several Urdu labels (e.g. "گاؤں کا روزگار بورڈ", "عطیہ
-                دہندگان - شفافیت") are much longer than the short English
-                fallback text ("Jobs", "Donors") this 84px-wide card was
-                tuned against, so forcing one line ran the text straight
-                out of the card and over its neighbour. w-full lets it wrap
-                within the card's own width instead of its own content
-                width; line-clamp-2 caps it at two lines so every tile in
-                the belt still lines up at the same height. */}
-            <span className="text-[10.5px] font-semibold text-center leading-tight w-full line-clamp-2">{tile.label}</span>
+            <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${tile.tint}`}><tile.emoji size={15} /></span>
+            {/* Real report, 2026-12-07: the long page-title labels that
+                forced this onto 2 lines (and the box tall enough to fit
+                them) are gone now -- every tile's own label (Home2's
+                `tiles` array) is a short, tile-specific word, so one line
+                with truncate is enough; no more line-clamp-2/w-full wrap,
+                and the box itself (py-2.5→py-2, gap-1.5→gap-1, smaller
+                icon chip) is shorter to match. */}
+            <span className="text-[10.5px] font-semibold text-center leading-tight truncate max-w-full">{tile.label}</span>
           </>
         )
-        const cls = "flex-none w-[84px] mx-1 bg-white border border-dp2-card-border rounded-2xl py-2.5 px-1.5 flex flex-col items-center gap-1.5"
+        const cls = "flex-none w-[84px] mx-1 bg-white border border-dp2-card-border rounded-2xl py-2 px-1.5 flex flex-col items-center gap-1"
         const key = `${hidden ? 'b' : 'a'}-${i}`
         return tile.href ? (
           <Link key={key} href={tile.href} className={cls} tabIndex={hidden ? -1 : undefined}>{inner}</Link>

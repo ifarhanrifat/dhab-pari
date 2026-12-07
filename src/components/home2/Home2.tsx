@@ -83,25 +83,33 @@ export function Home2(props: Home2Props) {
   // instruction, the next step after expanding this was wiring real
   // links, not toast stubs), matching the exact same routes DrawerNav2
   // already uses for these pages.
+  // Real report, 2026-12-07: several of these reused the full page-title
+  // string (t('ic.pageTitle', ...) etc) as the tile's own label -- fine
+  // as a page <h1>, but several run 3-4 words long (e.g. "اہم رابطہ
+  // نمبر", "گاؤں کا روزگار بورڈ", "عطیہ دہندگان - شفافیت") and wrapped
+  // to 2 lines on an 84px tile, which was why the belt read as too
+  // tall. Short, tile-only labels via ub() for exactly those ones —
+  // the real page title itself is untouched, this only changes what
+  // shows on the small icon tile.
   const tiles = [
     { emoji: Siren, label: t('em.pageTitle', 'Emergency'), tint: 'bg-red-50 text-red-600', action: () => setSheet('emergency') },
-    { emoji: Droplet, label: t('site.waterBill', 'Water Bill'), tint: 'bg-sky-50 text-sky-700', action: () => setSheet('bill'), system: 'water_supply' as const },
+    { emoji: Droplet, label: ub('Water Bill', 'پانی بل'), tint: 'bg-sky-50 text-sky-700', action: () => setSheet('bill'), system: 'water_supply' as const },
     { emoji: HandCoins, label: t('ch.pageTitle', 'Chanda'), tint: 'bg-emerald-50 text-emerald-700', action: () => setSheet('chanda'), system: 'donors_projects' as const },
-    { emoji: PhoneCall, label: t('ic.pageTitle', 'Contacts'), tint: 'bg-amber-50 text-amber-700', action: () => setSheet('contacts'), system: 'donors_projects' as const },
-    { emoji: ShoppingBag, label: t('cl.pageTitle', 'Buy & Sell'), tint: 'bg-violet-50 text-violet-600', href: '/classifieds', system: 'donors_projects' as const },
-    { emoji: AlertTriangle, label: t('cr.pageTitle', 'Village Problems'), tint: 'bg-sky-50 text-sky-600', action: () => setSheet('complaint'), system: 'donors_projects' as const },
-    { emoji: Megaphone, label: t('nb.pageTitle', 'Notice Board'), tint: 'bg-indigo-50 text-indigo-600', href: '/notice-board', system: 'donors_projects' as const },
+    { emoji: PhoneCall, label: ub('Contacts', 'رابطے'), tint: 'bg-amber-50 text-amber-700', action: () => setSheet('contacts'), system: 'donors_projects' as const },
+    { emoji: ShoppingBag, label: ub('Market', 'بازار'), tint: 'bg-violet-50 text-violet-600', href: '/classifieds', system: 'donors_projects' as const },
+    { emoji: AlertTriangle, label: ub('Problems', 'مسائل'), tint: 'bg-sky-50 text-sky-600', action: () => setSheet('complaint'), system: 'donors_projects' as const },
+    { emoji: Megaphone, label: ub('Notices', 'اطلاعات'), tint: 'bg-indigo-50 text-indigo-600', href: '/notice-board', system: 'donors_projects' as const },
     { emoji: BookOpen, label: t('dir.pageTitle', 'Directory'), tint: 'bg-teal-50 text-teal-600', href: '/directory', system: 'donors_projects' as const },
     { emoji: Scale, label: ub('Zakat', 'زکوٰۃ'), tint: 'bg-lime-50 text-lime-700', action: () => setSheet('zakat'), system: 'donors_projects' as const },
     { emoji: Baby, label: ub('Kafalat', 'کفالت'), tint: 'bg-blue-50 text-blue-700', action: () => setSheet('kafalat'), system: 'donors_projects' as const },
     { emoji: Droplet, label: ub('Blood', 'خون'), tint: 'bg-rose-50 text-rose-600', action: () => setSheet('blood'), system: 'donors_projects' as const },
-    { emoji: Newspaper, label: t('home.latestNews', 'News'), tint: 'bg-sky-50 text-sky-700', href: '/news', system: 'donors_projects' as const },
-    { emoji: Video, label: t('home.featuredVideos', 'Videos'), tint: 'bg-rose-50 text-rose-700', href: '/videos', system: 'donors_projects' as const },
-    { emoji: Briefcase, label: t('home.jobBoard', 'Jobs'), tint: 'bg-amber-50 text-amber-800', href: '/jobs', system: 'donors_projects' as const },
-    { emoji: Heart, label: t('home.donorsTransparency', 'Donors'), tint: 'bg-violet-50 text-violet-700', href: '/donate', system: 'donors_projects' as const },
+    { emoji: Newspaper, label: ub('News', 'خبریں'), tint: 'bg-sky-50 text-sky-700', href: '/news', system: 'donors_projects' as const },
+    { emoji: Video, label: ub('Videos', 'ویڈیوز'), tint: 'bg-rose-50 text-rose-700', href: '/videos', system: 'donors_projects' as const },
+    { emoji: Briefcase, label: ub('Jobs', 'روزگار'), tint: 'bg-amber-50 text-amber-800', href: '/jobs', system: 'donors_projects' as const },
+    { emoji: Heart, label: ub('Transparency', 'شفافیت'), tint: 'bg-violet-50 text-violet-700', href: '/donate', system: 'donors_projects' as const },
     { emoji: HandHeart, label: t('home.volunteers', 'Volunteers'), tint: 'bg-emerald-50 text-emerald-800', href: '/volunteer', system: 'donors_projects' as const },
-    { emoji: Trophy, label: t('home.achievements', 'Achievements'), tint: 'bg-yellow-50 text-yellow-700', href: '/achievements', system: 'donors_projects' as const },
-    { emoji: Landmark, label: ub('Village History', 'گاؤں کی تاریخ'), tint: 'bg-stone-50 text-stone-700', href: '/about' },
+    { emoji: Trophy, label: ub('Achievements', 'کامیابیاں'), tint: 'bg-yellow-50 text-yellow-700', href: '/achievements', system: 'donors_projects' as const },
+    { emoji: Landmark, label: ub('History', 'تاریخ'), tint: 'bg-stone-50 text-stone-700', href: '/about' },
     { emoji: Search, label: t('lf.pageTitle', 'Lost & Found'), tint: 'bg-slate-50 text-slate-600', href: '/lost-found', system: 'donors_projects' as const },
     { emoji: Users, label: t('site.committee', 'Committee'), tint: 'bg-green-50 text-green-700', action: () => setSheet('committee') },
   ].filter((tile) => tile.system === undefined || (tile.system === 'water_supply' ? site.waterSupplyEnabled : site.donorsEnabled))
@@ -198,8 +206,8 @@ export function Home2(props: Home2Props) {
   const fundTabs = [
     { key: 'fund_available', emoji: Wallet, label: t('home.availableFunds', 'Available Funds'), value: `PKR ${fmtPKR(props.stats.available_funds)}`, cta: t('home.financialReport', 'Financial Report'), href: '/donate', visible: site.donorsEnabled,
       subs: [
-        { v: `+${fmtPKR(props.stats.revenue_this_month)}`, k: t('home.revenueMonth', 'Revenue (month)'), c: '#86efac' },
-        { v: `-${fmtPKR(props.stats.expenses_this_month)}`, k: t('home.expensesMonth', 'Expenses (month)'), c: '#fca5a5' },
+        { v: `+${fmtPKR(props.stats.revenue_this_month)}`, k: t('home.revenueMonth', 'Revenue (month)'), c: '#166534' },
+        { v: `-${fmtPKR(props.stats.expenses_this_month)}`, k: t('home.expensesMonth', 'Expenses (month)'), c: '#b91c1c' },
       ] },
     { key: 'fund_drives', emoji: GitBranch, label: t('home.activeDrives', 'Active Drives'), value: `${props.stats.active_projects}`, cta: t('home.viewAll', 'View Projects'), href: '/projects', visible: site.donorsEnabled, subs: [] },
     { key: 'fund_month', emoji: Heart, label: t('home.thisMonth', 'This Month'), value: `PKR ${fmtPKR(props.stats.donations_this_month)}`, cta: ub('Donate', 'عطیہ دیں'), href: '/donate', visible: site.donorsEnabled, subs: [] },
@@ -325,26 +333,28 @@ export function Home2(props: Home2Props) {
                   </button>
                 ))}
               </div>
-              <Link href={cur.href} className="relative block h-[172px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]"
-                style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
-                <ImageSlot2 src={props.cardImages[cur.key]} placeholder="" priority />
-                <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(3,58,34,.96) 0%, rgba(3,58,34,.75) 38%, transparent 62%)' }} />
-                <div className="absolute inset-3.5 flex flex-col gap-1 text-white">
-                  <span className="text-[23px] font-extrabold tracking-tight">{cur.value}</span>
-                  {cur.subs.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-2 mt-1">
-                      {cur.subs.map((s) => (
-                        <div key={s.k} className="rounded-xl bg-white/10 px-2.5 py-1.5">
-                          <div dir="ltr" className="font-bold text-[15px]" style={{ color: s.c }}>{s.v}</div>
-                          <div className="text-[11px] text-green-100">{s.k}</div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[12.5px] text-green-100 mt-1 leading-relaxed">{cur.label}</p>
-                  )}
-                  <span className="text-[12px] font-bold text-dp2-amber mt-auto">{cur.cta} ›</span>
-                </div>
+              {/* Real report, 2026-12-07: white background + a bordered
+                  thumbnail reads more like a trustworthy financial-
+                  transparency card than a photo-background banner, per
+                  direct instruction -- this card never had a meaningful
+                  photo behind it anyway (cardImages[cur.key] was always
+                  decorative), so dropped the image entirely rather than
+                  shrinking it into a thumbnail. */}
+              <Link href={cur.href} className="relative block rounded-2xl border-2 border-dp2-primary/20 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col gap-3">
+                <span dir="ltr" className="text-[24px] font-extrabold tracking-tight text-dp2-primary-dark">{cur.value}</span>
+                {cur.subs.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {cur.subs.map((s) => (
+                      <div key={s.k} className="rounded-xl border border-dp2-card-border px-2.5 py-2">
+                        <div dir="ltr" className="font-bold text-[15px]" style={{ color: s.c }}>{s.v}</div>
+                        <div className="text-[11px] text-slate-500">{s.k}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[12.5px] text-slate-500 leading-relaxed">{cur.label}</p>
+                )}
+                <span className="flex items-center justify-center gap-1 text-[12px] font-bold text-dp2-primary-dark border-t border-dp2-card-border pt-2.5">{cur.cta} ›</span>
               </Link>
             </section>
           )}
@@ -357,26 +367,26 @@ export function Home2(props: Home2Props) {
               <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary">🛍️ {t('mp.pageTitle', 'Marketplace')}</h2>
               <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-dp2-primary-dark">● {ub('Live', 'لائیو')}</span>
             </div>
+            {/* Real report, 2026-12-07: white card + a small bordered
+                thumbnail box instead of a full-bleed photo with a dark
+                gradient and white text over it, per direct instruction. */}
             <Carousel2
               autoMs={4800}
               items={marketplaceHub}
               render={(h) => (
-                <Link
-                  href={h.href}
-                  className="relative block w-full h-[172px] overflow-hidden rounded-2xl border border-dp2-gold/25 shadow-[0_4px_10px_rgba(0,0,0,.08)]"
-                  style={{ background: h.bg }}
-                >
-                  <ImageSlot2 src={props.cardImages[h.key]} placeholder="" />
-                  <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(3,58,34,.94) 0%, rgba(3,58,34,.7) 40%, transparent 68%)' }} />
-                  <div className="absolute inset-3.5 flex flex-col gap-2 text-white">
-                    <span className="relative flex items-center justify-between gap-2">
-                      <span className="w-[34px] h-[34px] rounded-[11px] flex items-center justify-center text-[20px] bg-dp2-gold">{h.emoji}</span>
-                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp2-gold text-slate-900">{h.chip}</span>
-                    </span>
-                    <span className="relative block mt-auto">
-                      <span className="block text-[14px] font-bold">{h.title}</span>
-                      <span className="block text-[10.5px] opacity-90 mt-0.5">{h.sub}</span>
-                    </span>
+                <Link href={h.href} className="relative block w-full rounded-2xl border-2 border-dp2-gold/40 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex items-start gap-3">
+                  <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
+                    <ImageSlot2 src={props.cardImages[h.key]} placeholder="" />
+                    {!props.cardImages[h.key] && (
+                      <div className="absolute inset-0 flex items-center justify-center text-[24px]">{h.emoji}</div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] font-bold text-dp2-primary-dark truncate">{h.title}</span>
+                      <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-dp2-gold text-slate-900">{h.chip}</span>
+                    </div>
+                    <p className="text-[11.5px] text-slate-500 leading-snug">{h.sub}</p>
                   </div>
                 </Link>
               )}
@@ -390,23 +400,33 @@ export function Home2(props: Home2Props) {
                 <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary">🏗️ {t('home.ongoingProjects', 'Ongoing Projects')}</h2>
                 <Link href="/projects" className="text-[11px] font-semibold text-dp2-primary-dark">{t('home.viewAll', 'View All')}</Link>
               </div>
+              {/* Real report, 2026-12-07: white card + a small bordered
+                  thumbnail instead of a full-bleed photo with a dark
+                  gradient and white text over it, per direct instruction
+                  -- covers the medical-category cover photo
+                  (HEALTH_COVER_IMAGE) the same way as every other
+                  project, since it's the same card shell either way. */}
               <Carousel2
                 autoMs={5200}
                 items={props.projects}
                 render={(p) => (
-                  <Link href={`/projects/${p.id}`} className="relative block h-[172px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]"
-                    style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
-                    <ImageSlot2 src={p.coverUrl} placeholder={ub('Add photo', 'تصویر لگائیں')} />
-                    <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(3,58,34,.96) 0%, rgba(3,58,34,.75) 38%, transparent 62%)' }} />
-                    <span className="absolute top-2.5 end-2.5 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp2-gold text-slate-900">{p.status}</span>
-                    <div className="absolute inset-x-3.5 bottom-3 text-white flex flex-col gap-1.5">
-                      <div className="text-[13px] font-bold">{p.display_name || p.title}</div>
-                      <div className="h-[5px] rounded-full bg-white/20 overflow-hidden"><div className="h-full rounded-full bg-dp2-gold" style={{ width: `${p.progress_percent}%` }} /></div>
-                      <div className="grid grid-cols-3 gap-1.5 text-[10.5px]">
-                        <div><div className="text-green-100">{t('home.progress', 'Progress')}</div><div dir="ltr" className="font-bold">{p.progress_percent}%</div></div>
-                        <div><div className="text-green-100">{t('home.budget', 'Budget')}</div><div dir="ltr" className="font-bold">PKR {fmtPKR(p.budget_pkr)}</div></div>
-                        <div><div className="text-green-100">{t('home.spent', 'Spent')}</div><div dir="ltr" className="font-bold">PKR {fmtPKR(p.spent)}</div></div>
+                  <Link href={`/projects/${p.id}`} className="relative block rounded-2xl border-2 border-dp2-primary/25 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
+                        <ImageSlot2 src={p.coverUrl} placeholder={ub('Add photo', 'تصویر لگائیں')} />
                       </div>
+                      <div className="min-w-0 flex-1 flex flex-col gap-1.5 pt-1">
+                        <span className="self-start text-[10px] font-bold px-2 py-0.5 rounded-full bg-dp2-gold text-slate-900">{p.status}</span>
+                        <span className="text-[13px] font-bold text-dp2-primary-dark line-clamp-2">{p.display_name || p.title}</span>
+                      </div>
+                    </div>
+                    <div className="h-[5px] rounded-full bg-dp2-card-border overflow-hidden mt-3">
+                      <div className="h-full rounded-full bg-dp2-primary" style={{ width: `${p.progress_percent}%` }} />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 text-[10.5px] mt-2">
+                      <div><div className="text-slate-400">{t('home.progress', 'Progress')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.progress_percent}%</div></div>
+                      <div><div className="text-slate-400">{t('home.budget', 'Budget')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.budget_pkr)}</div></div>
+                      <div><div className="text-slate-400">{t('home.spent', 'Spent')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.spent)}</div></div>
                     </div>
                   </Link>
                 )}
@@ -555,8 +575,16 @@ export function Home2(props: Home2Props) {
                 <div className="grid grid-cols-2 gap-2.5">
                   {props.classifieds.map((c) => (
                     <Link key={c.id} href="/classifieds">
+                      {/* Real report, 2026-12-07: the h-24 (96px) box was
+                          much shorter and wider than a typical phone
+                          photo, so object-cover cropped away a lot of
+                          vertical content (a chair's own top, for
+                          instance) -- aspect-[4/3] gives it real height
+                          relative to the card's width, and the neutral
+                          bordered background (not a green gradient)
+                          matches the white-card look used elsewhere now. */}
                       <Card2 className="overflow-hidden flex flex-col">
-                        <div className="relative h-24" style={{ background: 'linear-gradient(135deg,#166534,#005A36)' }}>
+                        <div className="relative aspect-[4/3] bg-dp2-surface border-b border-dp2-card-border">
                           <ImageSlot2 src={c.photo_url} sizes="200px" placeholder={ub('Photo', 'تصویر')} />
                           <span className="absolute top-1.5 end-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-dp2-gold text-slate-900">{t(`cl.cat.${c.category}`, c.category)}</span>
                         </div>
