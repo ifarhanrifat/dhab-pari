@@ -72,7 +72,7 @@ export default async function HomePage() {
       .limit(6),
     supabase
       .from('news_posts')
-      .select('id, title, category, content, published_at, is_featured')
+      .select('id, title, title_ur, category, content, content_ur, published_at, is_featured')
       .eq('is_published', true)
       // Featured posts lead regardless of category — a publisher's "show
       // this prominently" carries across News/Poetry/Blog alike, then the
@@ -92,7 +92,7 @@ export default async function HomePage() {
     // covers it without needing the rest of the page to fail too.
     (async () => {
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const res = await supabase.from('video_content').select('id, title, video_url, thumbnail_url, duration_seconds, category').eq('is_published', true).limit(4)
+        const res = await supabase.from('video_content').select('id, title, title_ur, video_url, thumbnail_url, duration_seconds, category').eq('is_published', true).limit(4)
         if (!res.error) return res
         if (attempt === 2) { console.error('Homepage videos query failed twice', res.error); return res }
       }
@@ -314,8 +314,8 @@ export default async function HomePage() {
         coverUrl: isHealthCategory(p.category) ? HEALTH_COVER_IMAGE : (coverByProject[p.id] ?? p.after_image_url ?? p.before_image_url ?? null),
         spent: expenseByProject[p.id] ?? 0,
       }))}
-      news={news.map((n) => ({ id: n.id, title: n.title, category: n.category, content: n.content, is_featured: n.is_featured }))}
-      videos={videos.map((v) => ({ id: v.id, title: v.title, thumbnail_url: v.thumbnail_url, duration_seconds: v.duration_seconds }))}
+      news={news.map((n) => ({ id: n.id, title: n.title, title_ur: n.title_ur, category: n.category, content: n.content, content_ur: n.content_ur, is_featured: n.is_featured }))}
+      videos={videos.map((v) => ({ id: v.id, title: v.title, title_ur: v.title_ur, thumbnail_url: v.thumbnail_url, duration_seconds: v.duration_seconds }))}
       donors={donors.map((d) => ({ id: d.id, name: d.name, amount_pkr: d.amount_pkr, date: timeAgo(d.date) }))}
       stats={stats}
       jobs={jobs}

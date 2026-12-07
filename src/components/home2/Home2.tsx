@@ -34,8 +34,8 @@ interface Project {
 }
 interface Home2Props {
   projects: Project[]
-  news: { id: string; title: string; category: string | null; content: string | null; is_featured: boolean }[]
-  videos: { id: string; title: string; thumbnail_url: string | null; duration_seconds: number | null }[]
+  news: { id: string; title: string; title_ur: string | null; category: string | null; content: string | null; content_ur: string | null; is_featured: boolean }[]
+  videos: { id: string; title: string; title_ur: string | null; thumbnail_url: string | null; duration_seconds: number | null }[]
   donors: { id: string; name: string; amount_pkr: number; date: string }[]
   stats: { available_funds: number; active_projects: number; donations_this_month: number; registered_households: number; revenue_this_month: number; expenses_this_month: number }
   jobs: { id: string; category: string | null; headline: string }[]
@@ -499,10 +499,10 @@ export function Home2(props: Home2Props) {
                   <Link href="/news">
                     <Card2 className="h-[172px] p-3.5 flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13.5px] font-bold text-slate-800 line-clamp-1">{n.title}</span>
+                        <span className="text-[13.5px] font-bold text-slate-800 line-clamp-1">{isUrdu && n.title_ur ? n.title_ur : n.title}</span>
                         {n.is_featured && <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">★</span>}
                       </div>
-                      <p className="text-[12px] text-slate-600 line-clamp-4 whitespace-pre-line">{n.content?.slice(0, 180)}</p>
+                      <p className="text-[12px] text-slate-600 line-clamp-4 whitespace-pre-line">{(isUrdu && n.content_ur ? n.content_ur : n.content)?.slice(0, 180)}</p>
                       <span className="mt-auto text-[10.5px] text-slate-400 uppercase">{n.category}</span>
                     </Card2>
                   </Link>
@@ -528,7 +528,7 @@ export function Home2(props: Home2Props) {
                           <Play size={18} className="text-dp2-primary ms-0.5" fill="#005A36" />
                         </span>
                       </div>
-                      <div className="px-3 py-2 text-[12px] font-bold text-slate-800 truncate">{v.title}</div>
+                      <div className="px-3 py-2 text-[12px] font-bold text-slate-800 truncate">{isUrdu && v.title_ur ? v.title_ur : v.title}</div>
                     </Card2>
                   </Link>
                 )}
