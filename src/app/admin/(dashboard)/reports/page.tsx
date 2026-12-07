@@ -390,6 +390,25 @@ function ReportsPageInner() {
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId)
 
+  // Shared running-balance pass for the account-statement report — both the
+  // mobile card list and the desktop table need the exact same per-row
+  // running balance and the same closing totals, so it's computed once here
+  // instead of twice (which previously meant two separate IIFEs re-deriving
+  // isCredit/running from scratch inside the two render paths).
+  const statementCalc = useMemo(() => {
+    const acc = accounts.find((a) => a.id === selectedAccountId)
+    const isCredit = acc ? creditNormal(acc.type) : false
+    let running = statementOpening
+    const rows = statementRows.map((r) => {
+      running += isCredit ? Number(r.credit) - Number(r.debit) : Number(r.debit) - Number(r.credit)
+      return { ...r, running }
+    })
+    const totalDebit = statementRows.reduce((s, r) => s + Number(r.debit), 0)
+    const totalCredit = statementRows.reduce((s, r) => s + Number(r.credit), 0)
+    const closingBalance = statementOpening + (isCredit ? totalCredit - totalDebit : totalDebit - totalCredit)
+    return { rows, totalDebit, totalCredit, closingBalance }
+  }, [statementRows, selectedAccountId, accounts, statementOpening])
+
   const handlePrint = () => {
     if (!printRef.current) return
     // A report table's own wrapper is overflow-x-auto so it can scroll on
@@ -722,7 +741,57 @@ function ReportsPageInner() {
                       <ExternalLink size={13} /> {t('rp.openInChart')}
                     </Link>
                   </div>
-                  <div className="overflow-x-auto">
+                  {/* Mobile card list — this report's only layout used to be the
+                      desktop table below wrapped in overflow-x-auto, which on a
+                      phone showed just the first ~2 columns (date, particular)
+                      with Bill#/Debit/Credit/Balance scrolled off to the right
+                      with no visible scrollbar hint — reading as if this "bank
+                      statement" had no amounts at all. Same per-row card pattern
+                      the Chart of Accounts statement page already uses. */}
+                  <div className="md:hidden print:hidden divide-y divide-dp-outline-variant">
+                    <div className="p-4 bg-dp-surface-container-low/30">
+                      <p className="font-sans text-[12px] text-dp-on-surface-variant">{dt(lang, 'openingBalance')}</p>
+                      <p className="font-sans text-[15px] font-bold text-dp-on-surface mt-0.5 ltr-num">{fmtAmount(statementOpening)}</p>
+                    </div>
+                    {statementCalc.rows.map((r) => (
+                      <div key={r.id} className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{new Date(r.entry_date).toLocaleDateString('en-GB')}</p>
+                          <div className="text-end shrink-0">
+                            <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap ltr-num">
+                              {r.debit > 0 ? fmtAmount(r.debit) : r.credit > 0 ? fmtAmount(r.credit) : '—'}
+                            </p>
+                            <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5 ltr-num">{dt(lang, 'balance')}: {fmtAmount(r.running)}</p>
+                          </div>
+                        </div>
+                        <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>
+                          {translateParticular(r.particular, t, isUrdu)}
+                          {r.donor_name && (
+                            <span className="block text-[12px] text-dp-on-surface-variant mt-0.5">{isUrdu && r.donor_name_ur ? r.donor_name_ur : r.donor_name}</span>
+                          )}
+                        </p>
+                        <p className="font-mono text-[11.5px] text-dp-on-surface-variant mt-1 ltr-num">
+                          {r.bill_number ?? '—'}
+                          {r.receipt_no && <span className="ms-1">· {dt(lang, 'receiptHash')}{r.receipt_no}</span>}
+                        </p>
+                      </div>
+                    ))}
+                    {statementRows.length === 0 && (
+                      <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{dt(lang, 'noTransactionsInPeriod')}</div>
+                    )}
+                    {statementRows.length > 0 && (
+                      <div className="p-4 bg-dp-surface-container-low/60 border-t-2 border-dp-outline-variant">
+                        <p className="font-sans text-[12px] font-bold text-dp-on-surface">{dt(lang, 'total')} / {dt(lang, 'closingBalance')}</p>
+                        <div className="flex items-center justify-between mt-1">
+                          <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{dt(lang, 'debit')}: <span className="font-bold text-dp-on-surface">{fmtAmount(statementCalc.totalDebit)}</span></p>
+                          <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{dt(lang, 'credit')}: <span className="font-bold text-dp-on-surface">{fmtAmount(statementCalc.totalCredit)}</span></p>
+                        </div>
+                        <p className="font-sans text-[14px] font-bold text-dp-primary mt-1.5 ltr-num">{dt(lang, 'balance')}: {fmtAmount(statementCalc.closingBalance)}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="hidden md:block print:block overflow-x-auto">
                   {/* Fixed layout via <colgroup> (not just <th> widths) --
                       more reliable across engines, including the Android
                       WebView this app also runs in, than relying on the
@@ -789,12 +858,7 @@ function ReportsPageInner() {
                         <td className="px-4 py-2.5" colSpan={5}>{dt(lang, 'openingBalance')}</td>
                         <td className="px-4 py-2.5 text-end font-bold">{fmtAmount(statementOpening)}</td>
                       </tr>
-                      {(() => {
-                        const acc = accounts.find((a) => a.id === selectedAccountId)
-                        const isCredit = acc ? creditNormal(acc.type) : false
-                        let running = statementOpening
-                        return statementRows.map((r) => {
-                          running += isCredit ? Number(r.credit) - Number(r.debit) : Number(r.debit) - Number(r.credit)
+                      {statementCalc.rows.map((r) => {
                           return (
                             <tr key={r.id} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
                               <td className="ps-4 pe-6 py-3 whitespace-nowrap">{new Date(r.entry_date).toLocaleDateString('en-GB')}</td>
@@ -827,30 +891,22 @@ function ReportsPageInner() {
                               </td>
                               <td className="px-4 py-3 text-end">{r.debit > 0 ? fmtAmount(r.debit) : '—'}</td>
                               <td className="px-4 py-3 text-end">{r.credit > 0 ? fmtAmount(r.credit) : '—'}</td>
-                              <td className="px-4 py-3 text-end font-bold">{fmtAmount(running)}</td>
+                              <td className="px-4 py-3 text-end font-bold">{fmtAmount(r.running)}</td>
                             </tr>
                           )
-                        })
-                      })()}
+                        })}
                       {statementRows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-dp-on-surface-variant font-sans">{dt(lang, 'noTransactionsInPeriod')}</td></tr>}
                     </tbody>
-                    {statementRows.length > 0 && (() => {
-                      const acc = accounts.find((a) => a.id === selectedAccountId)
-                      const isCredit = acc ? creditNormal(acc.type) : false
-                      const totalDebit = statementRows.reduce((s, r) => s + Number(r.debit), 0)
-                      const totalCredit = statementRows.reduce((s, r) => s + Number(r.credit), 0)
-                      const closingBalance = statementOpening + (isCredit ? totalCredit - totalDebit : totalDebit - totalCredit)
-                      return (
-                        <tfoot>
-                          <tr className="font-sans text-[13.5px] font-bold bg-dp-surface-container-low/60 border-t-2 border-dp-outline-variant">
-                            <td className="px-4 py-3" colSpan={3}>{dt(lang, 'total')} / {dt(lang, 'closingBalance')}</td>
-                            <td className="px-4 py-3 text-end">{fmtAmount(totalDebit)}</td>
-                            <td className="px-4 py-3 text-end">{fmtAmount(totalCredit)}</td>
-                            <td className="px-4 py-3 text-end">{fmtAmount(closingBalance)}</td>
-                          </tr>
-                        </tfoot>
-                      )
-                    })()}
+                    {statementRows.length > 0 && (
+                      <tfoot>
+                        <tr className="font-sans text-[13.5px] font-bold bg-dp-surface-container-low/60 border-t-2 border-dp-outline-variant">
+                          <td className="px-4 py-3" colSpan={3}>{dt(lang, 'total')} / {dt(lang, 'closingBalance')}</td>
+                          <td className="px-4 py-3 text-end">{fmtAmount(statementCalc.totalDebit)}</td>
+                          <td className="px-4 py-3 text-end">{fmtAmount(statementCalc.totalCredit)}</td>
+                          <td className="px-4 py-3 text-end">{fmtAmount(statementCalc.closingBalance)}</td>
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                   </div>
                 </>

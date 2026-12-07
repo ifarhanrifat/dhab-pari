@@ -639,7 +639,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: {fmtAmount(row.balance)}</p>
               </div>
             </div>
-            <p className="font-sans text-[13.5px] text-dp-on-surface mt-2">
+            <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>
               {translateParticular(row.particular, t, isUrdu)}
               {/* A donation row's particular is a generic "Donation [- Project]" string
                   (trg_donor_ledger() never writes the donor's name into the cash/bank/
