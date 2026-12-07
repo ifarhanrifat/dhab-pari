@@ -630,13 +630,24 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
               </div>
               <div className="text-end shrink-0">
                 {account.type === 'donor' ? (
-                  <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap">{fmtAmount(row.credit)}</p>
-                ) : (
-                  <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap">
-                    {row.debit > 0 ? fmtAmount(row.debit) : row.credit > 0 ? fmtAmount(row.credit) : '—'}
-                  </p>
-                )}
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: {fmtAmount(row.balance)}</p>
+                  <p className="font-sans text-[15px] font-bold text-emerald-600 whitespace-nowrap ltr-num">+{fmtAmount(row.credit)}</p>
+                ) : (() => {
+                  // A real bank/cash statement always shows which way the money moved --
+                  // this card used to render one flat black number for both a deposit and
+                  // a withdrawal, indistinguishable without reading the type badge. Same
+                  // credit-normal split the running-balance calc above already uses (line
+                  // 144): income/liability/project accounts increase on a credit, every
+                  // other type (bank, cash, expense, consumer...) increases on a debit.
+                  const creditNormalType = account.type === 'income' || account.type === 'liability' || account.type === 'project'
+                  const moneyIn = creditNormalType ? row.credit > 0 : row.debit > 0
+                  const amt = row.debit > 0 ? row.debit : row.credit > 0 ? row.credit : 0
+                  return (
+                    <p className={`font-sans text-[15px] font-bold whitespace-nowrap ltr-num ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
+                      {amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}
+                    </p>
+                  )
+                })()}
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5 ltr-num">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: {fmtAmount(row.balance)}</p>
               </div>
             </div>
             <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>

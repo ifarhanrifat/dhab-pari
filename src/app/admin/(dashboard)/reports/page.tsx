@@ -758,9 +758,19 @@ function ReportsPageInner() {
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{new Date(r.entry_date).toLocaleDateString('en-GB')}</p>
                           <div className="text-end shrink-0">
-                            <p className="font-sans text-[15px] font-bold text-dp-on-surface whitespace-nowrap ltr-num">
-                              {r.debit > 0 ? fmtAmount(r.debit) : r.credit > 0 ? fmtAmount(r.credit) : '—'}
-                            </p>
+                            {(() => {
+                              // Same debit/credit-normal split used for the running balance
+                              // (statementCalc above) -- without this, a deposit and a
+                              // withdrawal rendered as the same flat black number, which is
+                              // exactly the "doesn't look like a bank statement" gap.
+                              const moneyIn = selectedAccount && creditNormal(selectedAccount.type) ? r.credit > 0 : r.debit > 0
+                              const amt = r.debit > 0 ? r.debit : r.credit > 0 ? r.credit : 0
+                              return (
+                                <p className={`font-sans text-[15px] font-bold whitespace-nowrap ltr-num ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
+                                  {amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}
+                                </p>
+                              )
+                            })()}
                             <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5 ltr-num">{dt(lang, 'balance')}: {fmtAmount(r.running)}</p>
                           </div>
                         </div>
