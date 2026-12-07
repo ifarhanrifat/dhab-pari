@@ -17,7 +17,7 @@ import { Carousel2 } from '@/components/design2/Carousel2'
 import { BottomSheet2 } from '@/components/design2/BottomSheet2'
 import { ImageSlot2 } from '@/components/design2/ImageSlot2'
 import { HeroWeatherDate } from '@/components/design2/HeroWeatherDate'
-import { QuickTilesGrid } from '@/components/design2/QuickTilesGrid'
+import { QuickTilesBelt } from '@/components/design2/QuickTilesBelt'
 import { CommitteeNoteCard } from '@/components/home/CommitteeNoteCard'
 import { ZakatCalculator } from '@/components/welfare/ZakatCalculator'
 import { HomeDonateCard } from '@/components/public/HomeDonateCard'
@@ -104,6 +104,19 @@ export function Home2(props: Home2Props) {
     { emoji: Search, label: t('lf.pageTitle', 'Lost & Found'), tint: 'bg-slate-50 text-slate-600', href: '/lost-found', system: 'donors_projects' as const },
     { emoji: Users, label: t('site.committee', 'Committee'), tint: 'bg-green-50 text-green-700', action: () => setSheet('committee') },
   ].filter((tile) => tile.system === undefined || (tile.system === 'water_supply' ? site.waterSupplyEnabled : site.donorsEnabled))
+
+  // Advertisement slots -- real report, 2026-12-07: four real categories
+  // instead of one lonely generic card, so the row reads as "this is
+  // where ads go" rather than a stray gray box. Each shows a real photo
+  // the moment the committee uploads one for that slot (admin Card
+  // Images page, ad_banner_1..4) -- "sell something" links straight into
+  // the real, already-shipped classifieds feature rather than a new one.
+  const adSlots = [
+    { key: 'ad_banner_1', emoji: '🏪', title: ub('Shop advertisement', 'دکان کا اشتہار'), sub: ub('Advertise your shop here', 'اپنی دکان کی تشہیر کریں'), bg: 'linear-gradient(135deg,#78350f,#b45309)', href: '/contacts' },
+    { key: 'ad_banner_2', emoji: '🍔', title: ub('Food business', 'کھانے کا کاروبار'), sub: ub('Advertise your food business here', 'اپنے کھانے کے کاروبار کی تشہیر کریں'), bg: 'linear-gradient(135deg,#7f1d1d,#b91c1c)', href: '/contacts' },
+    { key: 'ad_banner_3', emoji: '🏷️', title: ub('Selling something?', 'کچھ بیچنا ہے؟'), sub: ub('List it on Buy & Sell', 'خرید و فروخت میں شامل کریں'), bg: 'linear-gradient(135deg,#3b0764,#6d28d9)', href: '/classifieds' },
+    { key: 'ad_banner_4', emoji: '📢', title: ub('General advertisement', 'عام اشتہار'), sub: ub('Contact the committee', 'کمیٹی سے رابطہ کریں'), bg: 'linear-gradient(135deg,#1e293b,#334155)', href: '/contacts' },
+  ]
 
   // Real, admin-editable copy (migration 307 -- site_settings, Settings
   // page) for each card's headline/stat labels/CTA, not hardcoded text --
@@ -225,51 +238,53 @@ export function Home2(props: Home2Props) {
       <main className="flex-1 pb-20 lg:pb-8">
         <div className="max-w-[1200px] mx-auto px-3.5 lg:px-8 py-3.5 flex flex-col gap-4">
 
-          {/* Hero — compact weather/date + org identity only. The verse
-              used to live in this same block (badge, full Arabic,
-              full translation, reference, gold divider) and alone made
-              this section the single tallest thing on the page before a
-              visitor reached anything else — moved to its own short card
-              below, paired with an ad slot in the space it gave up. */}
+          {/* Hero — weather/date + verse, in one card. Reverted per direct
+              instruction, 2026-12-07: the committee name/tagline text was
+              dropped from here (the header right above already shows the
+              name) and the Quran verse moved back in to fill that space
+              instead — full verse text again (not the shortened one-line
+              version tried briefly), made to fit by trimming
+              HeroWeatherDate's own height above, not this card's padding. */}
           <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-dp2-primary to-dp2-primary-dark text-white p-5 lg:p-8 border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-center">
             <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#fff 1.4px, transparent 1.4px)', backgroundSize: '16px 16px' }} />
             <HeroWeatherDate />
-            <h1 className="relative font-bold text-[19px] lg:text-[25px] mt-4">{isUrdu ? site.fullNameUrdu : site.fullName}</h1>
-            <p className="relative text-green-100 text-[13.5px] mt-1.5 max-w-lg mx-auto">
-              {isUrdu ? site.taglineUrdu : `Dedicated to the prosperity and welfare of ${site.name} village through transparent management, modern water systems, and communal support.`}
+            <span className="relative inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full mt-3">📖 {ub('Verse of the Day', 'آیتِ مبارکہ')}</span>
+            <p dir="rtl" lang="ar" className="relative mt-2.5 font-quran font-medium text-[17px] lg:text-[21px] leading-[1.8]">
+              ﴿وَيَسْأَلُونَكَ مَاذَا يُنفِقُونَ قُلِ الْعَفْوَ ۗ كَذَٰلِكَ يُبَيِّنُ اللَّهُ لَكُمُ الْآيَاتِ لَعَلَّكُمْ تَتَفَكَّرُونَ﴾
             </p>
+            <p className="relative text-[13px] leading-[1.85] text-slate-100 max-w-xl mx-auto mt-2">
+              {isUrdu
+                ? 'اور آپ سے پوچھتے ہیں کہ کیا خرچ کریں؟ کہہ دیجیے: جو ضرورت سے زائد ہو (عفو)۔ اللہ اسی طرح تمہارے لیے احکام کھول کر بیان کرتا ہے تاکہ تم غور و فکر کرو۔'
+                : 'They ask you what they should spend. Say: whatever is beyond your needs. This is how Allah makes His commands clear to you, so that you may reflect.'}
+            </p>
+            <p className="relative text-[11px] text-green-100/70 mt-1.5">{isUrdu ? '(سورۃ البقرہ، آیت 219)' : '(Surah Al-Baqarah, 2:219)'}</p>
           </section>
 
-          {/* Verse of the day + advertisement — a swipeable 2-up row
-              (both cards peek at once, same Carousel2 every other row on
-              this page already uses) rather than the verse alone taking
-              a full-width card the height the old hero section used to. */}
-          <section>
+          {/* Advertisement — now its own row (the verse no longer shares
+              it), four real category slots so it doesn't read as one
+              lonely gray box: a shop, a food business, "sell something"
+              (which is just a real link into the existing classifieds
+              feature, not a new one), and a general slot. Each shows a
+              real uploaded photo the moment the committee adds one via
+              the admin Card Images page (ad_banner_1..4); until then it
+              shows what that slot is for. Default Carousel2 width (same
+              as every other row on this page) rather than the custom 82%
+              width the verse+ad pairing used, which peeked too large a
+              sliver of the next card and read as a stray gray box. */}
+          <section className="flex flex-col gap-2">
+            <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">📣 {ub('Advertisements', 'اشتہارات')}</h2>
             <Carousel2
-              itemWidthClass="w-[82%]"
-              items={[{ kind: 'verse' as const }, { kind: 'ad' as const }]}
-              render={(item) => item.kind === 'verse' ? (
-                <div className="relative h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-white" style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
-                  <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#fff 1.4px, transparent 1.4px)', backgroundSize: '16px 16px' }} />
-                  <div className="relative h-full flex flex-col items-center justify-center text-center px-4 py-3">
-                    <span className="inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-2">📖 {ub('Verse of the Day', 'آیتِ مبارکہ')}</span>
-                    <p dir="rtl" lang="ar" className="font-quran font-medium text-[13.5px] leading-[1.6] line-clamp-1 text-slate-100">
-                      ﴿وَيَسْأَلُونَكَ مَاذَا يُنفِقُونَ قُلِ الْعَفْوَ﴾
-                    </p>
-                    <p className="text-[12px] leading-[1.6] line-clamp-2 mt-1.5 max-w-xs">
-                      {isUrdu ? 'اور آپ سے پوچھتے ہیں کہ کیا خرچ کریں؟ کہہ دیجیے: جو ضرورت سے زائد ہو۔' : 'They ask you what they should spend. Say: whatever is beyond your needs.'}
-                    </p>
-                    <p className="text-[10px] text-green-100/70 mt-1.5">{isUrdu ? '(سورۃ البقرہ، آیت 219)' : '(Surah Al-Baqarah, 2:219)'}</p>
-                  </div>
-                </div>
-              ) : (
-                <Link href="/contacts" className="relative block h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]" style={{ background: 'linear-gradient(135deg,#1e293b,#334155)' }}>
-                  <ImageSlot2 src={props.cardImages.ad_banner_1} placeholder="" />
-                  {!props.cardImages.ad_banner_1 && (
+              autoMs={5000}
+              items={adSlots}
+              render={(ad) => (
+                <Link href={ad.href} className="relative block h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]" style={{ background: ad.bg }}>
+                  <ImageSlot2 src={props.cardImages[ad.key]} placeholder="" />
+                  {!props.cardImages[ad.key] && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 text-white">
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-300 mb-1">{ub('Advertisement', 'اشتہار')}</span>
-                      <p className="text-[12.5px] font-semibold">{ub('Advertise your business here', 'اپنا اشتہار یہاں دکھوائیں')}</p>
-                      <p className="text-[10.5px] text-slate-300 mt-1">{ub('Contact the committee', 'کمیٹی سے رابطہ کریں')}</p>
+                      <span className="text-[24px] mb-1">{ad.emoji}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-white/70 mb-1">{ub('Advertisement', 'اشتہار')}</span>
+                      <p className="text-[12.5px] font-semibold">{ad.title}</p>
+                      <p className="text-[10.5px] text-white/80 mt-1">{ad.sub}</p>
                     </div>
                   )}
                 </Link>
@@ -289,12 +304,14 @@ export function Home2(props: Home2Props) {
             <button onClick={() => setSheet('emergency')} className="shrink-0 bg-red-600 text-white text-[13px] font-bold px-3.5 py-2 rounded-xl cursor-pointer">{ub('CALL NOW', 'ابھی کال کریں')}</button>
           </div>
 
-          {/* Quick-action tiles -- a static wrapping grid (QuickTilesGrid),
-              not the old continuously auto-scrolling belt: every tile
-              visible on load, nothing waiting off-screen for a swipe. */}
+          {/* Quick-action tiles belt — reverted per direct instruction,
+              2026-12-07: the static grid (tried briefly) showed all ~20
+              tiles at once, which on this site's real tile count ran 5
+              rows deep and pushed everything else far down the page —
+              worse than the belt it replaced. Back to QuickTilesBelt. */}
           <section className="flex flex-col gap-2">
             <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">⚡ {ub('What You Can Do', 'آپ کیا کر سکتے ہیں')}</h2>
-            <QuickTilesGrid tiles={tiles} />
+            <QuickTilesBelt tiles={tiles} />
           </section>
 
           {/* Fund status panel -- moved above Marketplace per direct

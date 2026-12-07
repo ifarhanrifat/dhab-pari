@@ -52,19 +52,23 @@ export function HeroWeatherDate() {
   if (site.lat == null || site.lng == null || !now) return null
 
   return (
+    // Real report, 2026-12-07: shortened (py-1→py-0.5, leading-[1.75]→
+    // leading-[1.35]) per direct instruction — the ayat card's own
+    // overall height/padding is untouched; this just needs to take up
+    // less of it so the verse underneath has more room.
     <div dir="ltr" className="relative grid grid-cols-2 gap-2">
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-1 text-start">
+      <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-0.5 text-start">
         <span className="shrink-0 text-base leading-none">☀️</span>
         <div className="min-w-0 flex flex-col">
           {weather ? (
             <>
-              <span className="text-[10px] leading-[1.75] whitespace-nowrap overflow-hidden text-ellipsis">
+              <span className="text-[10px] leading-[1.35] whitespace-nowrap overflow-hidden text-ellipsis">
                 <span dir="ltr" className="font-bold">{weather.temp}°C</span> {isUrdu ? site.nameUrdu : site.name}
               </span>
-              <span className="text-[10px] leading-[1.75] text-green-100 whitespace-nowrap overflow-hidden text-ellipsis">{t(COND_KEY(weather.code))}</span>
+              <span className="text-[10px] leading-[1.35] text-green-100 whitespace-nowrap overflow-hidden text-ellipsis">{t(COND_KEY(weather.code))}</span>
             </>
           ) : (
-            <span className="text-[10px] leading-[1.75] text-green-100">…</span>
+            <span className="text-[10px] leading-[1.35] text-green-100">…</span>
           )}
         </div>
       </div>
@@ -72,12 +76,12 @@ export function HeroWeatherDate() {
           opened the moon-finder camera tool (same icon in the header too)
           -- lost when this compact hero row replaced DateCard outright.
           Restored as a tap target on the whole date box, same as before. */}
-      <Link href="/moon-finder" dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-1 text-start">
+      <Link href="/moon-finder" dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-0.5 text-start">
         <Moon size={16} className="shrink-0 text-dp2-gold" />
         <div className="min-w-0 flex flex-col">
-          <span className="text-[10px] leading-[1.75] font-bold whitespace-nowrap overflow-hidden text-ellipsis">{greg}</span>
-          <span className="text-[10px] leading-[1.75] text-green-100 whitespace-nowrap overflow-hidden text-ellipsis">{hijri}</span>
-          <span className="text-[10px] leading-[1.75] text-dp2-gold whitespace-nowrap overflow-hidden text-ellipsis">{punjabi}</span>
+          <span className="text-[10px] leading-[1.35] font-bold whitespace-nowrap overflow-hidden text-ellipsis">{greg}</span>
+          <span className="text-[10px] leading-[1.35] text-green-100 whitespace-nowrap overflow-hidden text-ellipsis">{hijri}</span>
+          <span className="text-[10px] leading-[1.35] text-dp2-gold whitespace-nowrap overflow-hidden text-ellipsis">{punjabi}</span>
         </div>
       </Link>
     </div>

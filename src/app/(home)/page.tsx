@@ -284,7 +284,7 @@ export default async function HomePage() {
     'mentor_1', 'mentor_2', 'mentor_3', 'mentor_4',
     'fund_available', 'fund_drives', 'fund_month', 'fund_households',
     'mp_shops', 'mp_adda', 'mp_order_city', 'mp_city_purchase', 'mp_commute', 'mp_shadi',
-    'ad_banner_1',
+    'ad_banner_1', 'ad_banner_2', 'ad_banner_3', 'ad_banner_4',
   ])
 
   return (
