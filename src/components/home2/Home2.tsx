@@ -17,7 +17,7 @@ import { Carousel2 } from '@/components/design2/Carousel2'
 import { BottomSheet2 } from '@/components/design2/BottomSheet2'
 import { ImageSlot2 } from '@/components/design2/ImageSlot2'
 import { HeroWeatherDate } from '@/components/design2/HeroWeatherDate'
-import { QuickTilesBelt } from '@/components/design2/QuickTilesBelt'
+import { QuickTilesGrid } from '@/components/design2/QuickTilesGrid'
 import { CommitteeNoteCard } from '@/components/home/CommitteeNoteCard'
 import { ZakatCalculator } from '@/components/welfare/ZakatCalculator'
 import { HomeDonateCard } from '@/components/public/HomeDonateCard'
@@ -225,27 +225,56 @@ export function Home2(props: Home2Props) {
       <main className="flex-1 pb-20 lg:pb-8">
         <div className="max-w-[1200px] mx-auto px-3.5 lg:px-8 py-3.5 flex flex-col gap-4">
 
-          {/* Hero — ayat card + the real compact weather/date mini-rows
-              inside it, matching the original template's actual layout
-              (not a separate full-size weather/date section below). */}
+          {/* Hero — compact weather/date + org identity only. The verse
+              used to live in this same block (badge, full Arabic,
+              full translation, reference, gold divider) and alone made
+              this section the single tallest thing on the page before a
+              visitor reached anything else — moved to its own short card
+              below, paired with an ad slot in the space it gave up. */}
           <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-dp2-primary to-dp2-primary-dark text-white p-5 lg:p-8 border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-center">
             <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#fff 1.4px, transparent 1.4px)', backgroundSize: '16px 16px' }} />
             <HeroWeatherDate />
-            <span className="relative inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full mt-3">📖 {ub('Verse of the day', 'آیتِ مبارکہ')}</span>
-            <p dir="rtl" lang="ar" className="relative mt-2.5 font-quran font-medium text-[18px] lg:text-[23px] leading-[1.9]">
-              ﴿وَيَسْأَلُونَكَ مَاذَا يُنفِقُونَ قُلِ الْعَفْوَ ۗ كَذَٰلِكَ يُبَيِّنُ اللَّهُ لَكُمُ الْآيَاتِ لَعَلَّكُمْ تَتَفَكَّرُونَ﴾
-            </p>
-            <div className="relative w-8 h-0.5 rounded bg-dp2-gold mx-auto my-2" />
-            <p className="relative text-[13.5px] leading-[1.9] text-slate-100 max-w-xl mx-auto">
-              {isUrdu
-                ? 'اور آپ سے پوچھتے ہیں کہ کیا خرچ کریں؟ کہہ دیجیے: جو ضرورت سے زائد ہو (عفو)۔ اللہ اسی طرح تمہارے لیے احکام کھول کر بیان کرتا ہے تاکہ تم غور و فکر کرو۔'
-                : 'They ask you what they should spend. Say: whatever is beyond your needs. This is how Allah makes His commands clear to you, so that you may reflect.'}
-            </p>
-            <p className="relative text-[11.5px] text-green-100/70 mt-1">{isUrdu ? '(سورۃ البقرہ، آیت 219)' : '(Surah Al-Baqarah, 2:219)'}</p>
-            <h1 className="relative font-bold text-[19px] lg:text-[25px] mt-5">{isUrdu ? site.fullNameUrdu : site.fullName}</h1>
+            <h1 className="relative font-bold text-[19px] lg:text-[25px] mt-4">{isUrdu ? site.fullNameUrdu : site.fullName}</h1>
             <p className="relative text-green-100 text-[13.5px] mt-1.5 max-w-lg mx-auto">
               {isUrdu ? site.taglineUrdu : `Dedicated to the prosperity and welfare of ${site.name} village through transparent management, modern water systems, and communal support.`}
             </p>
+          </section>
+
+          {/* Verse of the day + advertisement — a swipeable 2-up row
+              (both cards peek at once, same Carousel2 every other row on
+              this page already uses) rather than the verse alone taking
+              a full-width card the height the old hero section used to. */}
+          <section>
+            <Carousel2
+              itemWidthClass="w-[82%]"
+              items={[{ kind: 'verse' as const }, { kind: 'ad' as const }]}
+              render={(item) => item.kind === 'verse' ? (
+                <div className="relative h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-white" style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
+                  <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#fff 1.4px, transparent 1.4px)', backgroundSize: '16px 16px' }} />
+                  <div className="relative h-full flex flex-col items-center justify-center text-center px-4 py-3">
+                    <span className="inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-2">📖 {ub('Verse of the Day', 'آیتِ مبارکہ')}</span>
+                    <p dir="rtl" lang="ar" className="font-quran font-medium text-[13.5px] leading-[1.6] line-clamp-1 text-slate-100">
+                      ﴿وَيَسْأَلُونَكَ مَاذَا يُنفِقُونَ قُلِ الْعَفْوَ﴾
+                    </p>
+                    <p className="text-[12px] leading-[1.6] line-clamp-2 mt-1.5 max-w-xs">
+                      {isUrdu ? 'اور آپ سے پوچھتے ہیں کہ کیا خرچ کریں؟ کہہ دیجیے: جو ضرورت سے زائد ہو۔' : 'They ask you what they should spend. Say: whatever is beyond your needs.'}
+                    </p>
+                    <p className="text-[10px] text-green-100/70 mt-1.5">{isUrdu ? '(سورۃ البقرہ، آیت 219)' : '(Surah Al-Baqarah, 2:219)'}</p>
+                  </div>
+                </div>
+              ) : (
+                <Link href="/contacts" className="relative block h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]" style={{ background: 'linear-gradient(135deg,#1e293b,#334155)' }}>
+                  <ImageSlot2 src={props.cardImages.ad_banner_1} placeholder="" />
+                  {!props.cardImages.ad_banner_1 && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 text-white">
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-300 mb-1">{ub('Advertisement', 'اشتہار')}</span>
+                      <p className="text-[12.5px] font-semibold">{ub('Advertise your business here', 'اپنا اشتہار یہاں دکھوائیں')}</p>
+                      <p className="text-[10.5px] text-slate-300 mt-1">{ub('Contact the committee', 'کمیٹی سے رابطہ کریں')}</p>
+                    </div>
+                  )}
+                </Link>
+              )}
+            />
           </section>
 
           {/* Emergency SOS bar */}
@@ -260,15 +289,12 @@ export function Home2(props: Home2Props) {
             <button onClick={() => setSheet('emergency')} className="shrink-0 bg-red-600 text-white text-[13px] font-bold px-3.5 py-2 rounded-xl cursor-pointer">{ub('CALL NOW', 'ابھی کال کریں')}</button>
           </div>
 
-          {/* Quick-action tiles belt -- real gap found live on device: this
-              was a static 5-col grid (duplicating VillageServicesQuickLinks'
-              own tiles below it, now removed). The template's own tiles are
-              a single continuously auto-scrolling belt, same marquee
-              mechanic as the news ticker above -- QuickTilesBelt reuses
-              that exact CSS (.ticker-track), not a paginated carousel. */}
+          {/* Quick-action tiles -- a static wrapping grid (QuickTilesGrid),
+              not the old continuously auto-scrolling belt: every tile
+              visible on load, nothing waiting off-screen for a swipe. */}
           <section className="flex flex-col gap-2">
             <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">⚡ {ub('What You Can Do', 'آپ کیا کر سکتے ہیں')}</h2>
-            <QuickTilesBelt tiles={tiles} />
+            <QuickTilesGrid tiles={tiles} />
           </section>
 
           {/* Fund status panel -- moved above Marketplace per direct
@@ -532,19 +558,31 @@ export function Home2(props: Home2Props) {
             </section>
           )}
 
-          {/* Blood registry */}
+          {/* Blood registry -- real report, 2026-12-07: every blood type
+              reading "0 ready" at once looked like 8 broken counters, not
+              one honest empty state. Same real data (bloodGroups rows
+              still exist, seeded with every type), just a single message
+              in place of the grid when nobody is actually available,
+              same two action buttons either way. */}
           {site.donorsEnabled && props.bloodGroups.length > 0 && (
             <section className="flex flex-col gap-2">
               <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">🩸 {t('home.bloodRegistry', 'Blood Donor Registry')}</h2>
               <Card2 className="p-3">
-                <div className="grid grid-cols-4 gap-1.5">
-                  {props.bloodGroups.map((g) => (
-                    <div key={g.blood_group} className="rounded-xl bg-red-50 py-1.5 text-center">
-                      <div dir="ltr" className="font-extrabold text-[14px] text-red-700">{g.blood_group}</div>
-                      <div className="text-[10.5px] text-slate-500">{g.available_now} {t('home.ready', 'ready')}</div>
-                    </div>
-                  ))}
-                </div>
+                {props.bloodGroups.every((g) => g.available_now === 0) ? (
+                  <div className="py-2.5 text-center">
+                    <p className="text-[12.5px] font-semibold text-slate-700">{ub('No blood donors are available right now.', 'ابھی کوئی خون کا عطیہ دہندہ دستیاب نہیں۔')}</p>
+                    <p className="text-[11px] text-slate-500 mt-1">{ub('You could be the first to register.', 'پہلا عطیہ دہندہ بننے والے آپ ہو سکتے ہیں۔')}</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {props.bloodGroups.map((g) => (
+                      <div key={g.blood_group} className="rounded-xl bg-red-50 py-1.5 text-center">
+                        <div dir="ltr" className="font-extrabold text-[14px] text-red-700">{g.blood_group}</div>
+                        <div className="text-[10.5px] text-slate-500">{g.available_now} {t('home.ready', 'ready')}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2 mt-2.5">
                   <Link href="/blood" className="rounded-xl py-2 bg-red-600 text-white text-[12.5px] font-bold text-center">{t('home.requestBlood', 'Request Blood')}</Link>
                   <Link href="/portal/blood-donor" className="rounded-xl py-2 border border-dp2-card-border text-[12.5px] font-bold text-center">{t('home.registerBloodDonor', 'Register as Donor')}</Link>

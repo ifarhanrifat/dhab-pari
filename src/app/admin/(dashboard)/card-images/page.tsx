@@ -32,6 +32,7 @@ const SLOTS: { key: string; label: string; shape: 'circle' | 'rect' }[] = [
   { key: 'mp_city_purchase', label: 'Marketplace — City Purchase', shape: 'rect' },
   { key: 'mp_commute', label: 'Marketplace — Weekend Commute', shape: 'rect' },
   { key: 'mp_shadi', label: 'Marketplace — Shadi Vehicles', shape: 'rect' },
+  { key: 'ad_banner_1', label: 'Advertisement banner (next to Verse of the Day)', shape: 'rect' },
 ]
 
 export default function CardImagesPage() {
