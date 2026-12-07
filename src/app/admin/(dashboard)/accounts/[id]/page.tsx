@@ -630,7 +630,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
               </div>
               <div className="text-end shrink-0">
                 {account.type === 'donor' ? (
-                  <p className="font-sans text-[15px] font-bold text-emerald-600 whitespace-nowrap ltr-num">+{fmtAmount(row.credit)}</p>
+                  <p className="font-sans text-[15px] font-bold text-emerald-600 whitespace-nowrap"><span className="ltr-num">+{fmtAmount(row.credit)}</span></p>
                 ) : (() => {
                   // A real bank/cash statement always shows which way the money moved --
                   // this card used to render one flat black number for both a deposit and
@@ -642,12 +642,17 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                   const moneyIn = creditNormalType ? row.credit > 0 : row.debit > 0
                   const amt = row.debit > 0 ? row.debit : row.credit > 0 ? row.credit : 0
                   return (
-                    <p className={`font-sans text-[15px] font-bold whitespace-nowrap ltr-num ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
-                      {amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}
+                    <p className={`font-sans text-[15px] font-bold whitespace-nowrap ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
+                      {/* ltr-num on the inner span, not this <p> -- .ltr-num is
+                          display:inline-block (globals.css), which turned this and the
+                          balance <p> below it into adjacent inline-block siblings that
+                          flowed onto the same line instead of stacking, like two words
+                          in a sentence. Real report, 2026-12-07. */}
+                      <span className="ltr-num">{amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}</span>
                     </p>
                   )
                 })()}
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5 ltr-num">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: {fmtAmount(row.balance)}</p>
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: <span className="ltr-num">{fmtAmount(row.balance)}</span></p>
               </div>
             </div>
             <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>

@@ -766,12 +766,19 @@ function ReportsPageInner() {
                               const moneyIn = selectedAccount && creditNormal(selectedAccount.type) ? r.credit > 0 : r.debit > 0
                               const amt = r.debit > 0 ? r.debit : r.credit > 0 ? r.credit : 0
                               return (
-                                <p className={`font-sans text-[15px] font-bold whitespace-nowrap ltr-num ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
-                                  {amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}
+                                <p className={`font-sans text-[15px] font-bold whitespace-nowrap ${amt === 0 ? 'text-dp-on-surface' : moneyIn ? 'text-emerald-600' : 'text-dp-error'}`}>
+                                  {/* ltr-num on the inner span, not this <p> -- .ltr-num is
+                                      display:inline-block (globals.css), which turned this and
+                                      the balance <p> below it into adjacent inline-block
+                                      siblings that flowed onto the same line instead of
+                                      stacking, exactly like two words in a sentence. A real
+                                      report, 2026-12-07: looked like the two numbers got
+                                      smashed together on one row. */}
+                                  <span className="ltr-num">{amt === 0 ? '—' : `${moneyIn ? '+' : '-'}${fmtAmount(amt)}`}</span>
                                 </p>
                               )
                             })()}
-                            <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5 ltr-num">{dt(lang, 'balance')}: {fmtAmount(r.running)}</p>
+                            <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, 'balance')}: <span className="ltr-num">{fmtAmount(r.running)}</span></p>
                           </div>
                         </div>
                         <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>
