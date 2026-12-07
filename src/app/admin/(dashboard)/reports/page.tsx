@@ -753,8 +753,12 @@ function ReportsPageInner() {
                       <p className="font-sans text-[12px] text-dp-on-surface-variant">{dt(lang, 'openingBalance')}</p>
                       <p className="font-sans text-[15px] font-bold text-dp-on-surface mt-0.5 ltr-num">{fmtAmount(statementOpening)}</p>
                     </div>
+                    {/* Real report, 2026-12-07: dense single-block-per-row shape
+                        matching the Chart of Accounts statement's own mobile
+                        row (px-4 py-2.5, no extra line-spacing between the
+                        date/amount header and the narration below it). */}
                     {statementCalc.rows.map((r) => (
-                      <div key={r.id} className="p-4">
+                      <div key={r.id} className="px-4 py-2.5">
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{new Date(r.entry_date).toLocaleDateString('en-GB')}</p>
                           <div className="text-end shrink-0">
@@ -781,13 +785,13 @@ function ReportsPageInner() {
                             <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, 'balance')}: <span className="ltr-num">{fmtAmount(r.running)}</span></p>
                           </div>
                         </div>
-                        <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>
+                        <p className="font-sans text-[13.5px] text-dp-on-surface mt-1" style={{ unicodeBidi: 'isolate' }}>
                           {translateParticular(r.particular, t, isUrdu)}
                           {r.donor_name && (
                             <span className="block text-[12px] text-dp-on-surface-variant mt-0.5">{isUrdu && r.donor_name_ur ? r.donor_name_ur : r.donor_name}</span>
                           )}
                         </p>
-                        <p className="font-mono text-[11.5px] text-dp-on-surface-variant mt-1 ltr-num">
+                        <p className="font-mono text-[11.5px] text-dp-on-surface-variant mt-0.5 ltr-num">
                           {r.bill_number ?? '—'}
                           {r.receipt_no && <span className="ms-1">· {dt(lang, 'receiptHash')}{r.receipt_no}</span>}
                         </p>

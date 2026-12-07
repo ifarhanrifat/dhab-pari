@@ -619,15 +619,21 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
         {rows.length === 0 && (
           <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{dt(lang, 'noTransactionsYet')}</div>
         )}
+        {/* Real report, 2026-12-07: this used to be a genuine "card" per row --
+            p-4 padding, a pill-shaped badge, then a visually separate footer
+            band below its own border-t for the action icons -- three stacked
+            sections that read as a boxed card, not one line of a statement.
+            Tightened into the dense single-block-per-row shape a real bank
+            statement line has: a slim muted "type · date" line, the
+            narration, then bill#/voucher# sharing its own line with the
+            actions (no separate bordered footer) -- same fields, same
+            functionality, none of the card chrome. */}
         {rows.map((row) => (
-          <div key={row.id} className="p-4">
+          <div key={row.id} className="px-4 py-2.5">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className="inline-block px-2 py-0.5 rounded font-sans text-[10.5px] font-bold bg-dp-surface-container-low text-dp-on-surface-variant">
-                  {entryTypeLabel(row.reference_type, row.voucher_type, lang)}
-                </span>
-                <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">{fmtDate(row.entry_date)}</p>
-              </div>
+              <p className="font-sans text-[11px] font-semibold text-dp-on-surface-variant truncate">
+                {entryTypeLabel(row.reference_type, row.voucher_type, lang)} <span className="ltr-num">· {fmtDate(row.entry_date)}</span>
+              </p>
               <div className="text-end shrink-0">
                 {account.type === 'donor' ? (
                   <p className="font-sans text-[15px] font-bold text-emerald-600 whitespace-nowrap"><span className="ltr-num">+{fmtAmount(row.credit)}</span></p>
@@ -655,7 +661,7 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant whitespace-nowrap mt-0.5">{dt(lang, account.type === 'donor' ? 'total' : 'balance')}: <span className="ltr-num">{fmtAmount(row.balance)}</span></p>
               </div>
             </div>
-            <p className="font-sans text-[13.5px] text-dp-on-surface mt-2" style={{ unicodeBidi: 'isolate' }}>
+            <p className="font-sans text-[13.5px] text-dp-on-surface mt-1" style={{ unicodeBidi: 'isolate' }}>
               {translateParticular(row.particular, t, isUrdu)}
               {/* A donation row's particular is a generic "Donation [- Project]" string
                   (trg_donor_ledger() never writes the donor's name into the cash/bank/
@@ -667,40 +673,42 @@ export default function ViewAccountPage({ params }: { params: Promise<{ id: stri
                 <span className="block text-[12px] text-dp-on-surface-variant mt-0.5">{isUrdu && row.donor_name_ur ? row.donor_name_ur : row.donor_name}</span>
               )}
             </p>
-            <p className="font-mono text-[11.5px] text-dp-on-surface-variant mt-1">
-              {row.bill_number ?? row.voucher_no ?? '—'}
-              {row.receipt_no && <span className="ms-1">· {dt(lang, 'receiptHash')}{row.receipt_no}</span>}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5 border-t border-dp-outline-variant/60">
-              <button onClick={() => openView(row)} title="View" className="p-1.5 text-dp-on-surface-variant hover:text-dp-primary cursor-pointer"><Eye size={15} /></button>
-              {row.reference_type === 'bill' && row.reference_id && (
-                <>
-                  {billStatusMap[row.reference_id]?.status === 'paid' ? (
-                    <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">{t('w.paid')}</span>
-                  ) : billStatusMap[row.reference_id]?.status === 'waived' ? (
-                    <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-dp-surface-container-low text-dp-on-surface-variant whitespace-nowrap">{t('tx.waivedStatus')}</span>
-                  ) : (
-                    <>
-                      {billStatusMap[row.reference_id]?.status === 'partial' && (
-                        <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">
-                          Partial: {fmtAmount(billStatusMap[row.reference_id].amount_pkr - billStatusMap[row.reference_id].discount_amount - billStatusMap[row.reference_id].paid_amount)}
-                        </span>
-                      )}
-                      <button onClick={() => openReceivePayment(row)} title="Receive Now" className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Banknote size={15} /></button>
-                    </>
-                  )}
-                  <Link href={`/admin/invoice/bill/${row.reference_id}`} title={t('f.viewBillLedger')} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><FileText size={15} /></Link>
-                </>
-              )}
-              {row.reference_type === 'voucher' && row.reference_id && !row.reversed_by_voucher_id && !row.reverses_voucher_id && (
-                <button onClick={() => setReversing({ id: row.reference_id!, label: row.voucher_no ?? row.particular })} title={t('tx.reverseTooltip')} className="p-1.5 text-dp-on-surface-variant hover:text-sky-600 cursor-pointer"><RotateCcw size={15} /></button>
-              )}
-              {row.reversed_by_voucher_id && (
-                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-red-100 text-red-700 whitespace-nowrap">{t('tx.reversedBadge')}</span>
-              )}
-              {row.reverses_voucher_id && (
-                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">{t('tx.reversalBadge')}</span>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mt-1">
+              <p className="font-mono text-[11.5px] text-dp-on-surface-variant whitespace-nowrap">
+                {row.bill_number ?? row.voucher_no ?? '—'}
+                {row.receipt_no && <span className="ms-1">· {dt(lang, 'receiptHash')}{row.receipt_no}</span>}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button onClick={() => openView(row)} title="View" className="p-1 text-dp-on-surface-variant hover:text-dp-primary cursor-pointer"><Eye size={14} /></button>
+                {row.reference_type === 'bill' && row.reference_id && (
+                  <>
+                    {billStatusMap[row.reference_id]?.status === 'paid' ? (
+                      <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">{t('w.paid')}</span>
+                    ) : billStatusMap[row.reference_id]?.status === 'waived' ? (
+                      <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-dp-surface-container-low text-dp-on-surface-variant whitespace-nowrap">{t('tx.waivedStatus')}</span>
+                    ) : (
+                      <>
+                        {billStatusMap[row.reference_id]?.status === 'partial' && (
+                          <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">
+                            Partial: {fmtAmount(billStatusMap[row.reference_id].amount_pkr - billStatusMap[row.reference_id].discount_amount - billStatusMap[row.reference_id].paid_amount)}
+                          </span>
+                        )}
+                        <button onClick={() => openReceivePayment(row)} title="Receive Now" className="p-1 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Banknote size={14} /></button>
+                      </>
+                    )}
+                    <Link href={`/admin/invoice/bill/${row.reference_id}`} title={t('f.viewBillLedger')} className="p-1 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><FileText size={14} /></Link>
+                  </>
+                )}
+                {row.reference_type === 'voucher' && row.reference_id && !row.reversed_by_voucher_id && !row.reverses_voucher_id && (
+                  <button onClick={() => setReversing({ id: row.reference_id!, label: row.voucher_no ?? row.particular })} title={t('tx.reverseTooltip')} className="p-1 text-dp-on-surface-variant hover:text-sky-600 cursor-pointer"><RotateCcw size={14} /></button>
+                )}
+                {row.reversed_by_voucher_id && (
+                  <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-red-100 text-red-700 whitespace-nowrap">{t('tx.reversedBadge')}</span>
+                )}
+                {row.reverses_voucher_id && (
+                  <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">{t('tx.reversalBadge')}</span>
+                )}
+              </div>
             </div>
           </div>
         ))}
