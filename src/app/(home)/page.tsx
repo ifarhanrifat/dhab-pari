@@ -284,8 +284,27 @@ export default async function HomePage() {
     'mentor_1', 'mentor_2', 'mentor_3', 'mentor_4',
     'fund_available', 'fund_drives', 'fund_month', 'fund_households',
     'mp_shops', 'mp_adda', 'mp_order_city', 'mp_city_purchase', 'mp_commute', 'mp_shadi',
-    'ad_banner_1', 'ad_banner_2', 'ad_banner_3', 'ad_banner_4',
   ])
+
+  // Real report, 2026-12-07: the homepage used to show 4 fabricated ad
+  // cards with no backing data at all. There's already a complete, real,
+  // paid advertising system (commercial_ilans, migration 671) -- a
+  // vehicle owner buys a 'banner' placement, a platform admin reviews
+  // and collects payment, it runs for a bought date range targeted at
+  // specific villages. Same query IlanBanner.tsx already uses for the
+  // portal dashboard, via the same tenant-scoped public client
+  // committee_notes above already uses -- RLS itself restricts to
+  // approved + unpaused + currently-running + targeted-at-this-tenant,
+  // so no extra filtering is needed here.
+  const { data: adsData } = await (await createPublicClient(tenantId)).from('commercial_ilans')
+    .select('id, title_ur, title_en, body_ur, body_en, contact_mobile')
+    .eq('placement', 'banner')
+    .eq('status', 'approved')
+    .eq('is_paused', false)
+    .lte('starts_at', new Date().toISOString())
+    .gt('ends_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+  const ads = adsData ?? []
 
   return (
     <Home2
@@ -313,6 +332,7 @@ export default async function HomePage() {
       welfareContent={welfareContent}
       classifieds={(classifiedsRes.data ?? []).map((c) => ({ id: c.id, title: c.title, price_pkr: c.price_pkr, photo_url: c.photo_url, category: c.category }))}
       cardImages={cardImages}
+      ads={ads}
       latestCommitteeNote={latestCommitteeNote}
       committeeNotesArchive={committeeNotesArchive}
       paymentAccount={paymentAccount}

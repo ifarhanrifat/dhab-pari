@@ -52,6 +52,7 @@ interface Home2Props {
   welfareContent: Record<string, string>
   classifieds: { id: string; title: string; price_pkr: number | null; photo_url: string | null; category: string }[]
   cardImages: Record<string, string>
+  ads: { id: string; title_ur: string; title_en: string | null; body_ur: string; body_en: string | null; contact_mobile: string | null }[]
   latestCommitteeNote: Parameters<typeof CommitteeNoteCard>[0]['latest']
   committeeNotesArchive: Parameters<typeof CommitteeNoteCard>[0]['archive']
   paymentAccount: Parameters<typeof HomeDonateCard>[0]['account']
@@ -104,19 +105,6 @@ export function Home2(props: Home2Props) {
     { emoji: Search, label: t('lf.pageTitle', 'Lost & Found'), tint: 'bg-slate-50 text-slate-600', href: '/lost-found', system: 'donors_projects' as const },
     { emoji: Users, label: t('site.committee', 'Committee'), tint: 'bg-green-50 text-green-700', action: () => setSheet('committee') },
   ].filter((tile) => tile.system === undefined || (tile.system === 'water_supply' ? site.waterSupplyEnabled : site.donorsEnabled))
-
-  // Advertisement slots -- real report, 2026-12-07: four real categories
-  // instead of one lonely generic card, so the row reads as "this is
-  // where ads go" rather than a stray gray box. Each shows a real photo
-  // the moment the committee uploads one for that slot (admin Card
-  // Images page, ad_banner_1..4) -- "sell something" links straight into
-  // the real, already-shipped classifieds feature rather than a new one.
-  const adSlots = [
-    { key: 'ad_banner_1', emoji: '🏪', title: ub('Shop advertisement', 'دکان کا اشتہار'), sub: ub('Advertise your shop here', 'اپنی دکان کی تشہیر کریں'), bg: 'linear-gradient(135deg,#78350f,#b45309)', href: '/contacts' },
-    { key: 'ad_banner_2', emoji: '🍔', title: ub('Food business', 'کھانے کا کاروبار'), sub: ub('Advertise your food business here', 'اپنے کھانے کے کاروبار کی تشہیر کریں'), bg: 'linear-gradient(135deg,#7f1d1d,#b91c1c)', href: '/contacts' },
-    { key: 'ad_banner_3', emoji: '🏷️', title: ub('Selling something?', 'کچھ بیچنا ہے؟'), sub: ub('List it on Buy & Sell', 'خرید و فروخت میں شامل کریں'), bg: 'linear-gradient(135deg,#3b0764,#6d28d9)', href: '/classifieds' },
-    { key: 'ad_banner_4', emoji: '📢', title: ub('General advertisement', 'عام اشتہار'), sub: ub('Contact the committee', 'کمیٹی سے رابطہ کریں'), bg: 'linear-gradient(135deg,#1e293b,#334155)', href: '/contacts' },
-  ]
 
   // Real, admin-editable copy (migration 307 -- site_settings, Settings
   // page) for each card's headline/stat labels/CTA, not hardcoded text --
@@ -264,37 +252,42 @@ export function Home2(props: Home2Props) {
             </p>
           </section>
 
-          {/* Advertisement — now its own row (the verse no longer shares
-              it), four real category slots so it doesn't read as one
-              lonely gray box: a shop, a food business, "sell something"
-              (which is just a real link into the existing classifieds
-              feature, not a new one), and a general slot. Each shows a
-              real uploaded photo the moment the committee adds one via
-              the admin Card Images page (ad_banner_1..4); until then it
-              shows what that slot is for. Default Carousel2 width (same
-              as every other row on this page) rather than the custom 82%
-              width the verse+ad pairing used, which peeked too large a
-              sliver of the next card and read as a stray gray box. */}
-          <section className="flex flex-col gap-2">
-            <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">📣 {ub('Advertisements', 'اشتہارات')}</h2>
-            <Carousel2
-              autoMs={5000}
-              items={adSlots}
-              render={(ad) => (
-                <Link href={ad.href} className="relative block h-[152px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]" style={{ background: ad.bg }}>
-                  <ImageSlot2 src={props.cardImages[ad.key]} placeholder="" />
-                  {!props.cardImages[ad.key] && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 text-white">
-                      <span className="text-[24px] mb-1">{ad.emoji}</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-white/70 mb-1">{ub('Advertisement', 'اشتہار')}</span>
-                      <p className="text-[12.5px] font-semibold">{ad.title}</p>
-                      <p className="text-[10.5px] text-white/80 mt-1">{ad.sub}</p>
-                    </div>
-                  )}
-                </Link>
-              )}
-            />
-          </section>
+          {/* Advertisement — real report, 2026-12-07: a 4-card fabricated
+              placeholder row used to sit here (shop/food/sell/general
+              categories backed by nothing but an uploaded photo and
+              hardcoded copy). There's already a complete, real, paid
+              advertising system -- commercial_ilans (migration 671):
+              a vehicle owner requests a 'banner' or 'ticker' placement,
+              a platform admin reviews it and collects payment, and it
+              runs for a bought date range targeted at specific villages.
+              IlanBanner.tsx already shows these on the portal dashboard;
+              this is the same real data, queried server-side in
+              (home)/page.tsx and passed down as `ads`, just styled to
+              match this page's own card carousel instead of a banner
+              strip. No fake placeholder when there are none active --
+              same as IlanBanner itself, which renders nothing rather
+              than inventing content. */}
+          {props.ads.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary px-0.5">📣 {t('il.announcementsLabel', 'Ilans')}</h2>
+              <Carousel2
+                autoMs={5000}
+                items={props.ads}
+                render={(ad) => (
+                  <div className="relative h-[140px] rounded-2xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] p-4 flex flex-col justify-center" style={{ background: 'linear-gradient(135deg,#1a1f2e,#2d3548)' }}>
+                    <span className="text-[9.5px] font-bold uppercase tracking-wide text-white/50 mb-1">{t('il.bannerSponsoredLabel', 'Sponsored')}</span>
+                    <p className="text-[13.5px] font-bold text-white line-clamp-1">{isUrdu ? ad.title_ur : (ad.title_en || ad.title_ur)}</p>
+                    <p className="text-[12px] text-white/70 mt-1 line-clamp-2">{isUrdu ? ad.body_ur : (ad.body_en || ad.body_ur)}</p>
+                    {ad.contact_mobile && (
+                      <a href={`tel:${ad.contact_mobile}`} className="mt-2 inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-lg font-sans text-[12px] font-bold bg-white/10 text-white hover:bg-white/20 transition-colors">
+                        <PhoneCall size={13} /> {ad.contact_mobile}
+                      </a>
+                    )}
+                  </div>
+                )}
+              />
+            </section>
+          )}
 
           {/* Emergency SOS bar */}
           <div className="bg-red-50 border border-red-200 rounded-2xl p-3 flex items-center justify-between gap-3">
