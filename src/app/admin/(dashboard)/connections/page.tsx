@@ -31,8 +31,12 @@ interface ConnectionRequest {
   task_status: 'unassigned' | 'assigned' | 'in_progress' | 'done'
   created_at: string
 }
-interface RequestItemRow { inventory_item_id: string; quantity: number; unit_price: number; description?: string }
+// item_type discriminates the same way bill_line_items does (migration 028)
+// — a line is either a real inventory item (stock, quantity_on_hand matters)
+// or a service (no stock, priced flat via service_items.charge_amount).
+interface RequestItemRow { item_type: 'inventory' | 'service'; inventory_item_id: string | null; service_item_id: string | null; quantity: number; unit_price: number; description?: string }
 interface InventoryItemOpt { id: string; name: string; unit: string; unit_price: number; quantity_on_hand: number; is_connection_essential: boolean }
+interface ServiceItemOpt { id: string; name: string; charge_amount: number }
 interface Sector { id: string; name: string }
 interface Account { id: string; code: string; name: string; type: string }
 
@@ -79,6 +83,14 @@ export default function ConnectionsPage() {
   const [requests, setRequests] = useState<ConnectionRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [inventoryItems, setInventoryItems] = useState<InventoryItemOpt[]>([])
+  const [serviceItems, setServiceItems] = useState<ServiceItemOpt[]>([])
+  // The default connection_templates bundle (migration 027) — real report,
+  // 2026-12-07: this table had a full CRUD UI (Inventory > Templates) and a
+  // stated purpose ("auto-applied when a new connection is set up") but
+  // nothing ever actually read it. Loaded here so openNewRequest() can seed
+  // its lines onto a brand-new request's checklist, alongside the existing
+  // is_connection_essential items.
+  const [defaultTemplateLines, setDefaultTemplateLines] = useState<RequestItemRow[]>([])
   const [sectors, setSectors] = useState<Sector[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [branding, setBranding] = useState<BrandingSettings | null>(null)
@@ -126,16 +138,19 @@ export default function ConnectionsPage() {
   const [consumerIdentities, setConsumerIdentities] = useState<DuplicateCandidate[]>([])
 
   const load = async () => {
-    const [reqRes, invRes, sectorRes, acctRes, settingsRes, consumersRes] = await Promise.all([
+    const [reqRes, invRes, svcRes, sectorRes, acctRes, settingsRes, consumersRes, templateRes] = await Promise.all([
       supabase.from('connection_requests').select('*').order('created_at', { ascending: false }),
       supabase.from('inventory_items').select('id, name, unit, unit_price, quantity_on_hand, is_connection_essential').eq('system', 'water_supply').eq('is_active', true).order('name'),
+      supabase.from('service_items').select('id, name, charge_amount').eq('system', 'water_supply').eq('is_active', true).order('name'),
       supabase.from('sectors').select('id, name').order('display_order').order('name'),
       supabase.from('accounts').select('id, code, name, type').eq('system', 'water_supply').eq('is_active', true),
       supabase.from('site_settings').select('key, value').in('key', ['connection_plumber_charge', 'connection_digging_charge', 'connection_security_deposit']),
       supabase.from('consumers').select('consumer_id, name, father_husband_name, mobile, whatsapp_number'),
+      supabase.from('connection_templates').select('id').eq('system', 'water_supply').eq('is_default', true).maybeSingle(),
     ])
     setRequests(reqRes.data ?? [])
     setInventoryItems(invRes.data ?? [])
+    setServiceItems(svcRes.data ?? [])
     setSectors(sectorRes.data ?? [])
     setAccounts(acctRes.data ?? [])
     setConsumerIdentities((consumersRes.data ?? []).map((c) => ({
@@ -147,6 +162,30 @@ export default function ConnectionsPage() {
       digging_charge: Number(settingsMap.connection_digging_charge) || 0,
       security_deposit_amount: Number(settingsMap.connection_security_deposit) || 0,
     })
+
+    if (templateRes.data) {
+      const { data: lines } = await supabase.from('connection_template_items')
+        .select('item_type, inventory_item_id, service_item_id, quantity')
+        .eq('template_id', templateRes.data.id)
+      const invMap = Object.fromEntries((invRes.data ?? []).map((i) => [i.id, i]))
+      const svcMap = Object.fromEntries((svcRes.data ?? []).map((s) => [s.id, s]))
+      // Skip a line whose item/service no longer resolves (deactivated or
+      // deleted since the template was set up) rather than seeding a bogus
+      // "Item"-at-₨0 placeholder.
+      setDefaultTemplateLines((lines ?? []).flatMap((l): RequestItemRow[] => {
+        if (l.item_type === 'service') {
+          const svc = l.service_item_id ? svcMap[l.service_item_id] : null
+          if (!svc) return []
+          return [{ item_type: 'service', inventory_item_id: null, service_item_id: l.service_item_id, quantity: l.quantity, unit_price: svc.charge_amount, description: svc.name }]
+        }
+        const inv = l.inventory_item_id ? invMap[l.inventory_item_id] : null
+        if (!inv) return []
+        return [{ item_type: 'inventory', inventory_item_id: l.inventory_item_id, service_item_id: null, quantity: l.quantity, unit_price: inv.unit_price, description: inv.name }]
+      }))
+    } else {
+      setDefaultTemplateLines([])
+    }
+
     setLoading(false)
   }
 
@@ -170,16 +209,25 @@ export default function ConnectionsPage() {
   }
 
   // The equipment checklist a new connection needs is whatever's checked
-  // "New Connection" on the Inventory page — not a manual pick from the full
-  // catalog. Shown on every request as an informational checklist regardless
-  // of who ends up supplying it.
-  const essentialItems: RequestItemRow[] = inventoryItems
-    .filter((i) => i.is_connection_essential)
-    .map((i) => ({ inventory_item_id: i.id, quantity: 1, unit_price: i.unit_price, description: i.name }))
+  // "New Connection" on the Inventory page, plus whatever the default
+  // connection_templates bundle carries (migration 997) — not a manual pick
+  // from the full catalog. Shown on every request as an informational
+  // checklist regardless of who ends up supplying it. The template's own
+  // inventory lines are deduped against the essential-items list by id, in
+  // case the same item is flagged both ways; its service lines (no
+  // essential-items equivalent) are always included.
+  const essentialItems: RequestItemRow[] = [
+    ...inventoryItems
+      .filter((i) => i.is_connection_essential)
+      .map((i): RequestItemRow => ({ item_type: 'inventory', inventory_item_id: i.id, service_item_id: null, quantity: 1, unit_price: i.unit_price, description: i.name })),
+    ...defaultTemplateLines.filter((l) => l.item_type === 'service' || !inventoryItems.find((i) => i.is_connection_essential && i.id === l.inventory_item_id)),
+  ]
 
   // Only priced/billed when the consumer is buying from us — otherwise the
-  // list is a pure informational checklist with no financial impact.
+  // list is a pure informational checklist with no financial impact. A
+  // service line has no stock concept, so it's always "available".
   const isLineAvailable = (l: RequestItemRow) => {
+    if (l.item_type === 'service') return true
     const inv = inventoryItems.find((i) => i.id === l.inventory_item_id)
     return !!inv && inv.quantity_on_hand >= l.quantity
   }
@@ -205,11 +253,23 @@ export default function ConnectionsPage() {
     plumber_charge: r.plumber_charge, digging_charge: r.digging_charge, security_deposit_amount: r.security_deposit_amount,
   })
 
+  const loadRequestItems = async (requestId: string): Promise<RequestItemRow[]> => {
+    const { data } = await supabase.from('connection_request_items')
+      .select('item_type, inventory_item_id, service_item_id, quantity, unit_price')
+      .eq('request_id', requestId)
+    return (data ?? []).map((d) => ({
+      ...d,
+      item_type: (d.item_type ?? 'inventory') as 'inventory' | 'service',
+      description: d.item_type === 'service'
+        ? serviceItems.find((s) => s.id === d.service_item_id)?.name
+        : inventoryItems.find((i) => i.id === d.inventory_item_id)?.name,
+    }))
+  }
+
   const openEditRequest = async (r: ConnectionRequest) => {
     setForm(formFromRequest(r))
     setChargesLocked(true)
-    const { data } = await supabase.from('connection_request_items').select('inventory_item_id, quantity, unit_price').eq('request_id', r.id)
-    setItems((data ?? []).map((d) => ({ ...d, description: inventoryItems.find((i) => i.id === d.inventory_item_id)?.name })))
+    setItems(await loadRequestItems(r.id))
     setEditingRequestId(r.id)
     setShowForm(true)
   }
@@ -220,13 +280,15 @@ export default function ConnectionsPage() {
   // editable form modal behind it.
   const openPreview = async (r: ConnectionRequest) => {
     setForm(formFromRequest(r))
-    const { data } = await supabase.from('connection_request_items').select('inventory_item_id, quantity, unit_price').eq('request_id', r.id)
-    setItems((data ?? []).map((d) => ({ ...d, description: inventoryItems.find((i) => i.id === d.inventory_item_id)?.name })))
+    setItems(await loadRequestItems(r.id))
     setPreviewOpen(true)
   }
 
   // Add-item picker/detail flow — identical pattern to the Add Item/Service
   // modal already built for Generate Bill.
+  // Add-item picker stays inventory-only (unchanged) — a service line only
+  // ever arrives pre-seeded from the default template, never manually added
+  // here, so saveItemLine below can keep assuming item_type: 'inventory'.
   const selectCatalogItem = (id: string) => {
     const item = inventoryItems.find((i) => i.id === id)
     if (!item) return
@@ -236,6 +298,7 @@ export default function ConnectionsPage() {
   }
   const openEditItemLine = (idx: number) => {
     const l = items[idx]
+    if (l.item_type === 'service' || !l.inventory_item_id) return // service lines aren't editable here — see selectCatalogItem
     setNewItemLine({ itemId: l.inventory_item_id, quantity: l.quantity, unit_price: l.unit_price })
     setEditingItemIndex(idx)
     setItemModalStep('detail')
@@ -246,7 +309,7 @@ export default function ConnectionsPage() {
     if (!newItemLine.quantity || newItemLine.quantity <= 0) { toast.error('Enter a valid quantity'); return false }
     const isDuplicate = items.some((l, i) => (editingItemIndex === null || i !== editingItemIndex) && l.inventory_item_id === item.id)
     if (isDuplicate) { toast.error(`${item.name} is already on this request — edit that line instead`); return false }
-    const line: RequestItemRow = { inventory_item_id: item.id, description: item.name, quantity: newItemLine.quantity, unit_price: newItemLine.unit_price || item.unit_price }
+    const line: RequestItemRow = { item_type: 'inventory', inventory_item_id: item.id, service_item_id: null, description: item.name, quantity: newItemLine.quantity, unit_price: newItemLine.unit_price || item.unit_price }
     if (editingItemIndex !== null) setItems(items.map((l, i) => (i === editingItemIndex ? line : l)))
     else setItems([...items, line])
     setEditingItemIndex(null)
@@ -279,7 +342,12 @@ export default function ConnectionsPage() {
       if (error) { toast.error(friendlyError(error)); setSaving(false); return }
       await supabase.from('connection_request_items').delete().eq('request_id', editingRequestId)
       for (const l of items) {
-        const { error: itemErr } = await supabase.from('connection_request_items').insert({ request_id: editingRequestId, inventory_item_id: l.inventory_item_id, quantity: l.quantity, unit_price: l.unit_price })
+        const { error: itemErr } = await supabase.from('connection_request_items').insert({
+          request_id: editingRequestId, item_type: l.item_type,
+          inventory_item_id: l.item_type === 'inventory' ? l.inventory_item_id : null,
+          service_item_id: l.item_type === 'service' ? l.service_item_id : null,
+          quantity: l.quantity, unit_price: l.unit_price,
+        })
         if (itemErr) toast.error(friendlyError(itemErr))
       }
       toast.success('Connection request updated')
@@ -287,7 +355,12 @@ export default function ConnectionsPage() {
       const { data: req, error } = await supabase.from('connection_requests').insert(payload).select('id, request_number').single()
       if (error) { toast.error(friendlyError(error)); setSaving(false); return }
       for (const l of items) {
-        const { error: itemErr } = await supabase.from('connection_request_items').insert({ request_id: req.id, inventory_item_id: l.inventory_item_id, quantity: l.quantity, unit_price: l.unit_price })
+        const { error: itemErr } = await supabase.from('connection_request_items').insert({
+          request_id: req.id, item_type: l.item_type,
+          inventory_item_id: l.item_type === 'inventory' ? l.inventory_item_id : null,
+          service_item_id: l.item_type === 'service' ? l.service_item_id : null,
+          quantity: l.quantity, unit_price: l.unit_price,
+        })
         if (itemErr) toast.error(friendlyError(itemErr))
       }
       toast.success(`Connection request ${req.request_number} saved`)
@@ -344,9 +417,19 @@ export default function ConnectionsPage() {
     // chose to buy from us — otherwise the checklist was informational only and
     // was never meant to touch stock or the bill.
     if (r.wants_inventory_from_us) {
-      const { data: reqItems } = await supabase.from('connection_request_items').select('inventory_item_id, quantity, unit_price').eq('request_id', r.id)
+      const { data: reqItems } = await supabase.from('connection_request_items')
+        .select('item_type, inventory_item_id, service_item_id, quantity, unit_price').eq('request_id', r.id)
       const skipped: string[] = []
       for (const it of (reqItems ?? [])) {
+        if (it.item_type === 'service') {
+          const svc = serviceItems.find((s) => s.id === it.service_item_id)
+          const { error: lineErr } = await supabase.from('bill_line_items').insert({
+            bill_id: bill.id, item_type: 'service', service_item_id: it.service_item_id,
+            description: svc?.name ?? 'Service', quantity: it.quantity, unit_price: it.unit_price,
+          })
+          if (lineErr) toast.error(`${svc?.name ?? 'Service'}: ${lineErr.message}`)
+          continue
+        }
         const item = inventoryItems.find((i) => i.id === it.inventory_item_id)
         if (!item || item.quantity_on_hand < it.quantity) { skipped.push(item?.name ?? 'Item'); continue }
         const { error: lineErr } = await supabase.from('bill_line_items').insert({
@@ -674,7 +757,9 @@ export default function ConnectionsPage() {
                               )
                             )}
                             <div className="flex items-center gap-1 shrink-0">
-                              <button onClick={() => openEditItemLine(i)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={13} /></button>
+                              {l.item_type === 'inventory' && (
+                                <button onClick={() => openEditItemLine(i)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={13} /></button>
+                              )}
                               <button onClick={() => removeItemLine(i)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={13} /></button>
                             </div>
                           </div>
