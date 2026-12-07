@@ -1895,7 +1895,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
               this row's own forced LTR anchoring above — otherwise the Urdu
               half of the string ("لین دین") landed on the wrong side, stuck
               reading in the row's LTR order instead of its own RTL order. */}
-          <h1 dir={isUrdu ? 'rtl' : 'ltr'} className="font-heading text-[14px] font-bold sm: text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
+          <h1 dir={isUrdu ? 'rtl' : 'ltr'} className="font-heading text-[14px] font-bold text-dp-primary">{t(system === 'water_supply' ? 'dash.waterSupplySystem' : system === 'donors_projects' ? 'dash.donorsProjectsSystem' : 'a.marketplaceSystem', systemLabels[system])} — {t('v.transactions')}</h1>
           {!isUrdu && !access.loading && (access.canWaterSupply || access.canDonorsProjects || access.canMarketplace) && (
             <div className="flex items-center gap-1 bg-dp-surface-container-low rounded-lg p-1 mt-3 w-fit">
               {access.canWaterSupply && (

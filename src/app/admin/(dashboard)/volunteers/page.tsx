@@ -184,7 +184,7 @@ export default function AdminVolunteersPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary flex items-center gap-2">
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2">
             <HandHeart size={15} /> {t('z.volunteers')}
           </h1>
           {offeredCount > 0 && (

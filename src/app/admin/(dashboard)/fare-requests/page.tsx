@@ -70,33 +70,33 @@ export default function AdminFareRequestsPage() {
 
   return (
     <div className="flex flex-col gap-3 max-w-2xl">
-      <h1 className="font-bold text-[20px] flex items-center gap-2"><TicketSlash size={19} /> {t('nav.fareRequests')}</h1>
+      <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><TicketSlash size={15} /> {t('nav.fareRequests')}</h1>
 
       {rows.length === 0 ? (
-        <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFareRequestsYetHint')}</p>
+        <p className="font-sans text-[13.5px] text-dp-on-surface-variant text-center py-12">{t('mv.noFareRequestsYetHint')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {rows.map((r) => (
-            <div key={r.id} className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
-              <p className="font-sans text-[13.5px] font-bold text-[#1e293b]">{r.origin} → {r.destination}</p>
-              <p className="font-sans text-[12px] text-[#64748b] mt-0.5">{r.vehicle_owner_name}</p>
-              <p className="font-sans text-[13px] mt-1.5 ltr-num">₨{fmt(r.current_fare_per_seat_pkr)} → <span className="font-bold text-[#166534]">₨{fmt(r.requested_fare_per_seat_pkr)}</span></p>
-              {r.reason && <p className="font-sans text-[12px] text-[#64748b] mt-1">{r.reason}</p>}
+            <div key={r.id} className="bg-white border border-dp-outline-variant rounded-lg p-4">
+              <p className="font-sans text-[14px] font-bold text-dp-on-surface">{r.origin} → {r.destination}</p>
+              <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{r.vehicle_owner_name}</p>
+              <p className="font-sans text-[13px] mt-1.5 ltr-num">₨{fmt(r.current_fare_per_seat_pkr)} → <span className="font-bold text-emerald-700">₨{fmt(r.requested_fare_per_seat_pkr)}</span></p>
+              {r.reason && <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">{r.reason}</p>}
 
               {rejectingId === r.id ? (
-                <div className="mt-2.5 flex gap-2">
+                <div className="mt-3 pt-3 border-t border-dp-outline-variant flex gap-2">
                   <input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={t('vreg.reasonPlaceholder')}
-                    className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                  <button onClick={reject} disabled={busy === r.id} className="shrink-0 px-3 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50">{t('action.confirm')}</button>
-                  <button onClick={() => setRejectingId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[11px] cursor-pointer">{t('action.cancel')}</button>
+                    className="input-field flex-1 font-sans text-[13px]" />
+                  <button onClick={reject} disabled={busy === r.id} className="shrink-0 px-3.5 py-2 rounded-lg bg-dp-error text-white font-sans text-[11px] font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50">{t('action.confirm')}</button>
+                  <button onClick={() => setRejectingId(null)} className="shrink-0 px-3.5 py-2 rounded-lg border border-dp-outline-variant font-sans text-[11px] font-semibold cursor-pointer">{t('action.cancel')}</button>
                 </div>
               ) : (
-                <div className="mt-2.5 flex gap-2">
-                  <button onClick={() => approve(r.id)} disabled={busy === r.id} className="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
-                    <CheckCircle2 size={14} /> {t('action.approve')}
+                <div className="mt-3 pt-3 border-t border-dp-outline-variant flex gap-2">
+                  <button onClick={() => approve(r.id)} disabled={busy === r.id} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+                    <CheckCircle2 size={15} /> {t('action.approve')}
                   </button>
-                  <button onClick={() => setRejectingId(r.id)} className="flex-1 px-3 py-2 rounded-lg border border-[#e5e2d0] text-[#b91c1c] font-sans text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5">
-                    <XCircle size={14} /> {t('action.reject')}
+                  <button onClick={() => setRejectingId(r.id)} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-red-50">
+                    <XCircle size={15} /> {t('action.reject')}
                   </button>
                 </div>
               )}

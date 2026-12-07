@@ -278,7 +278,7 @@ export default function RecurringSchedulesPage({ params }: { params: Promise<{ s
           <Link href={`/admin/finance/${system}`} className="flex items-center gap-2 text-dp-on-surface-variant hover:text-dp-primary font-sans text-[11px] font-semibold mb-3">
             <ArrowLeft size={16} /> {t('g.backToTransactions')}
           </Link>
-          <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">{systemLabels[system]} — Recurring</h1>
+          <h1 className="font-heading text-[14px] font-bold text-dp-primary">{systemLabels[system]} — Recurring</h1>
         </div>
         <button onClick={() => { setForm(emptyForm); setShowForm(true) }} className="shrink-0 flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
           <PlusCircle size={15} /> {t('z.newSchedule')}

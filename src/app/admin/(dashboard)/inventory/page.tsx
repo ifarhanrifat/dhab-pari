@@ -335,7 +335,47 @@ export default function InventoryPage() {
               <PlusCircle size={15} /> {tr('a.addItem')}
             </button>
           </div>
-          <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
+          {/* Real report, 2026-12-07: this table forced a 850px floor inside
+              overflow-x-auto with no mobile fallback -- on a phone it read as
+              an unreadable horizontal-scroll strip with no scroll hint,
+              exactly the "not displaying like a bank statement" gap already
+              fixed on the Accounts/Reports statement pages. Same dense card
+              pattern applied here, desktop table unchanged. */}
+          <div className="md:hidden bg-white rounded-lg border border-dp-outline-variant overflow-hidden divide-y divide-dp-outline-variant">
+            {loading && <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{tr('action.loading')}</div>}
+            {!loading && items.length === 0 && <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{tr('a.noInventory')}</div>}
+            {!loading && items.map((i) => (
+              <div key={i.id} className={`px-4 py-2.5 ${!i.is_active ? 'opacity-50' : ''}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{i.name} <span className="text-dp-on-surface-variant font-normal">({i.unit})</span></p>
+                    <p className="font-mono text-[11px] text-dp-on-surface-variant mt-0.5">{i.item_code}</p>
+                  </div>
+                  <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${i.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{i.is_active ? tr('g.active') : tr('g.inactive')}</span>
+                </div>
+                <div className="flex items-center gap-4 mt-1.5 font-sans text-[12px] text-dp-on-surface-variant">
+                  <span>{tr('f.unitCost')}: <span className="font-semibold text-dp-on-surface ltr-num">{fmt(i.unit_cost)}</span></span>
+                  <span>{tr('iv.unitPrice')}: <span className="font-semibold text-dp-on-surface ltr-num">{fmt(i.unit_price)}</span></span>
+                </div>
+                <p className={`font-sans text-[12px] mt-1 ${i.quantity_on_hand <= i.reorder_level ? 'text-dp-error font-bold' : 'text-dp-on-surface-variant'}`}>{tr('iv.stock')}: <span className="ltr-num">{fmt(i.quantity_on_hand)}</span></p>
+                <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-dp-outline-variant/60">
+                  <label className="flex items-center gap-1.5 font-sans text-[11px] text-dp-on-surface-variant">
+                    <input type="checkbox" checked={i.is_connection_essential} onChange={() => toggleConnectionEssential(i)} className="accent-dp-secondary w-4 h-4 cursor-pointer" />
+                    {tr('iv.newConnection')}
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button onClick={() => openPurchase(i)} title={tr('iv.recordPurchaseTitle')} className="p-1 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><ShoppingCart size={15} /></button>
+                    <button onClick={() => toggleItemActive(i)} className="text-[11px] px-2 py-1 rounded font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">
+                      {i.is_active ? tr('g.deactivate') : tr('g.activate')}
+                    </button>
+                    <button onClick={() => setConfirmDeleteItem({ table: 'inventory_items', id: i.id })} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={15} /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start min-w-[850px]">
                 <thead>
@@ -397,7 +437,33 @@ export default function InventoryPage() {
               <PlusCircle size={15} /> {tr('iv.addService')}
             </button>
           </div>
-          <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
+          <div className="md:hidden bg-white rounded-lg border border-dp-outline-variant overflow-hidden divide-y divide-dp-outline-variant">
+            {loading && <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{tr('action.loading')}</div>}
+            {!loading && services.length === 0 && <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{tr('iv.noServices')}</div>}
+            {!loading && services.map((s) => (
+              <div key={s.id} className={`px-4 py-2.5 ${!s.is_active ? 'opacity-50' : ''}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface">{s.name}</p>
+                    <p className="font-mono text-[11px] text-dp-on-surface-variant mt-0.5">{s.service_code}</p>
+                    {s.description && <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{s.description}</p>}
+                  </div>
+                  <div className="text-end shrink-0">
+                    <p className="font-sans text-[14px] font-bold text-dp-on-surface ltr-num">{fmt(s.charge_amount)}</p>
+                    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${s.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{s.is_active ? 'Active' : 'Inactive'}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-1.5 mt-2 pt-2 border-t border-dp-outline-variant/60">
+                  <button onClick={() => toggleServiceActive(s)} className="text-[11px] px-2 py-1 rounded font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">
+                    {s.is_active ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button onClick={() => setConfirmDeleteItem({ table: 'service_items', id: s.id })} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={15} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start min-w-[650px]">
                 <thead>
@@ -478,12 +544,16 @@ export default function InventoryPage() {
                           <button onClick={() => removeTemplateLine(l.id)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={14} /></button>
                         </div>
                       ))}
-                      <div className="flex items-end gap-2 pt-2 border-t border-dp-outline-variant">
-                        <select value={addLineForm.item_type} onChange={(e) => setAddLineForm({ ...addLineForm, item_type: e.target.value as 'inventory' | 'service', ref_id: '' })} className="input-field !py-2">
+                      {/* Real report, 2026-12-07: four items forced onto one
+                          flex row with no wrap -- on a phone this squeezed
+                          two <select>s and a number input down to unreadable
+                          widths. Wraps to two rows under md instead. */}
+                      <div className="flex flex-wrap items-end gap-2 pt-2 border-t border-dp-outline-variant">
+                        <select value={addLineForm.item_type} onChange={(e) => setAddLineForm({ ...addLineForm, item_type: e.target.value as 'inventory' | 'service', ref_id: '' })} className="input-field !py-2 flex-1 min-w-[110px]">
                           <option value="inventory">{tr('iv.inventory')}</option>
                           <option value="service">{tr('iv.service')}</option>
                         </select>
-                        <select value={addLineForm.ref_id} onChange={(e) => setAddLineForm({ ...addLineForm, ref_id: e.target.value })} className="input-field !py-2">
+                        <select value={addLineForm.ref_id} onChange={(e) => setAddLineForm({ ...addLineForm, ref_id: e.target.value })} className="input-field !py-2 flex-1 min-w-[140px]">
                           <option value="">{tr('a.select')}</option>
                           {(addLineForm.item_type === 'inventory' ? items : services).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                         </select>
@@ -507,45 +577,74 @@ export default function InventoryPage() {
               {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </select>
           </div>
-          <div className="bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-start min-w-[650px]">
-                <thead>
-                  <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
-                    <th className="px-4 py-2.5">{tr('w.date')}</th>
-                    <th className="px-4 py-2.5">{tr('iv.item')}</th>
-                    <th className="px-4 py-2.5">{tr('a.type')}</th>
-                    <th className="px-4 py-2.5 text-end">Qty</th>
-                    <th className="px-4 py-2.5 text-end">{tr('iv.costUnit')}</th>
-                    <th className="px-4 py-2.5 text-end">{tr('iv.value')}</th>
-                    <th className="px-4 py-2.5">{tr('a.note')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(() => {
-                    const filtered = movementItemFilter ? movements.filter((m) => m.item_id === movementItemFilter) : movements
-                    if (filtered.length === 0) return <tr><td colSpan={7} className="px-4 py-8 text-center text-dp-on-surface-variant font-sans">{t('z.noMovements')}</td></tr>
-                    return filtered.map((m) => {
-                      const item = items.find((i) => i.id === m.item_id)
-                      const cost = m.unit_cost_at_time ?? item?.unit_cost ?? 0
-                      const typeStyle = m.txn_type === 'purchase' ? 'text-emerald-700' : m.txn_type === 'usage' ? 'text-dp-error' : 'text-dp-on-surface-variant'
-                      return (
-                        <tr key={m.id} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
-                          <td className="px-4 py-3 whitespace-nowrap">{new Date(m.txn_date).toLocaleDateString('en-GB')}</td>
-                          <td className="px-4 py-3 font-semibold">{item?.name ?? '—'}</td>
-                          <td className={`px-4 py-3 font-semibold capitalize ${typeStyle}`}>{m.txn_type}</td>
-                          <td className="px-4 py-3 text-end">{m.quantity > 0 ? '+' : ''}{fmt(m.quantity)}</td>
-                          <td className="px-4 py-3 text-end">{fmt(cost)}</td>
-                          <td className="px-4 py-3 text-end font-semibold">{fmt(Math.abs(m.quantity) * cost)}</td>
-                          <td className="px-4 py-3 text-dp-on-surface-variant">{m.note ?? '—'}</td>
+          {(() => {
+            const filtered = movementItemFilter ? movements.filter((m) => m.item_id === movementItemFilter) : movements
+            return (
+              <>
+                <div className="md:hidden bg-white rounded-lg border border-dp-outline-variant overflow-hidden divide-y divide-dp-outline-variant">
+                  {filtered.length === 0 && <div className="p-8 text-center text-dp-on-surface-variant font-sans text-[14px]">{t('z.noMovements')}</div>}
+                  {filtered.map((m) => {
+                    const item = items.find((i) => i.id === m.item_id)
+                    const cost = m.unit_cost_at_time ?? item?.unit_cost ?? 0
+                    const typeStyle = m.txn_type === 'purchase' ? 'text-emerald-700' : m.txn_type === 'usage' ? 'text-dp-error' : 'text-dp-on-surface-variant'
+                    return (
+                      <div key={m.id} className="px-4 py-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{item?.name ?? '—'}</p>
+                            <p className="font-sans text-[11px] text-dp-on-surface-variant mt-0.5">{new Date(m.txn_date).toLocaleDateString('en-GB')} · <span className={`font-semibold capitalize ${typeStyle}`}>{m.txn_type}</span></p>
+                          </div>
+                          <p className={`shrink-0 font-sans text-[14px] font-bold whitespace-nowrap ltr-num ${m.quantity > 0 ? 'text-emerald-700' : 'text-dp-error'}`}>{m.quantity > 0 ? '+' : ''}{fmt(m.quantity)}</p>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 mt-1 font-sans text-[12px] text-dp-on-surface-variant">
+                          <span>{tr('iv.costUnit')}: <span className="ltr-num">{fmt(cost)}</span></span>
+                          <span>{tr('iv.value')}: <span className="font-semibold text-dp-on-surface ltr-num">{fmt(Math.abs(m.quantity) * cost)}</span></span>
+                        </div>
+                        {m.note && <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">{m.note}</p>}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="hidden md:block bg-white rounded-lg border border-dp-outline-variant overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-start min-w-[650px]">
+                      <thead>
+                        <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
+                          <th className="px-4 py-2.5">{tr('w.date')}</th>
+                          <th className="px-4 py-2.5">{tr('iv.item')}</th>
+                          <th className="px-4 py-2.5">{tr('a.type')}</th>
+                          <th className="px-4 py-2.5 text-end">Qty</th>
+                          <th className="px-4 py-2.5 text-end">{tr('iv.costUnit')}</th>
+                          <th className="px-4 py-2.5 text-end">{tr('iv.value')}</th>
+                          <th className="px-4 py-2.5">{tr('a.note')}</th>
                         </tr>
-                      )
-                    })
-                  })()}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                      </thead>
+                      <tbody>
+                        {filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-dp-on-surface-variant font-sans">{t('z.noMovements')}</td></tr>}
+                        {filtered.map((m) => {
+                          const item = items.find((i) => i.id === m.item_id)
+                          const cost = m.unit_cost_at_time ?? item?.unit_cost ?? 0
+                          const typeStyle = m.txn_type === 'purchase' ? 'text-emerald-700' : m.txn_type === 'usage' ? 'text-dp-error' : 'text-dp-on-surface-variant'
+                          return (
+                            <tr key={m.id} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
+                              <td className="px-4 py-3 whitespace-nowrap">{new Date(m.txn_date).toLocaleDateString('en-GB')}</td>
+                              <td className="px-4 py-3 font-semibold">{item?.name ?? '—'}</td>
+                              <td className={`px-4 py-3 font-semibold capitalize ${typeStyle}`}>{m.txn_type}</td>
+                              <td className="px-4 py-3 text-end">{m.quantity > 0 ? '+' : ''}{fmt(m.quantity)}</td>
+                              <td className="px-4 py-3 text-end">{fmt(cost)}</td>
+                              <td className="px-4 py-3 text-end font-semibold">{fmt(Math.abs(m.quantity) * cost)}</td>
+                              <td className="px-4 py-3 text-dp-on-surface-variant">{m.note ?? '—'}</td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )
+          })()}
         </>
       )}
 
@@ -569,32 +668,47 @@ export default function InventoryPage() {
             {lowStockItems.length === 0 ? (
               <p className="px-5 py-6 text-center font-sans text-[13.5px] text-dp-on-surface-variant">{t('z.noReorder')}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-start min-w-[500px]">
-                  <thead>
-                    <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
-                      <th className="px-5 py-2.5">{tr('iv.item')}</th>
-                      <th className="px-5 py-2.5 text-end">{tr('iv.inStock')}</th>
-                      <th className="px-5 py-2.5 text-end">{tr('iv.reorderLevel')}</th>
-                      <th className="px-5 py-2.5 text-end">{tr('w.action')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lowStockItems.map((i) => (
-                      <tr key={i.id} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
-                        <td className="px-5 py-3 font-semibold">{i.name} <span className="text-dp-on-surface-variant font-normal">({i.item_code})</span></td>
-                        <td className="px-5 py-3 text-end font-bold text-dp-error">{fmt(i.quantity_on_hand)} {i.unit}</td>
-                        <td className="px-5 py-3 text-end text-dp-on-surface-variant">{fmt(i.reorder_level)} {i.unit}</td>
-                        <td className="px-5 py-3 text-end">
-                          <button onClick={() => openPurchase(i)} className="flex items-center gap-1.5 ms-auto px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
-                            <ShoppingCart size={13} /> {tr('iv.purchase')}
-                          </button>
-                        </td>
+              <>
+                <div className="md:hidden divide-y divide-dp-outline-variant">
+                  {lowStockItems.map((i) => (
+                    <div key={i.id} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{i.name} <span className="text-dp-on-surface-variant font-normal">({i.item_code})</span></p>
+                        <p className="font-sans text-[12px] mt-0.5"><span className="font-bold text-dp-error ltr-num">{fmt(i.quantity_on_hand)} {i.unit}</span> <span className="text-dp-on-surface-variant">/ {fmt(i.reorder_level)} {i.unit}</span></p>
+                      </div>
+                      <button onClick={() => openPurchase(i)} className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                        <ShoppingCart size={13} /> {tr('iv.purchase')}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-start min-w-[500px]">
+                    <thead>
+                      <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
+                        <th className="px-5 py-2.5">{tr('iv.item')}</th>
+                        <th className="px-5 py-2.5 text-end">{tr('iv.inStock')}</th>
+                        <th className="px-5 py-2.5 text-end">{tr('iv.reorderLevel')}</th>
+                        <th className="px-5 py-2.5 text-end">{tr('w.action')}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {lowStockItems.map((i) => (
+                        <tr key={i.id} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
+                          <td className="px-5 py-3 font-semibold">{i.name} <span className="text-dp-on-surface-variant font-normal">({i.item_code})</span></td>
+                          <td className="px-5 py-3 text-end font-bold text-dp-error">{fmt(i.quantity_on_hand)} {i.unit}</td>
+                          <td className="px-5 py-3 text-end text-dp-on-surface-variant">{fmt(i.reorder_level)} {i.unit}</td>
+                          <td className="px-5 py-3 text-end">
+                            <button onClick={() => openPurchase(i)} className="flex items-center gap-1.5 ms-auto px-3 py-1.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">
+                              <ShoppingCart size={13} /> {tr('iv.purchase')}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
@@ -618,28 +732,44 @@ export default function InventoryPage() {
             ) : topSelling.length === 0 ? (
               <p className="px-5 py-6 text-center font-sans text-[13.5px] text-dp-on-surface-variant">{t('z.noSales')}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-start min-w-[550px]">
-                  <thead>
-                    <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
-                      <th className="px-5 py-2.5">#</th>
-                      <th className="px-5 py-2.5">{tr('iv.item')}</th>
-                      <th className="px-5 py-2.5 text-end">{tr('iv.qtySold')}</th>
-                      <th className="px-5 py-2.5 text-end">{tr('iv.revenue')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {topSelling.map((t, idx) => (
-                      <tr key={t.itemId} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
-                        <td className="px-5 py-3 text-dp-on-surface-variant">{idx + 1}</td>
-                        <td className="px-5 py-3 font-semibold">{t.name} <span className="text-dp-on-surface-variant font-normal">({t.itemCode})</span></td>
-                        <td className="px-5 py-3 text-end">{fmt(t.quantitySold)}</td>
-                        <td className="px-5 py-3 text-end font-bold text-dp-primary">{fmt(t.revenue)}</td>
+              <>
+                <div className="md:hidden divide-y divide-dp-outline-variant">
+                  {topSelling.map((t, idx) => (
+                    <div key={t.itemId} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0 flex items-center gap-2.5">
+                        <span className="shrink-0 font-sans text-[12px] text-dp-on-surface-variant">{idx + 1}</span>
+                        <div className="min-w-0">
+                          <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{t.name} <span className="text-dp-on-surface-variant font-normal">({t.itemCode})</span></p>
+                          <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5 ltr-num">{tr('iv.qtySold')}: {fmt(t.quantitySold)}</p>
+                        </div>
+                      </div>
+                      <p className="shrink-0 font-sans text-[14px] font-bold text-dp-primary ltr-num">{fmt(t.revenue)}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-start min-w-[550px]">
+                    <thead>
+                      <tr className="text-dp-on-surface-variant text-[12px] font-sans font-bold tracking-[0.05em] border-b border-dp-outline-variant bg-dp-surface-container-low/60">
+                        <th className="px-5 py-2.5">#</th>
+                        <th className="px-5 py-2.5">{tr('iv.item')}</th>
+                        <th className="px-5 py-2.5 text-end">{tr('iv.qtySold')}</th>
+                        <th className="px-5 py-2.5 text-end">{tr('iv.revenue')}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {topSelling.map((t, idx) => (
+                        <tr key={t.itemId} className="font-sans text-[13.5px] border-b border-dp-outline-variant last:border-b-0">
+                          <td className="px-5 py-3 text-dp-on-surface-variant">{idx + 1}</td>
+                          <td className="px-5 py-3 font-semibold">{t.name} <span className="text-dp-on-surface-variant font-normal">({t.itemCode})</span></td>
+                          <td className="px-5 py-3 text-end">{fmt(t.quantitySold)}</td>
+                          <td className="px-5 py-3 text-end font-bold text-dp-primary">{fmt(t.revenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>

@@ -144,7 +144,7 @@ export default function AdminSuggestionsPage() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-heading text-[14px] font-bold sm: text-dp-primary">
+        <h1 className="font-heading text-[14px] font-bold text-dp-primary">
           {t('z.suggestionsComplaints')}
         </h1>
         <span className="text-[14px] font-sans font-semibold tracking-[0.05em] text-dp-on-surface-variant">

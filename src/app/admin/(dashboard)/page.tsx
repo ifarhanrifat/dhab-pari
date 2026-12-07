@@ -184,7 +184,7 @@ export default async function AdminDashboardPage() {
           this reads as an identity bar now, not a greeting. */}
       <header className="rtl-header-row mb-8 flex flex-row items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="rtl-text font-heading text-[14px] font-bold md: text-dp-primary truncate">
+          <h1 className="rtl-text font-heading text-[14px] font-bold text-dp-primary truncate">
             {displayName}
           </h1>
         </div>
