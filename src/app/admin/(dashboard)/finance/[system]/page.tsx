@@ -386,7 +386,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
     const billsRes = { data: (docs.bills ?? []) as { id: string; bill_number: string | null; consumer_id: string; month: number; year: number; amount_pkr: number; discount_amount: number | null; paid_amount: number | null; due_date: string | null; description: string | null; created_at: string; security_deposit_amount: number | null; security_deposit_voucher_id: string | null; recurring_schedule_id: string | null; status: string | null; waived_reason: string | null; waived_at: string | null }[] }
     const paymentsRes = { data: (docs.payments ?? []) as { id: string; bill_id: string; consumer_id: string; amount_pkr: number; method: string | null; paid_date: string; receipt_no: string | null; note: string | null; created_at: string }[] }
     const vouchersRes = { data: (docs.vouchers ?? []) as { id: string; voucher_type: string; voucher_no: string | null; receipt_no: string | null; voucher_date: string; particular: string; amount_pkr: number; party_name: string | null; from_account_id: string | null; to_account_id: string | null; bill_id: string | null; created_at: string; recurring_schedule_id: string | null; project_id: string | null; project_name: string | null; project_name_ur: string | null }[] }
-    const donationsRes = { data: (docs.donations ?? []) as { id: string; name: string; name_ur: string | null; amount_pkr: number; date: string; payment_method: string | null; notes: string | null; is_anonymous: boolean; is_verified: boolean; voucher_no: string | null; created_at: string; recurring_schedule_id: string | null; payment_status: string | null; phone: string | null; whatsapp_number: string | null }[] }
+    const donationsRes = { data: (docs.donations ?? []) as { id: string; name: string; name_ur: string | null; amount_pkr: number; date: string; payment_method: string | null; notes: string | null; is_anonymous: boolean; is_verified: boolean; voucher_no: string | null; created_at: string; recurring_schedule_id: string | null; payment_status: string | null; phone: string | null; whatsapp_number: string | null; project_id: string | null; project_name: string | null; project_name_ur: string | null }[] }
     const purchasesRes = { data: (docs.purchases ?? []) as { id: string; vendor: string | null; purchase_date: string; method: string; note: string | null; attachment_url: string | null; purchase_number: string | null; created_at: string }[] }
     const autoPostedRes = { data: (docs.approval_statuses ?? []) as { reference_id: string; auto_posted: boolean }[] }
     const autoPostedIds = new Set((autoPostedRes.data ?? []).filter((r) => r.auto_posted).map((r) => r.reference_id))
@@ -593,6 +593,11 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
         note: null, created_at: d.created_at, donationId: d.id,
         donationVerified: d.is_verified, donationVoucherNo: d.voucher_no, donationNameUr: d.name_ur,
         donationPhone: d.phone, donationWhatsapp: d.whatsapp_number,
+        // Real report, 2026-12-07: an expense/income voucher's card already
+        // shows the project it's tagged to (migration 510) — a donation can
+        // be earmarked to a project exactly the same way (donors.project_id)
+        // but the workspace RPC never surfaced it until migration 998.
+        projectName: isUrdu && d.project_name_ur ? d.project_name_ur : d.project_name,
       })
     }
 
@@ -3070,6 +3075,17 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                           <div className="min-w-0">
                             {c.typeLabel && <p className="font-sans text-[10.5px] text-dp-on-surface-variant leading-tight">{c.typeLabel}</p>}
                             <p className="font-sans text-[11.5px] font-bold text-dp-on-surface truncate">{c.partyName}</p>
+                            {/* Real report, 2026-12-07: a donation earmarked to a
+                                project (donors.project_id) never showed that tag
+                                here, even though an expense/income voucher's card
+                                (the branch above) already shows exactly this for
+                                its own project_id — the data just wasn't wired
+                                through for donations until migration 998. */}
+                            {c.projectName && (
+                              <p className="flex items-center gap-1 font-sans text-[10.5px] font-semibold text-dp-secondary truncate mt-0.5">
+                                <Heart size={10} className="shrink-0" /> {c.projectName}
+                              </p>
+                            )}
                             {c.isRecurring && (
                               <span className="inline-block mt-0.5 me-1 px-1.5 py-0.5 rounded font-sans text-[10px] font-bold uppercase tracking-wide bg-indigo-100 text-indigo-700" title="Generated automatically by a recurring schedule, not entered by hand">
                                 {t('a.recurring')}
