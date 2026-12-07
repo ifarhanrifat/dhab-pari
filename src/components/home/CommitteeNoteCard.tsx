@@ -81,32 +81,33 @@ export function CommitteeNoteCard({ latest, archive }: { latest: CommitteeNote |
 
   return (
     <>
-      <div className="relative bg-gradient-to-br from-dp-primary to-[#0e3d33] text-white rounded-lg p-6 border border-dp-primary-container overflow-hidden">
-        {/* Same corner-glow depth the Vision panel on /about uses — keeps the
-            card from reading as a flatter, second-rate copy of Cash Position. */}
-        <div className="absolute -top-10 -end-10 w-36 h-36 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-        <div className="relative">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="inline-flex items-center gap-1.5 bg-white/15 rounded-full ps-2 pe-3 py-1">
-              <span className="bg-white/20 rounded-full p-1"><Megaphone size={12} /></span>
-              <span className="text-[12px] font-sans font-extrabold uppercase tracking-wide whitespace-nowrap">{t('home.committeeAnnouncement')}</span>
-            </div>
-            <span dir="ltr" className="text-[12px] font-sans font-semibold opacity-75 whitespace-nowrap shrink-0">{fmtDate(latest.release_date)}</span>
+      {/* Re-skinned onto the white/bordered card language the rest of the
+          homepage (Fund Status, Marketplace, Projects) already uses —
+          real ask, 2026-12-07: the old dark gradient card read as "huge"
+          next to those, with fonts far bigger than every other card on
+          the page. Only this compact preview changes; the full-note
+          modal below is untouched. */}
+      <div className="relative bg-white rounded-2xl border-2 border-dp2-primary/20 shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span dir="ltr" className="text-[11px] font-sans font-semibold text-slate-400 whitespace-nowrap shrink-0">{fmtDate(latest.release_date)}</span>
+          <div className="inline-flex items-center gap-1.5 bg-dp2-gold/15 rounded-full ps-2 pe-2.5 py-1">
+            <span className="bg-dp2-gold/30 rounded-full p-1 text-dp2-primary-dark"><Megaphone size={11} /></span>
+            <span className="text-[10.5px] font-sans font-extrabold uppercase tracking-wide text-dp2-primary-dark whitespace-nowrap">{t('home.committeeAnnouncement')}</span>
           </div>
-          <p
-            className="text-[14.5px] font-sans leading-relaxed opacity-95 mb-4"
-            dir={isUrdu ? 'rtl' : 'ltr'}
-            style={{ ...urduStyle, display: '-webkit-box', WebkitLineClamp: 9, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-          >
-            {body(latest)}
-          </p>
-          <button
-            onClick={() => setOpen(true)}
-            className="block w-full py-2 bg-white/10 hover:bg-white/20 rounded text-center font-bold text-[14px] font-sans tracking-[0.05em] transition-colors cursor-pointer"
-          >
-            {t('home.readFull')}
-          </button>
         </div>
+        <p
+          className="text-[12.5px] font-sans leading-relaxed text-slate-600 mb-3"
+          dir={isUrdu ? 'rtl' : 'ltr'}
+          style={{ ...urduStyle, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+        >
+          {body(latest)}
+        </p>
+        <button
+          onClick={() => setOpen(true)}
+          className="block w-full py-2 border border-dp2-card-border hover:bg-dp2-surface rounded-xl text-center font-bold text-[12px] font-sans text-dp2-primary-dark transition-colors cursor-pointer"
+        >
+          {t('home.readFull')} {isUrdu ? '«' : '›'}
+        </button>
       </div>
 
       {open && (

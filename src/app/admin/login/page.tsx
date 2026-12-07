@@ -132,8 +132,13 @@ export default function AdminLoginPage() {
         </div>
       </header>
 
-      {/* Login Card */}
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
+      {/* Login Card — top-aligned (real ask, 2026-12-07: the old
+          items-center/justify-center stretched this to fill the whole
+          remaining viewport height, so on a real phone the card sat
+          vertically centered with a huge dead gap above it, reading as
+          if the page "hides" its content below the fold instead of
+          showing the form right under the header). */}
+      <div className="flex-1 flex items-start justify-center px-4 pt-8 pb-12">
         <div className="w-full max-w-[420px] bg-white border border-dp-outline-variant rounded-lg p-6 md:p-8 shadow-sm">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-12 h-12 bg-dp-primary-container rounded-full mb-3">

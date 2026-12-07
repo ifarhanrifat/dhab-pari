@@ -45,14 +45,14 @@ function CopyRow({ label, value }: { label: string; value: string }) {
     toast.success(t('p.copied'))
   }
   return (
-    <div className="bg-white/10 p-3 rounded-lg border border-white/15">
-      <div className="flex items-center justify-between gap-2 mb-0.5">
-        <p className="text-[10px] uppercase font-bold opacity-60 font-sans tracking-wide">{label}</p>
-        <button onClick={copy} title={t('p.copy')} className="shrink-0 text-white/80 hover:text-white cursor-pointer">
-          <Copy size={13} />
+    <div className="min-w-0 bg-dp2-surface border border-dp2-card-border p-2.5 rounded-xl">
+      <div className="flex items-center justify-between gap-1 mb-0.5">
+        <p className="text-[9.5px] uppercase font-bold text-slate-400 font-sans tracking-wide truncate">{label}</p>
+        <button onClick={copy} title={t('p.copy')} className="shrink-0 text-dp2-primary-dark hover:brightness-125 cursor-pointer">
+          <Copy size={12} />
         </button>
       </div>
-      <p className="font-mono text-[16px] font-semibold break-all">{value}</p>
+      <p dir="ltr" className="font-mono text-[12.5px] font-semibold text-slate-800 break-all">{value}</p>
     </div>
   )
 }
@@ -81,45 +81,51 @@ export function HomeDonateCard({ account }: { account: PaymentAccount }) {
   const finalHref = projectId ? `${href}?project=${projectId}` : href
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="relative bg-gradient-to-br from-dp-secondary to-dp-primary text-white rounded-lg p-6 border border-dp-secondary-container/20 overflow-hidden">
-      {/* Same corner-glow depth as the Committee Announcement card next
-          to it — opposite corner, same opacity/blur — so the two read
-          as one deliberate pair instead of two differently-treated cards. */}
-      <div className="absolute -bottom-10 -start-10 w-36 h-36 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-      <div className="relative">
-        <div className="inline-flex items-center gap-1.5 bg-white/15 rounded-full ps-2 pe-3 py-1 mb-3">
-          <span className="bg-white/20 rounded-full p-1"><HeartHandshake size={12} /></span>
-          <span className="text-[12px] font-sans font-extrabold uppercase tracking-wide whitespace-nowrap"><T k="home.donateNow" /></span>
-        </div>
-        <p className="text-[13.5px] font-sans leading-relaxed opacity-95 mb-4">
-          <T k="home.donateBlurb" />
-        </p>
-
-        <label className="block text-[10px] uppercase font-bold opacity-60 font-sans tracking-wide mb-1.5">{t('dt.selectDonationTarget')}</label>
-        <SearchableField
-          value={targetId} onChange={setTargetId} items={items}
-          pickerTitle={t('dt.selectDonationTarget')} searchPlaceholder={t('dt.searchAccounts')} compact
-        />
-
-        <div className="bg-white/10 p-3 rounded-lg border border-white/15 mt-4 mb-4">
-          <p className="text-[10px] uppercase font-bold opacity-60 font-sans tracking-wide">{t('p.bankLabel')}</p>
-          <p className="font-sans text-[15px] font-bold">{account.bankName}</p>
-          <p className="text-[11px] mt-1 font-sans opacity-80">{account.bankAccountTitle}</p>
-        </div>
-        <div className="space-y-3">
-          <CopyRow label={t('p.accountNumber')} value={account.bankAccountNumber} />
-          <CopyRow label={t('p.iban')} value={account.bankIban} />
-        </div>
-        <p className="text-[11.5px] font-sans font-semibold opacity-90 mt-4 leading-snug">
-          {t('p.payOnlyNote')}
-        </p>
-        <Link
-          href={finalHref}
-          className="block w-full mt-6 py-3 bg-white text-dp-secondary rounded-lg text-center font-bold font-sans hover:bg-dp-secondary-container transition-all"
-        >
-          <T k="home.submitReceipt" />
-        </Link>
+    // Re-skinned onto the white/bordered card language the rest of the
+    // homepage (Fund Status, Marketplace, Projects) already uses — real
+    // ask, 2026-12-07: the old dark gradient card read as "huge" next to
+    // those, fonts far bigger than every other card on the page. The
+    // donation-target picker stays a searchable dropdown rather than a
+    // row of buttons (real ask: "for every account we create will have a
+    // new button" — correct concern: this list is one committee-main
+    // account plus every open project plus 5 fund types, already well
+    // past what a button row can hold, and only grows as projects are
+    // added). No separate payment-method tabs either — donations are
+    // bank-only by deliberate product decision (see
+    // PaymentAccountDetails.tsx), so there's nothing else to switch to.
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="relative bg-white rounded-2xl border-2 border-dp2-gold/40 shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4">
+      <div className="inline-flex items-center gap-1.5 bg-dp2-primary-dark text-white rounded-full ps-2 pe-2.5 py-1 mb-2.5">
+        <span className="bg-white/20 rounded-full p-1"><HeartHandshake size={11} /></span>
+        <span className="text-[10.5px] font-sans font-extrabold uppercase tracking-wide whitespace-nowrap"><T k="home.donateNow" /></span>
       </div>
+      <p className="text-[12px] font-sans leading-relaxed text-slate-600 mb-3">
+        <T k="home.donateBlurb" />
+      </p>
+
+      <label className="block text-[10.5px] uppercase font-bold text-slate-400 font-sans tracking-wide mb-1">{t('dt.selectDonationTarget')}</label>
+      <SearchableField
+        value={targetId} onChange={setTargetId} items={items}
+        pickerTitle={t('dt.selectDonationTarget')} searchPlaceholder={t('dt.searchAccounts')} compact
+      />
+
+      <div className="bg-dp2-surface border border-dp2-card-border rounded-xl p-3 mt-3">
+        <p className="text-[9.5px] uppercase font-bold text-slate-400 font-sans tracking-wide">{t('p.bankLabel')}</p>
+        <p className="font-sans text-[13.5px] font-bold text-dp2-primary-dark">{account.bankName}</p>
+        <p className="text-[11px] mt-0.5 font-sans text-slate-500">{account.bankAccountTitle}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        <CopyRow label={t('p.accountNumber')} value={account.bankAccountNumber} />
+        <CopyRow label={t('p.iban')} value={account.bankIban} />
+      </div>
+      <p className="text-[10.5px] font-sans font-semibold text-red-600 mt-3 leading-snug">
+        {t('p.payOnlyNote')}
+      </p>
+      <Link
+        href={finalHref}
+        className="block w-full mt-3 py-2.5 bg-dp2-primary-dark text-white rounded-xl text-center font-bold font-sans text-[13px] hover:brightness-110 transition-all"
+      >
+        <T k="home.submitReceipt" />
+      </Link>
     </div>
   )
 }
