@@ -215,23 +215,26 @@ export default function InventoryPage() {
   }
   const savePurchase = async () => {
     if (!purchaseFor || purchaseForm.quantity <= 0) { toast.error('Enter a valid quantity'); return }
-    // Routed through the same purchases/purchase_line_items staging + approval
-    // gate as the bulk purchase-bill flow on the Transactions page (migration
-    // 060) — a quick single-item purchase is still a purchase, and needs the
-    // same confirmation before it hits stock/ledger.
-    const { data: purchase, error: purchaseErr } = await supabase.from('purchases').insert({
-      system: 'water_supply', purchase_date: new Date().toISOString().slice(0, 10),
-      method: purchaseForm.method, note: purchaseForm.note || null,
-    }).select('id').single()
-    if (purchaseErr) { toast.error(friendlyError(purchaseErr)); return }
-    const { error: lineErr } = await supabase.from('purchase_line_items').insert({
-      purchase_id: purchase.id, inventory_item_id: purchaseFor.id,
-      description: purchaseFor.name, quantity: purchaseForm.quantity, unit_cost: purchaseForm.unit_cost_at_time,
+    if (purchaseForm.unit_cost_at_time <= 0) { toast.error('Enter a valid unit cost'); return }
+    // Real report, 2026-12-07: this used to be 3 separate client round-trips
+    // (insert purchases header, insert purchase_line_items, call
+    // submit_purchase_for_approval) -- a network failure between any two of
+    // them left a permanently "pending" purchases row with no line items,
+    // invisible anywhere in the UI. record_inventory_purchase (995/996) does
+    // all of it as one atomic call, and reports back whether it actually
+    // posted immediately or is genuinely queued for approval, so the toast
+    // below says the right thing instead of always claiming "awaiting
+    // approval" even when a system with no configured approvers just posted
+    // it on the spot.
+    const { data: postedImmediately, error } = await supabase.rpc('record_inventory_purchase', {
+      p_system: 'water_supply', p_vendor: null, p_purchase_date: new Date().toISOString().slice(0, 10),
+      p_method: purchaseForm.method, p_note: purchaseForm.note || null, p_attachment_url: null,
+      p_lines: [{ inventory_item_id: purchaseFor.id, description: purchaseFor.name, quantity: purchaseForm.quantity, unit_cost: purchaseForm.unit_cost_at_time }],
     })
-    if (lineErr) { toast.error(friendlyError(lineErr)); return }
-    const { error: submitErr } = await supabase.rpc('submit_purchase_for_approval', { p_purchase_id: purchase.id })
-    if (submitErr) { toast.error(friendlyError(submitErr)); return }
-    toast.success(`Purchase of ${purchaseForm.quantity} ${purchaseFor.unit} of ${purchaseFor.name} saved — awaiting approval before it posts to stock`)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(postedImmediately
+      ? `Purchase of ${purchaseForm.quantity} ${purchaseFor.unit} of ${purchaseFor.name} posted to stock.`
+      : `Purchase of ${purchaseForm.quantity} ${purchaseFor.unit} of ${purchaseFor.name} saved — awaiting approval before it posts to stock.`)
     setPurchaseFor(null)
     load()
   }
@@ -274,11 +277,6 @@ export default function InventoryPage() {
     const { error } = await supabase.from('connection_template_items').insert(payload)
     if (error) { toast.error(friendlyError(error)); return }
     setAddLineForm({ item_type: 'inventory', ref_id: '', quantity: 1 })
-    load()
-  }
-
-  const removeTemplateLine = async (id: string) => {
-    await supabase.from('connection_template_items').delete().eq('id', id)
     load()
   }
 
@@ -541,7 +539,10 @@ export default function InventoryPage() {
                             {l.item_type === 'inventory' ? itemName(l.inventory_item_id) : serviceName(l.service_item_id)}
                             <span className="text-dp-on-surface-variant"> × {l.quantity}</span>
                           </span>
-                          <button onClick={() => removeTemplateLine(l.id)} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={14} /></button>
+                          {/* Real report, 2026-12-07: this was the one delete action on the
+                              whole page with no confirm dialog -- every Trash2 button here
+                              routes through confirmDeleteItem/ConfirmDialog, this bare X didn't. */}
+                          <button onClick={() => setConfirmDeleteItem({ table: 'connection_template_items', id: l.id })} className="p-1 text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><X size={14} /></button>
                         </div>
                       ))}
                       {/* Real report, 2026-12-07: four items forced onto one

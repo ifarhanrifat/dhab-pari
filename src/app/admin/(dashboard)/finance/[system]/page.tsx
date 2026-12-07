@@ -1572,34 +1572,28 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
     if (purchaseLines.length === 0) { toast.error(t('fw.addPurchaseItem')); return }
     setSaving(true)
 
-    // A header row groups this purchase's line items into one document (so it can
-    // carry a single attachment), the same way a bill groups its own line items.
-    // Line items stage in purchase_line_items (not inventory_transactions directly
-    // anymore) — they're only materialized into real stock/ledger movements once
-    // every configured approver confirms (or 24 hours pass), via submit_purchase_for_approval.
-    const { data: purchase, error: purchaseErr } = await supabase.from('purchases').insert({
-      system, vendor: purchaseForm.vendor || null, purchase_date: purchaseForm.date,
-      method: purchaseForm.method, note: purchaseForm.note || null, attachment_url: purchaseForm.attachment_url || null,
-    }).select('id').single()
-    if (purchaseErr) { toast.error(friendlyError(purchaseErr)); setSaving(false); return }
-
-    const errors: string[] = []
-    for (const l of purchaseLines) {
-      const { error } = await supabase.from('purchase_line_items').insert({
-        purchase_id: purchase.id, inventory_item_id: l.inventory_item_id,
-        description: l.description, quantity: l.quantity, unit_cost: l.unit_cost,
-      })
-      if (error) errors.push(`${l.description}: ${error.message}`)
-    }
-    if (errors.length > 0) toast.error(`${t('fw.someItemsNotRecorded')} ${errors.join('; ')}`)
-    if (errors.length < purchaseLines.length) {
-      const { error: submitErr } = await supabase.rpc('submit_purchase_for_approval', { p_purchase_id: purchase.id })
-      if (submitErr) toast.error(friendlyError(submitErr))
-      else toast.success(`${t('fw.purchaseBillSavedPrefix')} ${fmtAmount(purchaseTotal)} ${t('fw.purchaseBillSavedSuffix')}`)
-      setPurchaseForm(emptyPurchaseForm)
-      setPurchaseLines([])
-      load()
-    }
+    // Real report, 2026-12-07: this used to be N+1 separate client round-trips
+    // (insert the purchases header, then insert each line one at a time, then
+    // call submit_purchase_for_approval) — a failure partway through the line
+    // loop still went ahead and submitted whatever lines DID make it in,
+    // silently posting an incomplete purchase while telling the user about
+    // the failures in one toast and success in another. record_inventory_purchase
+    // (995/996) does the header + every line + the approval decision as one
+    // atomic call: either the whole purchase commits or none of it does, and
+    // it reports back whether it actually posted immediately or is genuinely
+    // queued for approval.
+    const { data: postedImmediately, error } = await supabase.rpc('record_inventory_purchase', {
+      p_system: system, p_vendor: purchaseForm.vendor || null, p_purchase_date: purchaseForm.date,
+      p_method: purchaseForm.method, p_note: purchaseForm.note || null, p_attachment_url: purchaseForm.attachment_url || null,
+      p_lines: purchaseLines.map((l) => ({ inventory_item_id: l.inventory_item_id, description: l.description, quantity: l.quantity, unit_cost: l.unit_cost })),
+    })
+    if (error) { toast.error(friendlyError(error)); setSaving(false); return }
+    toast.success(postedImmediately
+      ? `${t('fw.purchaseBillSavedPrefix')} ${fmtAmount(purchaseTotal)} posted to stock.`
+      : `${t('fw.purchaseBillSavedPrefix')} ${fmtAmount(purchaseTotal)} ${t('fw.purchaseBillSavedSuffix')}`)
+    setPurchaseForm(emptyPurchaseForm)
+    setPurchaseLines([])
+    load()
     setSaving(false)
   }
 
