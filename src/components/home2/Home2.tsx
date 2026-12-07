@@ -340,10 +340,10 @@ export function Home2(props: Home2Props) {
                   photo behind it anyway (cardImages[cur.key] was always
                   decorative), so dropped the image entirely rather than
                   shrinking it into a thumbnail. */}
-              <Link href={cur.href} className="relative block rounded-2xl border-2 border-dp2-primary/20 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col gap-3">
-                <span dir="ltr" className="text-[24px] font-extrabold tracking-tight text-dp2-primary-dark">{cur.value}</span>
+              <Link href={cur.href} className="relative block h-[172px] rounded-2xl border-2 border-dp2-primary/20 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
+                <span dir="ltr" className="shrink-0 text-[24px] font-extrabold tracking-tight text-dp2-primary-dark">{cur.value}</span>
                 {cur.subs.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="shrink-0 grid grid-cols-2 gap-2 mt-2.5">
                     {cur.subs.map((s) => (
                       <div key={s.k} className="rounded-xl border border-dp2-card-border px-2.5 py-2">
                         <div dir="ltr" className="font-bold text-[15px]" style={{ color: s.c }}>{s.v}</div>
@@ -352,9 +352,9 @@ export function Home2(props: Home2Props) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[12.5px] text-slate-500 leading-relaxed">{cur.label}</p>
+                  <p className="shrink-0 text-[12.5px] text-slate-500 leading-relaxed mt-2.5">{cur.label}</p>
                 )}
-                <span className="flex items-center justify-center gap-1 text-[12px] font-bold text-dp2-primary-dark border-t border-dp2-card-border pt-2.5">{cur.cta} ›</span>
+                <span className="flex items-center justify-center gap-1 text-[12px] font-bold text-dp2-primary-dark border-t border-dp2-card-border pt-2.5 mt-auto">{cur.cta} ›</span>
               </Link>
             </section>
           )}
@@ -374,19 +374,19 @@ export function Home2(props: Home2Props) {
               autoMs={4800}
               items={marketplaceHub}
               render={(h) => (
-                <Link href={h.href} className="relative block w-full rounded-2xl border-2 border-dp2-gold/40 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex items-start gap-3">
-                  <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
+                <Link href={h.href} className="relative block w-full h-[172px] rounded-2xl border-2 border-dp2-gold/40 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex items-center gap-3">
+                  <div className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
                     <ImageSlot2 src={props.cardImages[h.key]} placeholder="" />
                     {!props.cardImages[h.key] && (
-                      <div className="absolute inset-0 flex items-center justify-center text-[24px]">{h.emoji}</div>
+                      <div className="absolute inset-0 flex items-center justify-center text-[28px]">{h.emoji}</div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                  <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[14px] font-bold text-dp2-primary-dark truncate">{h.title}</span>
                       <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-dp2-gold text-slate-900">{h.chip}</span>
                     </div>
-                    <p className="text-[11.5px] text-slate-500 leading-snug">{h.sub}</p>
+                    <p className="text-[12px] text-slate-500 leading-snug line-clamp-3">{h.sub}</p>
                   </div>
                 </Link>
               )}
@@ -410,7 +410,7 @@ export function Home2(props: Home2Props) {
                 autoMs={5200}
                 items={props.projects}
                 render={(p) => (
-                  <Link href={`/projects/${p.id}`} className="relative block rounded-2xl border-2 border-dp2-primary/25 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4">
+                  <Link href={`/projects/${p.id}`} className="relative block h-[172px] rounded-2xl border-2 border-dp2-primary/25 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
                     <div className="flex items-start gap-3">
                       <div className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
                         <ImageSlot2 src={p.coverUrl} placeholder={ub('Add photo', 'تصویر لگائیں')} />
@@ -420,13 +420,15 @@ export function Home2(props: Home2Props) {
                         <span className="text-[13px] font-bold text-dp2-primary-dark line-clamp-2">{p.display_name || p.title}</span>
                       </div>
                     </div>
-                    <div className="h-[5px] rounded-full bg-dp2-card-border overflow-hidden mt-3">
-                      <div className="h-full rounded-full bg-dp2-primary" style={{ width: `${p.progress_percent}%` }} />
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5 text-[10.5px] mt-2">
-                      <div><div className="text-slate-400">{t('home.progress', 'Progress')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.progress_percent}%</div></div>
-                      <div><div className="text-slate-400">{t('home.budget', 'Budget')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.budget_pkr)}</div></div>
-                      <div><div className="text-slate-400">{t('home.spent', 'Spent')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.spent)}</div></div>
+                    <div className="mt-auto">
+                      <div className="h-[5px] rounded-full bg-dp2-card-border overflow-hidden">
+                        <div className="h-full rounded-full bg-dp2-primary" style={{ width: `${p.progress_percent}%` }} />
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 text-[10.5px] mt-2">
+                        <div><div className="text-slate-400">{t('home.progress', 'Progress')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.progress_percent}%</div></div>
+                        <div><div className="text-slate-400">{t('home.budget', 'Budget')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.budget_pkr)}</div></div>
+                        <div><div className="text-slate-400">{t('home.spent', 'Spent')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">PKR {fmtPKR(p.spent)}</div></div>
+                      </div>
                     </div>
                   </Link>
                 )}
