@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { ShoppingBag, MapPin, Phone, MessageCircle, ShieldAlert, X } from 'lucide-react'
+import { ShoppingBag, Phone, MessageCircle, ShieldAlert, X } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ClassifiedsDisclaimer } from '@/components/public/ClassifiedsDisclaimer'
@@ -93,43 +93,46 @@ export default function ClassifiedsPage() {
   }
 
   const renderCard = (l: Listing) => {
-    const detail = detailLine(l)
+    // Real bug, 2026-12-08: the detail line ("Samsung · A-14 · used", or
+    // "cow · calf · 250 kg") had `ltr-num` on the WHOLE paragraph. That
+    // class forces direction:ltr + display:inline-block (meant for a
+    // short, pure numeric/code token quoted in the CSS comment -- "account
+    // codes, voucher numbers, phone numbers" -- not a full mixed Urdu/
+    // English sentence). Under Urdu, inline-block strips this <p>'s own
+    // line break, so it rode up onto the SAME line as the price <p> right
+    // after it (also inline-block) with zero gap -- that's what read as
+    // "250" glued onto the price, and "kg" ending up on the wrong side:
+    // the whole line's base direction flipped to ltr, reordering the
+    // Urdu words around it. Removed here; plain RTL text already orders
+    // embedded Latin/digits correctly without any override.
+    const detail = [detailLine(l), l.location_text].filter(Boolean).join(' · ')
+    // Real ask, 2026-12-08: a full-width hero photo per listing doesn't
+    // scale to "hundreds of items" -- re-shaped into a compact row card
+    // (small fixed thumbnail + text beside it, like the Jobs/Marketplace
+    // row cards on the homepage) instead of a tall photo card, so many
+    // more listings fit on screen at once. Project cards elsewhere were
+    // left as-is (explicit ask: those sizes are fine, this one wasn't).
     return (
-      <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden shadow-[0_2px_6px_rgba(0,0,0,.06)] hover:shadow-[0_4px_12px_rgba(0,0,0,.1)] transition-shadow">
-        {/* Real ask, 2026-12-07: aspect-video (16:9) cropped the top and
-            bottom off a lot of real listing photos (an upright animal, a
-            portrait product shot) -- 4:3 shows noticeably more of the
-            actual photo, same ratio already fixed on the Home2 preview
-            card for the same complaint. */}
-        <div className="relative w-full aspect-[4/3] bg-dp2-surface">
+      <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,.05)] hover:shadow-[0_3px_10px_rgba(0,0,0,.08)] transition-shadow flex gap-3 p-3">
+        <div className="relative shrink-0 w-[92px] h-[92px] rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
           {l.photo_url ? (
-            <Image src={l.photo_url} alt="" fill sizes="360px" className="object-cover" />
+            <Image src={l.photo_url} alt="" fill sizes="92px" className="object-cover" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-dp2-card-border"><ShoppingBag size={32} /></div>
+            <div className="w-full h-full flex items-center justify-center text-dp2-card-border"><ShoppingBag size={22} /></div>
           )}
-          <span className="absolute top-2 start-2 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-white/95 text-dp2-primary-dark uppercase shadow-sm">{t(`cl.cat.${l.category}`)}</span>
         </div>
-        <div className="p-4">
-          <h3 className="font-sans text-[16px] font-semibold text-slate-800 truncate">{l.title}</h3>
-          {/* Price moved directly under the title, its own line with real
-              spacing before the (unrelated, muted) detail line -- real
-              bug, 2026-12-07: the two used to sit close enough together
-              that the animal's weight ("250 kg") read as if it were part
-              of the price number right next to it. They're now visually
-              unmistakably two separate facts. */}
-          {l.price_pkr != null && <p className="font-heading text-[17px] font-bold text-dp2-primary-dark mt-1.5 ltr-num">PKR {fmt(l.price_pkr)}</p>}
-          {detail && <p className="font-sans text-[12.5px] text-slate-500 mt-1.5 ltr-num">{detail}</p>}
-          {l.specifications && <p className="font-sans text-[13px] text-slate-500 mt-1 line-clamp-2">{l.specifications}</p>}
-          {l.location_text && (
-            <p className="font-sans text-[13.5px] text-slate-500 mt-1.5 flex items-center gap-1"><MapPin size={12} /> {l.location_text}</p>
-          )}
-          <div className="flex gap-2 mt-3">
-            <a href={`tel:${l.contact_mobile}`} onClick={(e) => requestContact(e, `tel:${l.contact_mobile}`)} className="flex-1 flex items-center justify-center gap-1.5 border-2 border-dp2-primary text-dp2-primary px-3 py-2 rounded-xl font-sans text-[13.5px] font-semibold hover:bg-dp2-primary hover:text-white transition-all">
-              <Phone size={13} /> {t('x.call')}
+        <div className="min-w-0 flex-1 flex flex-col">
+          <span className="self-start text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(`cl.cat.${l.category}`)}</span>
+          <h3 className="font-sans text-[14px] font-semibold text-slate-800 mt-1 truncate">{l.title}</h3>
+          {l.price_pkr != null && <p className="font-heading text-[14.5px] font-bold text-dp2-primary-dark mt-0.5 ltr-num">PKR {fmt(l.price_pkr)}</p>}
+          {detail && <p className="font-sans text-[11px] text-slate-500 mt-0.5 truncate">{detail}</p>}
+          <div className="flex gap-1.5 mt-auto pt-1.5">
+            <a href={`tel:${l.contact_mobile}`} onClick={(e) => requestContact(e, `tel:${l.contact_mobile}`)} className="flex-1 flex items-center justify-center gap-1 border border-dp2-primary text-dp2-primary px-2 py-1.5 rounded-lg font-sans text-[11.5px] font-semibold hover:bg-dp2-primary hover:text-white transition-all">
+              <Phone size={11} /> {t('x.call')}
             </a>
             {l.contact_whatsapp && (
-              <a href={`https://wa.me/${normalizePakPhone(l.contact_whatsapp)}`} onClick={(e) => requestContact(e, `https://wa.me/${normalizePakPhone(l.contact_whatsapp!)}`)} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 bg-dp2-primary-dark text-white px-3 py-2 rounded-xl font-sans text-[13.5px] font-semibold hover:bg-dp2-primary transition-all">
-                <MessageCircle size={13} /> {t('w.whatsapp')}
+              <a href={`https://wa.me/${normalizePakPhone(l.contact_whatsapp)}`} onClick={(e) => requestContact(e, `https://wa.me/${normalizePakPhone(l.contact_whatsapp!)}`)} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1 bg-dp2-primary-dark text-white px-2 py-1.5 rounded-lg font-sans text-[11.5px] font-semibold hover:bg-dp2-primary transition-all">
+                <MessageCircle size={11} /> {t('w.whatsapp')}
               </a>
             )}
           </div>

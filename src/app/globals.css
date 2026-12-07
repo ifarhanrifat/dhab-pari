@@ -251,9 +251,17 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+    /* Real bug, 2026-12-08: scrolling down past a floating element (the
+       WhatsApp bubble, a sticky sidebar) and overscrolling triggered the
+       browser's/WebView's native pull-to-refresh, reloading the whole
+       page mid-scroll -- especially visible in the wrapped Android app.
+       overscroll-behavior-y:contain stops the overscroll from bubbling up
+       into that native refresh gesture without changing normal scrolling. */
+    overscroll-behavior-y: contain;
   }
   html {
     @apply font-sans;
+    overscroll-behavior-y: contain;
   }
 }
 

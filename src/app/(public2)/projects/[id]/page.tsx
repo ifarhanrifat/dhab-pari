@@ -348,7 +348,7 @@ export default function ProjectDetailPage() {
 
   const flagComment = async (commentId: string) => {
     if (!portalUser) { router.push(`/portal/login?next=/projects/${id}`); return }
-    const reason = window.prompt('Why are you flagging this comment? (sent to the committee for review)')
+    const reason = window.prompt(tr('talent.flagReasonPrompt'))
     if (reason === null) return
     const supabase = createClient()
     const { error } = await supabase.rpc('flag_project_comment', { p_comment_id: commentId, p_reason: reason })
@@ -519,7 +519,7 @@ export default function ProjectDetailPage() {
           <div>
             <p className="font-heading text-[15px] font-bold text-slate-700">{tr('x.awaitingPledgeConfirm')}</p>
             <p className="font-sans text-[14px] text-slate-600 mt-0.5">
-              The proposer's self-commitment hasn't been confirmed yet — voting, donations, and pledges open automatically once staff confirm the payment.
+              {tr('x.awaitingPledgeConfirmDetail')}
             </p>
           </div>
         </div>
@@ -527,9 +527,9 @@ export default function ProjectDetailPage() {
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-6 mb-8">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
-              <p className="font-heading text-[15px] font-bold text-blue-900">{votes.length} / {project.vote_target ?? '—'} Votes</p>
+              <p className="font-heading text-[15px] font-bold text-blue-900">{votes.length} / {project.vote_target ?? '—'} {tr('x.votesLabel')}</p>
               {project.minimum_monthly_commitment_pkr && (
-                <p className="font-sans text-[14px] text-blue-700 mt-1">Proposer committed {fmt(project.minimum_monthly_commitment_pkr)}/month once launched.</p>
+                <p className="font-sans text-[14px] text-blue-700 mt-1">{tr('x.proposerCommittedMonthly').replace('{amount}', fmt(project.minimum_monthly_commitment_pkr))}</p>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -541,7 +541,7 @@ export default function ProjectDetailPage() {
                 className="flex items-center gap-2 border-2 border-blue-600 text-blue-700 px-4 py-3 rounded-xl font-sans font-semibold hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
               />
               <button onClick={castVote} disabled={voting || !!myVoteId} className={`flex items-center gap-2 px-6 py-3 rounded-xl font-sans font-semibold transition-all disabled:opacity-100 ${myVoteId ? 'bg-blue-100 text-blue-700 border-2 border-blue-600 cursor-default' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50'}`}>
-                <Vote size={16} /> {myVoteId ? '✓ Voted' : 'Vote for Project'}
+                <Vote size={16} /> {myVoteId ? tr('x.votedLabel') : tr('x.voteForProjectBtn')}
               </button>
             </div>
           </div>
@@ -569,22 +569,30 @@ export default function ProjectDetailPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3 mb-8">
-          <Link href={portalUser ? `/portal/donate?project=${id}` : `/donate/submit?project=${id}`} className="flex items-center gap-2 bg-dp2-primary-dark text-white px-6 py-3 rounded-xl font-sans font-semibold hover:bg-dp2-primary transition-all">
-            <HeartHandshake size={16} /> {tr('x.donateNowBtn')}
+        // Real ask, 2026-12-08: these used default (~16px) text + px-6/py-3
+        // padding -- far bigger than every other button on the redesigned
+        // site -- and `flex-wrap` let 3-4 of them spill onto several rows.
+        // Shrunk to the site's established button scale and switched each
+        // to flex-1 so 3 (or 4, with Join Academy) always fit across one
+        // row; the Volunteer label also got its own short button-only key
+        // (the longer "Volunteer for this Project" stays on the modal's
+        // own heading below).
+        <div className="flex gap-2 mb-8">
+          <Link href={portalUser ? `/portal/donate?project=${id}` : `/donate/submit?project=${id}`} className="flex-1 flex items-center justify-center gap-1.5 bg-dp2-primary-dark text-white px-2 py-2.5 rounded-xl font-sans text-[12.5px] font-semibold hover:bg-dp2-primary transition-all text-center">
+            <HeartHandshake size={14} className="shrink-0" /> <span className="truncate">{tr('x.donateNowBtn')}</span>
           </Link>
-          <button onClick={() => (portalUser ? setShowAnnounce(true) : router.push(`/portal/login?next=/projects/${id}`))} className="flex items-center gap-2 border-2 border-dp2-primary text-dp2-primary px-6 py-3 rounded-xl font-sans font-semibold hover:bg-dp2-primary hover:text-white transition-all cursor-pointer">
-            <Megaphone size={16} /> {tr('x.announcePledge')}
+          <button onClick={() => (portalUser ? setShowAnnounce(true) : router.push(`/portal/login?next=/projects/${id}`))} className="flex-1 flex items-center justify-center gap-1.5 border-2 border-dp2-primary text-dp2-primary px-2 py-2.5 rounded-xl font-sans text-[12.5px] font-semibold hover:bg-dp2-primary hover:text-white transition-all cursor-pointer">
+            <Megaphone size={14} className="shrink-0" /> <span className="truncate">{tr('x.announcePledge')}</span>
           </button>
-          <button onClick={() => (portalUser ? setShowVolunteer(true) : router.push(`/portal/login?next=/projects/${id}`))} className="flex items-center gap-2 border-2 border-dp2-primary-dark text-dp2-primary-dark px-6 py-3 rounded-xl font-sans font-semibold hover:bg-dp2-primary-dark hover:text-white transition-all cursor-pointer">
-            <HandHeart size={16} /> {tr('x.volunteerForProject')}
+          <button onClick={() => (portalUser ? setShowVolunteer(true) : router.push(`/portal/login?next=/projects/${id}`))} className="flex-1 flex items-center justify-center gap-1.5 border-2 border-dp2-primary-dark text-dp2-primary-dark px-2 py-2.5 rounded-xl font-sans text-[12.5px] font-semibold hover:bg-dp2-primary-dark hover:text-white transition-all cursor-pointer">
+            <HandHeart size={14} className="shrink-0" /> <span className="truncate">{tr('x.volunteerBtn')}</span>
           </button>
           {joinableBatchCount > 0 && (
             <button
               onClick={() => router.push(portalUser ? `/portal/training-programs/join/${id}` : `/portal/login?next=/portal/training-programs/join/${id}`)}
-              className="flex items-center gap-2 border-2 border-amber-600 text-amber-700 px-6 py-3 rounded-xl font-sans font-semibold hover:bg-amber-600 hover:text-white transition-all cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 border-2 border-amber-600 text-amber-700 px-2 py-2.5 rounded-xl font-sans text-[12.5px] font-semibold hover:bg-amber-600 hover:text-white transition-all cursor-pointer"
             >
-              <Users size={16} /> {tr('x.joinAcademyBtn')}
+              <Users size={14} className="shrink-0" /> <span className="truncate">{tr('x.joinAcademyBtn')}</span>
             </button>
           )}
         </div>
@@ -714,7 +722,7 @@ export default function ProjectDetailPage() {
               <div key={d.id} className="flex items-center justify-between px-5 py-3.5">
                 <div>
                   <span className="font-sans text-[15px] font-semibold">{d.name}</span>
-                  <span className="ms-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 uppercase">{d.payment_status === 'pledged' ? 'Pledged' : 'Awaiting Verification'}</span>
+                  <span className="ms-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 uppercase">{d.payment_status === 'pledged' ? tr('x.pledgedBadge') : tr('x.awaitingVerificationBadge')}</span>
                 </div>
                 <span className="font-sans text-[15px] font-bold text-amber-600">{fmt(d.amount_pkr)}</span>
               </div>
@@ -756,11 +764,11 @@ export default function ProjectDetailPage() {
         <p className="font-sans text-[15px] font-bold text-slate-800 mb-2" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>{dt('discussionHeading')}</p>
         <div className="bg-white border border-dp2-card-border rounded-2xl p-4 mb-4">
           <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} rows={2}
-            placeholder={staffUser ? `Commenting as ${staffUser.full_name} (${STAFF_ROLE_LABEL[staffUser.role] ?? staffUser.role})` : portalUser ? 'Share your thoughts...' : 'Log in to join the discussion'}
+            placeholder={staffUser ? `${tr('x.commentingAsLabel')} ${staffUser.full_name} (${STAFF_ROLE_LABEL[staffUser.role] ?? staffUser.role})` : portalUser ? tr('x.shareThoughtsPlaceholder') : tr('x.logInToJoinDiscussion')}
             disabled={!portalUser && !staffUser} className="input-field resize-none mb-2" />
           {portalUser || staffUser ? (
             <button onClick={() => postComment()} disabled={postingComment} className="px-5 py-2 bg-dp2-primary-dark text-white rounded-xl font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp2-primary transition-all disabled:opacity-50">
-              {postingComment ? 'Posting...' : 'Post Comment'}
+              {postingComment ? tr('x.postingComment') : tr('x.postComment')}
             </button>
           ) : (
             // Real ask, 2026-09-25: only a registered member should be able
@@ -805,7 +813,7 @@ export default function ProjectDetailPage() {
             <p className="font-sans text-[14px] text-slate-500 mb-4">No payment needed now — your name shows in Announced until you pay. Pay anytime from your portal.</p>
             <input type="number" min={1} value={announceAmount || ''} onChange={(e) => setAnnounceAmount(+e.target.value)} placeholder="Amount (PKR)" className="input-field mb-4" />
             <button onClick={submitAnnounce} disabled={announcing} className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans font-semibold cursor-pointer hover:bg-dp2-primary transition-all disabled:opacity-50">
-              {announcing ? 'Announcing...' : 'Announce Pledge'}
+              {announcing ? tr('x.announcingPledge') : tr('x.announcePledge')}
             </button>
           </div>
         </div>
