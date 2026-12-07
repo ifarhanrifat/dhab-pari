@@ -242,22 +242,26 @@ export function Home2(props: Home2Props) {
               instruction, 2026-12-07: the committee name/tagline text was
               dropped from here (the header right above already shows the
               name) and the Quran verse moved back in to fill that space
-              instead — full verse text again (not the shortened one-line
-              version tried briefly), made to fit by trimming
-              HeroWeatherDate's own height above, not this card's padding. */}
-          <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-dp2-primary to-dp2-primary-dark text-white p-5 lg:p-8 border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-center">
+              instead, made to fit by trimming HeroWeatherDate's own
+              height above, not this card's padding.
+              Second pass, same day: card height trimmed further
+              (p-5/p-8 → p-4/p-6, tighter line-heights/margins throughout)
+              and the separate "(سورۃ البقرہ، آیت 219)" reference line
+              removed — the badge itself now shows the real reference
+              instead of the generic "Verse of the Day" label, so the
+              same information needs one line instead of two. */}
+          <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-dp2-primary to-dp2-primary-dark text-white p-4 lg:p-6 border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)] text-center">
             <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#fff 1.4px, transparent 1.4px)', backgroundSize: '16px 16px' }} />
             <HeroWeatherDate />
-            <span className="relative inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full mt-3">📖 {ub('Verse of the Day', 'آیتِ مبارکہ')}</span>
-            <p dir="rtl" lang="ar" className="relative mt-2.5 font-quran font-medium text-[17px] lg:text-[21px] leading-[1.8]">
+            <span className="relative inline-flex items-center gap-1 bg-dp2-gold text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full mt-2">📖 {isUrdu ? 'سورۃ البقرہ، آیت 219' : 'Surah Al-Baqarah, 2:219'}</span>
+            <p dir="rtl" lang="ar" className="relative mt-2 font-quran font-medium text-[16px] lg:text-[19px] leading-[1.6]">
               ﴿وَيَسْأَلُونَكَ مَاذَا يُنفِقُونَ قُلِ الْعَفْوَ ۗ كَذَٰلِكَ يُبَيِّنُ اللَّهُ لَكُمُ الْآيَاتِ لَعَلَّكُمْ تَتَفَكَّرُونَ﴾
             </p>
-            <p className="relative text-[13px] leading-[1.85] text-slate-100 max-w-xl mx-auto mt-2">
+            <p className="relative text-[12px] leading-[1.6] text-slate-100 max-w-xl mx-auto mt-1.5">
               {isUrdu
                 ? 'اور آپ سے پوچھتے ہیں کہ کیا خرچ کریں؟ کہہ دیجیے: جو ضرورت سے زائد ہو (عفو)۔ اللہ اسی طرح تمہارے لیے احکام کھول کر بیان کرتا ہے تاکہ تم غور و فکر کرو۔'
                 : 'They ask you what they should spend. Say: whatever is beyond your needs. This is how Allah makes His commands clear to you, so that you may reflect.'}
             </p>
-            <p className="relative text-[11px] text-green-100/70 mt-1.5">{isUrdu ? '(سورۃ البقرہ، آیت 219)' : '(Surah Al-Baqarah, 2:219)'}</p>
           </section>
 
           {/* Advertisement — now its own row (the verse no longer shares
