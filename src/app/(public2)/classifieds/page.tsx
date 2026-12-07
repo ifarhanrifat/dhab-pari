@@ -95,20 +95,31 @@ export default function ClassifiedsPage() {
   const renderCard = (l: Listing) => {
     const detail = detailLine(l)
     return (
-      <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden">
-        <div className="relative w-full aspect-video bg-dp2-surface">
+      <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden shadow-[0_2px_6px_rgba(0,0,0,.06)] hover:shadow-[0_4px_12px_rgba(0,0,0,.1)] transition-shadow">
+        {/* Real ask, 2026-12-07: aspect-video (16:9) cropped the top and
+            bottom off a lot of real listing photos (an upright animal, a
+            portrait product shot) -- 4:3 shows noticeably more of the
+            actual photo, same ratio already fixed on the Home2 preview
+            card for the same complaint. */}
+        <div className="relative w-full aspect-[4/3] bg-dp2-surface">
           {l.photo_url ? (
             <Image src={l.photo_url} alt="" fill sizes="360px" className="object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-dp2-card-border"><ShoppingBag size={32} /></div>
           )}
+          <span className="absolute top-2 start-2 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-white/95 text-dp2-primary-dark uppercase shadow-sm">{t(`cl.cat.${l.category}`)}</span>
         </div>
         <div className="p-4">
-          <span className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(`cl.cat.${l.category}`)}</span>
-          <h3 className="font-sans text-[16.5px] font-semibold text-slate-800 mt-2 truncate">{l.title}</h3>
-          {detail && <p className="font-sans text-[13.5px] text-slate-500 mt-1 ltr-num">{detail}</p>}
+          <h3 className="font-sans text-[16px] font-semibold text-slate-800 truncate">{l.title}</h3>
+          {/* Price moved directly under the title, its own line with real
+              spacing before the (unrelated, muted) detail line -- real
+              bug, 2026-12-07: the two used to sit close enough together
+              that the animal's weight ("250 kg") read as if it were part
+              of the price number right next to it. They're now visually
+              unmistakably two separate facts. */}
+          {l.price_pkr != null && <p className="font-heading text-[17px] font-bold text-dp2-primary-dark mt-1.5 ltr-num">PKR {fmt(l.price_pkr)}</p>}
+          {detail && <p className="font-sans text-[12.5px] text-slate-500 mt-1.5 ltr-num">{detail}</p>}
           {l.specifications && <p className="font-sans text-[13px] text-slate-500 mt-1 line-clamp-2">{l.specifications}</p>}
-          {l.price_pkr != null && <p className="font-heading text-[15px] font-bold text-dp2-primary mt-1 ltr-num">PKR {fmt(l.price_pkr)}</p>}
           {l.location_text && (
             <p className="font-sans text-[13.5px] text-slate-500 mt-1.5 flex items-center gap-1"><MapPin size={12} /> {l.location_text}</p>
           )}

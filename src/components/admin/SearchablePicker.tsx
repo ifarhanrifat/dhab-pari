@@ -131,6 +131,15 @@ interface SearchableFieldProps {
   // requested for the voucher/transfer forms specifically — every existing
   // caller omits this and keeps the boxed look unchanged.
   variant?: 'boxed' | 'underline'
+  // Real ask, 2026-12-07: the Home2 Donate Now card is a small, dense
+  // homepage card with 12-13px text everywhere else on it — this picker's
+  // own .input-field look (16px text, 52px-tall native <select>/<input>
+  // sizing) read as oversized next to it. `compact` above only shrinks the
+  // picker's own row text, not this closed trigger button, so this is a
+  // separate, purely additive override (`!`-prefixed so it always wins
+  // over .input-field regardless of cascade order) — every existing caller
+  // omits it and keeps the exact look it has today.
+  triggerClassName?: string
 }
 
 // Drop-in replacement for a plain <select> — renders like .input-field, opens
@@ -138,7 +147,7 @@ interface SearchableFieldProps {
 // where a native <select> becomes unusable without search.
 export function SearchableField({
   label, value, items, onChange, placeholder, disabled,
-  pickerTitle, searchPlaceholder, extraAction, compact, variant = 'boxed',
+  pickerTitle, searchPlaceholder, extraAction, compact, variant = 'boxed', triggerClassName,
 }: SearchableFieldProps) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
@@ -155,9 +164,9 @@ export function SearchableField({
       <button
         type="button" disabled={disabled}
         onClick={() => setOpen(true)}
-        className={variant === 'underline'
+        className={`${variant === 'underline'
           ? 'voucher-underline flex items-center justify-between text-start disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer'
-          : 'input-field flex items-center justify-between text-start disabled:bg-dp-surface-container-low disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer'}
+          : 'input-field flex items-center justify-between text-start disabled:bg-dp-surface-container-low disabled:text-dp-on-surface-variant disabled:cursor-not-allowed cursor-pointer'} ${triggerClassName ?? ''}`}
       >
         <span className={`truncate ${selected ? 'text-dp-on-surface' : 'text-dp-on-surface-variant'}`}>{selected ? selected.label : (placeholder ?? t('a.select'))}</span>
         <ChevronDown size={15} className="text-dp-on-surface-variant shrink-0 ms-2" />

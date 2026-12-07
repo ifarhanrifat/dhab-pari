@@ -113,7 +113,7 @@ export default async function HomePage() {
     // Real aggregate stats (migration 150) — the stat cards and Cash
     // Position card below used to be hardcoded placeholder text.
     supabase.rpc('homepage_stats').maybeSingle(),
-    supabase.from('job_listings').select('id, category, headline').eq('is_active', true).order('created_at', { ascending: false }).limit(3),
+    supabase.from('job_listings').select('id, category, headline, sector').eq('is_active', true).order('created_at', { ascending: false }).limit(3),
     supabase.from('volunteers_public').select('id, project_id, full_name').order('created_at', { ascending: false }).limit(4),
     supabase.from('achievements_public').select('id, done_at, is_private, text_ur, done_by_name').limit(3),
     // Counts only — the function is SECURITY DEFINER precisely so that no

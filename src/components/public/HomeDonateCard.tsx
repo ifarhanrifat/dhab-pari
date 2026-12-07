@@ -106,6 +106,7 @@ export function HomeDonateCard({ account }: { account: PaymentAccount }) {
       <SearchableField
         value={targetId} onChange={setTargetId} items={items}
         pickerTitle={t('dt.selectDonationTarget')} searchPlaceholder={t('dt.searchAccounts')} compact
+        triggerClassName="!px-3 !py-2 !text-[12.5px] !rounded-xl !border"
       />
 
       <div className="bg-dp2-surface border border-dp2-card-border rounded-xl p-3 mt-3">

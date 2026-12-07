@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Droplet, Siren, HandCoins, PhoneCall, ShoppingBag, AlertTriangle, Megaphone, Scale, Baby, Newspaper,
   Video, Play, Briefcase, Trophy, Eye, HandHeart, Wallet, GitBranch, Heart, Users, Lock, School, GraduationCap,
-  BookOpen, Landmark, Search,
+  BookOpen, Landmark, Search, ChevronRight,
 } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -38,7 +38,7 @@ interface Home2Props {
   videos: { id: string; title: string; title_ur: string | null; thumbnail_url: string | null; duration_seconds: number | null }[]
   donors: { id: string; name: string; amount_pkr: number; date: string }[]
   stats: { available_funds: number; active_projects: number; donations_this_month: number; registered_households: number; revenue_this_month: number; expenses_this_month: number }
-  jobs: { id: string; category: string | null; headline: string }[]
+  jobs: { id: string; category: string | null; headline: string; sector: string | null }[]
   volunteers: { id: string; full_name: string; projectTitle: string }[]
   achievements: { id: string; is_private: boolean; text_ur: string | null; done_by_name: string | null }[]
   bloodGroups: { blood_group: string; registered: number; available_now: number }[]
@@ -412,7 +412,13 @@ export function Home2(props: Home2Props) {
                 render={(p) => (
                   <Link href={`/projects/${p.id}`} className="relative block h-[172px] rounded-2xl border-2 border-dp2-primary/25 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
                     <div className="flex items-start gap-3">
-                      <div className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
+                      {/* Real ask, 2026-12-07: the 80px image sat almost
+                          flush against the progress bar below it on a
+                          short one-line title -- shrunk to 64px so the
+                          fixed h-[172px] card always has real breathing
+                          room above the progress block, no matter the
+                          title length. */}
+                      <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
                         <ImageSlot2 src={p.coverUrl} placeholder={ub('Add photo', 'تصویر لگائیں')} />
                       </div>
                       <div className="min-w-0 flex-1 flex flex-col gap-1.5 pt-1">
@@ -649,7 +655,24 @@ export function Home2(props: Home2Props) {
                     <Link href="/portal/post-job" className="shrink-0 rounded-xl px-3 py-1.5 bg-dp2-primary-dark text-white text-[11.5px] font-semibold">{t('home.postJob', 'Post the first one')}</Link>
                   </Card2>
                 ) : props.jobs.map((j) => (
-                  <Link key={j.id} href="/jobs"><Card2 className="p-3"><span className="text-[10.5px] uppercase text-slate-400">{j.category}</span><p className="text-[13px] font-semibold text-dp2-primary line-clamp-2 mt-1">{j.headline}</p></Card2></Link>
+                  // Real ask, 2026-12-07: this used to be just a category
+                  // label + headline, nothing else -- read as an empty,
+                  // unfinished card next to everything else on the page.
+                  // Same compact "row card" language as Fund Status/
+                  // Marketplace links (icon or chip + short text + arrow),
+                  // with sector (the real job_listings field closest to a
+                  // location) added as a second line when the villager
+                  // actually filled it in.
+                  <Link key={j.id} href="/jobs">
+                    <Card2 className="p-3 flex items-center gap-2.5 hover:border-dp2-primary-dark transition-colors">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{j.category}</span>
+                        <p className="text-[12.5px] font-semibold text-dp2-primary line-clamp-1 mt-1.5">{j.headline}</p>
+                        {j.sector && <p className="text-[10.5px] text-slate-400 truncate mt-0.5">{j.sector}</p>}
+                      </div>
+                      <ChevronRight size={15} className={`shrink-0 text-dp2-primary-dark ${isUrdu ? 'rotate-180' : ''}`} />
+                    </Card2>
+                  </Link>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-2.5 mt-1">
