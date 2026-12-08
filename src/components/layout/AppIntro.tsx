@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
 
 // Real report: "very very laggy loading when I restart the app... black
 // screen appears for few seconds then the front page appears with old
@@ -35,12 +34,23 @@ import Image from 'next/image'
 // paint (native) or never rendered for so much as one frame (web). This
 // component's own JS only drives the animation timeline, hides the
 // native splash screen, and decides when to fade out.
-// Two sequential full screens of typed text, real ask: "Village
-// Community Portal / Dhab Pari" appears, holds, disappears -- THEN
-// "Design and develop By / Rizwan Iqbal" appears the same way. Each
-// stage is one .dp-intro-stage element (globals.css) positioned in the
-// timeline by its own delay/duration; the subtitle line types in first,
-// then the big hero line, each as its own TypedText.
+//
+// Round three, reported live: the logo rendered as just an empty ring,
+// no image inside it -- next/image for this one element was going
+// through the /_next/image optimizer, a real server round trip, during
+// the exact network-constrained cold-start window this component
+// exists to cover; a plain <img> hitting the raw static file directly
+// is what actually has to work here. Also reported: the overlay got
+// stuck showing forever after the credit line finished typing. The
+// readiness logic raced document.fonts.ready against a timeout --
+// removed entirely now, since it's one more thing that can hang on a
+// WebView with its own font-loading quirks, in favour of a single flat
+// timer plus an unconditional hard-cap removal that fires no matter
+// what else does or doesn't resolve. The hold after the credit line
+// finishes and the final fade are both shortened too -- real ask: "the
+// main website should urgently appear" right after Rizwan Iqbal's name
+// is done typing, not linger.
+//
 // Two sequential full screens of typed text, real ask: "Village
 // Community Portal / Dhab Pari" appears, holds, disappears -- THEN
 // "Design and develop By / Rizwan Iqbal" appears the same way. Each
@@ -50,7 +60,7 @@ import Image from 'next/image'
 // stage is never still fading out mid-type or sitting empty waiting on
 // text that already finished.
 const FADE = 0.35 // every fade-in/out transition, both stages
-const HOLD = 0.5 // fully-typed, fully-visible pause before fading out
+const HOLD = 0.3 // fully-typed, fully-visible pause before fading out
 const GAP = 0.2 // dead air between one stage/the logo fully gone and the next starting
 
 const LOGO_DURATION = 2.0
@@ -83,8 +93,8 @@ const SUBTITLE_1_START = stageA.line1Start
 const BRAND_START = stageA.line2Start
 const SUBTITLE_2_START = stageB.line1Start
 const CREDIT_START = stageB.line2Start
-const SEQUENCE_MS = (stageB.stageEnd + 0.3) * 1000
-const MAX_WAIT_MS = Math.max(11000, SEQUENCE_MS + 2000)
+const SEQUENCE_MS = stageB.stageEnd * 1000
+const HARD_CAP_MS = SEQUENCE_MS + 1500
 
 function TypedText({ text, startDelay, charDelay, className, caret }: {
   text: string; startDelay: number; charDelay: number; className?: string; caret?: boolean
@@ -130,26 +140,21 @@ export function AppIntro() {
     // public site) must still count as "already shown this app open."
     try { sessionStorage.setItem('dp_intro_shown', '1') } catch {}
 
-    let cancelled = false
     import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide()).catch(() => {})
 
-    const start = Date.now()
-    const fontsReady = typeof document !== 'undefined' && 'fonts' in document ? document.fonts.ready : Promise.resolve()
-    const timeout = new Promise<void>((resolve) => setTimeout(resolve, MAX_WAIT_MS))
-
-    Promise.race([fontsReady, timeout]).then(() => {
-      if (cancelled) return
-      const elapsed = Date.now() - start
-      const remaining = Math.max(0, SEQUENCE_MS - elapsed)
-      setTimeout(() => { if (!cancelled) setReady(true) }, remaining)
-    })
-
-    return () => { cancelled = true }
+    // One flat timer drives the normal handoff; a second, completely
+    // independent one is the hard safety net — whatever may or may not
+    // have gone wrong with the first, this one always fires and always
+    // removes the overlay, which is the actual fix for "stuck on the
+    // green screen forever."
+    const readyTimer = setTimeout(() => setReady(true), SEQUENCE_MS)
+    const hardCapTimer = setTimeout(() => setRemoved(true), HARD_CAP_MS)
+    return () => { clearTimeout(readyTimer); clearTimeout(hardCapTimer) }
   }, [])
 
   useEffect(() => {
     if (!ready) return
-    const t = setTimeout(() => setRemoved(true), 550)
+    const t = setTimeout(() => setRemoved(true), 320)
     return () => clearTimeout(t)
   }, [ready])
 
@@ -157,12 +162,19 @@ export function AppIntro() {
 
   return (
     <div
-      className={`dp-app-intro fixed inset-0 flex flex-col items-center justify-center overflow-hidden transition-opacity duration-500 ${ready ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+      className={`dp-app-intro fixed inset-0 flex flex-col items-center justify-center overflow-hidden transition-opacity duration-300 ${ready ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
       style={{ zIndex: 9999, backgroundColor: '#0B3B2E' }}
       aria-hidden="true"
     >
       <div className="dp-intro-logo-anim relative w-36 h-36 rounded-full overflow-hidden ring-2 ring-white/15 shadow-2xl">
-        <Image src="/icons/icon-512.png" alt="" width={144} height={144} className="w-full h-full object-cover" priority />
+        {/* Plain <img>, not next/image — next/image for this element
+            went through the /_next/image optimizer (a real server round
+            trip) during the exact cold-start window this component
+            exists to cover, and reportedly never actually rendered.
+            A direct request for the raw static file is what has to work
+            here, no optimizer dependency. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon-512.png" alt="" width={144} height={144} className="w-full h-full object-cover" />
       </div>
 
       <Stage fadeInAt={stageA.stageStart} fadeOutAt={stageA.fadeOutStart}>
