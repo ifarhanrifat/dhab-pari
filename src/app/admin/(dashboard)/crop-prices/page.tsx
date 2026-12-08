@@ -7,10 +7,14 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
-interface Price { id: string; commodity: string; commodity_ur: string | null; price: number; unit: string; category: string; display_order: number }
+interface Price { id: string; commodity: string; commodity_ur: string | null; price: number; unit: string; category: string; source_note: string | null; display_order: number; updated_at: string }
 const UNITS = ['per_maund', 'per_kg', 'per_40kg', 'per_bag', 'other']
 const CATEGORIES = ['crop', 'input', 'livestock_feed']
-const empty = { commodity: '', commodity_ur: '', price: '', unit: 'per_maund', category: 'crop', display_order: 0 }
+const empty = { commodity: '', commodity_ur: '', price: '', unit: 'per_maund', category: 'crop', source_note: '', display_order: 0 }
+// Same 14-day window the agriculture_hub_auto_maintenance() cron job
+// (mig 1009) checks server-side -- prices move faster than schemes/
+// centers, so this gets a shorter stale window than theirs (60 days).
+const isStale = (dateStr: string) => (Date.now() - new Date(dateStr).getTime()) / 86400000 > 14
 
 // Phase 3 of the "Village OS" feature set, 2026-10-01.
 export default function AdminCropPricesPage() {
@@ -34,8 +38,8 @@ export default function AdminCropPricesPage() {
     const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
     const payload = {
       commodity: form.commodity.trim(), commodity_ur: form.commodity_ur.trim() || null,
-      price: parseFloat(form.price), unit: form.unit, category: form.category, display_order: form.display_order,
-      updated_at: new Date().toISOString(), updated_by: me?.id,
+      price: parseFloat(form.price), unit: form.unit, category: form.category, source_note: form.source_note.trim() || null,
+      display_order: form.display_order, updated_at: new Date().toISOString(), updated_by: me?.id,
     }
     if (editing) {
       const { error } = await supabase.from('crop_prices').update(payload).eq('id', editing)
@@ -50,7 +54,7 @@ export default function AdminCropPricesPage() {
   }
 
   const edit = (p: Price) => {
-    setForm({ commodity: p.commodity, commodity_ur: p.commodity_ur ?? '', price: String(p.price), unit: p.unit, category: p.category, display_order: p.display_order })
+    setForm({ commodity: p.commodity, commodity_ur: p.commodity_ur ?? '', price: String(p.price), unit: p.unit, category: p.category, source_note: p.source_note ?? '', display_order: p.display_order })
     setEditing(p.id); setShowForm(true)
   }
   const remove = async (id: string) => { if (!confirm(t('ag.confirmDelete'))) return; await supabase.from('crop_prices').delete().eq('id', id); toast.success(t('ag.deleted')); load() }
@@ -69,6 +73,8 @@ export default function AdminCropPricesPage() {
               <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{t(`ag.cat.${p.category}`)}</span>
               <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{p.commodity}{p.commodity_ur ? ` (${p.commodity_ur})` : ''}</h3>
               <p className="font-sans text-[13px] text-dp-on-surface-variant ltr-num">{p.price} {t(`ag.unit.${p.unit}`)}</p>
+              {p.source_note && <p className="font-sans text-[11.5px] text-dp-on-surface-variant italic mt-0.5">{p.source_note}</p>}
+              <p className={`font-sans text-[11.5px] mt-0.5 ${isStale(p.updated_at) ? 'text-amber-600 font-semibold' : 'text-dp-on-surface-variant'}`}>{t('ag.lastUpdated')}: <span className="ltr-num">{p.updated_at?.slice(0, 10)}</span>{isStale(p.updated_at) ? ` — ${t('agh.staleWarning')}` : ''}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button onClick={() => edit(p)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
@@ -98,6 +104,7 @@ export default function AdminCropPricesPage() {
                   {UNITS.map((u) => <option key={u} value={u}>{t(`ag.unit.${u}`)}</option>)}
                 </select>
               </div>
+              <textarea placeholder={t('ag.sourceNote')} value={form.source_note} onChange={(e) => setForm({ ...form, source_note: e.target.value })} className="input-field" rows={2} />
               <button onClick={save} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('ic.updateBtn') : t('ag.addBtn')}</button>
             </div>
           </div>

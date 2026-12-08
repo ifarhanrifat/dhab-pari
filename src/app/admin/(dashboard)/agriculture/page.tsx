@@ -11,6 +11,7 @@ interface DiseaseGuide {
   id: string; crop: string; crop_ur: string; disease_name: string; disease_name_ur: string
   symptoms: string | null; symptoms_ur: string | null; spray_timing: string | null; spray_timing_ur: string | null
   prevention: string | null; prevention_ur: string | null; display_order: number; is_active: boolean
+  photo_url: string | null; photo_credit: string | null
 }
 interface Scheme {
   id: string; title: string; title_ur: string; description: string | null; description_ur: string | null
@@ -27,11 +28,13 @@ interface LivestockGuide {
   id: string; animal: string; animal_ur: string; topic_name: string; topic_name_ur: string
   details: string | null; details_ur: string | null; timing: string | null; timing_ur: string | null
   care_tips: string | null; care_tips_ur: string | null; display_order: number; is_active: boolean
+  photo_url: string | null; photo_credit: string | null
 }
 
 const emptyDisease = {
   crop: '', crop_ur: '', disease_name: '', disease_name_ur: '', symptoms: '', symptoms_ur: '',
   spray_timing: '', spray_timing_ur: '', prevention: '', prevention_ur: '', display_order: 0, is_active: true,
+  photo_url: '', photo_credit: '',
 }
 const emptyScheme = {
   title: '', title_ur: '', description: '', description_ur: '', department: '', eligibility: '', eligibility_ur: '',
@@ -46,7 +49,13 @@ const emptyCenter = {
 const emptyLivestock = {
   animal: '', animal_ur: '', topic_name: '', topic_name_ur: '', details: '', details_ur: '',
   timing: '', timing_ur: '', care_tips: '', care_tips_ur: '', display_order: 0, is_active: true,
+  photo_url: '', photo_credit: '',
 }
+// Same 60-day window the agriculture_hub_auto_maintenance() cron job (mig
+// 1009) checks server-side before nagging admins -- this just makes the
+// same threshold visible at a glance here too, instead of only via a
+// notification someone might miss.
+const isStale = (dateStr: string) => (Date.now() - new Date(dateStr).getTime()) / 86400000 > 60
 
 const STATUSES = ['open', 'upcoming', 'closed']
 const HELP_CENTER_CATEGORIES = ['agriculture', 'livestock']
@@ -88,6 +97,7 @@ export default function AdminAgriculturePage() {
       crop: d.crop, crop_ur: d.crop_ur, disease_name: d.disease_name, disease_name_ur: d.disease_name_ur,
       symptoms: d.symptoms ?? '', symptoms_ur: d.symptoms_ur ?? '', spray_timing: d.spray_timing ?? '', spray_timing_ur: d.spray_timing_ur ?? '',
       prevention: d.prevention ?? '', prevention_ur: d.prevention_ur ?? '', display_order: d.display_order, is_active: d.is_active,
+      photo_url: d.photo_url ?? '', photo_credit: d.photo_credit ?? '',
     })
     setEditingDisease(d.id); setShowDiseaseForm(true)
   }
@@ -203,6 +213,7 @@ export default function AdminAgriculturePage() {
       animal: l.animal, animal_ur: l.animal_ur, topic_name: l.topic_name, topic_name_ur: l.topic_name_ur,
       details: l.details ?? '', details_ur: l.details_ur ?? '', timing: l.timing ?? '', timing_ur: l.timing_ur ?? '',
       care_tips: l.care_tips ?? '', care_tips_ur: l.care_tips_ur ?? '', display_order: l.display_order, is_active: l.is_active,
+      photo_url: l.photo_url ?? '', photo_credit: l.photo_credit ?? '',
     })
     setEditingLivestock(l.id); setShowLivestockForm(true)
   }
@@ -243,7 +254,7 @@ export default function AdminAgriculturePage() {
                   <div className="min-w-0">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans ${s.status === 'open' ? 'bg-emerald-100 text-emerald-700' : s.status === 'upcoming' ? 'bg-blue-100 text-blue-700' : 'bg-dp-surface-container-high text-dp-on-surface-variant'}`}>{t(`agh.status.${s.status}`)}</span>
                     <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{s.title}</h3>
-                    <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('agh.lastVerified')}: <span className="ltr-num">{s.last_verified_at}</span></p>
+                    <p className={`font-sans text-[12.5px] ${isStale(s.last_verified_at) ? 'text-amber-600 font-semibold' : 'text-dp-on-surface-variant'}`}>{t('agh.lastVerified')}: <span className="ltr-num">{s.last_verified_at}</span>{isStale(s.last_verified_at) ? ` — ${t('agh.staleWarning')}` : ''}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button onClick={() => markVerifiedToday(s.id)} className="px-2.5 py-1.5 text-[11px] font-sans font-semibold text-emerald-700 border border-emerald-200 rounded-lg cursor-pointer hover:bg-emerald-50">{t('agh.verifyToday')}</button>
@@ -266,7 +277,11 @@ export default function AdminAgriculturePage() {
             {loadingDiseases && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingDiseases && diseases.map((d) => (
               <div key={d.id} className="bg-white border border-dp-outline-variant rounded-lg p-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
+                {d.photo_url && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={d.photo_url} alt="" className="w-14 h-14 object-cover rounded-lg shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
                   <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{d.crop}</span>
                   <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{d.disease_name}</h3>
                 </div>
@@ -293,7 +308,7 @@ export default function AdminAgriculturePage() {
                   <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{t(`agh.hcCat.${c.category}`)}</span>
                   <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{c.name}</h3>
                   {c.phone && <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{c.phone}</p>}
-                  <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('agh.lastVerified')}: <span className="ltr-num">{c.last_verified_at}</span></p>
+                  <p className={`font-sans text-[12px] ${isStale(c.last_verified_at) ? 'text-amber-600 font-semibold' : 'text-dp-on-surface-variant'}`}>{t('agh.lastVerified')}: <span className="ltr-num">{c.last_verified_at}</span>{isStale(c.last_verified_at) ? ` — ${t('agh.staleWarning')}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button onClick={() => markCenterVerifiedToday(c.id)} className="px-2.5 py-1.5 text-[11px] font-sans font-semibold text-emerald-700 border border-emerald-200 rounded-lg cursor-pointer hover:bg-emerald-50">{t('agh.verifyToday')}</button>
@@ -315,7 +330,11 @@ export default function AdminAgriculturePage() {
             {loadingLivestock && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
             {!loadingLivestock && livestock.map((l) => (
               <div key={l.id} className="bg-white border border-dp-outline-variant rounded-lg p-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
+                {l.photo_url && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={l.photo_url} alt="" className="w-14 h-14 object-cover rounded-lg shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
                   <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{l.animal}</span>
                   <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{l.topic_name}</h3>
                 </div>
@@ -382,6 +401,12 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.sprayTimingUr')} value={diseaseForm.spray_timing_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, spray_timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.preventionEn')} value={diseaseForm.prevention} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.preventionUr')} value={diseaseForm.prevention_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
+              <input placeholder={t('agh.photoUrl')} value={diseaseForm.photo_url} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
+              {diseaseForm.photo_url && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={diseaseForm.photo_url} alt="" className="w-full h-32 object-cover rounded-lg border border-dp-outline-variant" onError={(e) => (e.currentTarget.style.display = 'none')} />
+              )}
+              <input placeholder={t('agh.photoCreditLabel')} value={diseaseForm.photo_credit} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_credit: e.target.value })} className="input-field" />
               <button onClick={saveDisease} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingDisease ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
@@ -432,6 +457,12 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.timingUr')} value={livestockForm.timing_ur} onChange={(e) => setLivestockForm({ ...livestockForm, timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.careTipsEn')} value={livestockForm.care_tips} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.careTipsUr')} value={livestockForm.care_tips_ur} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
+              <input placeholder={t('agh.photoUrl')} value={livestockForm.photo_url} onChange={(e) => setLivestockForm({ ...livestockForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
+              {livestockForm.photo_url && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={livestockForm.photo_url} alt="" className="w-full h-32 object-cover rounded-lg border border-dp-outline-variant" onError={(e) => (e.currentTarget.style.display = 'none')} />
+              )}
+              <input placeholder={t('agh.photoCreditLabel')} value={livestockForm.photo_credit} onChange={(e) => setLivestockForm({ ...livestockForm, photo_credit: e.target.value })} className="input-field" />
               <button onClick={saveLivestock} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingLivestock ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>

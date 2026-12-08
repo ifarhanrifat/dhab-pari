@@ -11,7 +11,7 @@ import { AgHelpCenterCard, type AgHelpCenter } from '@/components/public/AgHelpC
 interface Guide {
   id: string; animal: string; animal_ur: string; topic_name: string; topic_name_ur: string
   details: string | null; details_ur: string | null; timing: string | null; timing_ur: string | null
-  care_tips: string | null; care_tips_ur: string | null
+  care_tips: string | null; care_tips_ur: string | null; photo_url: string | null; photo_credit: string | null
 }
 type Center = AgHelpCenter
 
@@ -77,6 +77,13 @@ export default function LivestockPage() {
             <div className="space-y-4 mb-8">
               {filtered.map((g) => (
                 <div key={g.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
+                  {g.photo_url && (
+                    <div className="mb-3 -mx-5 -mt-5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={g.photo_url} alt={isUrdu ? g.topic_name_ur : g.topic_name} className="w-full h-44 object-cover rounded-t-2xl" loading="lazy" />
+                      {g.photo_credit && <p className="font-sans text-[10.5px] text-slate-400 text-right px-3 pt-1">{t('agh.photoCredit')}: {g.photo_credit}</p>}
+                    </div>
+                  )}
                   <span className="text-[11.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{isUrdu ? g.animal_ur : g.animal}</span>
                   <h3 className="font-heading text-[15px] font-bold text-slate-800 mt-1.5 mb-3">{isUrdu ? g.topic_name_ur : g.topic_name}</h3>
                   {(isUrdu ? g.details_ur : g.details) && (

@@ -7,7 +7,7 @@ import { Wheat, ShoppingBag, CloudSun, ArrowRight, Bug, Landmark, Building2, Tra
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
-interface Price { id: string; commodity: string; commodity_ur: string | null; price: number; unit: string; category: string }
+interface Price { id: string; commodity: string; commodity_ur: string | null; price: number; unit: string; category: string; source_note: string | null }
 
 const categoryLabel: Record<string, string> = { crop: 'ag.cat.crop', input: 'ag.cat.input', livestock_feed: 'ag.cat.livestock_feed' }
 
@@ -83,9 +83,12 @@ export default function AgriculturePage() {
             <h3 className="font-sans text-[14px] font-bold text-slate-500 uppercase tracking-wide mb-2">{t(categoryLabel[cat] ?? 'ag.cat.crop')}</h3>
             <div className="bg-white border border-dp2-card-border rounded-2xl divide-y divide-dp2-card-border">
               {items.map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-3.5">
-                  <span className="font-sans text-[15px] text-slate-800">{isUrdu && p.commodity_ur ? p.commodity_ur : p.commodity}</span>
-                  <span className="font-sans text-[15px] font-bold text-slate-800 ltr-num">Rs {p.price.toLocaleString()} <span className="font-normal text-slate-500 text-[13px]">/ {t(`ag.unit.${p.unit}`)}</span></span>
+                <div key={p.id} className="p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-sans text-[15px] text-slate-800">{isUrdu && p.commodity_ur ? p.commodity_ur : p.commodity}</span>
+                    <span className="font-sans text-[15px] font-bold text-slate-800 ltr-num">Rs {p.price.toLocaleString()} <span className="font-normal text-slate-500 text-[13px]">/ {t(`ag.unit.${p.unit}`)}</span></span>
+                  </div>
+                  {p.source_note && <p className="font-sans text-[12px] text-slate-500 italic mt-1">{p.source_note}</p>}
                 </div>
               ))}
             </div>

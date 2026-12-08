@@ -10,7 +10,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 interface Guide {
   id: string; crop: string; crop_ur: string; disease_name: string; disease_name_ur: string
   symptoms: string | null; symptoms_ur: string | null; spray_timing: string | null; spray_timing_ur: string | null
-  prevention: string | null; prevention_ur: string | null
+  prevention: string | null; prevention_ur: string | null; photo_url: string | null; photo_credit: string | null
 }
 
 // Phase 3 of the "Village OS" feature set, 2026-10-02. Pure awareness
@@ -63,6 +63,13 @@ export default function CropDiseasesPage() {
         <div className="space-y-4">
           {filtered.map((g) => (
             <div key={g.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
+              {g.photo_url && (
+                <div className="mb-3 -mx-5 -mt-5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.photo_url} alt={isUrdu ? g.disease_name_ur : g.disease_name} className="w-full h-44 object-cover rounded-t-2xl" loading="lazy" />
+                  {g.photo_credit && <p className="font-sans text-[10.5px] text-slate-400 text-right px-3 pt-1">{t('agh.photoCredit')}: {g.photo_credit}</p>}
+                </div>
+              )}
               <span className="text-[11.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{isUrdu ? g.crop_ur : g.crop}</span>
               <h3 className="font-heading text-[15px] font-bold text-slate-800 mt-1.5 mb-3">{isUrdu ? g.disease_name_ur : g.disease_name}</h3>
               {(isUrdu ? g.symptoms_ur : g.symptoms) && (
