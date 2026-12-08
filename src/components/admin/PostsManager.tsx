@@ -10,16 +10,17 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { PlusCircle, X, Pencil, Trash2, Eye, EyeOff, Star } from 'lucide-react'
+import { PlusCircle, X, Pencil, Trash2, Eye, EyeOff, Star, Clock, CheckCircle2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { BeltTextField } from '@/components/admin/BeltTextField'
 import { BulkActionsBar } from '@/components/admin/BulkActionsBar'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
-interface Post { id: string; title: string; title_ur: string | null; content: string; content_ur: string | null; category: string | null; cover_image_url: string | null; author: string; is_published: boolean; is_featured: boolean; views: number; published_at: string | null }
+interface Post { id: string; title: string; title_ur: string | null; content: string; content_ur: string | null; category: string | null; cover_image_url: string | null; author: string; is_published: boolean; is_featured: boolean; views: number; published_at: string | null; moderation_status: string; submitted_by_portal_user_id: string | null }
 interface PostCategory { key: string; label_en: string; label_ur: string; icon: string | null }
 
 interface PostsManagerProps {
@@ -33,7 +34,7 @@ interface PostsManagerProps {
 
 export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCategoryKeys = [] }: PostsManagerProps) {
   const { t, isUrdu } = useLocale()
-  const empty = { title: '', title_ur: '', content: '', content_ur: '', category: fixedCategory ?? 'announcement', author: 'Committee', is_published: false, is_featured: false, cover_image_url: '' }
+  const empty = { title: '', title_ur: '', content: '', content_ur: '', category: fixedCategory ?? 'announcement', author: 'Committee', is_published: false, is_featured: false, cover_image_url: '', beltText: '' }
   const [posts, setPosts] = useState<Post[]>([])
   const [categories, setCategories] = useState<PostCategory[]>([])
   const [loading, setLoading] = useState(true)
@@ -42,6 +43,7 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
   const [form, setForm] = useState(empty)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const supabase = createClient()
 
   const load = async () => {
@@ -69,8 +71,9 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
   }
 
   const toggleSelectAll = () => {
-    if (selected.size === posts.length) setSelected(new Set())
-    else setSelected(new Set(posts.map((p) => p.id)))
+    const selectable = posts.filter((p) => p.moderation_status !== 'pending' || p.submitted_by_portal_user_id)
+    if (selected.size === selectable.length) setSelected(new Set())
+    else setSelected(new Set(selectable.map((p) => p.id)))
   }
 
   const bulkPublish = async (publish: boolean) => {
@@ -117,14 +120,20 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
       content: isPoetry ? form.content_ur : (form.content.trim() || form.content_ur),
       published_at: form.is_published ? new Date().toISOString() : null,
     }
+    let postId = editing
     if (editing) {
       const { error } = await supabase.from('news_posts').update(payload).eq('id', editing)
       if (error) { toast.error(friendlyError(error)); return }
       toast.success(t('nw.postUpdated'))
     } else {
-      const { error } = await supabase.from('news_posts').insert(payload)
+      const { data, error } = await supabase.from('news_posts').insert(payload).select('id').single()
       if (error) { toast.error(friendlyError(error)); return }
+      postId = data.id
       toast.success(t('nw.postCreated'))
+    }
+    if (postId && form.beltText.trim() && form.is_published) {
+      const { error: beltError } = await supabase.rpc('post_to_news_belt', { p_content_type: 'news', p_content_id: postId, p_text_ur: form.beltText.trim() })
+      if (beltError) toast.error(friendlyError(beltError))
     }
     setShowForm(false); setEditing(null); setForm(empty); load()
   }
@@ -135,8 +144,28 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
     load()
   }
 
-  const edit = (p: Post) => { setForm({ title: p.title, title_ur: p.title_ur ?? '', content: p.content, content_ur: p.content_ur ?? '', category: p.category ?? (fixedCategory ?? 'announcement'), author: p.author, is_published: p.is_published, is_featured: p.is_featured, cover_image_url: p.cover_image_url ?? '' }); setEditing(p.id); setShowForm(true) }
+  // Cascades to the post's own linked belt row in one transaction
+  // (migration 1003) -- same review(id, approve) pattern talent_showcases
+  // already uses.
+  const review = async (id: string, approve: boolean) => {
+    setBusyId(id)
+    const { error } = await supabase.rpc('approve_news_post', { p_id: id, p_approve: approve })
+    setBusyId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(approve ? t('pa.approve') : t('pa.reject'))
+    load()
+  }
+
+  const edit = (p: Post) => { setForm({ title: p.title, title_ur: p.title_ur ?? '', content: p.content, content_ur: p.content_ur ?? '', category: p.category ?? (fixedCategory ?? 'announcement'), author: p.author, is_published: p.is_published, is_featured: p.is_featured, cover_image_url: p.cover_image_url ?? '', beltText: '' }); setEditing(p.id); setShowForm(true) }
   const remove = async (id: string) => { if (!confirm(t('nw.confirmDeletePost'))) return; await supabase.from('news_posts').delete().eq('id', id); toast.success(t('nw.deletedToast')); load() }
+
+  // Migration 312's DonorBlogSubmissions already runs its own separate
+  // pending-review panel above /admin/blog for a donor's own submission
+  // (submitted_by_portal_user_id set) -- this one is only for a staff
+  // publisher's pending post (migration 1003), so the same row never
+  // shows up twice on the same page under two different review flows.
+  const pending = posts.filter((p) => p.moderation_status === 'pending' && !p.submitted_by_portal_user_id)
+  const visiblePosts = posts.filter((p) => p.moderation_status !== 'pending' || p.submitted_by_portal_user_id)
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
@@ -155,23 +184,46 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
         ]}
       />
 
-      {!loading && posts.length > 0 && (
+      {!loading && pending.length > 0 && (
+        <div className="mb-6">
+          <h2 className="font-sans text-[13px] font-bold text-amber-700 uppercase tracking-wide mb-2 flex items-center gap-1.5"><Clock size={14} /> {t('ts.pendingReview')} ({pending.length})</h2>
+          <div className="space-y-2.5">
+            {pending.map((p) => (
+              <div key={p.id} className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-sans text-[14px] font-bold text-dp-on-surface">{p.title}</h3>
+                  <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 truncate">{p.content.slice(0, 120)}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button onClick={() => review(p.id, true)} disabled={busyId === p.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50"><CheckCircle2 size={13} /> {t('pa.approve')}</button>
+                  <button onClick={() => review(p.id, false)} disabled={busyId === p.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-dp-error hover:underline cursor-pointer disabled:opacity-50"><XCircle size={13} /> {t('pa.reject')}</button>
+                  <button onClick={() => edit(p)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!loading && visiblePosts.length > 0 && (
         <label className="flex items-center gap-2 mb-3 cursor-pointer w-fit">
-          <input type="checkbox" checked={selected.size === posts.length} onChange={toggleSelectAll} className="accent-dp-secondary cursor-pointer" />
+          <input type="checkbox" checked={selected.size === visiblePosts.length} onChange={toggleSelectAll} className="accent-dp-secondary cursor-pointer" />
           <span className="font-sans text-[14px] text-dp-on-surface-variant">{t('g.selectAll')}</span>
         </label>
       )}
 
       <div className="space-y-4">
         {loading && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
-        {!loading && posts.map((p) => (
+        {!loading && visiblePosts.map((p) => (
           <div key={p.id} className={`bg-white border rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-dp-secondary transition-all ${selected.has(p.id) ? 'border-dp-secondary bg-dp-secondary-container/10' : 'border-dp-outline-variant'}`}>
             <div className="flex items-start gap-3 flex-1 min-w-0">
               <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} className="accent-dp-secondary cursor-pointer mt-1.5 shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   {!fixedCategory && <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{p.category}</span>}
-                  {p.is_published ? <span className="text-dp-secondary text-[10px] font-bold font-sans flex items-center gap-1"><Eye size={12} />{t('g.published')}</span> : <span className="text-dp-on-surface-variant text-[10px] font-bold font-sans flex items-center gap-1"><EyeOff size={12} />{t('y.draft')}</span>}
+                  {p.moderation_status === 'rejected' ? (
+                    <span className="text-dp-error text-[10px] font-bold font-sans bg-dp-error/10 rounded-full px-2 py-0.5">{t('sb.statusRejected')}</span>
+                  ) : p.is_published ? <span className="text-dp-secondary text-[10px] font-bold font-sans flex items-center gap-1"><Eye size={12} />{t('g.published')}</span> : <span className="text-dp-on-surface-variant text-[10px] font-bold font-sans flex items-center gap-1"><EyeOff size={12} />{t('y.draft')}</span>}
                   {p.is_featured && <span className="text-amber-600 text-[10px] font-bold font-sans flex items-center gap-1"><Star size={12} fill="currentColor" />{t('y.featured')}</span>}
                 </div>
                 <h3 className="font-sans text-[18px] font-bold text-dp-on-surface truncate">{p.title}</h3>
@@ -219,6 +271,7 @@ export function PostsManager({ titleKey, newPostKey, fixedCategory, excludeCateg
                 <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('y.publishNow')}</span></label>
                 <label className="flex items-center gap-2 cursor-pointer" title={t('y.featuredHint')}><input type="checkbox" checked={form.is_featured} onChange={(e) => setForm({ ...form, is_featured: e.target.checked })} className="accent-amber-500" /><span className="font-sans text-[14px] flex items-center gap-1"><Star size={14} className="text-amber-600" />{t('y.featured')}</span></label>
               </div>
+              <BeltTextField value={form.beltText} onChange={(v) => setForm({ ...form, beltText: v })} />
               <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('nw.updatePostBtn') : t('nw.createPostBtn')}</button>
             </div>
           </div>

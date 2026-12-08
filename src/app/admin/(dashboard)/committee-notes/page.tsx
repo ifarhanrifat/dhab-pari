@@ -11,6 +11,7 @@ import { PlusCircle, X, Pencil, Trash2, Eye, EyeOff, FolderKanban, Link2 } from 
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { BeltTextField } from '@/components/admin/BeltTextField'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { SITE_FEATURE_LINKS } from '@/lib/siteFeatureLinks'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -26,7 +27,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 const empty = {
   body_en: '', body_ur: '', release_date: today(), is_published: true,
   linkType: 'none' as LinkType, linked_project_id: '', feature_key: '',
-  custom_url: '', custom_label_en: '', custom_label_ur: '',
+  custom_url: '', custom_label_en: '', custom_label_ur: '', beltText: '',
 }
 
 export default function CommitteeNotesPage() {
@@ -83,16 +84,24 @@ export default function CommitteeNotesPage() {
       link_label_en: form.linkType === 'feature' ? (feature?.labelEn ?? null) : form.linkType === 'custom' ? (form.custom_label_en.trim() || null) : null,
       link_label_ur: form.linkType === 'feature' ? (feature?.labelUr ?? null) : form.linkType === 'custom' ? (form.custom_label_ur.trim() || null) : null,
     }
+    let noteId = editing
     if (editing) {
       const { error } = await supabase.from('committee_notes').update(payload).eq('id', editing)
       setSaving(false)
       if (error) { toast.error(friendlyError(error)); return }
       toast.success(t('cmn.noteUpdated'))
     } else {
-      const { error } = await supabase.from('committee_notes').insert(payload)
+      const { data, error } = await supabase.from('committee_notes').insert(payload).select('id').single()
       setSaving(false)
       if (error) { toast.error(friendlyError(error)); return }
+      noteId = data.id
       toast.success(t('cmn.noteCreated'))
+    }
+    // committee_notes is admin/super_admin-only (RLS, migration 303) --
+    // always instant, never pending, so the belt line goes straight live.
+    if (noteId && form.beltText.trim() && form.is_published) {
+      const { error: beltError } = await supabase.rpc('post_to_news_belt', { p_content_type: 'committee_note', p_content_id: noteId, p_text_ur: form.beltText.trim() })
+      if (beltError) toast.error(friendlyError(beltError))
     }
     setShowForm(false); setEditing(null); setForm(empty); load()
   }
@@ -116,6 +125,7 @@ export default function CommitteeNotesPage() {
       custom_url: linkType === 'custom' ? (n.link_url ?? '') : '',
       custom_label_en: linkType === 'custom' ? (n.link_label_en ?? '') : '',
       custom_label_ur: linkType === 'custom' ? (n.link_label_ur ?? '') : '',
+      beltText: '',
     })
     setEditing(n.id); setShowForm(true)
   }
@@ -212,6 +222,7 @@ export default function CommitteeNotesPage() {
                 <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1.5">{t('cmn.linkedProjectHint')}</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('cmn.publishToHomepage')}</span></label>
+              <BeltTextField value={form.beltText} onChange={(v) => setForm({ ...form, beltText: v })} />
               <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">{editing ? t('cmn.updateNote') : t('cmn.createNote')}</button>
             </div>
           </div>

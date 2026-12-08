@@ -10,6 +10,8 @@ interface TickerMessage {
   id: string
   message: string
   message_ur: string | null
+  link_type: string | null
+  link_id: string | null
 }
 
 interface Appeal {
@@ -60,6 +62,24 @@ function ilanSourceStillLive(ci: PaidIlan): boolean {
 // guessed at.
 function appealLink(a: Appeal): string | null {
   return a.project_id ? `/projects/${a.project_id}` : null
+}
+// Migration 1003: the calm belt's own manual/publisher entries can now
+// carry a real link_type/link_id (news/video/gallery/event/project/
+// committee_note) instead of the plain unlinked text this belt used to
+// be stuck with. gallery/event/committee_note have no per-item detail
+// route anywhere in the app -- those land on the existing list page with
+// a `?highlight=` the page itself scrolls to and highlights.
+function tickerLink(m: TickerMessage): string | null {
+  if (!m.link_type || !m.link_id) return null
+  switch (m.link_type) {
+    case 'news': return `/news/${m.link_id}`
+    case 'video': return `/videos/${m.link_id}`
+    case 'project': return `/projects/${m.link_id}`
+    case 'gallery': return `/gallery?highlight=${m.link_id}`
+    case 'event': return `/events?highlight=${m.link_id}`
+    case 'committee_note': return `/notice-board?highlight=${m.link_id}`
+    default: return null
+  }
 }
 function paidIlanLink(p: PaidIlan): string | null {
   if (p.vehicle_route_id) return `/portal/marketplace/route/${p.vehicle_route_id}`
@@ -234,9 +254,10 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
     await supabase.rpc('expire_ticker_messages')
     const { data } = await supabase
       .from('news_ticker')
-      .select('id, message, message_ur')
+      .select('id, message, message_ur, link_type, link_id')
       .eq('is_active', true)
       .eq('is_appeal_mirror', false)
+      .eq('moderation_status', 'approved')
       .order('display_order')
     if (data) setMessages(data)
   }, [source])
@@ -344,6 +365,20 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   // .message_ur is unset still only ever shows Urdu, never English.
   const tickerText = messages.map((m) => m.message_ur || m.message).join(SEPARATOR)
   const messageTicker = useScrollTicker(tickerText, isUrdu)
+  const renderCalmPass = (keyPrefix: string) => (
+    <span className="px-4">
+      {messages.map((m, i) => {
+        const href = tickerLink(m)
+        const content = m.message_ur || m.message
+        return (
+          <span key={`${keyPrefix}-${i}`}>
+            {href ? <Link href={href} className="hover:underline">{content}</Link> : content}
+            {i < messages.length - 1 ? SEPARATOR : ''}
+          </span>
+        )
+      })}
+    </span>
+  )
 
   if (messages.length === 0 && appeals.length === 0 && paidIlans.length === 0) return null
 
@@ -352,8 +387,8 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
       {messages.length > 0 && (
         <div ref={messageTicker.containerRef} dir={isUrdu ? 'rtl' : 'ltr'} className="bg-dp-primary-container text-white text-[13px] font-sans font-semibold tracking-[0.05em] leading-[20px] h-9 flex items-center overflow-hidden whitespace-nowrap relative z-[60] border-b border-dp-on-primary-container/20">
           <div className="ticker-track">
-            <span className="px-4">{tickerText}</span>
-            <span className="px-4">{SEPARATOR}{tickerText}</span>
+            {renderCalmPass('c1')}
+            {renderCalmPass('c2')}
           </div>
         </div>
       )}

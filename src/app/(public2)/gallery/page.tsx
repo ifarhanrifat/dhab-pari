@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { motion } from 'motion/react'
@@ -51,6 +52,7 @@ export default function GalleryPage() {
   const [itemsLoading, setItemsLoading] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(-1)
   const [loading, setLoading] = useState(true)
+  const highlightId = useSearchParams().get('highlight')
 
   useEffect(() => {
     const supabase = createClient()
@@ -63,6 +65,14 @@ export default function GalleryPage() {
         setLoading(false)
       })
   }, [])
+
+  // A belt click lands here with ?highlight=<gallery_albums id> (migration
+  // 1003) -- the album IS the belt's own content unit, so this opens
+  // straight into it instead of just scrolling the covers grid.
+  useEffect(() => {
+    if (highlightId) loadAlbumItems(highlightId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightId])
 
   const loadAlbumItems = async (albumId: string) => {
     setSelectedAlbum(albumId)

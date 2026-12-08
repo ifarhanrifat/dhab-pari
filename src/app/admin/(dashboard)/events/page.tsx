@@ -1,12 +1,13 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { PlusCircle, X, Pencil, Trash2, CalendarDays, Gift } from 'lucide-react'
+import { PlusCircle, X, Pencil, Trash2, CalendarDays, Gift, Clock, CheckCircle2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { BeltTextField } from '@/components/admin/BeltTextField'
 import { SalamiAdminPanel } from '@/components/admin/SalamiAdminPanel'
 
 interface Ev {
@@ -21,7 +22,7 @@ interface Ev {
   deceased_name: string | null; gathering_type: string | null
   speaker_name: string | null
   tournament_name: string | null; entry_fee: number | null; registration_contact: string | null
-  agenda: string | null
+  agenda: string | null; moderation_status: string
 }
 interface WeddingFn { function_type: string; function_datetime: string; venue_men: string; venue_women: string }
 
@@ -46,12 +47,13 @@ const empty = {
   deceased_name: '', gathering_type: 'soyem',
   speaker_name: '',
   tournament_name: '', entry_fee: '', registration_contact: '',
-  agenda: '',
+  agenda: '', beltText: '',
 }
 
-// Phase 3 of the "Village OS" feature set, 2026-09-30. Admin-curated, same
-// trust model as /admin/directory -- committee announces events directly,
-// no approval queue.
+// Phase 3 of the "Village OS" feature set, 2026-09-30. Admin-curated.
+// Migration 1003 (2026-12-08): an admin/super_admin's own event still goes
+// straight through as before; a publisher's event now lands pending until
+// an admin approves it (gate_publisher_content trigger).
 export default function AdminEventsPage() {
   const { t, isUrdu } = useLocale()
   const [events, setEvents] = useState<Ev[]>([])
@@ -61,6 +63,7 @@ export default function AdminEventsPage() {
   const [form, setForm] = useState(empty)
   const [weddingFns, setWeddingFns] = useState<WeddingFn[]>([{ ...emptyFn }])
   const [salamiEventId, setSalamiEventId] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const supabase = createClient()
 
   const load = async () => {
@@ -68,6 +71,8 @@ export default function AdminEventsPage() {
     setEvents((data ?? []) as Ev[]); setLoading(false)
   }
   useEffect(() => { load() }, [])
+  const pending = events.filter((e) => e.moderation_status === 'pending')
+  const visibleEvents = events.filter((e) => e.moderation_status !== 'pending')
 
   const save = async () => {
     const cat = form.category
@@ -153,7 +158,20 @@ export default function AdminEventsPage() {
         if (rows.length > 0) await supabase.from('wedding_functions').insert(rows)
       }
     }
+    if (eventId && form.beltText.trim() && form.is_active) {
+      const { error: beltError } = await supabase.rpc('post_to_news_belt', { p_content_type: 'event', p_content_id: eventId, p_text_ur: form.beltText.trim() })
+      if (beltError) toast.error(friendlyError(beltError))
+    }
     setShowForm(false); setEditing(null); setForm(empty); setWeddingFns([{ ...emptyFn }]); load()
+  }
+
+  const review = async (id: string, approve: boolean) => {
+    setBusyId(id)
+    const { error } = await supabase.rpc('approve_village_event', { p_id: id, p_approve: approve })
+    setBusyId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(approve ? t('pa.approve') : t('pa.reject'))
+    load()
   }
 
   const edit = async (e: Ev) => {
@@ -172,7 +190,7 @@ export default function AdminEventsPage() {
       deceased_name: e.deceased_name ?? '', gathering_type: e.gathering_type ?? 'soyem',
       speaker_name: e.speaker_name ?? '',
       tournament_name: e.tournament_name ?? '', entry_fee: e.entry_fee != null ? String(e.entry_fee) : '', registration_contact: e.registration_contact ?? '',
-      agenda: e.agenda ?? '',
+      agenda: e.agenda ?? '', beltText: '',
     })
     if (e.category === 'wedding') {
       const { data } = await supabase.from('wedding_functions').select('*').eq('event_id', e.id).order('function_datetime')
@@ -192,14 +210,33 @@ export default function AdminEventsPage() {
         <h1 className="font-heading text-[14px] font-bold text-dp-primary flex items-center gap-2"><CalendarDays size={15} /> {t('ve.pageTitle')}</h1>
         <button onClick={() => { setForm(empty); setWeddingFns([{ ...emptyFn }]); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('ve.add')}</button>
       </div>
+      {!loading && pending.length > 0 && (
+        <div className="mb-6">
+          <h2 className="font-sans text-[13px] font-bold text-amber-700 uppercase tracking-wide mb-2 flex items-center gap-1.5"><Clock size={14} /> {t('ts.pendingReview')} ({pending.length})</h2>
+          <div className="space-y-2.5">
+            {pending.map((e) => (
+              <div key={e.id} className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center justify-between gap-3">
+                <h3 className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{e.title}</h3>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button onClick={() => review(e.id, true)} disabled={busyId === e.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50"><CheckCircle2 size={13} /> {t('pa.approve')}</button>
+                  <button onClick={() => review(e.id, false)} disabled={busyId === e.id} className="flex items-center gap-1 text-[11px] font-sans font-bold text-dp-error hover:underline cursor-pointer disabled:opacity-50"><XCircle size={13} /> {t('pa.reject')}</button>
+                  <button onClick={() => edit(e)} className="p-1.5 text-dp-on-surface-variant hover:text-dp-secondary cursor-pointer"><Pencil size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="space-y-3">
         {loading && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
-        {!loading && events.map((e) => (
+        {!loading && visibleEvents.map((e) => (
           <div key={e.id} className="bg-white border border-dp-outline-variant rounded-lg p-4 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{t(`ve.cat.${e.category}`)}</span>
-                {!e.is_active && <span className="text-[10px] font-bold font-sans text-dp-on-surface-variant">{t('ic.inactive')}</span>}
+                {e.moderation_status === 'rejected' ? (
+                  <span className="text-[10px] font-bold font-sans text-dp-error bg-dp-error/10 rounded-full px-2 py-0.5">{t('sb.statusRejected')}</span>
+                ) : !e.is_active && <span className="text-[10px] font-bold font-sans text-dp-on-surface-variant">{t('ic.inactive')}</span>}
               </div>
               <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{e.title}</h3>
               <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{new Date(e.start_datetime).toLocaleString()}{e.location_text ? ` · ${e.location_text}` : ''}</p>
@@ -213,7 +250,7 @@ export default function AdminEventsPage() {
             </div>
           </div>
         ))}
-        {!loading && events.length === 0 && <p className="text-center py-12 text-dp-on-surface-variant font-sans text-[14px]">{t('ve.empty')}</p>}
+        {!loading && visibleEvents.length === 0 && <p className="text-center py-12 text-dp-on-surface-variant font-sans text-[14px]">{t('ve.empty')}</p>}
       </div>
 
       {showForm && (
@@ -340,6 +377,7 @@ export default function AdminEventsPage() {
               <div><label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('dir.descriptionUr')}</label><textarea value={form.description_ur} onChange={(e) => setForm({ ...form, description_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} /></div>
               <ImageUpload bucket="images" currentUrl={form.photo_url} onUpload={(url) => setForm({ ...form, photo_url: url })} label={t('lf.photoOptional')} />
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('ic.active')}</span></label>
+              <BeltTextField value={form.beltText} onChange={(v) => setForm({ ...form, beltText: v })} />
               <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('ic.updateBtn') : t('ve.addBtn')}</button>
             </div>
           </div>

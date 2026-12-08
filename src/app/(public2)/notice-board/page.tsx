@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Megaphone, Pin } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -15,7 +16,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 // for "what's official right now", instead of hunting across /news and
 // the homepage.
 interface NoticeItem {
-  id: string; kind: 'note' | 'news'; title: string | null; body: string; date: string
+  id: string; rawId: string; kind: 'note' | 'news'; title: string | null; body: string; date: string
   linkUrl?: string | null; linkLabel?: string | null
 }
 
@@ -23,6 +24,7 @@ export default function NoticeBoardPage() {
   const { t, isUrdu } = useLocale()
   const [items, setItems] = useState<NoticeItem[]>([])
   const [loading, setLoading] = useState(true)
+  const highlightId = useSearchParams().get('highlight')
 
   useEffect(() => {
     const supabase = createClient()
@@ -36,18 +38,27 @@ export default function NoticeBoardPage() {
         .order('published_at', { ascending: false }).limit(20),
     ]).then(([notesRes, newsRes]) => {
       const notes: NoticeItem[] = (notesRes.data ?? []).map((n) => ({
-        id: `note-${n.id}`, kind: 'note', title: null,
+        id: `note-${n.id}`, rawId: n.id, kind: 'note', title: null,
         body: isUrdu ? n.body_ur : n.body_en,
         date: n.release_date,
         linkUrl: n.link_url, linkLabel: isUrdu ? n.link_label_ur : n.link_label_en,
       }))
       const news: NoticeItem[] = (newsRes.data ?? []).map((n) => ({
-        id: `news-${n.id}`, kind: 'news', title: n.title, body: n.content, date: n.published_at,
+        id: `news-${n.id}`, rawId: n.id, kind: 'news', title: n.title, body: n.content, date: n.published_at,
       }))
       setItems([...notes, ...news].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()))
       setLoading(false)
     })
   }, [isUrdu])
+
+  // A belt click lands here with ?highlight=<committee_notes id> (migration
+  // 1003) -- the note itself has no detail route of its own, so this
+  // scrolls the matching card into view instead.
+  useEffect(() => {
+    if (!highlightId || items.length === 0) return
+    const el = document.getElementById(`notice-${highlightId}`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlightId, items])
 
   return (
     <div className="max-w-[720px] mx-auto py-10" dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
@@ -66,7 +77,7 @@ export default function NoticeBoardPage() {
       {!loading && items.length > 0 && (
         <div className="space-y-4">
           {items.map((item) => (
-            <div key={item.id} className="bg-white border border-dp2-card-border rounded-2xl p-5 relative">
+            <div key={item.id} id={`notice-${item.rawId}`} className={`bg-white border rounded-2xl p-5 relative transition-colors ${highlightId === item.rawId ? 'border-dp2-primary-dark ring-2 ring-dp2-primary-dark/30' : 'border-dp2-card-border'}`}>
               <div className="flex items-start gap-3">
                 <Pin size={16} className="text-dp2-primary-dark shrink-0 mt-1" />
                 <div className="min-w-0 flex-1">

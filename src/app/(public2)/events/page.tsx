@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CalendarDays, MapPin, User, Clock } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -34,6 +35,7 @@ export default function VillageEventsPage() {
   const [upcoming, setUpcoming] = useState<Ev[]>([])
   const [past, setPast] = useState<Ev[]>([])
   const [loading, setLoading] = useState(true)
+  const highlightId = useSearchParams().get('highlight')
 
   useEffect(() => {
     const supabase = createClient()
@@ -50,8 +52,16 @@ export default function VillageEventsPage() {
     })
   }, [])
 
+  // A belt click lands here with ?highlight=<village_events id> (migration
+  // 1003) -- no per-event detail route exists, so this scrolls the
+  // matching card into view instead.
+  useEffect(() => {
+    if (!highlightId || (upcoming.length === 0 && past.length === 0)) return
+    document.getElementById(`event-${highlightId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlightId, upcoming, past])
+
   const card = (e: Ev, faded = false) => (
-    <div key={e.id} className={`bg-white border border-dp2-card-border rounded-2xl p-5 ${faded ? 'opacity-60' : ''}`}>
+    <div key={e.id} id={`event-${e.id}`} className={`bg-white border rounded-2xl p-5 transition-colors ${faded ? 'opacity-60' : ''} ${highlightId === e.id ? 'border-dp2-primary-dark ring-2 ring-dp2-primary-dark/30' : 'border-dp2-card-border'}`}>
       <span className={`text-[11.5px] font-bold px-2 py-0.5 rounded-full uppercase ${categoryTone[e.category] ?? categoryTone.other}`}>{t(`ve.cat.${e.category}`)}{e.category === 'condolence' && e.gathering_type ? ` · ${t(`ve.gt.${e.gathering_type}`)}` : ''}</span>
       <p className="font-heading text-[15px] font-bold text-slate-800 mt-2">{isUrdu && e.title_ur ? e.title_ur : e.title}</p>
       {e.category === 'wedding' && (e.groom_name || e.bride_name) && (

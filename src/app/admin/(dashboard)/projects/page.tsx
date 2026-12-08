@@ -7,6 +7,7 @@ import { PlusCircle, X, Pencil, Trash2, Eye, EyeOff, Zap, Lock, LockOpen, Star, 
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { BeltTextField } from '@/components/admin/BeltTextField'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
@@ -66,7 +67,7 @@ const categoryLabelKey: Record<string, string> = {
 }
 const feeChargingCategory = (category: string) => category === 'sports' || category === 'training'
 
-const empty = { title: '', title_ur: '', description: '', description_ur: '', status: 'upcoming', progress_percent: 0, budget_pkr: 0, spent_pkr: 0, category: 'infrastructure', location: '', location_ur: '', sector: '', is_featured: false, before_image_url: '', after_image_url: '', start_date: '', end_date: '', beneficiaries_count: 0, funding_model: 'one_time', monthly_operating_cost_pkr: 0, is_private: false, hide_donations: false, hide_expenses: false, hide_donor_names: false, hide_fees: false, display_name: '', unlisted: false, intro_video_id: '', testimonial_video_id: '' }
+const empty = { title: '', title_ur: '', description: '', description_ur: '', status: 'upcoming', progress_percent: 0, budget_pkr: 0, spent_pkr: 0, category: 'infrastructure', location: '', location_ur: '', sector: '', is_featured: false, before_image_url: '', after_image_url: '', start_date: '', end_date: '', beneficiaries_count: 0, funding_model: 'one_time', monthly_operating_cost_pkr: 0, is_private: false, hide_donations: false, hide_expenses: false, hide_donor_names: false, hide_fees: false, display_name: '', unlisted: false, intro_video_id: '', testimonial_video_id: '', beltText: '' }
 
 export default function AdminProjectsPage() {
   const { t, isUrdu } = useLocale()
@@ -111,8 +112,9 @@ export default function AdminProjectsPage() {
 
   const save = async () => {
     if (!form.title.trim()) { toast.error(t('pj.titleRequired')); return }
+    const { beltText, ...formRest } = form
     const payload = {
-      ...form, budget_pkr: form.budget_pkr || null, spent_pkr: form.spent_pkr || null, start_date: form.start_date || null,
+      ...formRest, budget_pkr: form.budget_pkr || null, spent_pkr: form.spent_pkr || null, start_date: form.start_date || null,
       end_date: form.end_date || null, beneficiaries_count: form.beneficiaries_count || null, sector: form.sector || null,
       description_ur: form.description_ur || null, display_name: form.display_name.trim() || null,
       monthly_operating_cost_pkr: form.funding_model === 'recurring_support' ? (form.monthly_operating_cost_pkr || null) : null,
@@ -142,11 +144,19 @@ export default function AdminProjectsPage() {
         if (assignError) toast.error(friendlyError(assignError))
       }
     }
+    // Admin-created directly, or a donor proposal admin is approving (status/
+    // admin_hidden edited right here in this same form) -- either way this
+    // is an admin/committee action, so the belt line goes straight live
+    // (migration 1003; post_to_news_belt checks manage_parties itself).
+    if (projectId && beltText.trim()) {
+      const { error: beltError } = await supabase.rpc('post_to_news_belt', { p_content_type: 'project', p_content_id: projectId, p_text_ur: beltText.trim() })
+      if (beltError) toast.error(friendlyError(beltError))
+    }
     setShowForm(false); setEditing(null); setForm(empty); setTrainerAdminId(''); setGalleryPhotos([]); load()
   }
 
   const edit = (p: Project) => {
-    setForm({ title: p.title, title_ur: p.title_ur ?? '', description: p.description ?? '', description_ur: p.description_ur ?? '', status: p.status, progress_percent: p.progress_percent, budget_pkr: p.budget_pkr ?? 0, spent_pkr: p.spent_pkr ?? 0, category: p.category ?? 'other', location: p.location ?? '', location_ur: p.location_ur ?? '', sector: p.sector ?? '', is_featured: p.is_featured, before_image_url: p.before_image_url ?? '', after_image_url: p.after_image_url ?? '', start_date: p.start_date ?? '', end_date: p.end_date ?? '', beneficiaries_count: p.beneficiaries_count ?? 0, funding_model: p.funding_model ?? 'one_time', monthly_operating_cost_pkr: p.monthly_operating_cost_pkr ?? 0, is_private: p.is_private, hide_donations: p.hide_donations, hide_expenses: p.hide_expenses, hide_donor_names: p.hide_donor_names, hide_fees: p.hide_fees, display_name: p.display_name ?? '', unlisted: p.unlisted, intro_video_id: p.intro_video_id ?? '', testimonial_video_id: p.testimonial_video_id ?? '' })
+    setForm({ title: p.title, title_ur: p.title_ur ?? '', description: p.description ?? '', description_ur: p.description_ur ?? '', status: p.status, progress_percent: p.progress_percent, budget_pkr: p.budget_pkr ?? 0, spent_pkr: p.spent_pkr ?? 0, category: p.category ?? 'other', location: p.location ?? '', location_ur: p.location_ur ?? '', sector: p.sector ?? '', is_featured: p.is_featured, before_image_url: p.before_image_url ?? '', after_image_url: p.after_image_url ?? '', start_date: p.start_date ?? '', end_date: p.end_date ?? '', beneficiaries_count: p.beneficiaries_count ?? 0, funding_model: p.funding_model ?? 'one_time', monthly_operating_cost_pkr: p.monthly_operating_cost_pkr ?? 0, is_private: p.is_private, hide_donations: p.hide_donations, hide_expenses: p.hide_expenses, hide_donor_names: p.hide_donor_names, hide_fees: p.hide_fees, display_name: p.display_name ?? '', unlisted: p.unlisted, intro_video_id: p.intro_video_id ?? '', testimonial_video_id: p.testimonial_video_id ?? '', beltText: '' })
     setTrainerAdminId(trainerCandidates.find((c) => (c.assigned_training_program_ids ?? []).includes(p.id))?.id ?? '')
     setEditing(p.id); setShowForm(true)
     loadGallery(p.id)
@@ -443,6 +453,7 @@ export default function AdminProjectsPage() {
                 </div>
               </div>
 
+              <BeltTextField value={form.beltText} onChange={(v) => setForm({ ...form, beltText: v })} />
               <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer">{editing ? t('pj.updateProjectBtn') : t('pj.createProjectBtn')}</button>
             </div>
           </div>
