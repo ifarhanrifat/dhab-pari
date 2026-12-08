@@ -35,6 +35,25 @@ const config: CapacitorConfig = {
     // the real domain — no cleartext (plain http) traffic is allowed.
     allowNavigation: ['dhabpari.com', '*.dhabpari.com'],
   },
+  // Real report: a cold start showed a black screen for a few seconds
+  // while the WebView waited on the live page's network round trip (see
+  // AppIntro.tsx for the full analysis — this shell carries no bundled
+  // copy of the site, so that wait is real and unavoidable here).
+  // launchAutoHide: false keeps this splash on screen — logo + the same
+  // brand green as <meta theme-color> in layout.tsx — for that entire
+  // wait instead of handing off to a blank WebView; AppIntro.tsx calls
+  // SplashScreen.hide() itself the moment its own animated overlay has
+  // mounted, so the handoff from native splash to the web animation is
+  // seamless (same background colour, no visible gap either side).
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 0,
+      launchAutoHide: false,
+      backgroundColor: '#0B3B2E',
+      androidScaleType: 'CENTER_INSIDE',
+      showSpinner: false,
+    },
+  },
 };
 
 export default config;

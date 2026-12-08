@@ -5,6 +5,7 @@ import { Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { FloatingWhatsAppButton } from "@/components/layout/FloatingWhatsAppButton";
 import { PwaProvider } from "@/components/layout/PwaProvider";
+import { AppIntro } from "@/components/layout/AppIntro";
 import { NativePushNavigator } from "@/components/layout/NativePushNavigator";
 import { DriverPendingRequestGate } from "@/components/mobility/DriverPendingRequestGate";
 import { PullToRefresh } from "@/components/layout/PullToRefresh";
@@ -179,6 +180,12 @@ export default async function RootLayout({
       className={`${inter.variable} ${notoNastaliq.variable} ${notoNaskhArabic.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* Covers the native app's cold-start wait with a branded
+            animation instead of a blank/black WebView — see its own
+            header comment for the full analysis. Mounted unconditionally
+            (true app root); it renders nothing at all outside the
+            native app. */}
+        <AppIntro />
         {/* Wraps everything — public site, portal and admin — so a committee
             member who reads Urdu gets Urdu wherever they are, not only on the
             public pages. The provider also sets lang/dir on <html>, which is
