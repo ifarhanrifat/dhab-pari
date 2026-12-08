@@ -50,12 +50,24 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
     ? Math.min(100, Math.max(0, ((totalDonated - prevThreshold) / (nextThreshold - prevThreshold)) * 100))
     : 100
 
-  // Overall position along the WHOLE track (all 4 tiers), not just the
-  // current segment -- each tier is an equal quarter of the track
-  // regardless of the real PKR gap between thresholds, same as the dots
-  // below being evenly spaced rather than placed proportionally to amount.
+  // Real bug, 2026-12-09: the dots sit at the CENTER of their own equal-
+  // width column (12%/37%/62%/87% of the row), not at its edge -- so the
+  // dot-to-dot line only ever visually spans dot-center to dot-center
+  // (12%-88%, 3 real gaps). The old single trackFillPct treated the whole
+  // row as 4 EQUAL segments instead, which for a donor who hasn't even
+  // reached the first badge yet (nextIdx===0) put a chunk of fill right
+  // at the Silver dot's own position -- reading as "Silver already
+  // reached, heading to Gold" when it hadn't been. Split into two
+  // independent fills instead: a small lead-in (0%-12%, "not yet at
+  // Silver") and the real dot-to-dot line (12%-88%, 3 segments, one per
+  // real gap) -- each only fills within its own, honestly-represented
+  // zone.
   const nextIdx = nextTier ? EARNED_BADGE_TIERS.indexOf(nextTier) : EARNED_BADGE_TIERS.length
-  const trackFillPct = ((nextIdx + (nextTier ? progressPct / 100 : 0)) / EARNED_BADGE_TIERS.length) * 100
+  const segmentsOnLine = EARNED_BADGE_TIERS.length - 1
+  const leadInFrac = !nextTier || nextIdx > 0 ? 1 : progressPct / 100
+  const lineFrac = !nextTier ? 1 : nextIdx === 0 ? 0 : ((nextIdx - 1) + progressPct / 100) / segmentsOnLine
+  const leadInFillPct = leadInFrac * 12
+  const lineFillPct = lineFrac * 76
 
   return (
     // Re-skinned onto the white/bordered card language the rest of the
@@ -89,8 +101,9 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
       {!isManualHonor && (
         <div className="mt-5">
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="relative flex items-start justify-between">
-            <div className="absolute top-[13px] start-[12%] end-[12%] h-[3px] bg-dp2-card-border rounded-full" />
-            <div className="absolute top-[13px] start-[12%] h-[3px] bg-dp2-primary-dark rounded-full" style={{ width: `calc(${trackFillPct}% * 0.76)` }} />
+            <div className="absolute top-[13px] start-0 end-0 h-[3px] bg-dp2-card-border rounded-full" />
+            <div className="absolute top-[13px] start-0 h-[3px] bg-dp2-primary-dark/40 rounded-full" style={{ width: `${leadInFillPct}%` }} />
+            <div className="absolute top-[13px] start-[12%] h-[3px] bg-dp2-primary-dark rounded-full" style={{ width: `${lineFillPct}%` }} />
             {EARNED_BADGE_TIERS.map((tk) => {
               const reached = totalDonated >= (thresholds[BADGE_THRESHOLD_KEYS[tk]] ?? Infinity)
               const info = DONOR_BADGE_INFO[tk]
