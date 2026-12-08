@@ -74,7 +74,13 @@ export default function MarketplaceLandingPage() {
   // logged in. goTo() sends a logged-in user straight to the real
   // detail page, anyone else to login first (same next= pattern the
   // sign-in banner above already uses).
-  const goTo = (path: string) => router.push(portalUser ? path : `/portal/login?next=${path}`)
+  // encodeURIComponent is required now, not optional — the buses
+  // destination below carries its own `?open=` query string, and an
+  // unencoded `?` inside next='s own value would get parsed as a
+  // second, top-level query param on the login URL instead of staying
+  // part of next (searchParams.get('next') on the login page decodes
+  // it back automatically).
+  const goTo = (path: string) => router.push(portalUser ? path : `/portal/login?next=${encodeURIComponent(path)}`)
   // Follows the visitor's own English/Urdu toggle (which itself falls back
   // to the committee's display_language default), so this page never
   // stays in one language while the header and nav around it are in the
@@ -188,7 +194,7 @@ export default function MarketplaceLandingPage() {
         {routes.length === 0 && <p className="font-sans text-[15px] text-slate-500">{dt('noRoutesListed')}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {routes.map((r) => (
-            <button key={r.id} onClick={() => goTo(`/portal/marketplace/route/${r.id}`)}
+            <button key={r.id} onClick={() => goTo(`/portal/marketplace/buses?open=${r.id}`)}
               className="text-start bg-white border border-dp2-card-border rounded-2xl p-4 cursor-pointer hover:border-dp2-primary-dark transition-all">
               <p className="font-sans text-[16px] font-semibold text-slate-800 flex items-center gap-1.5"><MapPin size={14} className="text-dp2-primary-dark shrink-0" /> {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}</p>
               <p className="font-sans text-[14px] text-slate-500 mt-0.5">{routeVehicleNames[r.vehicle_id] ?? ''}</p>

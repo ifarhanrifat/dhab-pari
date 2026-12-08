@@ -13,7 +13,7 @@
 // the group chat stay on the route's own page, one tap away.
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { Search, Clock, Users, ArrowRight, CalendarDays, Repeat, MapPinned, MapPin, ArrowRightLeft, X, Minus, Plus, Check, Pencil, Lock, Filter as FilterIcon, ChevronRight, Calendar as CalendarIcon, Users2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -97,8 +97,21 @@ export default function BusesPage() {
   const { t, isUrdu } = useLocale()
   const { user } = usePortalUser()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [crossTenantTarget, setCrossTenantTarget] = useState<{ kind: 'route'; row: RouteRow } | { kind: 'trip'; row: TripRow } | null>(null)
   const [openRouteId, setOpenRouteId] = useState<string | null>(null)
+
+  // The public website's /marketplace page (logged-in click-through) and
+  // any other real link that only has a route id to hand, not a reason
+  // to land on the full browse-with-filters page first, open straight
+  // into the same RouteBookingSheet a normal in-app tap does — real
+  // ask, 2026-12-08: "from the portal when I try to book the same bus I
+  // get a pop-up... should go to real marketplace" (not the standalone
+  // route/[routeId] page this used to deep-link to).
+  useEffect(() => {
+    const openId = searchParams.get('open')
+    if (openId) setOpenRouteId(openId)
+  }, [searchParams])
   const [bookSeats, setBookSeats] = useState(1)
   const [bookDate, setBookDate] = useState('')
   const [booking, setBooking] = useState(false)

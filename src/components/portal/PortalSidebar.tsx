@@ -53,6 +53,13 @@ import type { LucideIcon } from 'lucide-react'
 
 interface LeafItem {
   href: string; label: string; tKey: string; icon: LucideIcon
+  // The link target and the "am I active" prefix aren't always the same
+  // path -- Marketplace's own href has to be a real page (/travel; bare
+  // /portal/marketplace 404s, no page.tsx there), but it should still
+  // highlight across the whole section (buses/shops/travel/etc), same
+  // as it did before that fix. Falls back to href when unset -- every
+  // other item's behavior is unchanged.
+  activeMatch?: string
   requiresConsumer?: boolean; requiresShopKeeper?: boolean; requiresVehicleKeeper?: boolean; requiresManagedFunds?: boolean
   // 2026-11-18: from the sidebar audit — the mockup groups its 14 fleet
   // nav items into 4 labeled clusters (Workspace/Network & fleet/People
@@ -102,7 +109,13 @@ const menuItems: MenuEntry[] = [
       { href: '/portal/talent-showcase', label: 'Talent Showcase', tKey: 'portal.talentShowcase', icon: Sparkles },
     ],
   },
-  { href: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
+  // Real bug found live, 2026-12-08: /portal/marketplace has no page of
+  // its own at all (only sub-routes do) -- this link 404d for every
+  // logged-in user who clicked it. /travel is the real day-to-day hub
+  // (confirmed via MobilityBottomNav's own "home" tab). activeMatch keeps
+  // this item highlighted across the whole section (buses/shops/etc),
+  // same as the old /portal/marketplace href did via plain prefix match.
+  { href: '/portal/marketplace/travel', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
   { href: '/portal/classifieds', label: 'Buy & Sell', tKey: 'portal.classifieds', icon: Tag },
   { href: '/portal/my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, requiresShopKeeper: true },
   { href: '/portal/my-vehicle', label: 'My Vehicle', tKey: 'portal.myVehicle', icon: Bus, requiresVehicleKeeper: true },
@@ -389,9 +402,9 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // portal route collides today; this keeps it that way when one is added.
   const activeHref = (() => {
     const matches = flatVisibleItems
-      .map((i) => i.href)
-      .filter((href) => (href === '/portal' ? pathname === '/portal' : pathname === href || pathname.startsWith(href + '/')))
-    return matches.sort((a, b) => b.length - a.length)[0] ?? null
+      .map((i) => ({ href: i.href, matchKey: i.activeMatch ?? i.href }))
+      .filter(({ matchKey }) => (matchKey === '/portal' ? pathname === '/portal' : pathname === matchKey || pathname.startsWith(matchKey + '/')))
+    return matches.sort((a, b) => b.matchKey.length - a.matchKey.length)[0]?.href ?? null
   })()
 
   // Whichever group holds the current page expands automatically; a manual
