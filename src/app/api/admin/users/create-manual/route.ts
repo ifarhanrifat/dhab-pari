@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
     access_water_supply?: boolean; access_donors_projects?: boolean; access_marketplace?: boolean
     can_publish_news?: boolean; can_publish_videos?: boolean; can_publish_gallery?: boolean
     can_publish_ticker?: boolean; can_publish_jobs?: boolean; can_publish_poetry?: boolean; can_publish_blog?: boolean
+    trusted_publisher?: boolean
   }
   try {
     body = await req.json()
@@ -110,6 +111,9 @@ export async function POST(req: NextRequest) {
     can_publish_jobs: !!body.can_publish_jobs,
     can_publish_poetry: !!body.can_publish_poetry,
     can_publish_blog: !!body.can_publish_blog,
+    // This whole route already requires callerIsSuperAdmin (checked above),
+    // so a plain pass-through is safe here unlike the invite route.
+    trusted_publisher: !!body.trusted_publisher,
     access_donors_projects: !!body.access_donors_projects,
     access_marketplace: !!body.access_marketplace,
     invited_at: new Date().toISOString(),

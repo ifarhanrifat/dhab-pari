@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
     access_water_supply?: boolean; access_donors_projects?: boolean; access_marketplace?: boolean
     can_publish_news?: boolean; can_publish_videos?: boolean; can_publish_gallery?: boolean
     can_publish_ticker?: boolean; can_publish_jobs?: boolean; can_publish_poetry?: boolean; can_publish_blog?: boolean
+    trusted_publisher?: boolean
   }
   try {
     body = await req.json()
@@ -142,6 +143,14 @@ export async function POST(req: NextRequest) {
     can_publish_jobs: !!body.can_publish_jobs,
     can_publish_poetry: !!body.can_publish_poetry,
     can_publish_blog: !!body.can_publish_blog,
+    // Waives the content-approval queue entirely (migration 1003/1006) --
+    // a step beyond an ordinary publishing area, so it only ever honors
+    // what the caller asked for when the caller is actually a super admin,
+    // same restriction the database's own guard trigger enforces for an
+    // existing row (this service-role upsert bypasses that trigger's
+    // self-edit check, since there's no caller session here to compare
+    // against -- the check has to happen here instead).
+    trusted_publisher: callerIsSuperAdmin ? !!body.trusted_publisher : false,
     access_donors_projects: !!body.access_donors_projects,
     access_marketplace: !!body.access_marketplace,
     invited_at: new Date().toISOString(),

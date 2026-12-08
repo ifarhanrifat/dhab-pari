@@ -41,6 +41,7 @@ interface AdminUser {
   can_publish_jobs: boolean
   can_publish_poetry: boolean
   can_publish_blog: boolean
+  trusted_publisher: boolean
   invited_at: string | null
   invite_accepted_at: string | null
   created_at: string
@@ -147,6 +148,7 @@ const emptyInvite = {
   can_publish_news: false, can_publish_videos: false, can_publish_gallery: false,
   can_publish_ticker: false, can_publish_jobs: false,
   can_publish_poetry: false, can_publish_blog: false,
+  trusted_publisher: false,
 }
 
 function generatePassword() {
@@ -173,6 +175,7 @@ const emptyCollectorForm = {
   can_publish_news: false, can_publish_videos: false, can_publish_gallery: false,
   can_publish_ticker: false, can_publish_jobs: false,
   can_publish_poetry: false, can_publish_blog: false,
+  trusted_publisher: false,
   assigned_training_program_ids: [] as string[],
   trainer_bio: '', trainer_bio_ur: '', trainer_photo_url: '',
 }
@@ -248,6 +251,7 @@ export default function AdminUsersPage() {
       can_publish_gallery: u.can_publish_gallery, can_publish_ticker: u.can_publish_ticker,
       can_publish_jobs: u.can_publish_jobs,
       can_publish_poetry: u.can_publish_poetry, can_publish_blog: u.can_publish_blog,
+      trusted_publisher: u.trusted_publisher,
       assigned_training_program_ids: u.assigned_training_program_ids ?? [],
       trainer_bio: u.trainer_bio ?? '', trainer_bio_ur: u.trainer_bio_ur ?? '', trainer_photo_url: u.trainer_photo_url ?? '',
     })
@@ -272,6 +276,7 @@ export default function AdminUsersPage() {
     if (!editingUser) return
     if (collectorForm.secondary_role === editingUser.role) { toast.error(t('us.secondaryRoleDiffer')); return }
     if (collectorForm.secondary_role === 'super_admin' && currentRole !== 'super_admin') { toast.error(t('us.onlySuperAdminGrant')); return }
+    if (collectorForm.trusted_publisher !== editingUser.trusted_publisher && currentRole !== 'super_admin') { toast.error(t('us.onlySuperAdminTrustedPublisher')); return }
     setSavingCollector(true)
     const { error } = await supabase.from('admin_users').update({
       mobile: collectorForm.mobile.trim() || null,
@@ -294,6 +299,7 @@ export default function AdminUsersPage() {
       can_publish_jobs: collectorForm.can_publish_jobs,
       can_publish_poetry: collectorForm.can_publish_poetry,
       can_publish_blog: collectorForm.can_publish_blog,
+      trusted_publisher: collectorForm.trusted_publisher,
     }).eq('id', editingUser.id)
     setSavingCollector(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -724,6 +730,15 @@ export default function AdminUsersPage() {
                       {t('us.noAreasTickedWarning')}
                     </p>
                   )}
+                  {currentRole === 'super_admin' && (
+                    <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-dp-outline-variant mt-2">
+                      <input type="checkbox" checked={form.trusted_publisher} onChange={(e) => setForm({ ...form, trusted_publisher: e.target.checked })} className="accent-amber-600 mt-0.5" />
+                      <span className="min-w-0">
+                        <span className="block font-sans text-[13.5px] font-semibold text-amber-800">{t('us.trustedPublisher')}</span>
+                        <span className="block font-sans text-[11.5px] text-dp-on-surface-variant">{t('us.trustedPublisherHint')}</span>
+                      </span>
+                    </label>
+                  )}
                 </div>
               )}
               {showPermissions && (
@@ -971,6 +986,20 @@ export default function AdminUsersPage() {
                         <span className="font-sans text-[13.5px]">{t(f.labelKey)}</span>
                       </label>
                     ))}
+                    {/* Migration 1006 — a publisher's content lands pending for
+                        admin review by default; this waives that per account.
+                        Super-admin-only, both here and at the RLS/trigger
+                        layer (trg_admin_users_guard), regardless of who else
+                        can otherwise edit this row. */}
+                    {currentRole === 'super_admin' && (
+                      <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-dp-outline-variant mt-2">
+                        <input type="checkbox" checked={collectorForm.trusted_publisher} onChange={(e) => setCollectorForm({ ...collectorForm, trusted_publisher: e.target.checked })} className="accent-amber-600 mt-0.5" />
+                        <span className="min-w-0">
+                          <span className="block font-sans text-[13.5px] font-semibold text-amber-800">{t('us.trustedPublisher')}</span>
+                          <span className="block font-sans text-[11.5px] text-dp-on-surface-variant">{t('us.trustedPublisherHint')}</span>
+                        </span>
+                      </label>
+                    )}
                   </div>
                 )}
 
