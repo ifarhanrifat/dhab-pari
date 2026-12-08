@@ -9,7 +9,7 @@ import { ShoppingBag, PlusCircle, X, Pencil, CheckCircle2, RotateCcw } from 'luc
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { PortalHelp } from '@/components/portal/PortalHelp'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { ImageUpload } from '@/components/admin/ImageUpload'
+import { MultiImageUpload } from '@/components/admin/MultiImageUpload'
 import { ClassifiedsDisclaimer } from '@/components/public/ClassifiedsDisclaimer'
 
 interface Listing {
@@ -33,7 +33,7 @@ const PHONE_BRANDS = ['Samsung', 'Apple', 'Xiaomi', 'Infinix', 'Tecno', 'Vivo', 
 const LAND_UNITS = ['marla', 'kanal', 'acre']
 
 const empty = {
-  category: 'electronics', title: '', description: '', price_pkr: '', photo_url: '', location_text: '',
+  category: 'electronics', title: '', description: '', price_pkr: '', photos: [] as string[], location_text: '',
   contact_name: '', contact_mobile: '', contact_whatsapp: '',
   animal_type: 'cow', animal_age_stage: 'young', animal_weight_kg: '',
   brand: '', model: '', item_condition: 'used', specifications: '',
@@ -73,11 +73,13 @@ export default function PortalClassifiedsPage() {
     setForm({ ...empty, contact_name: user?.full_name ?? '', contact_mobile: user?.mobile ?? '', contact_whatsapp: user?.whatsapp_number ?? '' })
     setShowForm(true)
   }
-  const openEdit = (l: Listing) => {
+  const openEdit = async (l: Listing) => {
     setEditId(l.id)
+    const supabase = createClient()
+    const { data: photoRows } = await supabase.from('classified_listing_photos').select('url').eq('listing_id', l.id).order('display_order')
     setForm({
       category: l.category, title: l.title, description: l.description ?? '', price_pkr: l.price_pkr != null ? String(l.price_pkr) : '',
-      photo_url: l.photo_url ?? '', location_text: l.location_text ?? '', contact_name: l.contact_name,
+      photos: (photoRows ?? []).map((p) => p.url), location_text: l.location_text ?? '', contact_name: l.contact_name,
       contact_mobile: l.contact_mobile, contact_whatsapp: l.contact_whatsapp ?? '',
       animal_type: l.animal_type ?? 'cow', animal_age_stage: l.animal_age_stage ?? 'young',
       animal_weight_kg: l.animal_weight_kg != null ? String(l.animal_weight_kg) : '',
@@ -97,7 +99,7 @@ export default function PortalClassifiedsPage() {
     const supabase = createClient()
     const payload = {
       category: form.category, title: form.title.trim(), description: form.description.trim() || null,
-      price_pkr: form.price_pkr.trim() ? Number(form.price_pkr) : null, photo_url: form.photo_url || null,
+      price_pkr: form.price_pkr.trim() ? Number(form.price_pkr) : null, photo_url: form.photos[0] || null,
       location_text: form.location_text.trim() || null, contact_name: form.contact_name.trim(),
       contact_mobile: form.contact_mobile.trim(), contact_whatsapp: form.contact_whatsapp.trim() || null,
       updated_at: new Date().toISOString(),
@@ -113,11 +115,27 @@ export default function PortalClassifiedsPage() {
       land_size: form.category === 'land' && form.land_size.trim() ? Number(form.land_size) : null,
       land_size_unit: form.category === 'land' ? form.land_size_unit : null,
     }
-    const { error } = editId
-      ? await supabase.from('classified_listings').update(payload).eq('id', editId)
-      : await supabase.from('classified_listings').insert({ ...payload, portal_user_id: user.id })
+    let listingId = editId
+    if (editId) {
+      const { error } = await supabase.from('classified_listings').update(payload).eq('id', editId)
+      if (error) { setSaving(false); toast.error(friendlyError(error)); return }
+    } else {
+      const { data, error } = await supabase.from('classified_listings').insert({ ...payload, portal_user_id: user.id }).select('id').single()
+      if (error) { setSaving(false); toast.error(friendlyError(error)); return }
+      listingId = data.id
+    }
+    // Photos are always fully replaced -- simplest correct sync for a
+    // low-volume form (same pattern /admin/events already uses for a
+    // wedding's functions list), and also handles reordering/removal.
+    if (listingId) {
+      await supabase.from('classified_listing_photos').delete().eq('listing_id', listingId)
+      if (form.photos.length > 0) {
+        await supabase.from('classified_listing_photos').insert(
+          form.photos.map((url, i) => ({ listing_id: listingId, url, display_order: i }))
+        )
+      }
+    }
     setSaving(false)
-    if (error) { toast.error(friendlyError(error)); return }
     toast.success(editId ? t('cl.listingUpdated') : t('cl.listingPosted'))
     setShowForm(false); load()
   }
@@ -290,7 +308,7 @@ export default function PortalClassifiedsPage() {
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.descriptionOptional')}</label>
                 <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} maxLength={200} className="input-field resize-none" />
               </div>
-              <ImageUpload bucket="images" currentUrl={form.photo_url} onUpload={(url) => setForm({ ...form, photo_url: url })} label={t('lf.photoOptional')} />
+              <MultiImageUpload bucket="images" currentUrls={form.photos} onUpload={(urls) => setForm({ ...form, photos: urls })} label={t('cl.photosLabel')} max={8} />
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('lf.location')}</label>
                 <input value={form.location_text} onChange={(e) => setForm({ ...form, location_text: e.target.value })} className="input-field" />

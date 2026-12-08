@@ -570,9 +570,9 @@ export function Home2(props: Home2Props) {
           {/* Buy & Sell -- real gap found live on device: this section was
               entirely missing. Real classified_listings data (same table
               /classifieds and the portal posting flow use), not the
-              template's own fake tractor/wheat-straw placeholder items. No
-              per-listing detail page exists (classifieds is a flat browse
-              list), so every card links to /classifieds itself. */}
+              template's own fake tractor/wheat-straw placeholder items.
+              A per-listing detail page now exists (migration 1007) --
+              each card links straight to its own listing. */}
           {site.donorsEnabled && (
             <section className="flex flex-col gap-2">
               <div className="px-0.5 flex items-center justify-between">
@@ -584,7 +584,7 @@ export function Home2(props: Home2Props) {
               ) : (
                 <div className="grid grid-cols-2 gap-2.5">
                   {props.classifieds.map((c) => (
-                    <Link key={c.id} href="/classifieds">
+                    <Link key={c.id} href={`/classifieds/${c.id}`}>
                       {/* Real report, 2026-12-07: the h-24 (96px) box was
                           much shorter and wider than a typical phone
                           photo, so object-cover cropped away a lot of

@@ -4,28 +4,19 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { ShoppingBag, Phone, MessageCircle, ShieldAlert, X } from 'lucide-react'
+import { ShoppingBag } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ClassifiedsDisclaimer } from '@/components/public/ClassifiedsDisclaimer'
+import { ClassifiedsContactButtons } from '@/components/public/ClassifiedsContactButtons'
+import { fmtNum, classifiedDetailLine, type ClassifiedDetailFields } from '@/lib/classifieds'
 
-interface Listing {
-  id: string; category: string; title: string; description: string | null; price_pkr: number | null; photo_url: string | null
+interface Listing extends ClassifiedDetailFields {
+  id: string; title: string; description: string | null; price_pkr: number | null; photo_url: string | null
   location_text: string | null; contact_name: string; contact_mobile: string; contact_whatsapp: string | null
-  animal_type: string | null; animal_age_stage: string | null; animal_weight_kg: number | null
-  brand: string | null; model: string | null; item_condition: string | null; specifications: string | null
-  vehicle_year: number | null; vehicle_mileage_km: number | null
-  land_size: number | null; land_size_unit: string | null
 }
 
 const CATEGORIES = ['electronics', 'vehicles', 'animals', 'furniture', 'land', 'agriculture', 'household', 'other']
-const CONTACT_ACK_KEY = 'dp-classifieds-contact-ack'
-
-function fmt(n: number) { return Number(n).toLocaleString() }
-function normalizePakPhone(raw: string) {
-  const digits = raw.replace(/\D/g, '')
-  return digits.startsWith('0') ? `92${digits.slice(1)}` : digits.startsWith('92') ? digits : `92${digits}`
-}
 
 // Phase 2 of the "Village OS" feature set, 2026-09-30 — OLX-style, but
 // only for this village and nearby area, same public/self-manage/staff-
@@ -43,7 +34,6 @@ export default function ClassifiedsPage() {
   const [loading, setLoading] = useState(true)
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
-  const [pendingContact, setPendingContact] = useState<string | null>(null)
 
   useEffect(() => {
     createClient().from('classified_listings')
@@ -61,37 +51,6 @@ export default function ClassifiedsPage() {
     )
   }, [listings, category, search])
 
-  const detailLine = (l: Listing): string | null => {
-    if (l.category === 'animals') {
-      const parts = [l.animal_type && t(`cl.animal.${l.animal_type}`), l.animal_age_stage && t(`cl.ageStage.${l.animal_age_stage}`), l.animal_weight_kg != null && `${fmt(l.animal_weight_kg)} kg`]
-      return parts.filter(Boolean).join(' · ') || null
-    }
-    if (l.category === 'electronics' || l.category === 'vehicles') {
-      const parts = [l.brand, l.model, l.vehicle_year, l.item_condition && t(`cl.condition.${l.item_condition}`), l.vehicle_mileage_km != null && `${fmt(l.vehicle_mileage_km)} km`]
-      return parts.filter(Boolean).join(' · ') || null
-    }
-    if (l.category === 'land' && l.land_size != null) {
-      return `${fmt(l.land_size)} ${t(`cl.unit.${l.land_size_unit}`)}`
-    }
-    return null
-  }
-
-  // Real ask: seen once before the first call/WhatsApp tap this session,
-  // not on every single one after — that would just get reflexively
-  // dismissed and stop meaning anything.
-  const requestContact = (e: React.MouseEvent, url: string) => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem(CONTACT_ACK_KEY)) return
-    e.preventDefault()
-    setPendingContact(url)
-  }
-  const confirmContact = () => {
-    if (pendingContact) {
-      sessionStorage.setItem(CONTACT_ACK_KEY, '1')
-      window.open(pendingContact, pendingContact.startsWith('tel:') ? '_self' : '_blank')
-    }
-    setPendingContact(null)
-  }
-
   const renderCard = (l: Listing) => {
     // Real bug, 2026-12-08: the detail line ("Samsung · A-14 · used", or
     // "cow · calf · 250 kg") had `ltr-num` on the WHOLE paragraph. That
@@ -105,36 +64,36 @@ export default function ClassifiedsPage() {
     // the whole line's base direction flipped to ltr, reordering the
     // Urdu words around it. Removed here; plain RTL text already orders
     // embedded Latin/digits correctly without any override.
-    const detail = [detailLine(l), l.location_text].filter(Boolean).join(' · ')
+    const detail = [classifiedDetailLine(t, l), l.location_text].filter(Boolean).join(' · ')
     // Real ask, 2026-12-08: a full-width hero photo per listing doesn't
     // scale to "hundreds of items" -- re-shaped into a compact row card
     // (small fixed thumbnail + text beside it, like the Jobs/Marketplace
     // row cards on the homepage) instead of a tall photo card, so many
     // more listings fit on screen at once. Project cards elsewhere were
     // left as-is (explicit ask: those sizes are fine, this one wasn't).
+    //
+    // The thumbnail here stays small and cropped on purpose (a dense list
+    // needs that); the full, uncropped, multi-photo, zoomable view now
+    // lives on its own detail page (migration 1007) -- tapping the
+    // thumbnail or the title/price/detail text opens it.
     return (
       <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,.05)] hover:shadow-[0_3px_10px_rgba(0,0,0,.08)] transition-shadow flex gap-3 p-3">
-        <div className="relative shrink-0 w-[92px] h-[92px] rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
+        <Link href={`/classifieds/${l.id}`} className="relative shrink-0 w-[92px] h-[92px] rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface">
           {l.photo_url ? (
             <Image src={l.photo_url} alt="" fill sizes="92px" className="object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-dp2-card-border"><ShoppingBag size={22} /></div>
           )}
-        </div>
+        </Link>
         <div className="min-w-0 flex-1 flex flex-col">
-          <span className="self-start text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(`cl.cat.${l.category}`)}</span>
-          <h3 className="font-sans text-[14px] font-semibold text-slate-800 mt-1 truncate">{l.title}</h3>
-          {l.price_pkr != null && <p className="font-heading text-[14.5px] font-bold text-dp2-primary-dark mt-0.5 ltr-num">PKR {fmt(l.price_pkr)}</p>}
-          {detail && <p className="font-sans text-[11px] text-slate-500 mt-0.5 truncate">{detail}</p>}
-          <div className="flex gap-1.5 mt-auto pt-1.5">
-            <a href={`tel:${l.contact_mobile}`} onClick={(e) => requestContact(e, `tel:${l.contact_mobile}`)} className="flex-1 flex items-center justify-center gap-1 border border-dp2-primary text-dp2-primary px-2 py-1.5 rounded-lg font-sans text-[11.5px] font-semibold hover:bg-dp2-primary hover:text-white transition-all">
-              <Phone size={11} /> {t('x.call')}
-            </a>
-            {l.contact_whatsapp && (
-              <a href={`https://wa.me/${normalizePakPhone(l.contact_whatsapp)}`} onClick={(e) => requestContact(e, `https://wa.me/${normalizePakPhone(l.contact_whatsapp!)}`)} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1 bg-dp2-primary-dark text-white px-2 py-1.5 rounded-lg font-sans text-[11.5px] font-semibold hover:bg-dp2-primary transition-all">
-                <MessageCircle size={11} /> {t('w.whatsapp')}
-              </a>
-            )}
+          <Link href={`/classifieds/${l.id}`} className="block">
+            <span className="self-start text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(`cl.cat.${l.category}`)}</span>
+            <h3 className="font-sans text-[14px] font-semibold text-slate-800 mt-1 truncate">{l.title}</h3>
+            {l.price_pkr != null && <p className="font-heading text-[14.5px] font-bold text-dp2-primary-dark mt-0.5 ltr-num">PKR {fmtNum(l.price_pkr)}</p>}
+            {detail && <p className="font-sans text-[11px] text-slate-500 mt-0.5 truncate">{detail}</p>}
+          </Link>
+          <div className="mt-auto pt-1.5">
+            <ClassifiedsContactButtons contactMobile={l.contact_mobile} contactWhatsapp={l.contact_whatsapp} />
           </div>
         </div>
       </div>
@@ -182,22 +141,6 @@ export default function ClassifiedsPage() {
             </div>
           </div>
         ))
-      )}
-
-      {pendingContact && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setPendingContact(null)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()} dir={isUrdu ? 'rtl' : 'ltr'} style={isUrdu ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
-            <div className="flex items-start justify-between mb-3">
-              <ShieldAlert size={24} className="text-amber-600" />
-              <button onClick={() => setPendingContact(null)} className="cursor-pointer text-slate-500"><X size={18} /></button>
-            </div>
-            <p className="font-sans text-[14.5px] text-slate-800 leading-relaxed mb-5">{t('cl.disclaimer')}</p>
-            <div className="flex gap-2">
-              <button onClick={() => setPendingContact(null)} className="flex-1 border border-dp2-card-border text-slate-500 py-2.5 rounded-xl font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp2-surface">{t('cl.cancelBtn')}</button>
-              <button onClick={confirmContact} className="flex-1 bg-dp2-primary-dark text-white py-2.5 rounded-xl font-sans text-[14px] font-semibold cursor-pointer hover:bg-dp2-primary">{t('cl.continueBtn')}</button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   )
