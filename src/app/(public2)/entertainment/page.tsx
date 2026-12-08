@@ -84,7 +84,7 @@ export default function EntertainmentPage() {
         </p>
         <Link
           href="/suggestions"
-          className="inline-block bg-emerald-200 text-emerald-800 px-8 py-3 rounded-xl font-sans font-semibold hover:scale-105 transition-transform"
+          className="inline-block bg-emerald-200 text-emerald-800 px-6 py-2.5 rounded-xl font-sans text-[13.5px] font-semibold hover:scale-105 transition-transform"
         >
           <T k="x.submitContent" />
         </Link>

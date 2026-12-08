@@ -108,7 +108,7 @@ export default function SuggestionsPage() {
             </p>
             <button
               onClick={reset}
-              className="bg-dp2-primary-dark text-white px-8 py-3 rounded-xl font-sans font-semibold hover:bg-dp2-primary transition-all cursor-pointer"
+              className="bg-dp2-primary-dark text-white px-6 py-2.5 rounded-xl font-sans text-[13.5px] font-semibold hover:bg-dp2-primary transition-all cursor-pointer"
             >
               {t('x.submitAnother')}
             </button>
@@ -176,7 +176,7 @@ export default function SuggestionsPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-dp2-primary-dark text-white py-4 rounded-xl font-sans text-[15px] font-semibold hover:bg-dp2-primary transition-all active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
+                className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans text-[14px] font-semibold hover:bg-dp2-primary transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
               >
                 <Send size={18} />
                 {loading ? ub('Submitting...', 'جمع ہو رہا ہے...') : ub('Submit', 'جمع کرائیں')}

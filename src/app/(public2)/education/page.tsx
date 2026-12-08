@@ -78,7 +78,7 @@ export default async function EducationPage() {
         </p>
         <Link
           href="/suggestions"
-          className="inline-block bg-blue-600 text-white px-8 py-3 rounded-xl font-sans font-semibold hover:bg-blue-700 transition-all"
+          className="inline-block bg-blue-600 text-white px-6 py-2.5 rounded-xl font-sans text-[13.5px] font-semibold hover:bg-blue-700 transition-all"
         >
           <Bi en="Submit a Suggestion" ur="تجویز دیں" />
         </Link>

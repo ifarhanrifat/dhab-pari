@@ -320,8 +320,8 @@ export default function MoonFinderPage() {
       <p className="font-sans text-[15px] text-slate-500 mb-6">{t('mf.subtitle')}</p>
 
       {phase === 'idle' && (
-        <button onClick={start} className="w-full flex items-center justify-center gap-2 bg-dp2-primary-dark text-white py-4 rounded-xl font-sans text-[16px] font-semibold hover:bg-dp2-primary transition-all cursor-pointer">
-          <LocateFixed size={18} /> {t('mf.start')}
+        <button onClick={start} className="w-full flex items-center justify-center gap-2 bg-dp2-primary-dark text-white py-2.5 rounded-xl font-sans text-[13.5px] font-semibold hover:bg-dp2-primary transition-all cursor-pointer">
+          <LocateFixed size={16} /> {t('mf.start')}
         </button>
       )}
 
