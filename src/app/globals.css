@@ -1000,17 +1000,17 @@ html[lang='ur'] .section-title {
 html:not(.dp-native) .dp-app-intro { display: none !important; }
 
 @keyframes dp-intro-logo-zoom {
-  0% { transform: scale(0.4); opacity: 0; }
-  12% { opacity: 1; }
-  55% { transform: scale(1.4); opacity: 1; }
-  78% { transform: scale(1.7); opacity: 1; }
-  100% { transform: scale(2.1); opacity: 0; }
+  0% { transform: scale(0.3); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: scale(1.8); opacity: 1; }
+  78% { transform: scale(2.6); opacity: 1; }
+  100% { transform: scale(3.4); opacity: 0; }
 }
 .dp-intro-logo-anim {
-  animation: dp-intro-logo-zoom 2.8s cubic-bezier(.2,.75,.3,1) both;
+  animation: dp-intro-logo-zoom 2s cubic-bezier(.2,.75,.3,1) both;
 }
 @keyframes dp-intro-char-in {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .dp-intro-char {
@@ -1026,8 +1026,25 @@ html:not(.dp-native) .dp-app-intro { display: none !important; }
   display: inline-block;
   animation: dp-intro-caret-blink 0.8s step-end infinite;
 }
+/* One of two sequential full screens of text (village-portal/brand name,
+   then credit/developer name) -- appears, holds while its own text
+   types itself out, disappears. Two stacked animations (not one
+   percentage-based keyframe) because the hold length depends on how
+   long each stage's actual text takes to type -- fade-in always holds
+   opacity 1 once done (`both` fill), and fade-out (listed second, so it
+   wins once active) overrides it starting at a per-stage delay AppIntro.tsx
+   computes from the real string lengths, not a guessed duration. */
+@keyframes dp-intro-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dp-intro-fade-out { from { opacity: 1; } to { opacity: 0; } }
+.dp-intro-stage {
+  opacity: 0;
+  animation-name: dp-intro-fade-in, dp-intro-fade-out;
+  animation-duration: 0.35s, 0.35s;
+  animation-timing-function: ease-out, ease-in;
+  animation-fill-mode: both, both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .dp-intro-logo-anim, .dp-intro-char, .dp-intro-caret { animation: none !important; opacity: 1; }
+  .dp-intro-logo-anim, .dp-intro-char, .dp-intro-caret, .dp-intro-stage { animation: none !important; opacity: 1; }
 }
 
 /* ── Print-quality pass for every printed document (2026-09-28) ──────────

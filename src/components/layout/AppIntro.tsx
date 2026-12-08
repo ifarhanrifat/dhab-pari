@@ -35,14 +35,56 @@ import Image from 'next/image'
 // paint (native) or never rendered for so much as one frame (web). This
 // component's own JS only drives the animation timeline, hides the
 // native splash screen, and decides when to fade out.
-const SEQUENCE_MS = 6000
-const MAX_WAIT_MS = 10000
-const NAME = 'Dhab Pari'
-const CREDIT = 'Designed and developed by Rizwan Iqbal'
-const NAME_START = 2.6
-const NAME_CHAR_STEP = 0.07
-const CREDIT_START = NAME_START + NAME.length * NAME_CHAR_STEP + 0.5
-const CREDIT_CHAR_STEP = 0.035
+// Two sequential full screens of typed text, real ask: "Village
+// Community Portal / Dhab Pari" appears, holds, disappears -- THEN
+// "Design and develop By / Rizwan Iqbal" appears the same way. Each
+// stage is one .dp-intro-stage element (globals.css) positioned in the
+// timeline by its own delay/duration; the subtitle line types in first,
+// then the big hero line, each as its own TypedText.
+// Two sequential full screens of typed text, real ask: "Village
+// Community Portal / Dhab Pari" appears, holds, disappears -- THEN
+// "Design and develop By / Rizwan Iqbal" appears the same way. Each
+// stage fades in, holds while its own text types itself out letter by
+// letter, then fades out -- entirely data-driven from the actual string
+// lengths/char speeds below (not a guessed fixed duration), so the
+// stage is never still fading out mid-type or sitting empty waiting on
+// text that already finished.
+const FADE = 0.35 // every fade-in/out transition, both stages
+const HOLD = 0.5 // fully-typed, fully-visible pause before fading out
+const GAP = 0.2 // dead air between one stage/the logo fully gone and the next starting
+
+const LOGO_DURATION = 2.0
+
+const SUBTITLE_1 = 'Village Community Portal'
+const BRAND = 'Dhab Pari'
+const SUBTITLE_2 = 'Design and develop By'
+const CREDIT = 'Rizwan Iqbal'
+
+const SUBTITLE_1_CHAR = 0.032
+const BRAND_CHAR = 0.085
+const SUBTITLE_2_CHAR = 0.038
+const CREDIT_CHAR = 0.085
+
+function buildStage(stageStart: number, line1: string, line1Char: number, line2: string, line2Char: number) {
+  const fadeInEnd = stageStart + FADE
+  const line1Start = fadeInEnd + 0.1
+  const line1End = line1Start + line1.length * line1Char
+  const line2Start = line1End + GAP
+  const line2End = line2Start + line2.length * line2Char
+  const fadeOutStart = line2End + HOLD
+  const stageEnd = fadeOutStart + FADE
+  return { stageStart, fadeOutStart, line1Start, line2Start, stageEnd }
+}
+
+const stageA = buildStage(LOGO_DURATION + GAP, SUBTITLE_1, SUBTITLE_1_CHAR, BRAND, BRAND_CHAR)
+const stageB = buildStage(stageA.stageEnd + GAP, SUBTITLE_2, SUBTITLE_2_CHAR, CREDIT, CREDIT_CHAR)
+
+const SUBTITLE_1_START = stageA.line1Start
+const BRAND_START = stageA.line2Start
+const SUBTITLE_2_START = stageB.line1Start
+const CREDIT_START = stageB.line2Start
+const SEQUENCE_MS = (stageB.stageEnd + 0.3) * 1000
+const MAX_WAIT_MS = Math.max(11000, SEQUENCE_MS + 2000)
 
 function TypedText({ text, startDelay, charDelay, className, caret }: {
   text: string; startDelay: number; charDelay: number; className?: string; caret?: boolean
@@ -66,12 +108,27 @@ function TypedText({ text, startDelay, charDelay, className, caret }: {
   )
 }
 
+function Stage({ fadeInAt, fadeOutAt, children }: { fadeInAt: number; fadeOutAt: number; children: React.ReactNode }) {
+  return (
+    <div
+      className="dp-intro-stage absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+      style={{ animationDelay: `${fadeInAt}s, ${fadeOutAt}s` }}
+    >
+      {children}
+    </div>
+  )
+}
+
 export function AppIntro() {
   const [ready, setReady] = useState(false)
   const [removed, setRemoved] = useState(false)
 
   useEffect(() => {
     if (!document.documentElement.classList.contains('dp-native')) { setRemoved(true); return }
+    // Marked the instant we decide to show, not only once the animation
+    // finishes — navigating away mid-animation (portal/admin/back to the
+    // public site) must still count as "already shown this app open."
+    try { sessionStorage.setItem('dp_intro_shown', '1') } catch {}
 
     let cancelled = false
     import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide()).catch(() => {})
@@ -104,27 +161,45 @@ export function AppIntro() {
       style={{ zIndex: 9999, backgroundColor: '#0B3B2E' }}
       aria-hidden="true"
     >
-      <div className="dp-intro-logo-anim relative w-28 h-28 rounded-full overflow-hidden ring-2 ring-white/15 shadow-2xl">
-        <Image src="/icons/icon-512.png" alt="" width={112} height={112} className="w-full h-full object-cover" priority />
+      <div className="dp-intro-logo-anim relative w-36 h-36 rounded-full overflow-hidden ring-2 ring-white/15 shadow-2xl">
+        <Image src="/icons/icon-512.png" alt="" width={144} height={144} className="w-full h-full object-cover" priority />
       </div>
 
-      <div className="mt-6 text-center px-6">
+      <Stage fadeInAt={stageA.stageStart} fadeOutAt={stageA.fadeOutStart}>
         <TypedText
-          text={NAME}
-          startDelay={NAME_START}
-          charDelay={NAME_CHAR_STEP}
-          className="font-heading text-[32px] font-extrabold tracking-wide text-white"
+          text={SUBTITLE_1}
+          startDelay={SUBTITLE_1_START}
+          charDelay={SUBTITLE_1_CHAR}
+          className="font-sans text-[18px] font-semibold uppercase tracking-[0.12em] text-white/70"
         />
-      </div>
-      <div className="mt-3 text-center px-6">
+        <div className="mt-3">
+          <TypedText
+            text={BRAND}
+            startDelay={BRAND_START}
+            charDelay={BRAND_CHAR}
+            caret
+            className="font-heading text-[52px] font-extrabold tracking-wide text-white"
+          />
+        </div>
+      </Stage>
+
+      <Stage fadeInAt={stageB.stageStart} fadeOutAt={stageB.fadeOutStart}>
         <TypedText
-          text={CREDIT}
-          startDelay={CREDIT_START}
-          charDelay={CREDIT_CHAR_STEP}
-          caret
-          className="font-sans text-[13px] italic tracking-[0.04em] text-white/55"
+          text={SUBTITLE_2}
+          startDelay={SUBTITLE_2_START}
+          charDelay={SUBTITLE_2_CHAR}
+          className="font-sans text-[16px] italic tracking-[0.06em] text-white/60"
         />
-      </div>
+        <div className="mt-3">
+          <TypedText
+            text={CREDIT}
+            startDelay={CREDIT_START}
+            charDelay={CREDIT_CHAR}
+            caret
+            className="font-heading text-[40px] font-extrabold tracking-wide text-white"
+          />
+        </div>
+      </Stage>
     </div>
   )
 }

@@ -190,10 +190,21 @@ export default async function RootLayout({
             gate AppIntro's very first paint — not a useEffect, which
             runs after hydration, after the real page has already
             painted once (the actual bug reported live: the real page
-            flashed up first, the intro caught up a moment later). */}
+            flashed up first, the intro caught up a moment later).
+            sessionStorage's dp_intro_shown is the other real bug
+            reported live: navigating between the public site/portal/
+            admin sections (any hard navigation, not just a true app
+            cold start) re-ran this layout and showed the intro again
+            every time. sessionStorage survives from page load to page
+            load within the same running app process but is gone on the
+            next true cold start, which is exactly the "once per app
+            open" boundary asked for — AppIntro.tsx sets this the
+            instant it actually decides to show, not only once the
+            animation finishes, so navigating away mid-animation still
+            counts as shown. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){document.documentElement.classList.add('dp-native');}}catch(e){}})();`,
+            __html: `(function(){try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&!sessionStorage.getItem('dp_intro_shown')){document.documentElement.classList.add('dp-native');}}catch(e){}})();`,
           }}
         />
       </head>
