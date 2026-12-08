@@ -234,7 +234,7 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
   // Migration 310 — the 4 earned badge tiers' PKR thresholds. The 5th tier,
   // Sarchashma (Wellspring), is never amount-based — granted by hand from
   // /admin/donor-badges instead.
-  { labelKey: 'st.grp.donorBadgeThresholds', keys: ['badge_tier1_amount', 'badge_tier2_amount', 'badge_tier3_amount', 'badge_tier4_amount'], category: 'donorBadges' },
+  { labelKey: 'st.grp.donorBadgeThresholds', keys: ['badge_tier1_amount', 'badge_tier2_amount', 'badge_tier3_amount', 'badge_tier4_amount', 'project_early_access_hours'], category: 'donorBadges' },
   { labelKey: 'st.grp.reminders', keys: ['defaulter_restore_fee'], category: 'connections' },
   { labelKey: 'st.grp.newConnectionCharges', keys: ['connection_plumber_charge', 'connection_digging_charge', 'connection_security_deposit'], category: 'connections' },
 ]
@@ -247,6 +247,7 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
 // them; everything else still falls back to the key.
 const FIELD_LABELS: Record<string, string> = {
   contact_email: 'Contact email — public water bill page',
+  project_early_access_hours: 'Gold+ donor early access (hours) — newly-upcoming projects stay visible only to Gold/Platinum/Diamond/Royal Patron donors for this long before everyone else can see them',
   donor_enable_bank: 'Bank Transfer — offer to donors',
   donor_enable_cash: 'Cash — offer to donors',
   water_enable_jazzcash: 'JazzCash — offer to water consumers',

@@ -5,6 +5,7 @@
 // never disagrees with it. See donorBadges.ts / migration 310.
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { DonorBadge } from '@/components/public/DonorBadge'
@@ -32,6 +33,10 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
 
   if (tier === undefined) return null // still loading — no flash of "no badge"
 
+  // Diamond/Royal Patron perk, 2026-12-08: eligible to apply for committee
+  // membership (/portal/apply-committee) -- the application page itself
+  // re-checks this server-side via RLS, this is just the discovery link.
+  const canApplyForCommittee = tier === 'ocean' || tier === 'wellspring'
   const isManualHonor = tier === 'wellspring'
   const nextTier = !isManualHonor ? EARNED_BADGE_TIERS.find((tr) => totalDonated < (thresholds[BADGE_THRESHOLD_KEYS[tr]] ?? Infinity)) : undefined
   const nextThreshold = nextTier ? (thresholds[BADGE_THRESHOLD_KEYS[nextTier]] ?? 0) : null
@@ -75,6 +80,12 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
         <p className="font-sans text-[13px] text-slate-500">{t('pbc.noBadgeYet')}</p>
       )}
 
+      {isManualHonor && canApplyForCommittee && (
+        <Link href="/portal/apply-committee" className="block mt-3 text-center text-[12px] font-sans font-semibold text-dp2-primary-dark hover:underline">
+          {t('cma.pageTitle')} ›
+        </Link>
+      )}
+
       {!isManualHonor && (
         <div className="mt-5">
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="relative flex items-start justify-between">
@@ -104,7 +115,14 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
               </span>
             </div>
           ) : (
-            <p className="text-center text-[12.5px] font-sans text-slate-500 mt-4">{t('pbc.topTier')}</p>
+            <div className="text-center mt-4">
+              <p className="text-[12.5px] font-sans text-slate-500">{t('pbc.topTier')}</p>
+              {canApplyForCommittee && (
+                <Link href="/portal/apply-committee" className="inline-block mt-1.5 text-[12px] font-sans font-semibold text-dp2-primary-dark hover:underline">
+                  {t('cma.pageTitle')} ›
+                </Link>
+              )}
+            </div>
           )}
         </div>
       )}

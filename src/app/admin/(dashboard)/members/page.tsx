@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { PlusCircle, X, Pencil, Trash2 } from 'lucide-react'
+import { PlusCircle, X, Pencil, Trash2, Gem, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ImageUpload } from '@/components/admin/ImageUpload'
@@ -15,6 +15,14 @@ interface Member {
   admin_user_id: string | null; proxy_admin_user_id: string | null; uses_smartphone: boolean; handles_non_whatsapp_notice: boolean
 }
 interface AdminUserOpt { id: string; full_name: string }
+// Diamond-tier perk, 2026-12-08: eligible donors can apply here; this is
+// an intake/review queue only -- approving does NOT create a login or a
+// public roster row by itself, that's still a deliberate "Add Member"
+// below, same as for anyone else.
+interface Application {
+  id: string; message: string; status: string; created_at: string
+  portal_users: { full_name: string; mobile: string | null } | { full_name: string; mobile: string | null }[] | null
+}
 const empty = {
   name: '', name_ur: '', position: '', position_ur: '', phone: '', bio: '', bio_ur: '', display_order: 0, is_active: true, photo_url: '',
   admin_user_id: '', proxy_admin_user_id: '', uses_smartphone: true, handles_non_whatsapp_notice: false,
@@ -24,6 +32,7 @@ export default function AdminMembersPage() {
   const { t, isUrdu } = useLocale()
   const [members, setMembers] = useState<Member[]>([])
   const [adminUsers, setAdminUsers] = useState<AdminUserOpt[]>([])
+  const [applications, setApplications] = useState<Application[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
@@ -31,19 +40,36 @@ export default function AdminMembersPage() {
   const supabase = createClient()
 
   const load = async () => {
-    const [membersRes, adminUsersRes] = await Promise.all([
+    const [membersRes, adminUsersRes, applicationsRes] = await Promise.all([
       supabase.from('committee_members').select('*').order('display_order'),
       // Used to link a committee member to their own login (or a fixed standing
       // proxy for the members without smartphones) — see Meetings & Agenda.
       // Only visible for admin-tier callers per admin_users RLS; degrades
       // gracefully to an empty list otherwise (fields just show "Not linked").
       supabase.from('admin_users').select('id, full_name').eq('is_active', true).order('full_name'),
+      supabase.from('committee_membership_applications').select('*, portal_users(full_name, mobile)').eq('status', 'pending').order('created_at', { ascending: false }),
     ])
     setMembers(membersRes.data ?? [])
     setAdminUsers(adminUsersRes.data ?? [])
+    setApplications((applicationsRes.data ?? []) as Application[])
     setLoading(false)
   }
   useEffect(() => { load() }, [])
+
+  const applicant = (a: Application) => Array.isArray(a.portal_users) ? a.portal_users[0] : a.portal_users
+
+  const reviewer = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
+    return me?.id
+  }
+  const decideApplication = async (id: string, status: 'approved' | 'rejected') => {
+    const reviewedBy = await reviewer()
+    const { error } = await supabase.from('committee_membership_applications')
+      .update({ status, reviewed_by: reviewedBy, reviewed_at: new Date().toISOString() }).eq('id', id)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(status === 'approved' ? t('mod.approved') : t('mod.rejected')); load()
+  }
 
   const adminUserName = (id: string | null) => adminUsers.find((a) => a.id === id)?.full_name ?? null
 
@@ -74,6 +100,35 @@ export default function AdminMembersPage() {
         <h1 className="font-heading text-[14px] font-bold text-dp-primary">{t('z.committeeMembers')}</h1>
         <button onClick={() => { setForm(empty); setEditing(null); setShowForm(true) }} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('z.addMember')}</button>
       </div>
+      {!loading && (
+        <div className="bg-white border border-dp-outline-variant rounded-lg p-5 mb-6">
+          <h2 className="font-heading text-[13px] font-bold text-dp-primary flex items-center gap-2 mb-1"><Gem size={15} className="text-cyan-600" /> {t('mb.committeeApplications')}</h2>
+          <p className="font-sans text-[11.5px] text-dp-on-surface-variant mb-4">{t('mb.applyApprovedHint')}</p>
+          {applications.length === 0 ? (
+            <p className="font-sans text-[13px] text-dp-on-surface-variant">{t('mb.applyNoneYet')}</p>
+          ) : (
+            <div className="space-y-3">
+              {applications.map((a) => {
+                const p = applicant(a)
+                return (
+                  <div key={a.id} className="border border-dp-outline-variant rounded-lg p-4">
+                    <div className="flex items-center justify-between gap-3 flex-wrap mb-1.5">
+                      <span className="font-sans text-[13.5px] font-bold text-dp-on-surface">{p?.full_name ?? t('mb.unknown')}</span>
+                      <span className="font-sans text-[11px] text-dp-on-surface-variant">{new Date(a.created_at).toLocaleDateString()}</span>
+                    </div>
+                    {p?.mobile && <p className="font-sans text-[12px] text-dp-on-surface-variant mb-2">{p.mobile}</p>}
+                    <p className="font-sans text-[13px] text-dp-on-surface whitespace-pre-wrap mb-3">{a.message}</p>
+                    <div className="flex gap-2">
+                      <button onClick={() => decideApplication(a.id, 'approved')} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans text-[11.5px] font-semibold cursor-pointer hover:bg-emerald-700"><Check size={13} /> {t('mod.approve')}</button>
+                      <button onClick={() => decideApplication(a.id, 'rejected')} className="flex items-center gap-1.5 px-3 py-1.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11.5px] font-semibold cursor-pointer hover:bg-dp-error/10"><X size={13} /> {t('mod.reject')}</button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
       <div className="space-y-4">
         {loading && <div className="text-center py-12 text-dp-on-surface-variant"><LoadingDots /></div>}
         {!loading && members.map((m) => (
