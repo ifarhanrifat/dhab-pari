@@ -433,7 +433,7 @@ export default function PortalProfilePage() {
               </div>
             </div>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant leading-relaxed">
-              {t('p.waterLinkInstructions')} <a href={site.whatsappLink} target="_blank" rel="noreferrer" className="font-semibold text-dp-secondary hover:underline">{site.whatsapp}</a>
+              {t('p.waterLinkInstructions')} <a href={site.whatsappLink} target="_blank" rel="noreferrer" className="font-semibold text-dp-secondary hover:underline"><span className="ltr-num">{site.whatsapp}</span></a>
               {site.location && <>{' · '}{site.location}</>}{site.officeHours && <> ({site.officeHours})</>}
             </p>
           </div>

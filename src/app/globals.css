@@ -616,6 +616,20 @@ html[lang='ur'] textarea {
   line-height: 1.7;
 }
 
+/* A closed <select> centers its displayed value using the browser's own
+   native box model, not CSS line-height -- real report, 2026-12-08: every
+   dropdown on the mentorship profile form (sector, residence, gender,
+   education level...) still clipped Nastaliq top and bottom despite the
+   line-height/padding rules above, while plain <input>/<textarea> fields on
+   the SAME form (WhatsApp number, institute name) were fine -- because those
+   two respect line-height through ordinary text layout and <select> simply
+   doesn't for its closed state. Height is the one lever that reliably works
+   across browsers for this, so Urdu <select> gets a taller box than the
+   shared 52px .input-field height, select-only. */
+html[lang='ur'] select.input-field {
+  height: 60px;
+}
+
 /* Table cells: the worst case for clipping, hence the more generous number —
    a ledger row is tight and single-line to begin with. */
 html[lang='ur'] th,
