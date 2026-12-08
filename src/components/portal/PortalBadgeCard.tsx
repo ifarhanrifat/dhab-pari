@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { DonorBadge } from '@/components/public/DonorBadge'
+import { PortalHelp } from '@/components/portal/PortalHelp'
 import {
   EARNED_BADGE_TIERS, BADGE_THRESHOLD_KEYS, DONOR_BADGE_INFO, canFastTrack, type DonorBadgeTier,
 } from '@/lib/donorBadges'
@@ -44,37 +45,66 @@ export function PortalBadgeCard({ portalUserId, totalDonated }: { portalUserId: 
     ? Math.min(100, Math.max(0, ((totalDonated - prevThreshold) / (nextThreshold - prevThreshold)) * 100))
     : 100
 
+  // Overall position along the WHOLE track (all 4 tiers), not just the
+  // current segment -- each tier is an equal quarter of the track
+  // regardless of the real PKR gap between thresholds, same as the dots
+  // below being evenly spaced rather than placed proportionally to amount.
+  const nextIdx = nextTier ? EARNED_BADGE_TIERS.indexOf(nextTier) : EARNED_BADGE_TIERS.length
+  const trackFillPct = ((nextIdx + (nextTier ? progressPct / 100 : 0)) / EARNED_BADGE_TIERS.length) * 100
+
   return (
-    <div className="bg-gradient-to-br from-dp-primary to-[#0e3d33] text-white rounded-lg p-6 mb-6 relative overflow-hidden">
-      <div className="absolute -top-10 -end-10 w-36 h-36 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-      <div className="relative flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <p className="text-[12px] font-sans font-extrabold uppercase tracking-wide opacity-80 mb-1.5">{t('pbc.myBadge')}</p>
-          {tier ? (
-            <DonorBadge tier={tier} isUrdu={isUrdu} size="md" />
-          ) : (
-            <p className="font-sans text-[14px] opacity-90">{t('pbc.noBadgeYet')}</p>
-          )}
+    // Re-skinned onto the white/bordered card language the rest of the
+    // portal dashboard already uses, as a horizontal medal track (real
+    // ask, 2026-12-08, reference mockup supplied) instead of the old dark
+    // single progress bar -- shows every earned tier at once, not just
+    // the next one.
+    <div className="bg-white border border-dp2-card-border rounded-2xl p-4 sm:p-5 mb-6">
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+        <div className="flex items-center gap-1.5">
+          <p className="text-[12px] font-sans font-extrabold uppercase tracking-wide text-dp2-primary">{t('pbc.myBadge')}</p>
+          <PortalHelp pageKey="badges" />
         </div>
         {canFastTrack(tier ?? null) && (
-          <span className="text-[11px] font-sans font-semibold bg-white/15 rounded-full px-3 py-1.5">{t('pbc.fastTrackPerk')}</span>
+          <span className="text-[10.5px] font-sans font-semibold bg-indigo-50 text-indigo-700 rounded-full px-2.5 py-1">{t('pbc.fastTrackPerk')}</span>
         )}
       </div>
 
+      {tier ? (
+        <DonorBadge tier={tier} isUrdu={isUrdu} size="md" />
+      ) : (
+        <p className="font-sans text-[13px] text-slate-500">{t('pbc.noBadgeYet')}</p>
+      )}
+
       {!isManualHonor && (
-        <div className="relative mt-4">
+        <div className="mt-5">
+          <div dir={isUrdu ? 'rtl' : 'ltr'} className="relative flex items-start justify-between">
+            <div className="absolute top-[13px] start-[12%] end-[12%] h-[3px] bg-dp2-card-border rounded-full" />
+            <div className="absolute top-[13px] start-[12%] h-[3px] bg-dp2-primary-dark rounded-full" style={{ width: `calc(${trackFillPct}% * 0.76)` }} />
+            {EARNED_BADGE_TIERS.map((tk) => {
+              const reached = totalDonated >= (thresholds[BADGE_THRESHOLD_KEYS[tk]] ?? Infinity)
+              const info = DONOR_BADGE_INFO[tk]
+              const Icon = info.icon
+              return (
+                <div key={tk} className="relative z-10 flex flex-col items-center gap-1 w-1/4 px-0.5">
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center border-2 ${reached ? 'bg-dp2-primary-dark border-dp2-primary-dark text-white' : 'bg-white border-dp2-card-border text-slate-300'}`}>
+                    <Icon size={13} />
+                  </span>
+                  <span className="text-[9.5px] font-bold text-slate-600 text-center leading-tight">{isUrdu ? info.labelUr : info.labelEn}</span>
+                  <span dir="ltr" className="text-[9px] text-slate-400">{fmt(thresholds[BADGE_THRESHOLD_KEYS[tk]] ?? 0)}</span>
+                </div>
+              )
+            })}
+          </div>
+
           {nextTier ? (
-            <>
-              <div className="flex items-center justify-between text-[12px] font-sans font-semibold mb-1.5 opacity-90">
-                <span>{fmt(totalDonated)}</span>
-                <span>{t('pbc.toReach')} {isUrdu ? DONOR_BADGE_INFO[nextTier].labelUr : DONOR_BADGE_INFO[nextTier].labelEn} · {fmt(nextThreshold ?? 0)}</span>
-              </div>
-              <div className="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />
-              </div>
-            </>
+            <div className="flex items-center justify-center gap-2 flex-wrap mt-4">
+              <span dir="ltr" className="text-[13px] font-sans font-bold text-dp2-primary-dark">{fmt(totalDonated)}</span>
+              <span className="text-[11.5px] font-sans font-semibold bg-dp2-surface text-dp2-primary-dark rounded-full px-2.5 py-1">
+                {t('pbc.percentComplete').replace('{pct}', String(Math.round(progressPct)))} · {t('pbc.moreNeeded').replace('{amount}', fmt((nextThreshold ?? 0) - totalDonated))}
+              </span>
+            </div>
           ) : (
-            <p className="text-[12.5px] font-sans opacity-90">{t('pbc.topTier')}</p>
+            <p className="text-center text-[12.5px] font-sans text-slate-500 mt-4">{t('pbc.topTier')}</p>
           )}
         </div>
       )}

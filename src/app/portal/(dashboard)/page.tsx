@@ -23,7 +23,39 @@ function fmt(n: number) {
 const HEALTH_COVER_IMAGE = '/images/health-project-cover.jpg'
 const isHealthCategory = (category: string | null) => category === 'health'
 
-interface ProjectCard { id: string; title: string; display_name: string | null; category: string | null; progress_percent: number; coverUrl?: string | null }
+// Real ask, 2026-12-08: below each project card, alternate the plain
+// "Donate Now" button with a red "Still Needed" banner every 10s instead
+// of only ever showing the button -- a donor scrolling past otherwise has
+// no idea the project is short on funds unless they tap in. Only shown
+// when there's a real, well-defined remaining amount (a budgeted,
+// non-recurring project with money still outstanding); a salary-funded
+// academy or a fully-funded project just keeps the plain button.
+function DonateNowCTA({ projectId, stillNeeded }: { projectId: string; stillNeeded: number | null }) {
+  const { t } = useLocale()
+  const [showNeeded, setShowNeeded] = useState(true)
+
+  useEffect(() => {
+    if (stillNeeded === null) return
+    const iv = setInterval(() => setShowNeeded((v) => !v), 10000)
+    return () => clearInterval(iv)
+  }, [stillNeeded])
+
+  if (stillNeeded !== null && showNeeded) {
+    return (
+      <div className="flex items-center justify-center gap-1 bg-red-600 text-white text-[11px] font-sans font-semibold py-1.5 rounded-lg">
+        {t('x.stillNeeded')} <span dir="ltr">PKR {fmt(stillNeeded)}</span>
+      </div>
+    )
+  }
+  return (
+    <Link href={`/portal/donate?project=${projectId}`}
+      className="flex items-center justify-center gap-1 bg-dp2-primary-dark text-white text-[11px] font-sans font-semibold py-1.5 rounded-lg hover:brightness-110 transition-colors">
+      <HandHeart size={11} /> {t('p.donateNow')}
+    </Link>
+  )
+}
+
+interface ProjectCard { id: string; title: string; display_name: string | null; category: string | null; progress_percent: number; budget_pkr: number | null; coverUrl?: string | null }
 interface AcademyCard { id: string; title: string; display_name: string | null; category: string | null; funding_model: string | null; monthly_operating_cost_pkr: number | null; coverUrl?: string | null }
 interface BatchFee { project_id: string; fee_villager_monthly_pkr: number | null; fee_outsider_monthly_pkr: number | null }
 interface FundingRow { project_id: string; raised: number; spent: number }
@@ -110,7 +142,7 @@ export default function PortalDashboardPage() {
       return covers
     }
 
-    supabase.from('projects').select('id, title, display_name, category, progress_percent, before_image_url, after_image_url')
+    supabase.from('projects').select('id, title, display_name, category, progress_percent, budget_pkr, before_image_url, after_image_url')
       .not('category', 'in', '(sports,training)').or('status.eq.ongoing,funding_model.eq.recurring_support')
       .eq('unlisted', false).order('created_at', { ascending: false }).limit(4)
       .then(async ({ data }) => {
@@ -218,6 +250,11 @@ export default function PortalDashboardPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {projects.map((p) => {
               const f = funding[p.id]
+              // Same formula the project detail page uses for "Still
+              // Needed" (budget minus confirmed raised, non-recurring
+              // only) -- never a different "amount needed" than that page.
+              const remaining = p.budget_pkr && f ? Number(p.budget_pkr) - f.raised : 0
+              const stillNeeded = remaining > 0 ? remaining : null
               return (
                 <div key={p.id} className="flex flex-col gap-1.5">
                   <Link href={`/projects/${p.id}`} className="relative block h-[128px] rounded-xl overflow-hidden border border-dp2-gold/20 shadow-[0_4px_8px_rgba(0,0,0,.08)]"
@@ -236,10 +273,7 @@ export default function PortalDashboardPage() {
                       )}
                     </div>
                   </Link>
-                  <Link href={`/portal/donate?project=${p.id}`}
-                    className="flex items-center justify-center gap-1 bg-dp2-primary-dark text-white text-[11px] font-sans font-semibold py-1.5 rounded-lg hover:brightness-110 transition-colors">
-                    <HandHeart size={11} /> {t('p.donateNow')}
-                  </Link>
+                  <DonateNowCTA projectId={p.id} stillNeeded={stillNeeded} />
                 </div>
               )
             })}
