@@ -6,13 +6,12 @@ import { createClient } from '@/lib/supabase/client'
 import { Briefcase, MapPin, Phone, MessageCircle } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { JOB_CATEGORIES as CATEGORIES, JOB_CATEGORY_KEY } from '@/lib/jobCategories'
 
 interface Listing {
   id: string; category: string; headline: string; description: string | null; sector: string | null
   contact_name: string; contact_mobile: string; contact_whatsapp: string | null
 }
-
-const CATEGORIES = ['plumber', 'electrician', 'mason', 'carpenter', 'painter', 'laborer', 'driver', 'tailor', 'cook', 'tutor', 'mechanic', 'other']
 
 function normalizePakPhone(raw: string) {
   const digits = raw.replace(/\D/g, '')
@@ -54,7 +53,7 @@ export default function JobsPage() {
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('x.searchListings')} className="input-field flex-1 min-w-[200px]" />
         <select value={category} onChange={(e) => setCategory(e.target.value)} className="input-field w-auto">
           <option value="">{t('x.allCategories')}</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}
+          {CATEGORIES.map((c) => <option key={c} value={c}>{t(JOB_CATEGORY_KEY[c])}</option>)}
         </select>
       </div>
 
@@ -66,7 +65,7 @@ export default function JobsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((l) => (
             <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
-              <span className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase">{l.category}</span>
+              <span className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(JOB_CATEGORY_KEY[l.category] ?? '') || l.category}</span>
               <h3 className="font-sans text-[15px] font-semibold text-slate-800 mt-2">{l.headline}</h3>
               {l.description && <p className={`font-sans text-[14.5px] text-slate-500 mt-1.5 ${isUrdu ? 'leading-[23px]' : 'leading-[20px]'}`}>{l.description}</p>}
               <p className="font-sans text-[14px] text-slate-500 mt-2">{l.contact_name}{l.sector && (

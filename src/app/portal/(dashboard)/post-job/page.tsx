@@ -9,13 +9,7 @@ import { Briefcase, PlusCircle, X, Pencil, Pause, Play, Megaphone } from 'lucide
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { PortalHelp } from '@/components/portal/PortalHelp'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-
-const CATEGORIES = ['plumber', 'electrician', 'mason', 'carpenter', 'painter', 'laborer', 'driver', 'tailor', 'cook', 'tutor', 'mechanic', 'other']
-const CATEGORY_KEY: Record<string, string> = {
-  plumber: 'p.catPlumber', electrician: 'p.catElectrician', mason: 'p.catMason', carpenter: 'p.catCarpenter',
-  painter: 'p.catPainter', laborer: 'p.catLaborer', driver: 'p.catDriver', tailor: 'p.catTailor',
-  cook: 'p.catCook', tutor: 'p.catTutor', mechanic: 'p.catMechanic', other: 'p.catOther',
-}
+import { JOB_CATEGORIES as CATEGORIES, JOB_CATEGORY_KEY as CATEGORY_KEY } from '@/lib/jobCategories'
 
 interface Listing {
   id: string; category: string; headline: string; description: string | null; sector: string | null

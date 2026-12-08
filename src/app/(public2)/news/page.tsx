@@ -23,7 +23,7 @@ interface NewsPost {
   submitted_by_portal_user_id: string | null
 }
 
-interface PostCategory { key: string; label_en: string; icon: string | null }
+interface PostCategory { key: string; label_en: string; label_ur: string | null; icon: string | null }
 
 const categoryColors: Record<string, { bg: string; text: string; accent: string }> = {
   sports: { bg: 'bg-emerald-50', text: 'text-emerald-700', accent: 'bg-emerald-600' },
@@ -91,9 +91,18 @@ export default function NewsPage() {
         Promise.all(ids.map((id) => supabase.rpc('donor_badge_tier', { p_portal_user_id: id }).then(({ data: tier }) => [id, tier] as const)))
           .then((pairs) => setAuthorBadges(Object.fromEntries(pairs.filter(([, tier]) => tier))))
       })
-    supabase.from('post_categories').select('key, label_en, icon').eq('is_active', true).order('display_order')
+    supabase.from('post_categories').select('key, label_en, label_ur, icon').eq('is_active', true).order('display_order')
       .then(({ data }) => setCategories(data ?? []))
   }, [])
+
+  // label_ur is now seeded for every real category (migration 1002); the
+  // ?? label_en fallback only matters for a brand-new category added
+  // later before someone fills in its Urdu label.
+  const categoryLabel = (key: string | null) => {
+    const cat = categories.find((c) => c.key === key)
+    if (!cat) return key ?? ''
+    return (isUrdu && cat.label_ur) || cat.label_en
+  }
 
   const filtered =
     activeFilter === 'All'
@@ -119,22 +128,23 @@ export default function NewsPage() {
 
       {/* Category Filters */}
       <div className="flex flex-wrap gap-2 mb-6 md:mb-8">
-        {/* cat.label_en is a database value (post_categories has no Urdu
-            label column yet) — every OTHER category still shows in
-            English regardless of site language, a real gap this "All"
-            pill alone can't fix; flagged as a follow-up rather than
-            guessed at here. */}
-        {[{ key: 'All', label_en: t('x.allCategories'), icon: null }, ...categories].map((cat) => (
+        {/* Real gap, fixed 2026-12-09: post_categories.label_ur already
+            existed in the schema but was never selected or shown here --
+            every category but "All" rendered in English regardless of
+            site language. Seeded real Urdu labels (migration 1002) and
+            now read them here, with label_en as the fallback for any
+            brand-new category added before its Urdu label is filled in. */}
+        {[{ key: 'All', label_en: t('x.allCategories'), label_ur: null, icon: null }, ...categories].map((cat) => (
           <button
             key={cat.key}
             onClick={() => setActiveFilter(cat.key)}
-            className={`px-4 py-1.5 rounded-full font-sans text-[13.5px] font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full font-sans text-[12.5px] font-semibold transition-colors cursor-pointer ${
               activeFilter === cat.key
                 ? 'bg-dp2-primary text-white'
                 : 'bg-white border border-dp2-card-border text-slate-500 hover:border-dp2-primary hover:text-dp2-primary'
             }`}
           >
-            {cat.icon ? `${cat.icon} ` : ''}{cat.label_en}
+            {cat.icon ? `${cat.icon} ` : ''}{cat.key === 'All' ? cat.label_en : ((isUrdu && cat.label_ur) || cat.label_en)}
           </button>
         ))}
       </div>
@@ -175,7 +185,7 @@ export default function NewsPage() {
             <div className="p-5 md:p-8 flex flex-col justify-between">
               <div>
                 <span className={`text-[11px] font-bold uppercase tracking-widest font-sans ${categoryColors[featured.category ?? '']?.text ?? 'text-dp2-primary-dark'}`}>
-                  {featured.category}
+                  {categoryLabel(featured.category)}
                 </span>
                 <h2 dir="auto" className="text-start font-heading text-[17px] md:text-[21px] font-bold leading-snug text-dp2-primary mt-2 group-hover:text-dp2-primary-dark transition-colors">
                   {postTitle(featured)}
@@ -229,7 +239,7 @@ export default function NewsPage() {
                   {/* Content */}
                   <div className="p-5">
                     <span className={`text-[11px] font-bold uppercase tracking-widest font-sans ${colors.text}`}>
-                      {post.category}
+                      {categoryLabel(post.category)}
                     </span>
                     <h3 dir="auto" className="text-start font-bold text-dp2-primary text-[15px] font-sans leading-snug mt-1 group-hover:text-dp2-primary-dark transition-colors line-clamp-2">
                       {postTitle(post)}

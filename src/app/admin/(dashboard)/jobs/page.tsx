@@ -7,19 +7,11 @@ import { friendlyError } from '@/lib/errors'
 import { Briefcase, Power } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { JOB_CATEGORIES as CATEGORIES, JOB_CATEGORY_KEY as CATEGORY_KEY } from '@/lib/jobCategories'
 
 interface Listing {
   id: string; category: string; headline: string; description: string | null; sector: string | null
   contact_name: string; contact_mobile: string; contact_whatsapp: string | null; is_active: boolean; created_at: string
-}
-
-const CATEGORIES = ['plumber', 'electrician', 'mason', 'carpenter', 'painter', 'laborer', 'driver', 'tailor', 'cook', 'tutor', 'mechanic', 'other']
-// Same keys the portal's post-job form already uses (module scope has no
-// useLocale()) — resolved via t() at render time.
-const CATEGORY_KEY: Record<string, string> = {
-  plumber: 'p.catPlumber', electrician: 'p.catElectrician', mason: 'p.catMason', carpenter: 'p.catCarpenter',
-  painter: 'p.catPainter', laborer: 'p.catLaborer', driver: 'p.catDriver', tailor: 'p.catTailor',
-  cook: 'p.catCook', tutor: 'p.catTutor', mechanic: 'p.catMechanic', other: 'p.catOther',
 }
 
 // Committee-wide moderation lever, mirroring /admin/blood-donors — not

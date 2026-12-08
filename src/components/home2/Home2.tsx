@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
 import {
   Droplet, Siren, HandCoins, PhoneCall, ShoppingBag, AlertTriangle, Megaphone, Scale, Baby, Newspaper,
   Video, Play, Briefcase, Trophy, Eye, HandHeart, Wallet, GitBranch, Heart, Users, Lock, School, GraduationCap,
@@ -21,6 +22,7 @@ import { QuickTilesBelt } from '@/components/design2/QuickTilesBelt'
 import { CommitteeNoteCard } from '@/components/home/CommitteeNoteCard'
 import { ZakatCalculator } from '@/components/welfare/ZakatCalculator'
 import { HomeDonateCard } from '@/components/public/HomeDonateCard'
+import { JOB_CATEGORY_KEY } from '@/lib/jobCategories'
 import { DownloadAppBanner } from '@/components/portal/DownloadAppBanner'
 
 function fmtPKR(n: number) {
@@ -648,33 +650,36 @@ export function Home2(props: Home2Props) {
                 <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary"><Briefcase size={13} className="inline me-1" />{t('home.jobBoard', 'Village Job Board')}</h2>
                 <Link href="/jobs" className="text-[11px] font-semibold text-dp2-primary-dark">{t('home.viewAll', 'View All')}</Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {props.jobs.length === 0 ? (
-                  <Card2 className="sm:col-span-3 p-3 flex items-center justify-between gap-3 border-dashed">
-                    <span className="text-[12px] text-slate-500">{t('home.noListings', 'No listings yet.')}</span>
-                    <Link href="/portal/post-job" className="shrink-0 rounded-xl px-3 py-1.5 bg-dp2-primary-dark text-white text-[11.5px] font-semibold">{t('home.postJob', 'Post the first one')}</Link>
-                  </Card2>
-                ) : props.jobs.map((j) => (
-                  // Real ask, 2026-12-07: this used to be just a category
-                  // label + headline, nothing else -- read as an empty,
-                  // unfinished card next to everything else on the page.
-                  // Same compact "row card" language as Fund Status/
-                  // Marketplace links (icon or chip + short text + arrow),
-                  // with sector (the real job_listings field closest to a
-                  // location) added as a second line when the villager
-                  // actually filled it in.
-                  <Link key={j.id} href="/jobs">
-                    <Card2 className="p-3 flex items-center gap-2.5 hover:border-dp2-primary-dark transition-colors">
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{j.category}</span>
-                        <p className="text-[12.5px] font-semibold text-dp2-primary line-clamp-1 mt-1.5">{j.headline}</p>
-                        {j.sector && <p className="text-[10.5px] text-slate-400 truncate mt-0.5">{j.sector}</p>}
-                      </div>
-                      <ChevronRight size={15} className={`shrink-0 text-dp2-primary-dark ${isUrdu ? 'rotate-180' : ''}`} />
-                    </Card2>
-                  </Link>
-                ))}
-              </div>
+              {props.jobs.length === 0 ? (
+                <Card2 className="p-3 flex items-center justify-between gap-3 border-dashed">
+                  <span className="text-[12px] text-slate-500">{t('home.noListings', 'No listings yet.')}</span>
+                  <Link href="/portal/post-job" className="shrink-0 rounded-xl px-3 py-1.5 bg-dp2-primary-dark text-white text-[11.5px] font-semibold">{t('home.postJob', 'Post the first one')}</Link>
+                </Card2>
+              ) : (
+                // Real ask, 2026-12-09: a plain grid-cols-1 stretched every
+                // card to the full viewport width on a phone, and "how many
+                // can this even show" only had one answer -- stack forever.
+                // Every other row on this page (Fund Status, Marketplace,
+                // Projects...) is a fixed-width Carousel2 for exactly this
+                // reason; jobs was the one plain grid left over. Query
+                // bumped from .limit(3) to .limit(6) to match.
+                <Carousel2
+                  autoMs={4700}
+                  items={props.jobs}
+                  render={(j) => (
+                    <Link href="/jobs">
+                      <Card2 className="p-3 flex items-center gap-2.5 hover:border-dp2-primary-dark transition-colors">
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(JOB_CATEGORY_KEY[j.category ?? ''] ?? '') || j.category}</span>
+                          <p className="text-[12.5px] font-semibold text-dp2-primary line-clamp-1 mt-1.5">{j.headline}</p>
+                          {j.sector && <p className="text-[10.5px] text-slate-400 truncate mt-0.5">{j.sector}</p>}
+                        </div>
+                        <ChevronRight size={15} className={`shrink-0 text-dp2-primary-dark ${isUrdu ? 'rotate-180' : ''}`} />
+                      </Card2>
+                    </Link>
+                  )}
+                />
+              )}
               <div className="grid grid-cols-2 gap-2.5 mt-1">
                 <Card2 className="p-3 min-h-[172px] flex flex-col gap-1.5 overflow-hidden">
                   <span className="text-[12px] font-bold text-dp2-primary">🤲 {t('home.donorsTransparency', 'Donors')}</span>
@@ -783,15 +788,59 @@ function BillSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
+// Real bug, 2026-12-09: this used to hardcode just Rescue 1122 and
+// Police 15 -- a villager tapping the urgent "Emergency" quick-tile never
+// saw Fire Brigade or Ambulance at all, even though the committee had
+// already entered both (with the real local Edhi Ambulance number, not
+// a generic one) into the admin-managed Important Contacts directory
+// (/admin/important-contacts, same data /contacts shows). Two different
+// "emergency number" sources that could silently disagree. Now a single
+// source of truth: pulls every police/rescue/fire/ambulance/hospital
+// entry from that same real table.
+const EMERGENCY_CATEGORIES = ['police', 'rescue', 'fire', 'ambulance', 'hospital']
+const EMERGENCY_CATEGORY_COLOR: Record<string, { row: string; badge: string }> = {
+  police: { row: 'bg-blue-50 text-blue-700', badge: 'bg-blue-600' },
+  rescue: { row: 'bg-red-50 text-red-700', badge: 'bg-red-600' },
+  fire: { row: 'bg-orange-50 text-orange-700', badge: 'bg-orange-600' },
+  ambulance: { row: 'bg-rose-50 text-rose-700', badge: 'bg-rose-600' },
+  hospital: { row: 'bg-emerald-50 text-emerald-700', badge: 'bg-emerald-600' },
+}
+interface EmergencyContact { id: string; label: string; label_ur: string | null; phone: string; category: string }
+
 function EmergencySheet({ onClose, site }: { onClose: () => void; site: ReturnType<typeof useSite> }) {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
+  const [contacts, setContacts] = useState<EmergencyContact[] | null>(null)
+
+  useEffect(() => {
+    createClient().from('important_contacts').select('id, label, label_ur, phone, category')
+      .eq('is_active', true).in('category', EMERGENCY_CATEGORIES)
+      .order('display_order').order('created_at')
+      .then(({ data }) => setContacts(data ?? []))
+  }, [])
+
   return (
     <BottomSheet2 title={t('em.pageTitle', 'Emergency Helplines')} titleColor="#dc2626" onClose={onClose}>
       <div className="flex flex-col gap-2 text-[14px]">
-        <a href="tel:1122" className="flex justify-between items-center p-2.5 bg-red-50 rounded-xl"><span className="font-bold">{t('em.rescue', 'Rescue 1122')}</span><span dir="ltr" className="bg-red-600 text-white px-3 py-1 rounded font-bold">1122</span></a>
-        <a href="tel:15" className="flex justify-between items-center p-2.5 bg-blue-50 rounded-xl"><span className="font-bold">{t('em.police', 'Police')}</span><span dir="ltr" className="bg-blue-600 text-white px-3 py-1 rounded font-bold">15</span></a>
+        {contacts === null ? (
+          <p className="text-center text-[13px] text-slate-400 py-4">{t('action.loading', 'Loading...')}</p>
+        ) : contacts.length === 0 ? (
+          // Degrades to the old fixed Pakistan-wide numbers only if the
+          // committee hasn't set up the real directory at all yet.
+          <>
+            <a href="tel:1122" className="flex justify-between items-center p-2.5 bg-red-50 rounded-xl"><span className="font-bold">{t('em.rescue', 'Rescue 1122')}</span><span dir="ltr" className="bg-red-600 text-white px-3 py-1 rounded font-bold">1122</span></a>
+            <a href="tel:15" className="flex justify-between items-center p-2.5 bg-blue-50 rounded-xl"><span className="font-bold">{t('em.police', 'Police')}</span><span dir="ltr" className="bg-blue-600 text-white px-3 py-1 rounded font-bold">15</span></a>
+          </>
+        ) : contacts.map((c) => {
+          const colors = EMERGENCY_CATEGORY_COLOR[c.category] ?? { row: 'bg-slate-50 text-slate-700', badge: 'bg-slate-600' }
+          return (
+            <a key={c.id} href={`tel:${c.phone}`} className={`flex justify-between items-center p-2.5 rounded-xl ${colors.row}`}>
+              <span className="font-bold">{(isUrdu && c.label_ur) || c.label}</span>
+              <span dir="ltr" className={`text-white px-3 py-1 rounded font-bold ${colors.badge}`}>{c.phone}</span>
+            </a>
+          )
+        })}
         {site.whatsapp && (
-          <a href={`tel:${site.whatsapp.replace(/\D/g, '')}`} className="flex justify-between items-center p-2.5 bg-emerald-50 rounded-xl"><span className="font-bold">{t('em.committee', 'Committee Contact')}</span><span dir="ltr" className="bg-emerald-600 text-white px-3 py-1 rounded font-bold">{site.whatsapp}</span></a>
+          <a href={`tel:${site.whatsapp.replace(/\D/g, '')}`} className="flex justify-between items-center p-2.5 bg-teal-50 rounded-xl"><span className="font-bold">{t('em.committee', 'Committee Contact')}</span><span dir="ltr" className="bg-teal-600 text-white px-3 py-1 rounded font-bold">{site.whatsapp}</span></a>
         )}
       </div>
     </BottomSheet2>
