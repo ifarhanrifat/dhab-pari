@@ -66,9 +66,9 @@ export default function JobsPage() {
           {filtered.map((l) => (
             <div key={l.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
               <span className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase">{t(JOB_CATEGORY_KEY[l.category] ?? '') || l.category}</span>
-              <h3 className="font-sans text-[15px] font-semibold text-slate-800 mt-2">{l.headline}</h3>
-              {l.description && <p className={`font-sans text-[14.5px] text-slate-500 mt-1.5 ${isUrdu ? 'leading-[23px]' : 'leading-[20px]'}`}>{l.description}</p>}
-              <p className="font-sans text-[14px] text-slate-500 mt-2">{l.contact_name}{l.sector && (
+              <h3 className="font-sans text-[15px] font-semibold text-slate-800 mt-2 line-clamp-2">{l.headline}</h3>
+              {l.description && <p className={`font-sans text-[14.5px] text-slate-500 mt-1.5 line-clamp-3 ${isUrdu ? 'leading-[23px]' : 'leading-[20px]'}`}>{l.description}</p>}
+              <p className="font-sans text-[14px] text-slate-500 mt-2 truncate">{l.contact_name}{l.sector && (
                 <span className="inline-flex items-center gap-1 ms-2"><MapPin size={12} /> {l.sector}</span>
               )}</p>
               <div className="flex gap-2 mt-4">

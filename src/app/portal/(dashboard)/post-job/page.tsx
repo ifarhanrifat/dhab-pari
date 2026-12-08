@@ -151,11 +151,11 @@ export default function PostJobPage() {
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('p.headline')}</label>
-                <input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder={t('p.headlinePlaceholder')} className="input-field" />
+                <input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder={t('p.headlinePlaceholder')} maxLength={70} className="input-field" />
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.descriptionOptional')}</label>
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="input-field resize-none" placeholder={t('p.descriptionPlaceholder')} />
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} maxLength={220} className="input-field resize-none" placeholder={t('p.descriptionPlaceholder')} />
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.sectorOptional')}</label>

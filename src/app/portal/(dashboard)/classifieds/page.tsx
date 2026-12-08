@@ -194,7 +194,7 @@ export default function PortalClassifiedsPage() {
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('cl.itemTitle')}</label>
-                <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('cl.itemTitlePlaceholder')} className="input-field" />
+                <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('cl.itemTitlePlaceholder')} maxLength={60} className="input-field" />
               </div>
 
               {/* Category-specific fields — migration 534 */}
@@ -288,7 +288,7 @@ export default function PortalClassifiedsPage() {
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.descriptionOptional')}</label>
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="input-field resize-none" />
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} maxLength={200} className="input-field resize-none" />
               </div>
               <ImageUpload bucket="images" currentUrl={form.photo_url} onUpload={(url) => setForm({ ...form, photo_url: url })} label={t('lf.photoOptional')} />
               <div>
