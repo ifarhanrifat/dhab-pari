@@ -21,6 +21,7 @@ interface Scheme {
 interface HelpCenter {
   id: string; name: string; name_ur: string; what_they_offer: string | null; what_they_offer_ur: string | null
   phone: string | null; address: string | null; address_ur: string | null; category: string; display_order: number; is_active: boolean
+  last_verified_at: string
 }
 interface LivestockGuide {
   id: string; animal: string; animal_ur: string; topic_name: string; topic_name_ur: string
@@ -40,6 +41,7 @@ const emptyScheme = {
 const emptyCenter = {
   name: '', name_ur: '', what_they_offer: '', what_they_offer_ur: '', phone: '', address: '', address_ur: '',
   category: 'agriculture', display_order: 0, is_active: true,
+  last_verified_at: new Date().toISOString().slice(0, 10),
 }
 const emptyLivestock = {
   animal: '', animal_ur: '', topic_name: '', topic_name_ur: '', details: '', details_ur: '',
@@ -162,10 +164,15 @@ export default function AdminAgriculturePage() {
     setCenterForm({
       name: c.name, name_ur: c.name_ur, what_they_offer: c.what_they_offer ?? '', what_they_offer_ur: c.what_they_offer_ur ?? '',
       phone: c.phone ?? '', address: c.address ?? '', address_ur: c.address_ur ?? '', category: c.category, display_order: c.display_order, is_active: c.is_active,
+      last_verified_at: c.last_verified_at,
     })
     setEditingCenter(c.id); setShowCenterForm(true)
   }
   const removeCenter = async (id: string) => { if (!confirm(t('agh.confirmDelete'))) return; await supabase.from('ag_help_centers').delete().eq('id', id); toast.success(t('agh.deleted')); loadCenters() }
+  const markCenterVerifiedToday = async (id: string) => {
+    await supabase.from('ag_help_centers').update({ last_verified_at: new Date().toISOString().slice(0, 10) }).eq('id', id)
+    toast.success(t('agh.markedVerified')); loadCenters()
+  }
 
   // ── Livestock guides ─────────────────────────────────────────────────
   // Same shape as disease guides, generalized from "disease" to "topic"
@@ -286,8 +293,10 @@ export default function AdminAgriculturePage() {
                   <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{t(`agh.hcCat.${c.category}`)}</span>
                   <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{c.name}</h3>
                   {c.phone && <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{c.phone}</p>}
+                  <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('agh.lastVerified')}: <span className="ltr-num">{c.last_verified_at}</span></p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  <button onClick={() => markCenterVerifiedToday(c.id)} className="px-2.5 py-1.5 text-[11px] font-sans font-semibold text-emerald-700 border border-emerald-200 rounded-lg cursor-pointer hover:bg-emerald-50">{t('agh.verifyToday')}</button>
                   <button onClick={() => editCenter(c)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
                   <button onClick={() => removeCenter(c.id)} className="p-2 text-dp-error hover:bg-dp-error/10 rounded-lg cursor-pointer"><Trash2 size={16} /></button>
                 </div>
@@ -395,6 +404,10 @@ export default function AdminAgriculturePage() {
               <input placeholder={t('agh.phone')} value={centerForm.phone} onChange={(e) => setCenterForm({ ...centerForm, phone: e.target.value })} className="input-field" dir="ltr" />
               <input placeholder={t('agh.addressEn')} value={centerForm.address} onChange={(e) => setCenterForm({ ...centerForm, address: e.target.value })} className="input-field" />
               <input placeholder={t('agh.addressUr')} value={centerForm.address_ur} onChange={(e) => setCenterForm({ ...centerForm, address_ur: e.target.value })} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
+              <div>
+                <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('agh.lastVerified')}</label>
+                <input type="date" value={centerForm.last_verified_at} onChange={(e) => setCenterForm({ ...centerForm, last_verified_at: e.target.value })} className="input-field" />
+              </div>
               <button onClick={saveCenter} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingCenter ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>

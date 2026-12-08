@@ -3,19 +3,17 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { PawPrint, ArrowLeft, Clock, ShieldCheck, Phone, MapPin, ShoppingBag } from 'lucide-react'
+import { PawPrint, ArrowLeft, Clock, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { AgHelpCenterCard, type AgHelpCenter } from '@/components/public/AgHelpCenterCard'
 
 interface Guide {
   id: string; animal: string; animal_ur: string; topic_name: string; topic_name_ur: string
   details: string | null; details_ur: string | null; timing: string | null; timing_ur: string | null
   care_tips: string | null; care_tips_ur: string | null
 }
-interface Center {
-  id: string; name: string; name_ur: string; what_they_offer: string | null; what_they_offer_ur: string | null
-  phone: string | null; address: string | null; address_ur: string | null
-}
+type Center = AgHelpCenter
 
 // Phase 3 of the "Village OS" feature set, 2026-10-02. Same scope
 // discipline as the rest of the hub: health/vaccination/feed awareness and
@@ -115,18 +113,7 @@ export default function LivestockPage() {
             <p className="text-center py-12 text-slate-500 font-sans text-[15px] bg-white border border-dp2-card-border rounded-2xl">{t('agh.noneFound')}</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {centers.map((c) => (
-                <div key={c.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
-                  <h3 className="font-heading text-[15px] font-bold text-slate-800 mb-1.5">{isUrdu ? c.name_ur : c.name}</h3>
-                  {(isUrdu ? c.what_they_offer_ur : c.what_they_offer) && <p className="font-sans text-[14.5px] text-slate-500 leading-relaxed mb-3">{isUrdu ? c.what_they_offer_ur : c.what_they_offer}</p>}
-                  {c.address && <p className="font-sans text-[13.5px] text-slate-500 flex items-start gap-1.5 mb-1.5"><MapPin size={13} className="shrink-0 mt-0.5" /> {isUrdu && c.address_ur ? c.address_ur : c.address}</p>}
-                  {c.phone && (
-                    <a href={`tel:${c.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 bg-dp2-primary-dark text-white rounded-xl font-sans text-[13px] font-semibold hover:bg-dp2-primary transition-all">
-                      <Phone size={12} /> <span className="ltr-num">{c.phone}</span>
-                    </a>
-                  )}
-                </div>
-              ))}
+              {centers.map((c) => <AgHelpCenterCard key={c.id} center={c} />)}
             </div>
           )}
         </>

@@ -3,14 +3,12 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Building2, ArrowLeft, Phone, MapPin } from 'lucide-react'
+import { Building2, ArrowLeft } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { AgHelpCenterCard, type AgHelpCenter } from '@/components/public/AgHelpCenterCard'
 
-interface Center {
-  id: string; name: string; name_ur: string; what_they_offer: string | null; what_they_offer_ur: string | null
-  phone: string | null; address: string | null; address_ur: string | null
-}
+type Center = AgHelpCenter
 
 // Phase 3 of the "Village OS" feature set, 2026-10-02. Agriculture
 // Extension, OFWM, BARI, Soil & Water Testing Lab -- plain-language "what
@@ -44,18 +42,7 @@ export default function AgricultureHelpCentersPage() {
         <p className="text-center py-16 text-slate-500 font-sans text-[15px] bg-white border border-dp2-card-border rounded-2xl">{t('agh.noneFound')}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {centers.map((c) => (
-            <div key={c.id} className="bg-white border border-dp2-card-border rounded-2xl p-5">
-              <h3 className="font-heading text-[15px] font-bold text-slate-800 mb-1.5">{isUrdu ? c.name_ur : c.name}</h3>
-              {(isUrdu ? c.what_they_offer_ur : c.what_they_offer) && <p className="font-sans text-[14.5px] text-slate-500 leading-relaxed mb-3">{isUrdu ? c.what_they_offer_ur : c.what_they_offer}</p>}
-              {c.address && <p className="font-sans text-[13.5px] text-slate-500 flex items-start gap-1.5 mb-1.5"><MapPin size={13} className="shrink-0 mt-0.5" /> {isUrdu && c.address_ur ? c.address_ur : c.address}</p>}
-              {c.phone && (
-                <a href={`tel:${c.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 bg-dp2-primary-dark text-white rounded-xl font-sans text-[13px] font-semibold hover:bg-dp2-primary transition-all">
-                  <Phone size={12} /> <span className="ltr-num">{c.phone}</span>
-                </a>
-              )}
-            </div>
-          ))}
+          {centers.map((c) => <AgHelpCenterCard key={c.id} center={c} />)}
         </div>
       )}
     </div>

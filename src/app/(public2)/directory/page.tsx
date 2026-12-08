@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { BookOpen, Phone, MessageCircle, MapPin, Clock, Search, Store, ArrowRight, Navigation, Info } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { mapsSearchUrl } from '@/lib/mapsLink'
 
 interface Entry {
   id: string; category: string; subcategory: string | null; name: string; name_ur: string | null
@@ -29,12 +30,9 @@ function normalizePakPhone(raw: string) {
   const digits = raw.replace(/\D/g, '')
   return digits.startsWith('0') ? `92${digits.slice(1)}` : digits.startsWith('92') ? digits : `92${digits}`
 }
-// Same technique as the source doctors-directory file this data came
-// from: a plain Google Maps *search* URL, not an embedded map -- no API
-// key, no billing, works for any public web page.
-function mapsSearchUrl(name: string, location: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${location}`)}`
-}
+// mapsSearchUrl moved to src/lib/mapsLink.ts -- the Agriculture Hub's
+// help-center cards now share this same technique instead of a third
+// copy-pasted version.
 
 // Phase 3 of the "Village OS" feature set, 2026-09-30. One page, one
 // schema, four sections (Business/Health/Mosques/Schools) — the same
