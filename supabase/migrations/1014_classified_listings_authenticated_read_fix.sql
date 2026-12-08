@@ -1,0 +1,21 @@
+-- Migration 1014: fix classified_listings invisible to logged-in portal
+-- users, 2026-12-08.
+--
+-- Real user report: a brand-new portal account (Muhammad Riaz) saw zero
+-- records on Buy & Sell despite real active listings existing. Root
+-- cause: migration 622 ("critical fix: public policies leak to
+-- authenticated") restricted classified_listings_public_read to `anon`
+-- only, on the stated assumption that "a SEPARATE, already-correct
+-- tenant_id = my_tenant_id() policy exists on the same table for
+-- authenticated" for every one of the 52 tables it touched. That
+-- assumption was true for most of them (confirmed via pg_policies: e.g.
+-- institutes, vehicles, shops all have a matching *_authenticated_read
+-- policy) but NOT for classified_listings -- its only authenticated
+-- SELECT policies are classified_listings_self_all (own listings only)
+-- and classified_listings_staff_read (admin only), so an ordinary
+-- logged-in portal user fell through to nothing: not their own
+-- listings (none yet), not anon's policy (role doesn't match), not
+-- staff's policy (not an admin). This is the same gap, just missed on
+-- this one table out of the 52.
+CREATE POLICY "classified_listings_authenticated_read" ON classified_listings FOR SELECT TO authenticated
+  USING (tenant_id = my_tenant_id() AND is_active = true);
