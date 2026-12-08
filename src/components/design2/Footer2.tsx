@@ -12,9 +12,10 @@ import { useSite } from '@/components/layout/SiteProvider'
 // Fixed to real <Link>s, and expanded to also cover every page just
 // trimmed off DrawerNav2's "More" section (Lost & Found, Weather,
 // Village Map, Sports, Talent Showcase, Institute Directory,
-// Achievements, Moon Finder, Sadqa Jariya, Death Announcements,
-// Entertainment, Suggestions) -- the drawer got shorter, nothing got
-// unreachable.
+// Achievements, Moon Finder, Sadqa Jariya, Entertainment, Suggestions)
+// -- the drawer got shorter, nothing got unreachable. (Death
+// Announcements was removed outright, 2026-12-08 -- emergency alerts
+// now cover that need instead.)
 const QUICK_LINKS: { href: string; tKey: string; label: string; system?: 'donors_projects' }[] = [
   { href: '/about', tKey: 'x.villageHistory', label: 'Village History' },
   { href: '/projects', tKey: 'site.projects', label: 'Projects', system: 'donors_projects' },
@@ -32,7 +33,6 @@ const QUICK_LINKS: { href: string; tKey: string; label: string; system?: 'donors
   { href: '/achievements', tKey: 'x.ourAchievements', label: 'Achievements', system: 'donors_projects' },
   { href: '/moon-finder', tKey: 'mf.title', label: 'Moon Finder' },
   { href: '/sadqa-jariya', tKey: 'sj.title', label: 'Sadqa Jariya', system: 'donors_projects' },
-  { href: '/death-announcements', tKey: 'da.pageTitle', label: 'Death Announcements', system: 'donors_projects' },
   { href: '/entertainment', tKey: 'x.communityCorner', label: 'Entertainment', system: 'donors_projects' },
   { href: '/suggestions', tKey: 'x.communityInput', label: 'Suggestions', system: 'donors_projects' },
 ]

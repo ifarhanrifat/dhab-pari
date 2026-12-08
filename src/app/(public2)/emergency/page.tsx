@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Siren, Phone, HandHeart, Droplet, HeartCrack, MapPin } from 'lucide-react'
+import { Siren, Phone, HandHeart, Droplet, MapPin } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
@@ -73,14 +73,6 @@ export default function EmergencyPage() {
               <span className="font-sans text-[16px] font-semibold text-slate-800">{t('em.bloodNeeded')}</span>
             </div>
             <span className="text-red-600 font-sans text-[14px] font-bold">{t('em.goToBlood')} →</span>
-          </Link>
-
-          <Link href="/death-announcements" className="flex items-center justify-between gap-3 bg-white border-2 border-dp2-card-border rounded-2xl p-4 mb-10 hover:border-dp2-primary-dark transition-all">
-            <div className="flex items-center gap-3">
-              <HeartCrack size={22} className="text-dp2-primary-dark" />
-              <span className="font-sans text-[16px] font-semibold text-slate-800">{t('da.pageTitle')}</span>
-            </div>
-            <span className="text-dp2-primary-dark font-sans text-[14px] font-bold">→</span>
           </Link>
 
           {/* Need Help board */}

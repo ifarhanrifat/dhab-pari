@@ -14,12 +14,7 @@ interface HelpReqPending {
   sourceType: 'help_request'; id: string; category: string; description: string; location_text: string | null
   contact_name: string; contact_mobile: string; created_at: string
 }
-interface DeathAnnPending {
-  sourceType: 'death_announcement'; id: string; deceased_name: string; deceased_name_ur: string | null
-  funeral_datetime: string | null; burial_location: string | null; message: string | null
-  family_contact_name: string; family_contact_mobile: string; created_at: string
-}
-type PendingItem = HelpReqPending | DeathAnnPending
+type PendingItem = HelpReqPending
 
 interface ExpirySetting { alert_type: string; label: string; label_ur: string | null; default_hours: number }
 
@@ -121,22 +116,19 @@ export default function AdminNotificationsPage() {
   const [editingAppealId, setEditingAppealId] = useState<string | null>(null)
 
   // Real ask, 2026-10-01: "why to create separate sections?" — Help
-  // Requests and Death Announcements used to have their own bespoke
-  // approve-and-broadcast buttons on their own admin pages, duplicating
-  // what this "control room" already does for every other appeal. Both
-  // now funnel their pending queue through here instead — one place to
-  // approve, reject, and set a custom expiry before broadcasting.
+  // Requests used to have its own bespoke approve-and-broadcast buttons
+  // on its own admin page, duplicating what this "control room" already
+  // does for every other appeal. It funnels its pending queue through
+  // here instead — one place to approve, reject, and set a custom
+  // expiry before broadcasting. (Death Announcements used to share this
+  // same queue too, until the feature was removed outright, 2026-12-08
+  // — emergency alerts above now cover that need instead.)
   const [pending, setPending] = useState<PendingItem[]>([])
   const [pendingExpiry, setPendingExpiry] = useState<Record<string, string>>({})
   const loadPending = async () => {
-    const [{ data: hr }, { data: da }] = await Promise.all([
-      supabase.from('help_requests').select('id, category, description, location_text, contact_name, contact_mobile, created_at').eq('moderation_status', 'pending'),
-      supabase.from('death_announcements').select('id, deceased_name, deceased_name_ur, funeral_datetime, burial_location, message, family_contact_name, family_contact_mobile, created_at').eq('moderation_status', 'pending'),
-    ])
-    const combined: PendingItem[] = [
-      ...((hr ?? []) as Omit<HelpReqPending, 'sourceType'>[]).map((r) => ({ ...r, sourceType: 'help_request' as const })),
-      ...((da ?? []) as Omit<DeathAnnPending, 'sourceType'>[]).map((a) => ({ ...a, sourceType: 'death_announcement' as const })),
-    ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    const { data: hr } = await supabase.from('help_requests').select('id, category, description, location_text, contact_name, contact_mobile, created_at').eq('moderation_status', 'pending')
+    const combined: PendingItem[] = ((hr ?? []) as Omit<HelpReqPending, 'sourceType'>[]).map((r) => ({ ...r, sourceType: 'help_request' as const }))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     setPending(combined)
   }
 
@@ -188,34 +180,20 @@ export default function AdminNotificationsPage() {
   const approvePending = async (item: PendingItem) => {
     const { data: { user } } = await supabase.auth.getUser()
     const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
-    const table = item.sourceType === 'help_request' ? 'help_requests' : 'death_announcements'
-    const { error: updateErr } = await supabase.from(table).update({
+    const { error: updateErr } = await supabase.from('help_requests').update({
       moderation_status: 'approved', is_active: true, reviewed_by: me?.id, reviewed_at: new Date().toISOString(),
     }).eq('id', item.id)
     if (updateErr) { toast.error(friendlyError(updateErr)); return }
 
-    let bodyUr: string, bodyEn: string, titleUr: string, titleEn: string, contactName: string, contactMobile: string
-    if (item.sourceType === 'help_request') {
-      const catLabel = t(`hr.cat.${item.category}`)
-      bodyUr = `${catLabel}: ${item.description} — رابطہ: ${item.contact_name} (${item.contact_mobile})`
-      bodyEn = `${catLabel}: ${item.description} — Contact: ${item.contact_name} (${item.contact_mobile})`
-      titleUr = 'مدد درکار ہے'; titleEn = 'Need Help'
-      contactName = item.contact_name; contactMobile = item.contact_mobile
-    } else {
-      const nameLine = item.deceased_name_ur ? `${item.deceased_name} (${item.deceased_name_ur})` : item.deceased_name
-      const funeralLine = item.funeral_datetime ? ` — نماز جنازہ: ${new Date(item.funeral_datetime).toLocaleString()}` : ''
-      const funeralLineEn = item.funeral_datetime ? ` — Funeral: ${new Date(item.funeral_datetime).toLocaleString()}` : ''
-      bodyUr = `انا للہ و انا الیہ راجعون۔ ${nameLine} کا انتقال ہو گیا۔${funeralLine} رابطہ: ${item.family_contact_name} (${item.family_contact_mobile})`
-      bodyEn = `Inna lillahi wa inna ilayhi raji'un. ${nameLine} has passed away.${funeralLineEn} Contact: ${item.family_contact_name} (${item.family_contact_mobile})`
-      titleUr = 'وفات کی اطلاع'; titleEn = 'Death Announcement'
-      contactName = item.family_contact_name; contactMobile = item.family_contact_mobile
-    }
+    const catLabel = t(`hr.cat.${item.category}`)
+    const bodyUr = `${catLabel}: ${item.description} — رابطہ: ${item.contact_name} (${item.contact_mobile})`
+    const bodyEn = `${catLabel}: ${item.description} — Contact: ${item.contact_name} (${item.contact_mobile})`
 
     const customExpiry = pendingExpiry[item.id]
     const { error: appealErr } = await supabase.rpc('create_appeal', {
       p_kind: 'other', p_severity: 'emergency', p_alert_type: item.sourceType,
-      p_body_ur: bodyUr, p_body_en: bodyEn, p_title_ur: titleUr, p_title_en: titleEn,
-      p_contact_name: contactName, p_contact_number: contactMobile,
+      p_body_ur: bodyUr, p_body_en: bodyEn, p_title_ur: 'مدد درکار ہے', p_title_en: 'Need Help',
+      p_contact_name: item.contact_name, p_contact_number: item.contact_mobile,
       p_expires_at: customExpiry ? new Date(customExpiry).toISOString() : null,
     })
     if (appealErr) toast.error(t('mod.approvedNoBroadcast') + ': ' + friendlyError(appealErr))
@@ -226,8 +204,7 @@ export default function AdminNotificationsPage() {
   const rejectPending = async (item: PendingItem) => {
     const { data: { user } } = await supabase.auth.getUser()
     const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
-    const table = item.sourceType === 'help_request' ? 'help_requests' : 'death_announcements'
-    const { error } = await supabase.from(table).update({
+    const { error } = await supabase.from('help_requests').update({
       moderation_status: 'rejected', reviewed_by: me?.id, reviewed_at: new Date().toISOString(),
     }).eq('id', item.id)
     if (error) { toast.error(friendlyError(error)); return }
@@ -364,10 +341,10 @@ export default function AdminNotificationsPage() {
       )}
 
       {/* Real ask, 2026-10-01: one control room, not scattered approve
-          buttons on every feature's own page. Help Requests and Death
-          Announcements both land here pending, get approved/rejected
-          here (with an optional custom expiry right at approval time),
-          and broadcast through the exact same create_appeal() as
+          buttons on every feature's own page. Help Requests land here
+          pending, get approved/rejected here (with an optional custom
+          expiry right at approval time), and broadcast through the
+          exact same create_appeal() as
           everything else. */}
       {pending.length > 0 && (
         <div className="bg-white border-2 border-amber-400 rounded-lg overflow-hidden mb-8">
@@ -381,21 +358,10 @@ export default function AdminNotificationsPage() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
                     <span className="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant font-sans">
-                      {item.sourceType === 'help_request' ? t('em.needHelpTitle') : t('da.pageTitle')}
+                      {t('em.needHelpTitle')}
                     </span>
-                    {item.sourceType === 'help_request' ? (
-                      <>
-                        <p className="font-sans text-[14px] text-dp-on-surface mt-1.5">{t(`hr.cat.${item.category}`)}: {item.description}</p>
-                        <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-1">{item.contact_name} · {item.contact_mobile}{item.location_text ? ` · ${item.location_text}` : ''}</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="font-sans text-[14px] font-bold text-dp-on-surface mt-1.5">{item.deceased_name}{item.deceased_name_ur ? ` (${item.deceased_name_ur})` : ''}</p>
-                        {item.funeral_datetime && <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('da.funeralAt')}: {new Date(item.funeral_datetime).toLocaleString()}</p>}
-                        {item.message && <p className="font-sans text-[13px] text-dp-on-surface mt-1">{item.message}</p>}
-                        <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-1">{item.family_contact_name} · {item.family_contact_mobile}</p>
-                      </>
-                    )}
+                    <p className="font-sans text-[14px] text-dp-on-surface mt-1.5">{t(`hr.cat.${item.category}`)}: {item.description}</p>
+                    <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-1">{item.contact_name} · {item.contact_mobile}{item.location_text ? ` · ${item.location_text}` : ''}</p>
                   </div>
                   <div className="flex items-end gap-2 shrink-0">
                     <div>
@@ -642,9 +608,8 @@ export default function AdminNotificationsPage() {
                     </div>
                     {/* Real ask, 2026-10-01: "complete list of already
                         aired... everything" — title_en is what actually
-                        tells a Help Request apart from a Death
-                        Announcement apart from a routine appeal here,
-                        since most of them share kind='other'. */}
+                        tells a Help Request apart from a routine appeal
+                        here, since most of them share kind='other'. */}
                     {h.title_en && <p className="font-sans text-[13px] font-bold text-dp-on-surface">{h.title_en}</p>}
                     <p dir="rtl" className="font-urdu text-[13.5px] text-dp-on-surface leading-relaxed">{h.body_ur}</p>
                     <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1">

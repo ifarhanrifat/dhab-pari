@@ -197,8 +197,8 @@ const SEVERITY_LABEL: Record<string, string> = {
  *    launching, plus donation thank-yous. Always runs, on every one of
  *    the three surfaces (public/portal/admin) — it used to be public-
  *    only.
- * 2. The alert belt underneath it — appeals only (Help Requests, Death
- *    Announcements, blood, weather, routine appeals), red for
+ * 2. The alert belt underneath it — appeals only (Help Requests, blood,
+ *    weather, routine appeals), red for
  *    severity='emergency', yellow-with-black-text for everything else.
  *    This used to REPLACE the calm belt entirely while live; now it
  *    renders alongside it instead, since a calm "free medical camp

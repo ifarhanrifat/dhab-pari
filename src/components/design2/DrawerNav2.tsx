@@ -36,10 +36,10 @@ const MAIN_LINKS: { href: string; label: string; tKey: string; icon: typeof Home
 // Trimmed down to the handful actually reached for often, real ask live
 // on device -- the rest (Lost & Found, Weather, Village Map, Sports,
 // Talent Showcase, Institute Directory, Achievements, Moon Finder, Sadqa
-// Jariya, Death Announcements, Entertainment, Suggestions) still have a
-// real path: Footer2's own quick-links list, fixed the same day to be
-// actual <Link>s instead of inert text chips, covers every one of them --
-// nothing here is actually unreachable, just off the primary menu.
+// Jariya, Entertainment, Suggestions) still have a real path: Footer2's
+// own quick-links list, fixed the same day to be actual <Link>s instead
+// of inert text chips, covers every one of them -- nothing here is
+// actually unreachable, just off the primary menu.
 const MORE_LINKS: { href: string; label: string; tKey: string; icon: typeof Home; system?: 'water_supply' | 'donors_projects' }[] = [
   { href: '/contacts', label: 'Important Contacts', tKey: 'ic.pageTitle', icon: PhoneCall, system: 'donors_projects' },
   { href: '/civic-reports', label: 'Village Problems', tKey: 'cr.pageTitle', icon: AlertTriangle, system: 'donors_projects' },

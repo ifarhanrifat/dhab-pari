@@ -589,16 +589,21 @@ export function Home2(props: Home2Props) {
                           much shorter and wider than a typical phone
                           photo, so object-cover cropped away a lot of
                           vertical content (a chair's own top, for
-                          instance) -- aspect-[4/3] gives it real height
-                          relative to the card's width, and the neutral
-                          bordered background (not a green gradient)
-                          matches the white-card look used elsewhere now. */}
-                      <Card2 className="overflow-hidden flex flex-col">
-                        <div className="relative aspect-[4/3] bg-dp2-surface border-b border-dp2-card-border">
+                          instance). Real report, 2026-12-08: that
+                          aspect-ratio fix then made the WHOLE card taller
+                          than every sibling card on the page (Projects/
+                          News/Videos/Marketplace all share one fixed
+                          h-[172px]) -- switched to that same fixed-height
+                          + flex-1 image pattern (copied from the Featured
+                          Videos card just above) instead of letting the
+                          image's own aspect ratio drive total card
+                          height. */}
+                      <Card2 className="h-[172px] overflow-hidden flex flex-col">
+                        <div className="relative flex-1 min-h-0 bg-dp2-surface border-b border-dp2-card-border">
                           <ImageSlot2 src={c.photo_url} sizes="200px" placeholder={ub('Photo', 'تصویر')} />
                           <span className="absolute top-1.5 end-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-dp2-gold text-slate-900">{t(`cl.cat.${c.category}`, c.category)}</span>
                         </div>
-                        <div className="p-2.5 flex flex-col gap-0.5">
+                        <div className="p-2.5 flex flex-col gap-0.5 shrink-0">
                           <span className="text-[12.5px] font-bold text-slate-800 line-clamp-1">{c.title}</span>
                           {c.price_pkr != null && <span dir="ltr" className="text-[13px] font-extrabold text-dp2-primary-dark">PKR {fmtPKR(c.price_pkr)}</span>}
                         </div>

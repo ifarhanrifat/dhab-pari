@@ -17,7 +17,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { Card2 } from '@/components/design2/Card2'
 import {
   HeartHandshake, Droplets, Repeat, MessageSquare, MessageSquareWarning, Droplet, LogOut, UserCog,
-  HandHeart, HeartCrack, Vote, Briefcase, GraduationCap, Gift, CalendarDays, Bell, Landmark, BookOpen,
+  HandHeart, Vote, Briefcase, GraduationCap, Gift, CalendarDays, Bell, Landmark, BookOpen,
   NotebookPen, Scale, Users, School, CalendarClock, Sparkles, Store, ChevronRight, Search, AlertTriangle, Tag,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -67,7 +67,6 @@ const groups: Group[] = [
       { href: '/portal/lost-found', labelKey: 'portal.lostFound', icon: Search },
       { href: '/portal/report-problem', labelKey: 'portal.reportProblem', icon: AlertTriangle },
       { href: '/portal/ask-for-help', labelKey: 'portal.askForHelp', icon: HandHeart },
-      { href: '/portal/death-announcement', labelKey: 'portal.deathAnnouncement', icon: HeartCrack },
       { href: '/events', labelKey: 'nav.villageEvents', icon: CalendarDays },
       { href: '/portal/my-salami', labelKey: 'sl.myPledges', icon: Gift },
       { href: '/chanda', labelKey: 'ch.pageTitle', icon: Landmark },

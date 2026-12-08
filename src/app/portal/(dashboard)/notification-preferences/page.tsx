@@ -10,10 +10,10 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
 // Phase 3 of the "Village OS" feature set, 2026-10-01. Deliberately only
-// two toggles -- a true emergency broadcast (blood, a Help Request, a
-// Death Announcement -- all posted at severity='emergency') is never
-// muteable here (see migration 546): this is a safety system, not a
-// newsletter a villager can fully opt out of.
+// two toggles -- a true emergency broadcast (blood, a Help Request --
+// all posted at severity='emergency') is never muteable here (see
+// migration 546): this is a safety system, not a newsletter a villager
+// can fully opt out of.
 export default function NotificationPreferencesPage() {
   const { t, isUrdu } = useLocale()
   const { user, loading, refresh } = usePortalUser()
