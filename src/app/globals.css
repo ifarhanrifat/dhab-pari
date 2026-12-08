@@ -843,6 +843,72 @@ html[lang='ur'] .text-\[16px\] { font-size: 12.5px !important; line-height: 1.9 
 html[lang='ur'] .text-\[16\.5px\] { font-size: 13px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[17px\] { font-size: 13px !important; line-height: 1.9 !important; }
 
+/* English/default-mode counterpart to the two Urdu tables just above.
+   Real report, 2026-12-08, no screenshot needed to see it on a real
+   device: switching the site to English showed every heading/button/
+   label far bigger than Urdu, with cards and whole sections pushed out
+   of their tuned positions. Root cause, confirmed by the two tables'
+   own history above: this app's text-[Npx] values were only ever
+   visually tuned against Urdu's CORRECTED (shrunk) rendering — nobody
+   had reduced them again for the literal value English actually reads
+   at, so English was rendering the full, original, oversized numbers
+   the Urdu table exists specifically to correct. The surrounding
+   padding/gap classes were never touched by any of this (they're
+   ordinary Tailwind utilities, not language-scoped) — once the text
+   shrinks back to the same validated target size, it fits the
+   already-tuned boxes again on its own.
+   Reuses the EXACT same target px values as the Urdu tables (ratios
+   were validated against a real reference app on a real phone,
+   independent of script — Nastaliq vs Inter doesn't change what size
+   looks right, only how much line-height each needs to clear its own
+   glyphs). Line-heights are NOT copied across, though: 1.6/1.9 above
+   exists to clear Nastaliq's unusually deep descenders, which Inter
+   doesn't have — reusing that here would just trade "too big" for "too
+   much line spacing," the same complaint from the other side. 1.3/1.4
+   are ordinary Latin UI ratios for this size range. */
+html[lang='en'] .text-\[18px\] { font-size: 12px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[19px\] { font-size: 13px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[20px\] { font-size: 13px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[21px\] { font-size: 13.5px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[22px\] { font-size: 14px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[23px\] { font-size: 15px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[24px\] { font-size: 16px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[25px\] { font-size: 16px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[26px\] { font-size: 16px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[27px\] { font-size: 16.5px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[28px\] { font-size: 17px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[29px\] { font-size: 17.5px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[30px\] { font-size: 18px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[31px\] { font-size: 18.5px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[32px\] { font-size: 19px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[33px\] { font-size: 19.5px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[34px\] { font-size: 20px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[36px\] { font-size: 21px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[38px\] { font-size: 22px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[40px\] { font-size: 23px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[42px\] { font-size: 23px !important; line-height: 1.3 !important; }
+html[lang='en'] .text-\[48px\] { font-size: 26px !important; line-height: 1.3 !important; }
+
+html[lang='en'] .text-\[8px\] { font-size: 6.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[8\.5px\] { font-size: 7px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[9px\] { font-size: 7.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[9\.5px\] { font-size: 8px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[10px\] { font-size: 8.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[10\.5px\] { font-size: 9px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[11px\] { font-size: 9px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[11\.5px\] { font-size: 9.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[12px\] { font-size: 10px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[12\.5px\] { font-size: 10.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[13px\] { font-size: 11px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[13\.5px\] { font-size: 11px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[14px\] { font-size: 11.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[14\.5px\] { font-size: 12px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[15px\] { font-size: 12.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[15\.5px\] { font-size: 12.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[16px\] { font-size: 12.5px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[16\.5px\] { font-size: 13px !important; line-height: 1.4 !important; }
+html[lang='en'] .text-\[17px\] { font-size: 13px !important; line-height: 1.4 !important; }
+
 /* The section-title accent bar (::before) is always first in the DOM, so
    it always rendered before the heading text — fine left-to-right,
    backwards for Urdu, where the accent belongs on the reading "start"
