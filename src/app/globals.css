@@ -978,23 +978,56 @@ html[lang='ur'] .section-title {
 }
 
 /* --- Native app intro (AppIntro.tsx) ---
-   A one-shot staged entrance — logo, then the name, then the credit
-   line — covering the native app's unavoidable cold-start network wait
+   A one-shot staged entrance — logo zooms in and out, then the brand
+   name types itself on letter by letter, then the credit line does the
+   same — covering the native app's unavoidable cold-start network wait
    (see AppIntro.tsx's own header comment for the full root-cause
-   analysis) with something deliberate instead of a blank/black WebView. */
-@keyframes dp-intro-pop {
-  from { opacity: 0; transform: scale(0.75); }
-  to { opacity: 1; transform: scale(1); }
+   analysis) with something deliberate instead of a blank/black WebView.
+
+   Visibility itself is NOT decided here or in JS state — a real bug,
+   reported live: gating it behind a Capacitor.isNativePlatform() check
+   inside a useEffect meant the real page (already present in the raw
+   server HTML) painted first, and the overlay only caught up a moment
+   later once hydration ran, flashing in on TOP of already-visible
+   content instead of covering it from the first frame. The
+   `html.dp-native` class is set by a blocking inline <script> in
+   layout.tsx's <head> that runs during HTML parsing, before the body
+   is even reached — reading window.Capacitor, which Capacitor's own
+   addDocumentStartJavaScript injects before any page content loads at
+   all. That makes this rule the actual gate: present in the very first
+   paint for the native app, and never shown for even one frame on the
+   ordinary public website. */
+html:not(.dp-native) .dp-app-intro { display: none !important; }
+
+@keyframes dp-intro-logo-zoom {
+  0% { transform: scale(0.4); opacity: 0; }
+  12% { opacity: 1; }
+  55% { transform: scale(1.4); opacity: 1; }
+  78% { transform: scale(1.7); opacity: 1; }
+  100% { transform: scale(2.1); opacity: 0; }
 }
-@keyframes dp-intro-rise {
+.dp-intro-logo-anim {
+  animation: dp-intro-logo-zoom 2.8s cubic-bezier(.2,.75,.3,1) both;
+}
+@keyframes dp-intro-char-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.dp-intro-logo { opacity: 0; animation: dp-intro-pop 0.6s ease-out 0.1s forwards; }
-.dp-intro-name { opacity: 0; animation: dp-intro-rise 0.6s ease-out 0.7s forwards; }
-.dp-intro-credit { opacity: 0; animation: dp-intro-rise 0.6s ease-out 1.3s forwards; }
+.dp-intro-char {
+  display: inline-block;
+  opacity: 0;
+  animation: dp-intro-char-in 0.4s ease-out both;
+}
+@keyframes dp-intro-caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.dp-intro-caret {
+  display: inline-block;
+  animation: dp-intro-caret-blink 0.8s step-end infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .dp-intro-logo, .dp-intro-name, .dp-intro-credit { animation: none !important; opacity: 1; }
+  .dp-intro-logo-anim, .dp-intro-char, .dp-intro-caret { animation: none !important; opacity: 1; }
 }
 
 /* ── Print-quality pass for every printed document (2026-09-28) ──────────

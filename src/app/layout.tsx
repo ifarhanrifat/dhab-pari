@@ -179,6 +179,24 @@ export default async function RootLayout({
       dir="ltr"
       className={`${inter.variable} ${notoNastaliq.variable} ${notoNaskhArabic.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Blocking on purpose — must run during HTML parsing, before
+            <body> (and the real page content inside it) is even reached,
+            let alone painted. window.Capacitor is injected by Capacitor's
+            own addDocumentStartJavaScript before any page content loads
+            at all (confirmed: capacitor.config.ts's own comment on that
+            exact mechanism), so this is reliably set in time for
+            globals.css's `html:not(.dp-native) .dp-app-intro` rule to
+            gate AppIntro's very first paint — not a useEffect, which
+            runs after hydration, after the real page has already
+            painted once (the actual bug reported live: the real page
+            flashed up first, the intro caught up a moment later). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){document.documentElement.classList.add('dp-native');}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         {/* Covers the native app's cold-start wait with a branded
             animation instead of a blank/black WebView — see its own
