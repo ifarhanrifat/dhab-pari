@@ -36,7 +36,8 @@ interface Project {
 }
 interface SuggestedProject {
   id: string; title: string; title_ur: string | null; display_name: string | null; category: string | null
-  budget_pkr: number; vote_target: number; voteCount: number; coverUrl: string | null; proposerName: string | null
+  budget_pkr: number; vote_target: number; voteCount: number; coverUrl: string | null
+  proposerName: string | null; proposerNameUr: string | null
 }
 interface Home2Props {
   projects: Project[]
@@ -474,19 +475,28 @@ export function Home2(props: Home2Props) {
                 items={props.suggestedProjects}
                 render={(p) => {
                   const pct = p.vote_target > 0 ? Math.min(100, Math.round((p.voteCount / p.vote_target) * 100)) : 0
+                  const proposerDisplay = isUrdu && p.proposerNameUr ? p.proposerNameUr : p.proposerName
                   return (
-                    <Link href={`/projects/${p.id}`} className="relative block h-[208px] rounded-2xl border-2 border-dashed border-dp2-gold bg-white shadow-[0_3px_10px_rgba(0,0,0,.08)] p-4 pt-3 flex flex-col overflow-hidden">
-                      <span className="absolute top-3 start-0 bg-red-600 text-white text-[9.5px] font-extrabold px-3 py-1 rounded-e-full shadow-md animate-pulse tracking-wide">
+                    <Link href={`/projects/${p.id}`} className="relative block h-[208px] rounded-2xl border-2 border-dashed border-dp2-gold bg-white shadow-[0_3px_10px_rgba(0,0,0,.08)] p-4 pt-3 flex flex-col">
+                      {/* Real report, 2026-12-09: a corner ribbon sat in the
+                          exact same spot as the cover-photo box and got
+                          hidden behind it. Top-center instead -- clear of
+                          every other element regardless of RTL/LTR. Kept
+                          inside the card's own bounds (not poking above
+                          its edge) since Carousel2's slide track clips
+                          overflow for the swipe mechanism — anything
+                          placed above the card's top edge gets cut off. */}
+                      <span className="absolute top-2 left-1/2 -translate-x-1/2 z-10 bg-red-600 text-white text-[10.5px] font-extrabold px-4 py-1.5 rounded-full shadow-md vote-now-blink tracking-wide whitespace-nowrap">
                         {t('home.voteNow', 'Vote Now')}
                       </span>
-                      <div className="flex items-start gap-3 mt-6">
+                      <div className="flex items-start gap-3 mt-8">
                         <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface flex items-center justify-center">
                           {p.coverUrl ? <ImageSlot2 src={p.coverUrl} placeholder="" /> : <Vote size={24} className="text-dp2-primary-dark" />}
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col gap-1">
                           <span className="text-[13.5px] font-bold text-dp2-primary-dark line-clamp-2 leading-snug">{p.display_name || p.title}</span>
-                          {p.proposerName && (
-                            <span className="text-[10px] text-slate-400 truncate">{t('home.proposedBy', 'Suggested by {name}').replace('{name}', p.proposerName)}</span>
+                          {proposerDisplay && (
+                            <span className="text-[10px] text-slate-400 truncate">{t('home.proposedBy', 'Suggested by {name}').replace('{name}', proposerDisplay)}</span>
                           )}
                         </div>
                       </div>

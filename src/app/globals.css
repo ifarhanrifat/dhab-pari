@@ -1106,6 +1106,17 @@ html:not(.dp-native) .dp-app-intro { display: none !important; }
   display: inline-block;
   animation: dp-intro-caret-blink 0.8s step-end infinite;
 }
+/* Real ask, 2026-12-09: the Suggested Projects "Vote Now" ribbon needed
+   to "blink sharply" -- animate-pulse's smooth opacity fade read as a
+   gentle glow, not a blink. step-end reuses the exact hard on/off toggle
+   dp-intro-caret-blink already uses for the typed-text caret, just faster. */
+@keyframes vote-now-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.vote-now-blink {
+  animation: vote-now-blink 0.6s step-end infinite;
+}
 /* One of two sequential full screens of text (village-portal/brand name,
    then credit/developer name) -- appears, holds while its own text
    types itself out, disappears. Two stacked animations (not one

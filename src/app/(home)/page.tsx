@@ -196,15 +196,18 @@ export default async function HomePage() {
   const voteCountByProject: Record<string, number> = {}
   for (const v of suggestedVoteRows ?? []) voteCountByProject[v.project_id] = (voteCountByProject[v.project_id] ?? 0) + 1
   // Real ask, 2026-12-09: "there will be name of the suggested member who
-  // suggested this project" -- portal_public_name() (336) is the existing
-  // safe public-name lookup used elsewhere for exactly this (project
-  // comments, volunteers), so no new exposure here.
+  // suggested this project" -- real report, 2026-12-09: portal_public_name()
+  // (336) showed a username/handle ("Rifat_73") here, not a real name --
+  // right for its original use (a chosen public handle on a comment), wrong
+  // for "whose idea is this". project_proposer_public() (1029) prioritizes
+  // the real name instead, and returns both language variants so Home2 can
+  // pick the same way it already does for title/title_ur.
   const proposerIds = [...new Set(suggestedProjects.map((p) => p.proposed_by_portal_user_id).filter((x): x is string => !!x))]
-  const proposerNameById: Record<string, string> = {}
+  const proposerNameById: Record<string, { full_name: string; name_ur: string | null }> = {}
   if (proposerIds.length > 0) {
     await Promise.all(proposerIds.map(async (pid) => {
-      const { data } = await supabase.rpc('portal_public_name', { p_portal_user_id: pid })
-      if (data) proposerNameById[pid] = data as string
+      const { data } = await supabase.rpc('project_proposer_public', { p_portal_user_id: pid }).maybeSingle()
+      if (data) proposerNameById[pid] = data as { full_name: string; name_ur: string | null }
     }))
   }
 
@@ -351,7 +354,8 @@ export default async function HomePage() {
         id: p.id, title: p.title, title_ur: p.title_ur, display_name: p.display_name, category: p.category,
         budget_pkr: p.budget_pkr ?? 0, vote_target: p.vote_target ?? 0, voteCount: voteCountByProject[p.id] ?? 0,
         coverUrl: isHealthCategory(p.category) ? HEALTH_COVER_IMAGE : (p.proposal_image_url ?? null),
-        proposerName: p.proposed_by_portal_user_id ? (proposerNameById[p.proposed_by_portal_user_id] ?? null) : null,
+        proposerName: p.proposed_by_portal_user_id ? (proposerNameById[p.proposed_by_portal_user_id]?.full_name ?? null) : null,
+        proposerNameUr: p.proposed_by_portal_user_id ? (proposerNameById[p.proposed_by_portal_user_id]?.name_ur ?? null) : null,
       }))}
       news={news.map((n) => ({ id: n.id, title: n.title, title_ur: n.title_ur, category: n.category, content: n.content, content_ur: n.content_ur, is_featured: n.is_featured }))}
       videos={videos.map((v) => ({ id: v.id, title: v.title, title_ur: v.title_ur, thumbnail_url: v.thumbnail_url, duration_seconds: v.duration_seconds }))}

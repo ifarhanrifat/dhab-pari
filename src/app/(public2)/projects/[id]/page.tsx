@@ -152,10 +152,15 @@ export default function ProjectDetailPage() {
   const [testimonialVideo, setTestimonialVideo] = useState<{ video_url: string; title: string; title_ur: string | null } | null>(null)
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(-1)
-  // Real ask, 2026-12-09: show who suggested this project (same safe
-  // public-name lookup already used for comments/volunteers — no new
-  // exposure, just not wired up here before).
-  const [proposerName, setProposerName] = useState<string | null>(null)
+  // Real ask, 2026-12-09: show who suggested this project. Real report
+  // the same day: the first version of this (portal_public_name, 336)
+  // showed a username/handle ("Rifat_73"), not a real name -- right for
+  // its original use (a chosen public handle on a comment), wrong here.
+  // project_proposer_public() (1029) prioritizes the real name instead.
+  // Both language variants kept in state and picked at render time (like
+  // title/title_ur everywhere else), not resolved inside load() itself --
+  // load() only re-runs on id change, not on a language toggle.
+  const [proposerNames, setProposerNames] = useState<{ full_name: string; name_ur: string | null } | null>(null)
 
   const load = useCallback(async () => {
     const supabase = createClient()
@@ -169,9 +174,9 @@ export default function ProjectDetailPage() {
     ])
     setProject(p ?? null)
     if (p?.proposed_by_portal_user_id) {
-      supabase.rpc('portal_public_name', { p_portal_user_id: p.proposed_by_portal_user_id }).then(({ data }) => setProposerName((data as string) ?? null))
+      supabase.rpc('project_proposer_public', { p_portal_user_id: p.proposed_by_portal_user_id }).maybeSingle().then(({ data }) => setProposerNames((data as { full_name: string; name_ur: string | null } | null) ?? null))
     } else {
-      setProposerName(null)
+      setProposerNames(null)
     }
     setVerified(v ?? [])
     setAnnounced(a ?? [])
@@ -279,6 +284,7 @@ export default function ProjectDetailPage() {
   const stillNeeded = project && project.budget_pkr && project.funding_model !== 'recurring_support'
     ? Math.max(0, Number(project.budget_pkr) - totalVerified)
     : null
+  const proposerDisplayName = isUrdu && proposerNames?.name_ur ? proposerNames.name_ur : (proposerNames?.full_name ?? null)
 
   const submitAnnounce = async () => {
     if (!portalUser) { router.push(`/portal/login?next=/projects/${id}`); return }
@@ -323,11 +329,10 @@ export default function ProjectDetailPage() {
     const { error } = await supabase.from('project_votes').insert({ project_id: id, portal_user_id: portalUser.id })
     setVoting(false)
     if (error) { toast.error(friendlyError(error)); return }
-    // Real ask, 2026-12-09: offer to announce a pledge right after voting
-    // -- a voter who clearly wants this project built is the best moment
-    // to ask, rather than leaving it to a separate button they may never
-    // notice.
-    toast.success(tr('x.voteCastToast'), { action: { label: tr('x.announcePledge'), onClick: () => setShowAnnounce(true) } })
+    // Real ask, 2026-12-09: the same button now turns into "Announce a
+    // Pledge" once voted (see the merged button below) -- just a plain
+    // confirmation here, no separate toast action needed on top of it.
+    toast.success(tr('x.voteCastToast'))
     load()
   }
 
@@ -543,14 +548,19 @@ export default function ProjectDetailPage() {
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
               <p className="font-heading text-[15px] font-bold text-blue-900">{votes.length} / {project.vote_target ?? '—'} {tr('x.votesLabel')}</p>
-              {proposerName && (
-                <p className="font-sans text-[12.5px] text-blue-700/80 mt-0.5">{tr('home.proposedBy').replace('{name}', proposerName)}</p>
+              {proposerDisplayName && (
+                <p className="font-sans text-[12.5px] text-blue-700/80 mt-0.5">{tr('home.proposedBy').replace('{name}', proposerDisplayName)}</p>
               )}
               {project.minimum_monthly_commitment_pkr && (
                 <p className="font-sans text-[14px] text-blue-700 mt-1">{tr('x.proposerCommittedMonthly').replace('{amount}', fmt(project.minimum_monthly_commitment_pkr))}</p>
               )}
             </div>
-            <div className="flex items-center flex-wrap gap-2">
+            {/* Real ask, 2026-12-09: drop the separate 3rd "Announce a
+                Pledge" button -- once voted, the vote button itself turns
+                into the announce-pledge action (nothing useful left for
+                it to do once a vote can't be retracted), so there are
+                only ever 2 buttons here, always on one row. */}
+            <div className="flex items-center gap-2">
               <ProjectShareCard
                 projectId={project.id} title={project.display_name || project.title}
                 imageUrl={project.after_image_url ?? project.proposal_image_url ?? project.before_image_url}
@@ -558,12 +568,12 @@ export default function ProjectDetailPage() {
                 variant="button" label={tr('x.shareForVotes')}
                 className="flex items-center gap-1.5 whitespace-nowrap border-2 border-blue-600 text-blue-700 px-3 py-2.5 rounded-xl font-sans text-[13px] font-semibold hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
               />
-              <button onClick={castVote} disabled={voting || !!myVoteId} className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl font-sans text-[13px] font-semibold transition-all disabled:opacity-100 ${myVoteId ? 'bg-blue-100 text-blue-700 border-2 border-blue-600 cursor-default' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50'}`}>
-                <Vote size={15} /> {myVoteId ? tr('x.votedLabel') : tr('x.voteForProjectBtn')}
-              </button>
-              <button onClick={() => (portalUser ? setShowAnnounce(true) : router.push(`/portal/login?next=/projects/${id}`))}
-                className="flex items-center gap-1.5 whitespace-nowrap border-2 border-dp2-primary text-dp2-primary px-3 py-2.5 rounded-xl font-sans text-[13px] font-semibold hover:bg-dp2-primary hover:text-white transition-all cursor-pointer">
-                <Megaphone size={15} /> {tr('x.announcePledge')}
+              <button
+                onClick={() => (myVoteId ? setShowAnnounce(true) : castVote())}
+                disabled={voting}
+                className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl font-sans text-[13px] font-semibold transition-all disabled:opacity-50 ${myVoteId ? 'border-2 border-dp2-primary text-dp2-primary hover:bg-dp2-primary hover:text-white cursor-pointer' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer'}`}
+              >
+                {myVoteId ? <Megaphone size={15} /> : <Vote size={15} />} {myVoteId ? tr('x.announcePledge') : tr('x.voteForProjectBtn')}
               </button>
             </div>
           </div>
