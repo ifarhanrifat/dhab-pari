@@ -13,12 +13,12 @@
 // uses (site_settings.display_language), not the portal's own per-user
 // toggle — this page has no signed-in user to read a preference from.
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { Search, Store, Bus, MapPin, LogIn, ChevronRight } from 'lucide-react'
+import { Search, Store, Bus, LogIn, ChevronRight } from 'lucide-react'
 import { usePortalUser } from '@/hooks/usePortalUser'
 
 type Lang = 'en' | 'ur'
@@ -30,13 +30,6 @@ const t = {
   searchResultsHeading: { en: 'Search results', ur: 'تلاش کے نتائج' },
   noResults: { en: 'Nothing matched that search.', ur: 'اس تلاش سے کچھ نہیں ملا۔' },
   visitStoreNote: { en: 'visit this store to buy', ur: 'خریدنے کے لیے دکان پر جائیں' },
-  shopsHeading: { en: 'Shops', ur: 'دکانیں' },
-  noShopsListed: { en: 'No shops listed yet.', ur: 'ابھی تک کوئی دکان شامل نہیں کی گئی۔' },
-  routesHeading: { en: 'Vehicle Routes', ur: 'گاڑیوں کے روٹس' },
-  noRoutesListed: { en: 'No routes listed yet.', ur: 'ابھی تک کوئی روٹ شامل نہیں کیا گیا۔' },
-  deliveryEnabled: { en: 'Delivery', ur: 'ڈیلیوری' },
-  pickupOnly: { en: 'Pickup only', ur: 'صرف دکان سے خریداری' },
-  perSeat: { en: '/ seat', ur: '/ نشست' },
   signInToOrder: { en: 'Sign in to order or book', ur: 'آرڈر یا بکنگ کے لیے سائن ان کریں' },
   signInCta: { en: 'Sign In', ur: 'سائن ان کریں' },
   signInHint: {
@@ -45,11 +38,6 @@ const t = {
   },
 }
 
-interface Shop { id: string; name: string; name_ur: string | null; location: string | null; location_ur: string | null; delivery_enabled: boolean }
-interface Route {
-  id: string; vehicle_id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
-  fare_per_seat_pkr: number
-}
 interface SearchResult {
   product_id: string; product_name: string; product_name_ur: string | null; flavor: string | null; flavor_ur: string | null; unit_price_pkr: number
   shop_id: string; shop_name: string; shop_name_ur: string | null; delivery_enabled: boolean
@@ -90,36 +78,9 @@ export default function MarketplaceLandingPage() {
   const isUrdu = lang === 'ur'
   const dt = (key: keyof typeof t) => t[key][lang]
 
-  const [shops, setShops] = useState<Shop[]>([])
-  const [routes, setRoutes] = useState<Route[]>([])
-  const [routeVehicleNames, setRouteVehicleNames] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [results, setResults] = useState<SearchResult[] | null>(null)
-  // Real bug, 2026-12-09: this page used to dump the shops grid AND the
-  // routes grid on screen together the instant it loaded -- the user's
-  // report: clicking "Marketplace" on the website landed straight on
-  // "one store and then buses and routes" instead of a choice of where
-  // to go, unlike the portal's own marketplace hub (two pillar cards:
-  // Shops vs Transport). This mirrors that same two-pillar pattern here
-  // so the public entry point behaves the same way -- pick a pillar,
-  // see only that list. Search stays cross-pillar and overrides both,
-  // same as it already did before this change.
-  const [pillar, setPillar] = useState<'shops' | 'transport' | null>(null)
-
-  useEffect(() => {
-    const supabase = createClient()
-    supabase.from('shops').select('id, name, name_ur, location, location_ur, delivery_enabled').eq('status', 'active').order('name')
-      .then(({ data }) => setShops(data ?? []))
-    supabase.from('vehicle_routes').select('id, vehicle_id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr').eq('is_active', true).order('origin')
-      .then(async ({ data }) => {
-        setRoutes(data ?? [])
-        if (data && data.length > 0) {
-          const { data: vehicles } = await supabase.from('vehicles').select('id, owner_name').in('id', data.map((r) => r.vehicle_id))
-          setRouteVehicleNames(Object.fromEntries((vehicles ?? []).map((v) => [v.id, v.owner_name])))
-        }
-      })
-  }, [])
 
   const runSearch = async (q: string) => {
     setQuery(q)
@@ -182,9 +143,21 @@ export default function MarketplaceLandingPage() {
         </div>
       )}
 
-      {results === null && pillar === null && (
+      {/* Real report, 2026-12-09: picking a pillar used to reveal an
+          inline list built fresh on this public page -- a second,
+          different-looking copy of the real browse screens that
+          already exist in the portal (/portal/marketplace/shops,
+          /portal/marketplace/travel). That duplication is exactly what
+          read as "a garbage page" to a villager who already knows what
+          the real portal screen looks like. These two cards now just
+          forward straight to those real pages via goTo() -- a signed-in
+          visitor lands on the actual portal screen, anyone else gets
+          sent to login first (next= carries them back to the right
+          page after signing in), same pattern this file's own search
+          results already used below. */}
+      {results === null && (
         <div className="flex flex-col gap-3.5">
-          <button onClick={() => setPillar('shops')}
+          <button onClick={() => goTo('/portal/marketplace/shops')}
             className="text-start flex items-center gap-4 bg-white border border-dp2-card-border rounded-2xl p-5 cursor-pointer hover:border-dp2-primary-dark transition-all">
             <span className="shrink-0 w-14 h-14 rounded-2xl bg-dp2-surface flex items-center justify-center"><Store size={26} className="text-dp2-primary-dark" /></span>
             <div className="min-w-0 flex-1">
@@ -193,7 +166,7 @@ export default function MarketplaceLandingPage() {
             </div>
             <ChevronRight size={20} className="shrink-0 text-slate-400 rtl:rotate-180" />
           </button>
-          <button onClick={() => setPillar('transport')}
+          <button onClick={() => goTo('/portal/marketplace/travel')}
             className="text-start flex items-center gap-4 rounded-2xl p-5 text-white cursor-pointer transition-all"
             style={{ backgroundImage: 'linear-gradient(135deg,#166534,#15803d)' }}>
             <span className="shrink-0 w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center"><Bus size={26} /></span>
@@ -203,46 +176,6 @@ export default function MarketplaceLandingPage() {
             </div>
             <ChevronRight size={20} className="shrink-0 text-white/70 rtl:rotate-180" />
           </button>
-        </div>
-      )}
-
-      {results === null && pillar !== null && (
-        <button onClick={() => setPillar(null)} className="font-sans text-[13.5px] font-semibold text-dp2-primary-dark mb-4 cursor-pointer">{gt('mp.backToPillars')}</button>
-      )}
-
-      {results === null && pillar === 'shops' && (
-        <div>
-          <p className="font-sans text-[13.5px] font-bold text-slate-500 uppercase tracking-[0.05em] mb-2.5">{dt('shopsHeading')}</p>
-          {shops.length === 0 && <p className="font-sans text-[15px] text-slate-500">{dt('noShopsListed')}</p>}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {shops.map((s) => (
-              <button key={s.id} onClick={() => goTo(`/portal/marketplace/shop/${s.id}`)}
-                className="text-start bg-white border border-dp2-card-border rounded-2xl p-4 cursor-pointer hover:border-dp2-primary-dark transition-all">
-                <p className="font-sans text-[16px] font-semibold text-slate-800 truncate">{isUrdu && s.name_ur ? s.name_ur : s.name}</p>
-                {s.location && <p className="font-sans text-[14px] text-slate-500 mt-0.5 flex items-center gap-1"><MapPin size={12} /> {isUrdu ? (s.location_ur || s.location) : s.location}</p>}
-                <span className={`inline-block mt-2 text-[12px] font-bold px-2 py-0.5 rounded-full ${s.delivery_enabled ? 'bg-sky-100 text-sky-700' : 'bg-dp2-surface text-slate-500'}`}>
-                  {s.delivery_enabled ? dt('deliveryEnabled') : dt('pickupOnly')}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {results === null && pillar === 'transport' && (
-        <div>
-          <p className="font-sans text-[13.5px] font-bold text-slate-500 uppercase tracking-[0.05em] mb-2.5 flex items-center gap-1.5"><Bus size={14} /> {dt('routesHeading')}</p>
-          {routes.length === 0 && <p className="font-sans text-[15px] text-slate-500">{dt('noRoutesListed')}</p>}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {routes.map((r) => (
-              <button key={r.id} onClick={() => goTo(`/portal/marketplace/buses?open=${r.id}`)}
-                className="text-start bg-white border border-dp2-card-border rounded-2xl p-4 cursor-pointer hover:border-dp2-primary-dark transition-all">
-                <p className="font-sans text-[16px] font-semibold text-slate-800 flex items-center gap-1.5"><MapPin size={14} className="text-dp2-primary-dark shrink-0" /> {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}</p>
-                <p className="font-sans text-[14px] text-slate-500 mt-0.5">{routeVehicleNames[r.vehicle_id] ?? ''}</p>
-                <p className="font-sans text-[16px] font-bold text-dp2-primary-dark mt-1.5">{fmt(r.fare_per_seat_pkr)} <span className="font-normal text-slate-500 text-[13.5px]">{dt('perSeat')}</span></p>
-              </button>
-            ))}
-          </div>
         </div>
       )}
     </div>
