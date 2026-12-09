@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   Droplet, Siren, HandCoins, PhoneCall, ShoppingBag, AlertTriangle, Megaphone, Scale, Baby, Newspaper,
   Video, Play, Briefcase, Trophy, Eye, HandHeart, Wallet, GitBranch, Heart, Users, Lock, School, GraduationCap,
-  BookOpen, Landmark, Search, ChevronRight,
+  BookOpen, Landmark, Search, ChevronRight, Vote,
 } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -34,8 +34,13 @@ interface Project {
   progress_percent: number; budget_pkr: number; category: string | null
   coverUrl: string | null; spent: number
 }
+interface SuggestedProject {
+  id: string; title: string; title_ur: string | null; display_name: string | null; category: string | null
+  budget_pkr: number; vote_target: number; voteCount: number; coverUrl: string | null
+}
 interface Home2Props {
   projects: Project[]
+  suggestedProjects: SuggestedProject[]
   news: { id: string; title: string; title_ur: string | null; category: string | null; content: string | null; content_ur: string | null; is_featured: boolean }[]
   videos: { id: string; title: string; title_ur: string | null; thumbnail_url: string | null; duration_seconds: number | null }[]
   donors: { id: string; name: string; amount_pkr: number; date: string }[]
@@ -442,6 +447,55 @@ export function Home2(props: Home2Props) {
                 )}
               />
               {props.projects.length === 0 && <Card2 className="p-8 text-center text-[14px] text-dp-on-surface-variant">{t('home.noProjects', 'No ongoing projects yet.')}</Card2>}
+            </section>
+          )}
+
+          {/* Suggested Projects — awaiting votes. Real ask, 2026-12-09:
+              surface the same "upcoming" proposals /projects already has
+              a voting card for, right here under Ongoing Projects, so a
+              villager doesn't have to already know /projects exists to
+              ever see one. Deliberately a dashed border + Vote badge
+              (vs. the solid border + status badge above) so it visually
+              reads as "not funded yet, needs your vote" at a glance, and
+              a votes-vs-target bar instead of a spend progress bar.
+              Clicking through lands on the exact same /projects/[id]
+              page (and Vote button) as any other project — no separate
+              voting mechanism built here. */}
+          {site.donorsEnabled && props.suggestedProjects.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary">🗳️ {t('home.suggestedProjects', 'Suggested Projects')}</h2>
+                <Link href="/projects" className="text-[11px] font-semibold text-dp2-primary-dark">{t('home.viewAll', 'View All')}</Link>
+              </div>
+              <Carousel2
+                autoMs={5600}
+                items={props.suggestedProjects}
+                render={(p) => {
+                  const pct = p.vote_target > 0 ? Math.min(100, Math.round((p.voteCount / p.vote_target) * 100)) : 0
+                  return (
+                    <Link href={`/projects/${p.id}`} className="relative block h-[172px] rounded-2xl border-2 border-dashed border-dp2-gold bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
+                      <div className="flex items-start gap-3">
+                        <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface flex items-center justify-center">
+                          {p.coverUrl ? <ImageSlot2 src={p.coverUrl} placeholder="" /> : <Vote size={24} className="text-dp2-primary-dark" />}
+                        </div>
+                        <div className="min-w-0 flex-1 flex flex-col gap-1.5 pt-1">
+                          <span className="self-start flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-dp2-primary-dark text-white"><Vote size={10} /> {t('home.voteNow', 'Vote Now')}</span>
+                          <span className="text-[13px] font-bold text-dp2-primary-dark line-clamp-2">{p.display_name || p.title}</span>
+                        </div>
+                      </div>
+                      <div className="mt-auto">
+                        <div className="h-[5px] rounded-full bg-dp2-card-border overflow-hidden">
+                          <div className="h-full rounded-full bg-dp2-gold" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[10.5px] mt-2">
+                          <div><div className="text-slate-400">{t('home.currentVotes', 'Current Votes')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.voteCount}</div></div>
+                          <div><div className="text-slate-400">{t('home.votesNeeded', 'Votes Needed')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.vote_target}</div></div>
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                }}
+              />
             </section>
           )}
 

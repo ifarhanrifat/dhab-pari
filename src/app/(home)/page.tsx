@@ -52,7 +52,7 @@ export default async function HomePage() {
   // same class of bug as the header/footer nav, fixed the same day.
   const site = await getPublicSiteContext(supabase, tenantId)
 
-  const [projectsRes, newsRes, videosRes, donorsRes, statsRes, jobsRes, volunteersRes, achievementsRes, bloodRes,
+  const [projectsRes, suggestedProjectsRes, newsRes, videosRes, donorsRes, statsRes, jobsRes, volunteersRes, achievementsRes, bloodRes,
          needsRes, kafalatRes, wazifaRes, sadqaRes, committeeNotesRes, welfareContentRes, careerCountsRes, paymentAccount, classifiedsRes] = await Promise.all([
     supabase
       .from('projects')
@@ -67,6 +67,19 @@ export default async function HomePage() {
       // just /projects — this card grid is exactly that. display_name
       // (364) is selected above so a medical project's real title (the
       // patient's name) never reaches this page either.
+      .eq('unlisted', false)
+      .order('created_at', { ascending: false })
+      .limit(6),
+    // Real ask, 2026-12-09: "upcoming" (vote-for-approval) proposals were
+    // only ever shown on /projects -- never surfaced here at all, so a
+    // villager had to already know the voting page existed. A separate
+    // query (not folded into the one above -- different status, different
+    // card design entirely) for its own "Suggested Projects" section,
+    // directly under Ongoing Projects.
+    supabase
+      .from('projects')
+      .select('id, title, title_ur, display_name, category, location, description, budget_pkr, vote_target, proposal_image_url')
+      .eq('status', 'upcoming')
       .eq('unlisted', false)
       .order('created_at', { ascending: false })
       .limit(6),
@@ -175,6 +188,14 @@ export default async function HomePage() {
   ])
 
   const projects = projectsRes.data ?? []
+  const suggestedProjects = suggestedProjectsRes.data ?? []
+  const suggestedIds = suggestedProjects.map((p) => p.id)
+  const { data: suggestedVoteRows } = suggestedIds.length > 0
+    ? await supabase.from('project_votes_public').select('project_id').in('project_id', suggestedIds)
+    : { data: [] as { project_id: string }[] }
+  const voteCountByProject: Record<string, number> = {}
+  for (const v of suggestedVoteRows ?? []) voteCountByProject[v.project_id] = (voteCountByProject[v.project_id] ?? 0) + 1
+
   // Real ledger totals, not the unused manual spent_pkr column — same fix
   // already applied on /projects, just never carried over to this page's
   // own separate query. The project ids are only known after the query
@@ -313,6 +334,11 @@ export default async function HomePage() {
         progress_percent: p.progress_percent, budget_pkr: p.budget_pkr ?? 0, category: p.category,
         coverUrl: isHealthCategory(p.category) ? HEALTH_COVER_IMAGE : (coverByProject[p.id] ?? p.after_image_url ?? p.before_image_url ?? null),
         spent: expenseByProject[p.id] ?? 0,
+      }))}
+      suggestedProjects={suggestedProjects.map((p) => ({
+        id: p.id, title: p.title, title_ur: p.title_ur, display_name: p.display_name, category: p.category,
+        budget_pkr: p.budget_pkr ?? 0, vote_target: p.vote_target ?? 0, voteCount: voteCountByProject[p.id] ?? 0,
+        coverUrl: isHealthCategory(p.category) ? HEALTH_COVER_IMAGE : (p.proposal_image_url ?? null),
       }))}
       news={news.map((n) => ({ id: n.id, title: n.title, title_ur: n.title_ur, category: n.category, content: n.content, content_ur: n.content_ur, is_featured: n.is_featured }))}
       videos={videos.map((v) => ({ id: v.id, title: v.title, title_ur: v.title_ur, thumbnail_url: v.thumbnail_url, duration_seconds: v.duration_seconds }))}
