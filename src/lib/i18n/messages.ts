@@ -6412,6 +6412,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     'vp.advanceExplainerHint': 'A {pct}% non-refundable advance on the {count} accepted vehicle(s), paid to the committee. The balance is paid directly to each driver on the day.',
     'vp.acceptedTotalLabel': 'Accepted vehicles total', 'vp.advanceSubmittedToast': 'Advance submitted: Rs {amount} — waiting for confirmation.',
     'vp.cancelShadiEventBtn': 'Cancel this booking', 'vp.confirmCancelShadi': 'Cancel this wedding booking? All pending and accepted requests will be withdrawn.',
+    'vp.removeVehicleRequestBtn': 'Remove', 'vp.replaceVehicleRequestBtn': 'Replace',
+    'vp.confirmRemoveVehicleRequest': 'Remove this vehicle from your request list? It will not be asked for this wedding.',
+    'vp.requestRemovedToast': 'Removed.', 'vp.requestReplacedToast': 'Replaced — the new vehicle has been asked.',
 
     'vp.myShadiRequestsHeading': 'Wedding Bookings', 'vp.myShadiRequestsSubtitle': 'Wedding-day requests for your vehicle — accept, decline, and track.',
     'vp.upcomingWeddingsHeading': 'Upcoming Weddings', 'vp.noShadiRequestsYetHint': 'No wedding requests yet.',
@@ -12903,6 +12906,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     'vp.advanceExplainerHint': 'قبول شدہ {count} گاڑی/گاڑیوں پر {pct}% ناقابلِ واپسی ایڈوانس، کمیٹی کو ادا کیا جائے گا۔ باقی رقم دن کو ہر ڈرائیور کو براہ راست ادا کریں۔',
     'vp.acceptedTotalLabel': 'قبول شدہ گاڑیوں کی کل رقم', 'vp.advanceSubmittedToast': 'ایڈوانس جمع کرایا: روپے {amount} — تصدیق کا انتظار ہے۔',
     'vp.cancelShadiEventBtn': 'یہ بکنگ منسوخ کریں', 'vp.confirmCancelShadi': 'یہ شادی کی بکنگ منسوخ کریں؟ تمام زیر التوا اور قبول شدہ درخواستیں واپس لے لی جائیں گی۔',
+    'vp.removeVehicleRequestBtn': 'ہٹائیں', 'vp.replaceVehicleRequestBtn': 'تبدیل کریں',
+    'vp.confirmRemoveVehicleRequest': 'اس گاڑی کو اپنی درخواست کی فہرست سے ہٹائیں؟ اس شادی کے لیے اس سے نہیں پوچھا جائے گا۔',
+    'vp.requestRemovedToast': 'ہٹا دیا گیا۔', 'vp.requestReplacedToast': 'تبدیل کر دیا گیا — نئی گاڑی سے درخواست کر دی گئی ہے۔',
 
     'vp.myShadiRequestsHeading': 'شادی بکنگز', 'vp.myShadiRequestsSubtitle': 'آپ کی گاڑی کے لیے شادی کے دن کی درخواستیں — قبول، مسترد اور ٹریک کریں۔',
     'vp.upcomingWeddingsHeading': 'آنے والی شادیاں', 'vp.noShadiRequestsYetHint': 'ابھی کوئی شادی کی درخواست نہیں۔',

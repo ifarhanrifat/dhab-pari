@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, CalendarDays, MapPin, Ruler, StickyNote, Car, Plus, AlertCircle, CheckCircle2, Ban, Loader2, RotateCcw } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, Ruler, StickyNote, Car, Plus, AlertCircle, CheckCircle2, Ban, Loader2, RotateCcw, X, Repeat } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
@@ -72,6 +72,15 @@ export default function ShadiEventDetailPage() {
   const [candidates, setCandidates] = useState<CandidateVehicle[]>([])
   const [inviting, setInviting] = useState<string | null>(null)
   const [replacingRequestId, setReplacingRequestId] = useState<string | null>(null)
+  // Real gap, 2026-12-09: a still-pending ('requested') row — before any
+  // driver has responded — had no way to drop or swap it; the only
+  // existing action was cancelling the whole event. Distinct from
+  // replacingRequestId above (which is for an already-'withdrawn' row on
+  // an already-'confirmed' event, and transfers a reserved advance share
+  // via invite_shadi_replacement) -- this is a plain pre-accept swap, no
+  // advance share exists yet to transfer.
+  const [replacingPendingRequestId, setReplacingPendingRequestId] = useState<string | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
 
   const [showAdvance, setShowAdvance] = useState(false)
   const [method, setMethod] = useState('cash')
@@ -88,10 +97,11 @@ export default function ShadiEventDetailPage() {
   useEffect(() => { supabase.rpc('shadi_vehicle_classes_list').then(({ data }) => setClasses((data ?? []) as { class_key: string; name_en: string; name_ur: string }[])) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const classNameFor = (key: string | null) => { const c = classes.find((x) => x.class_key === key); return c ? (isUrdu ? c.name_ur : c.name_en) : key }
 
-  const openInvite = (replacingId: string | null = null) => {
+  const openInvite = (replacingId: string | null = null, replacingPendingId: string | null = null) => {
     if (!event) return
     const takenIds = new Set(event.requests.filter((r) => !['declined', 'withdrawn', 'cancelled'].includes(r.status)).map((r) => r.vehicle_id))
     setReplacingRequestId(replacingId)
+    setReplacingPendingRequestId(replacingPendingId)
     supabase.rpc('shadi_bookable_vehicles').then(({ data }) => {
       setCandidates(((data ?? []) as CandidateVehicle[]).filter((v) => !takenIds.has(v.id)))
       setShowInvite(true)
@@ -101,13 +111,25 @@ export default function ShadiEventDetailPage() {
   const invite = async (vehicleId: string) => {
     if (!event) return
     setInviting(vehicleId)
-    const { error } = replacingRequestId
-      ? await supabase.rpc('invite_shadi_replacement', { p_event_id: event.id, p_withdrawn_request_id: replacingRequestId, p_vehicle_id: vehicleId })
-      : await supabase.rpc('add_shadi_vehicle_request', { p_event_id: event.id, p_vehicle_id: vehicleId })
+    const { error } = replacingPendingRequestId
+      ? await supabase.rpc('replace_shadi_vehicle_request', { p_old_request_id: replacingPendingRequestId, p_new_vehicle_id: vehicleId })
+      : replacingRequestId
+        ? await supabase.rpc('invite_shadi_replacement', { p_event_id: event.id, p_withdrawn_request_id: replacingRequestId, p_vehicle_id: vehicleId })
+        : await supabase.rpc('add_shadi_vehicle_request', { p_event_id: event.id, p_vehicle_id: vehicleId })
     setInviting(null)
     if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('vp.shadiRequestsSentToast'))
+    toast.success(replacingPendingRequestId ? t('vp.requestReplacedToast') : t('vp.shadiRequestsSentToast'))
     setShowInvite(false)
+    load()
+  }
+
+  const removeRequest = async (requestId: string) => {
+    if (!confirm(t('vp.confirmRemoveVehicleRequest'))) return
+    setRemovingId(requestId)
+    const { error } = await supabase.rpc('cancel_shadi_vehicle_request', { p_request_id: requestId })
+    setRemovingId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('vp.requestRemovedToast'))
     load()
   }
 
@@ -201,6 +223,18 @@ export default function ShadiEventDetailPage() {
                 <span className="text-[12px] text-[#64748b]">{t('vp.fullDayRateLabel')}</span>
                 <span className="font-extrabold text-[14px] text-[#166534] ltr-num">{fmt(r.full_day_rate_pkr)}</span>
               </div>
+              {event.status === 'collecting' && r.status === 'requested' && (
+                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[#f1f5f9]">
+                  <button onClick={() => removeRequest(r.id)} disabled={removingId === r.id}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 border border-[#e5e2d0] rounded-xl text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ color: '#b91c1c' }}>
+                    {removingId === r.id ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />} {t('vp.removeVehicleRequestBtn')}
+                  </button>
+                  <button onClick={() => openInvite(null, r.id)}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 border border-[#e5e2d0] rounded-xl text-[12px] font-semibold cursor-pointer">
+                    <Repeat size={12} /> {t('vp.replaceVehicleRequestBtn')}
+                  </button>
+                </div>
+              )}
               {r.status === 'declined' && r.decline_reason && (
                 <p className="flex items-center gap-1.5 text-[11.5px] mt-1.5" style={{ color: '#b91c1c' }}><AlertCircle size={11} /> {r.decline_reason}</p>
               )}
@@ -279,7 +313,7 @@ export default function ShadiEventDetailPage() {
       )}
 
       {showInvite && (
-        <MobilityBottomSheet title={replacingRequestId ? t('vp.inviteReplacementBtn') : t('vp.inviteAnotherVehicleBtn')} onClose={() => setShowInvite(false)}>
+        <MobilityBottomSheet title={replacingPendingRequestId || replacingRequestId ? t('vp.replaceVehicleRequestBtn') : t('vp.inviteAnotherVehicleBtn')} onClose={() => setShowInvite(false)}>
           {candidates.length === 0 ? (
             <p className="text-[13px] text-[#64748b] text-center py-6">{t('vp.noMoreCandidatesHint')}</p>
           ) : (
