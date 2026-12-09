@@ -29,16 +29,52 @@ export async function POST(req: NextRequest) {
   if (tripped.length === 0) return NextResponse.json({ ok: true, note: 'no severe weather' })
 
   const worst = tripped.reduce((a, b) => (b.rainChance > a.rainChance || b.windMax > a.windMax ? b : a))
+
+  // Real ask, 2026-12-09: "from Thursday to Friday rain is expected" --
+  // the old wording never said WHICH day(s) a forecast covers, just a
+  // vague "heavy rain expected" with no date attached. Open-Meteo
+  // already returns each day in order; tripped's first/last member is
+  // the real covered range (a single day when only one trips).
+  const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const WEEKDAYS_UR = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ']
+  // Open-Meteo's daily.time strings are local-timezone dates (timezone=auto
+  // above) in plain YYYY-MM-DD form -- parsing as UTC-midnight and reading
+  // getUTCDay() avoids this server's own timezone shifting which weekday
+  // a given date string lands on.
+  const weekdayOf = (dateStr: string) => new Date(`${dateStr}T00:00:00Z`).getUTCDay()
+  const firstDay = tripped[0]
+  const lastDay = tripped[tripped.length - 1]
+  const dayRangeEn = firstDay.date === lastDay.date
+    ? WEEKDAYS_EN[weekdayOf(firstDay.date)]
+    : `${WEEKDAYS_EN[weekdayOf(firstDay.date)]} to ${WEEKDAYS_EN[weekdayOf(lastDay.date)]}`
+  const dayRangeUr = firstDay.date === lastDay.date
+    ? WEEKDAYS_UR[weekdayOf(firstDay.date)]
+    : `${WEEKDAYS_UR[weekdayOf(firstDay.date)]} سے ${WEEKDAYS_UR[weekdayOf(lastDay.date)]} تک`
+
   const partsEn: string[] = []
   const partsUr: string[] = []
-  if (worst.rainChance >= 70) { partsEn.push(`heavy rain expected (${worst.rainChance}%)`); partsUr.push(`تیز بارش متوقع ہے (${worst.rainChance}%)`) }
+  if (worst.rainChance >= 70) { partsEn.push(`heavy rain expected (${worst.rainChance}% chance)`); partsUr.push(`تیز بارش متوقع ہے (${worst.rainChance}% امکان)`) }
   if (worst.windMax >= 40) { partsEn.push(`strong winds expected (${worst.windMax} km/h)`); partsUr.push(`تیز ہوائیں متوقع ہیں (${worst.windMax} کلومیٹر فی گھنٹہ)`) }
-  const bodyEn = `Weather alert for ${SITE.name}: ${partsEn.join(' and ')}. Please take precautions.`
-  const bodyUr = `${SITE.nameUrdu ?? SITE.name} کے لیے موسمی انتباہ: ${partsUr.join(' اور ')}۔ براہ کرم احتیاط کریں۔`
+  const bodyEn = `Weather alert for ${SITE.name}: from ${dayRangeEn}, ${partsEn.join(' and ')}. Please take precautions.`
+  const bodyUr = `${SITE.nameUrdu ?? SITE.name} کے لیے موسمی انتباہ: ${dayRangeUr} ${partsUr.join(' اور ')}۔ براہ کرم احتیاط کریں۔`
+
+  // Real ask, 2026-12-09: "it should disappear after Friday... or get a
+  // fresh update directly from the forecast" -- end of the LAST severe
+  // day (23:59:59 PKT = 18:59:59 UTC), not a flat 48h from whenever the
+  // twice-daily cron happened to fire. The next cron run that still
+  // finds severe weather creates a fresh alert anyway (a new calendar
+  // day in weather_alerts_log's own dedupe key), so an expired belt row
+  // naturally gets replaced by an up-to-date one, never stuck stale.
+  const expiresAt = new Date(`${lastDay.date}T18:59:59Z`)
 
   const supabase = createAdminClient()
   const { data: alertId, error } = await supabase.rpc('broadcast_weather_alert', {
     p_body_en: bodyEn, p_body_ur: bodyUr, p_rain_chance: worst.rainChance, p_wind_kph: worst.windMax,
+    // Hardcoded, same as SITE.lat/lng above -- this route's forecast
+    // call is already specific to one village, not genuinely tenant-
+    // generic, so the tenant it broadcasts to is pinned the same way.
+    p_tenant_id: 'bf9e4815-4104-472a-ab32-114171b7e34d',
+    p_expires_at: expiresAt.toISOString(),
   })
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true, sent: alertId != null, alertId })
