@@ -46,7 +46,7 @@ interface Summary {
   avg_rating: number | null; balance_pkr: number; commission_mode: string; lumpsum_fee_pkr: number | null; commission_pct: number
 }
 interface City { id: string; name: string; name_ur: string | null }
-interface Presence { city_id: string }
+interface Presence { city_id: string; gps_check: string | null }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() }
@@ -73,8 +73,9 @@ export default function MyVehicleHomePage() {
   const [myActiveRoute, setMyActiveRoute] = useState<{ id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; is_monthly_fixed: boolean } | null>(null)
 
   const reloadPresence = async (vehicleId: string) => {
-    const { data: p } = await supabase.from('vehicle_city_presence').select('city_id').eq('vehicle_id', vehicleId).eq('is_active', true).maybeSingle()
+    const { data: p } = await supabase.from('vehicle_city_presence').select('city_id, gps_check').eq('vehicle_id', vehicleId).eq('is_active', true).maybeSingle()
     setPresence(p ?? null)
+    return p ?? null
   }
   const reloadMyRoute = async (vehicleId: string) => {
     const { data } = await supabase.from('vehicle_routes')
@@ -160,12 +161,27 @@ export default function MyVehicleHomePage() {
   const pickCity = async (cityId: string) => {
     if (!vehicle) return
     setSaving(true)
-    const { error } = presence?.city_id === cityId
-      ? await supabase.rpc('vehicle_check_out_city', { p_vehicle_id: vehicle.id })
-      : await supabase.rpc('vehicle_check_in_city', { p_vehicle_id: vehicle.id, p_city_id: cityId })
+    let error
+    if (presence?.city_id === cityId) {
+      ({ error } = await supabase.rpc('vehicle_check_out_city', { p_vehicle_id: vehicle.id }))
+    } else {
+      // Real ask, 2026-12-09: "how authenticated is this, can we make it
+      // better" — a check-in used to be pure self-declaration, nothing
+      // checked it against reality. Grabs one fresh GPS fix the instant
+      // a driver taps a city, same best-effort pattern toggleOnline
+      // already uses (a denied/timed-out fix never blocks the check-in,
+      // it just means the system can't confirm it either way).
+      let lat: number | null = null, lng: number | null = null
+      try {
+        const pos = await getCurrentPositionOnce()
+        lat = pos.lat; lng = pos.lng
+      } catch { /* denied/unavailable — check in anyway, unconfirmed */ }
+      ({ error } = await supabase.rpc('vehicle_check_in_city', { p_vehicle_id: vehicle.id, p_city_id: cityId, p_expected_return_at: null, p_lat: lat, p_lng: lng }))
+    }
     setSaving(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    reloadPresence(vehicle.id)
+    const p = await reloadPresence(vehicle.id)
+    if (p?.gps_check === 'mismatch') toast(t('vp.cityGpsMismatchWarning'), { icon: '📍' })
   }
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
@@ -280,10 +296,18 @@ export default function MyVehicleHomePage() {
                 style={{ background: active ? '#166534' : '#fff', color: active ? '#fff' : '#64748b', border: `1px solid ${active ? '#166534' : '#e5e2d0'}` }}>
                 {active && <MapPin size={11} className="inline me-1 -mt-0.5" />}
                 {isUrdu && c.name_ur ? c.name_ur : c.name}
+                {active && presence?.gps_check === 'mismatch' && <span className="ms-1" title={t('vp.cityGpsMismatchWarning')}>⚠️</span>}
               </button>
             )
           })}
         </div>
+        {/* Real ask, 2026-12-09: a check-in used to be pure self-
+            declaration with no way to tell whether it's backed by a
+            real GPS fix or not — this makes that distinction visible
+            right where the driver (and, via vehicles_present_in_city,
+            dispatch matching) sees presence at all. */}
+        {presence?.gps_check === 'verified' && <p className="font-sans text-[10px] text-[#166534] mt-1.5">✅ {t('vp.cityGpsVerifiedNote')}</p>}
+        {presence?.gps_check === 'mismatch' && <p className="font-sans text-[10px] text-[#b45309] mt-1.5">⚠️ {t('vp.cityGpsMismatchWarning')}</p>}
       </div>
 
       <CityReturnDemandCard />
