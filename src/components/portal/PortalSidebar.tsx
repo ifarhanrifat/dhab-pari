@@ -109,19 +109,19 @@ const menuItems: MenuEntry[] = [
       { href: '/portal/talent-showcase', label: 'Talent Showcase', tKey: 'portal.talentShowcase', icon: Sparkles },
     ],
   },
-  // Real bug found live, 2026-12-08: /portal/marketplace has no page of
-  // its own at all (only sub-routes do) -- this link 404d for every
-  // logged-in user who clicked it. First fix pointed it at /travel (the
-  // mobility/rides hub) since that was A real page -- but real report,
-  // 2026-12-09: that's not what "Marketplace" means to a villager here,
-  // it's the actual shops-and-vehicle-routes browse page that already
-  // exists at the public /marketplace route (it works fine signed in
-  // too -- same pattern Village Events/Chanda below already use,
-  // linking out of the portal section to a public2 page). activeMatch
-  // keeps this item highlighted across the whole /portal/marketplace/*
-  // section (buses/shops/travel/etc) even though the click target is
-  // now outside it, same as the first fix already did.
-  { href: '/marketplace', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
+  // Real bug found live, 2026-12-08/09: two wrong fixes in a row. First
+  // guess was /portal/marketplace has no page of its own -- wrong, it
+  // does: (mobility)/page.tsx (a route group, adds no URL segment)
+  // already serves the bare /portal/marketplace route and IS the real
+  // two-pillar chooser ("Shops & Market" / "Travel & Transport" cards --
+  // see that file's own 2026-11-24 comment, and its layout.tsx's
+  // isBareHub special-case, both predating this bug). Second guess
+  // pointed the link at the public /marketplace page instead, which
+  // isn't a chooser at all -- it's the shops+routes browse-and-search
+  // list, so a villager landed straight on "one store and some bus
+  // routes" instead of picking a pillar first. Pointing it at the real
+  // hub that was there all along fixes both.
+  { href: '/portal/marketplace', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
   { href: '/portal/classifieds', label: 'Buy & Sell', tKey: 'portal.classifieds', icon: Tag },
   { href: '/portal/my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, requiresShopKeeper: true },
   { href: '/portal/my-vehicle', label: 'My Vehicle', tKey: 'portal.myVehicle', icon: Bus, requiresVehicleKeeper: true },
