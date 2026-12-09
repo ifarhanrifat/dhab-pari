@@ -16,7 +16,16 @@ import { translateParticular } from '@/lib/ledgerParticular'
 
 interface LedgerRow { id: string; entry_date: string; particular: string; debit: number; credit: number }
 interface AccountInfo { donor_account_no: string | null; opening_balance: number }
-interface DonationRow { id: string; amount_pkr: number; date: string; payment_status: string; is_verified: boolean; project_id: string | null; announced_amount_pkr: number }
+interface DonationRow {
+  id: string; amount_pkr: number; date: string; payment_status: string; is_verified: boolean; project_id: string | null; announced_amount_pkr: number
+  // Real ask, 2026-12-09: a pledge card always showed the generic
+  // "General Giving" label regardless of which project it was for --
+  // never actually surfaced the project itself, voting ones included.
+  // Supabase returns an embedded to-one FK as an object, but as a
+  // single-item array on some PostgREST configs (same normalization
+  // already applied to project_id-style embeds elsewhere in this app).
+  projects: { title: string; title_ur: string | null; status: string } | { title: string; title_ur: string | null; status: string }[] | null
+}
 // A confirmed Kafalat/Wazifa/Sadqa payment — announced_amount_pkr is what
 // was pledged, frozen the moment it was announced; amount_pkr is what the
 // committee actually confirmed, which can be less.
@@ -30,7 +39,7 @@ interface PoolPending { id: string; source: 'pool'; amount_pkr: number; date: st
 // share can select all three and send one bank transfer for the lot,
 // rather than three separate transfers because our own screens never
 // let them see it as one number.
-interface PendingItem { key: string; kind: 'donor' | 'pool'; id: string; amount: number; label: string; date: string }
+interface PendingItem { key: string; kind: 'donor' | 'pool'; id: string; amount: number; label: string; date: string; note?: string }
 
 function fmt(n: number) {
   return Number(n).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
@@ -70,7 +79,7 @@ function PortalStatementInner() {
     if (!user) return
     const supabase = createClient()
     const [donationsRes, acctRes, ledgerRes, poolRes, poolReceiptsRes] = await Promise.all([
-      supabase.from('donors').select('id, amount_pkr, date, payment_status, is_verified, project_id, announced_amount_pkr').eq('portal_user_id', user.id).order('date', { ascending: false }),
+      supabase.from('donors').select('id, amount_pkr, date, payment_status, is_verified, project_id, announced_amount_pkr, projects(title, title_ur, status)').eq('portal_user_id', user.id).order('date', { ascending: false }),
       user.donor_account_id ? supabase.from('accounts').select('donor_account_no, opening_balance').eq('id', user.donor_account_id).single() : Promise.resolve({ data: null }),
       user.donor_account_id ? supabase.from('ledger_entries').select('id, entry_date, particular, debit, credit').eq('account_id', user.donor_account_id)
         .order('entry_date', { ascending: true }).order('created_at', { ascending: true }) : Promise.resolve({ data: [] }),
@@ -103,7 +112,12 @@ function PortalStatementInner() {
   const partialPoolReceipts = poolReceipts.filter((p) => p.amount_pkr < p.announced_amount_pkr)
 
   const pendingItems: PendingItem[] = [
-    ...pledges.map((p): PendingItem => ({ key: `donor:${p.id}`, kind: 'donor', id: p.id, amount: p.amount_pkr, label: t('p.generalGiving'), date: p.date })),
+    ...pledges.map((p): PendingItem => {
+      const proj = Array.isArray(p.projects) ? p.projects[0] : p.projects
+      const label = proj ? (isUrdu && proj.title_ur ? proj.title_ur : proj.title) : t('p.generalGiving')
+      const note = proj?.status === 'upcoming' ? t('p.votingPledgeNote') : undefined
+      return { key: `donor:${p.id}`, kind: 'donor', id: p.id, amount: p.amount_pkr, label, date: p.date, note }
+    }),
     ...poolNeedsPay.map((p): PendingItem => ({ key: `pool:${p.id}`, kind: 'pool', id: p.id, amount: p.amount_pkr, label: p.particular, date: p.date })),
   ]
 
@@ -186,6 +200,7 @@ function PortalStatementInner() {
                 <div className="min-w-0">
                   <p className="font-sans text-[15px] font-bold">{fmt(item.amount)}</p>
                   <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{item.label} · {t('p.pledgedOn')} {new Date(item.date).toLocaleDateString('en-GB')}</p>
+                  {item.note && <p className="font-sans text-[11.5px] text-amber-700 mt-0.5">{item.note}</p>}
                 </div>
               </div>
             </button>

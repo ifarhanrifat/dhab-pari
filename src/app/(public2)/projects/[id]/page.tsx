@@ -30,6 +30,7 @@ interface Project {
   // this exact field (see /projects/page.tsx's CompletedCard) for the same
   // situation; this page just never fetched or used it.
   proposal_image_url: string | null
+  proposed_by_portal_user_id: string | null
 }
 interface AcademyBatch {
   id: string; project_id: string; label: string; label_ur: string | null; schedule_note: string | null; schedule_note_ur: string | null
@@ -151,11 +152,15 @@ export default function ProjectDetailPage() {
   const [testimonialVideo, setTestimonialVideo] = useState<{ video_url: string; title: string; title_ur: string | null } | null>(null)
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(-1)
+  // Real ask, 2026-12-09: show who suggested this project (same safe
+  // public-name lookup already used for comments/volunteers — no new
+  // exposure, just not wired up here before).
+  const [proposerName, setProposerName] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const supabase = createClient()
     const [{ data: p }, { data: v }, { data: a }, { data: expenseAcct }, { data: voteRows }, { data: commentRows }] = await Promise.all([
-      supabase.from('projects').select('id, title, display_name, description, status, budget_pkr, category, location, location_ur, vote_target, minimum_monthly_commitment_pkr, funding_model, monthly_operating_cost_pkr, hide_fees, intro_video_id, testimonial_video_id, before_image_url, after_image_url, proposal_image_url').eq('id', id).single(),
+      supabase.from('projects').select('id, title, display_name, description, status, budget_pkr, category, location, location_ur, vote_target, minimum_monthly_commitment_pkr, funding_model, monthly_operating_cost_pkr, hide_fees, intro_video_id, testimonial_video_id, before_image_url, after_image_url, proposal_image_url, proposed_by_portal_user_id').eq('id', id).single(),
       supabase.from('donors_public').select('id, name, amount_pkr, date, is_verified, payment_status').eq('project_id', id).eq('is_verified', true).order('amount_pkr', { ascending: false }),
       supabase.from('donors_public').select('id, name, amount_pkr, date, is_verified, payment_status').eq('project_id', id).eq('is_verified', false).order('date', { ascending: false }),
       supabase.from('project_accounts_public').select('id').eq('project_id', id).maybeSingle(),
@@ -163,6 +168,11 @@ export default function ProjectDetailPage() {
       supabase.from('project_comments_public').select('*').eq('project_id', id).order('created_at', { ascending: false }),
     ])
     setProject(p ?? null)
+    if (p?.proposed_by_portal_user_id) {
+      supabase.rpc('portal_public_name', { p_portal_user_id: p.proposed_by_portal_user_id }).then(({ data }) => setProposerName((data as string) ?? null))
+    } else {
+      setProposerName(null)
+    }
     setVerified(v ?? [])
     setAnnounced(a ?? [])
     setVotes(voteRows ?? [])
@@ -313,6 +323,11 @@ export default function ProjectDetailPage() {
     const { error } = await supabase.from('project_votes').insert({ project_id: id, portal_user_id: portalUser.id })
     setVoting(false)
     if (error) { toast.error(friendlyError(error)); return }
+    // Real ask, 2026-12-09: offer to announce a pledge right after voting
+    // -- a voter who clearly wants this project built is the best moment
+    // to ask, rather than leaving it to a separate button they may never
+    // notice.
+    toast.success(tr('x.voteCastToast'), { action: { label: tr('x.announcePledge'), onClick: () => setShowAnnounce(true) } })
     load()
   }
 
@@ -528,20 +543,27 @@ export default function ProjectDetailPage() {
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
               <p className="font-heading text-[15px] font-bold text-blue-900">{votes.length} / {project.vote_target ?? '—'} {tr('x.votesLabel')}</p>
+              {proposerName && (
+                <p className="font-sans text-[12.5px] text-blue-700/80 mt-0.5">{tr('home.proposedBy').replace('{name}', proposerName)}</p>
+              )}
               {project.minimum_monthly_commitment_pkr && (
                 <p className="font-sans text-[14px] text-blue-700 mt-1">{tr('x.proposerCommittedMonthly').replace('{amount}', fmt(project.minimum_monthly_commitment_pkr))}</p>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <ProjectShareCard
                 projectId={project.id} title={project.display_name || project.title}
                 imageUrl={project.after_image_url ?? project.proposal_image_url ?? project.before_image_url}
                 isVotingOpen isUrdu={isUrdu}
                 variant="button" label={tr('x.shareForVotes')}
-                className="flex items-center gap-2 border-2 border-blue-600 text-blue-700 px-4 py-3 rounded-xl font-sans font-semibold hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
+                className="flex items-center gap-1.5 whitespace-nowrap border-2 border-blue-600 text-blue-700 px-3 py-2.5 rounded-xl font-sans text-[13px] font-semibold hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
               />
-              <button onClick={castVote} disabled={voting || !!myVoteId} className={`flex items-center gap-2 px-6 py-3 rounded-xl font-sans font-semibold transition-all disabled:opacity-100 ${myVoteId ? 'bg-blue-100 text-blue-700 border-2 border-blue-600 cursor-default' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50'}`}>
-                <Vote size={16} /> {myVoteId ? tr('x.votedLabel') : tr('x.voteForProjectBtn')}
+              <button onClick={castVote} disabled={voting || !!myVoteId} className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl font-sans text-[13px] font-semibold transition-all disabled:opacity-100 ${myVoteId ? 'bg-blue-100 text-blue-700 border-2 border-blue-600 cursor-default' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50'}`}>
+                <Vote size={15} /> {myVoteId ? tr('x.votedLabel') : tr('x.voteForProjectBtn')}
+              </button>
+              <button onClick={() => (portalUser ? setShowAnnounce(true) : router.push(`/portal/login?next=/projects/${id}`))}
+                className="flex items-center gap-1.5 whitespace-nowrap border-2 border-dp2-primary text-dp2-primary px-3 py-2.5 rounded-xl font-sans text-[13px] font-semibold hover:bg-dp2-primary hover:text-white transition-all cursor-pointer">
+                <Megaphone size={15} /> {tr('x.announcePledge')}
               </button>
             </div>
           </div>
@@ -811,6 +833,9 @@ export default function ProjectDetailPage() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-heading text-[17px] md:text-[21px] font-bold text-dp2-primary mb-4">{tr('x.announcePledge')}</h2>
             <p className="font-sans text-[14px] text-slate-500 mb-4">No payment needed now — your name shows in Announced until you pay. Pay anytime from your portal.</p>
+            {project?.status === 'upcoming' && (
+              <p className="font-sans text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">{tr('x.announcePledgeVotingNote')}</p>
+            )}
             <input type="number" min={1} value={announceAmount || ''} onChange={(e) => setAnnounceAmount(+e.target.value)} placeholder="Amount (PKR)" className="input-field mb-4" />
             <button onClick={submitAnnounce} disabled={announcing} className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans font-semibold cursor-pointer hover:bg-dp2-primary transition-all disabled:opacity-50">
               {announcing ? tr('x.announcingPledge') : tr('x.announcePledge')}

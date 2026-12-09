@@ -78,7 +78,7 @@ export default async function HomePage() {
     // directly under Ongoing Projects.
     supabase
       .from('projects')
-      .select('id, title, title_ur, display_name, category, location, description, budget_pkr, vote_target, proposal_image_url')
+      .select('id, title, title_ur, display_name, category, location, description, budget_pkr, vote_target, proposal_image_url, proposed_by_portal_user_id')
       .eq('status', 'upcoming')
       .eq('unlisted', false)
       .order('created_at', { ascending: false })
@@ -195,6 +195,18 @@ export default async function HomePage() {
     : { data: [] as { project_id: string }[] }
   const voteCountByProject: Record<string, number> = {}
   for (const v of suggestedVoteRows ?? []) voteCountByProject[v.project_id] = (voteCountByProject[v.project_id] ?? 0) + 1
+  // Real ask, 2026-12-09: "there will be name of the suggested member who
+  // suggested this project" -- portal_public_name() (336) is the existing
+  // safe public-name lookup used elsewhere for exactly this (project
+  // comments, volunteers), so no new exposure here.
+  const proposerIds = [...new Set(suggestedProjects.map((p) => p.proposed_by_portal_user_id).filter((x): x is string => !!x))]
+  const proposerNameById: Record<string, string> = {}
+  if (proposerIds.length > 0) {
+    await Promise.all(proposerIds.map(async (pid) => {
+      const { data } = await supabase.rpc('portal_public_name', { p_portal_user_id: pid })
+      if (data) proposerNameById[pid] = data as string
+    }))
+  }
 
   // Real ledger totals, not the unused manual spent_pkr column — same fix
   // already applied on /projects, just never carried over to this page's
@@ -339,6 +351,7 @@ export default async function HomePage() {
         id: p.id, title: p.title, title_ur: p.title_ur, display_name: p.display_name, category: p.category,
         budget_pkr: p.budget_pkr ?? 0, vote_target: p.vote_target ?? 0, voteCount: voteCountByProject[p.id] ?? 0,
         coverUrl: isHealthCategory(p.category) ? HEALTH_COVER_IMAGE : (p.proposal_image_url ?? null),
+        proposerName: p.proposed_by_portal_user_id ? (proposerNameById[p.proposed_by_portal_user_id] ?? null) : null,
       }))}
       news={news.map((n) => ({ id: n.id, title: n.title, title_ur: n.title_ur, category: n.category, content: n.content, content_ur: n.content_ur, is_featured: n.is_featured }))}
       videos={videos.map((v) => ({ id: v.id, title: v.title, title_ur: v.title_ur, thumbnail_url: v.thumbnail_url, duration_seconds: v.duration_seconds }))}

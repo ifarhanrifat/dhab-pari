@@ -36,7 +36,7 @@ interface Project {
 }
 interface SuggestedProject {
   id: string; title: string; title_ur: string | null; display_name: string | null; category: string | null
-  budget_pkr: number; vote_target: number; voteCount: number; coverUrl: string | null
+  budget_pkr: number; vote_target: number; voteCount: number; coverUrl: string | null; proposerName: string | null
 }
 interface Home2Props {
   projects: Project[]
@@ -454,18 +454,20 @@ export function Home2(props: Home2Props) {
               surface the same "upcoming" proposals /projects already has
               a voting card for, right here under Ongoing Projects, so a
               villager doesn't have to already know /projects exists to
-              ever see one. Deliberately a dashed border + Vote badge
-              (vs. the solid border + status badge above) so it visually
-              reads as "not funded yet, needs your vote" at a glance, and
-              a votes-vs-target bar instead of a spend progress bar.
-              Clicking through lands on the exact same /projects/[id]
-              page (and Vote button) as any other project — no separate
-              voting mechanism built here. */}
+              ever see one. Redesigned per direct feedback, 2026-12-09:
+              a real explanatory heading sentence (not just a short
+              label), bigger/clearer vote-stat tiles (the old thin text
+              row read as disconnected from its own numbers), a blinking
+              red "Vote Now" corner ribbon so it actually grabs the eye,
+              and the proposer's own name so a voter sees whose idea it
+              is. Clicking through still lands on the exact same
+              /projects/[id] page (and Vote button) as any other project
+              — no separate voting mechanism built here. */}
           {site.donorsEnabled && props.suggestedProjects.length > 0 && (
             <section className="flex flex-col gap-2">
-              <div className="flex items-center justify-between px-0.5">
-                <h2 className="text-[12.5px] font-bold uppercase tracking-wide text-dp2-primary">🗳️ {t('home.suggestedProjects', 'Suggested Projects')}</h2>
-                <Link href="/projects" className="text-[11px] font-semibold text-dp2-primary-dark">{t('home.viewAll', 'View All')}</Link>
+              <div className="flex items-center justify-between px-0.5 gap-2">
+                <h2 className="text-[11.5px] font-bold text-dp2-primary leading-tight">🗳️ {t('home.suggestedProjectsHeading', 'Future projects that need your vote to get started')}</h2>
+                <Link href="/projects" className="shrink-0 text-[11px] font-semibold text-dp2-primary-dark">{t('home.viewAll', 'View All')}</Link>
               </div>
               <Carousel2
                 autoMs={5600}
@@ -473,23 +475,34 @@ export function Home2(props: Home2Props) {
                 render={(p) => {
                   const pct = p.vote_target > 0 ? Math.min(100, Math.round((p.voteCount / p.vote_target) * 100)) : 0
                   return (
-                    <Link href={`/projects/${p.id}`} className="relative block h-[172px] rounded-2xl border-2 border-dashed border-dp2-gold bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
-                      <div className="flex items-start gap-3">
+                    <Link href={`/projects/${p.id}`} className="relative block h-[208px] rounded-2xl border-2 border-dashed border-dp2-gold bg-white shadow-[0_3px_10px_rgba(0,0,0,.08)] p-4 pt-3 flex flex-col overflow-hidden">
+                      <span className="absolute top-3 start-0 bg-red-600 text-white text-[9.5px] font-extrabold px-3 py-1 rounded-e-full shadow-md animate-pulse tracking-wide">
+                        {t('home.voteNow', 'Vote Now')}
+                      </span>
+                      <div className="flex items-start gap-3 mt-6">
                         <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-dp2-card-border bg-dp2-surface flex items-center justify-center">
                           {p.coverUrl ? <ImageSlot2 src={p.coverUrl} placeholder="" /> : <Vote size={24} className="text-dp2-primary-dark" />}
                         </div>
-                        <div className="min-w-0 flex-1 flex flex-col gap-1.5 pt-1">
-                          <span className="self-start flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-dp2-primary-dark text-white"><Vote size={10} /> {t('home.voteNow', 'Vote Now')}</span>
-                          <span className="text-[13px] font-bold text-dp2-primary-dark line-clamp-2">{p.display_name || p.title}</span>
+                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                          <span className="text-[13.5px] font-bold text-dp2-primary-dark line-clamp-2 leading-snug">{p.display_name || p.title}</span>
+                          {p.proposerName && (
+                            <span className="text-[10px] text-slate-400 truncate">{t('home.proposedBy', 'Suggested by {name}').replace('{name}', p.proposerName)}</span>
+                          )}
                         </div>
                       </div>
                       <div className="mt-auto">
                         <div className="h-[5px] rounded-full bg-dp2-card-border overflow-hidden">
                           <div className="h-full rounded-full bg-dp2-gold" style={{ width: `${pct}%` }} />
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 text-[10.5px] mt-2">
-                          <div><div className="text-slate-400">{t('home.currentVotes', 'Current Votes')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.voteCount}</div></div>
-                          <div><div className="text-slate-400">{t('home.votesNeeded', 'Votes Needed')}</div><div dir="ltr" className="font-bold text-dp2-primary-dark">{p.vote_target}</div></div>
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          <div className="rounded-lg bg-dp2-surface border border-dp2-card-border px-2 py-1.5 text-center">
+                            <div className="text-[9.5px] text-slate-400 font-semibold leading-tight">{t('home.currentVotes', 'Votes Received')}</div>
+                            <div dir="ltr" className="text-[19px] font-extrabold text-dp2-primary-dark leading-tight">{p.voteCount}</div>
+                          </div>
+                          <div className="rounded-lg bg-dp2-surface border border-dp2-card-border px-2 py-1.5 text-center">
+                            <div className="text-[9.5px] text-slate-400 font-semibold leading-tight">{t('home.votesNeeded', 'Votes Needed')}</div>
+                            <div dir="ltr" className="text-[19px] font-extrabold text-dp2-gold leading-tight">{p.vote_target}</div>
+                          </div>
                         </div>
                       </div>
                     </Link>
