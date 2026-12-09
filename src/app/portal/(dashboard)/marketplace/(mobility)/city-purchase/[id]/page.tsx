@@ -48,6 +48,7 @@ interface RequestDetail {
   approved_at?: string | null; driver_confirmed_at?: string | null; deliver_by?: string | null
   trip_preference?: 'one_way' | 'two_way'; service_fee_floor_pkr?: number | null; area?: string
   scheduled_date?: string | null; scheduled_time?: string | null
+  cancellation_fee_pkr?: number | null; cancelled_at?: string | null
 }
 interface PriceQuote {
   trip_mode: 'carry_back' | 'dedicated'; leg_pkr: number; distance_fare_pkr: number; urgency_premium_pkr: number; urgency_premium_pct: number
@@ -306,6 +307,29 @@ export default function CityPurchaseDetailPage() {
         <div className="bg-[#F9F9F6] border border-[#e5e2d0] rounded-2xl p-3.5 text-center">
           <XCircle size={18} className="text-red-600 mx-auto mb-1" />
           <p className="text-[13px] font-semibold text-[#1e293b]">{t('vp.noAnswerNote')}</p>
+        </div>
+      )}
+
+      {/* Real bug, investigated deeply: cancellation_fee_pkr was computed
+          and written to the row (cancel_city_purchase_request, 772) the
+          moment a rider cancelled after the driver had already bought
+          the goods, but nothing ever read it back -- neither party had
+          anywhere to see it again after the notification that announced
+          it scrolled away. There is no in-app wallet for this (same as
+          every other peer-to-peer fee in this app -- settled in person,
+          by design), so this card is the durable record both sides can
+          always come back to, not a payment itself. */}
+      {request.status === 'cancelled' && !!request.cancellation_fee_pkr && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+          <p className="text-[13px] font-bold text-amber-900 flex items-center gap-1.5"><XCircle size={14} className="text-amber-700" /> {t('cpx.cancellationFeeHeading')}</p>
+          <p className="text-[12px] text-amber-800 mt-1">{t('cpx.cancellationFeeNote')}</p>
+          <div className="flex justify-between items-baseline mt-2 pt-2 border-t border-amber-200">
+            <span className="text-[13px] font-semibold text-amber-900">{t('cpx.cancellationFeeAmountLabel')}</span>
+            <span className="ltr-num text-[18px] font-extrabold text-amber-900">₨{fmt(request.cancellation_fee_pkr)}</span>
+          </div>
+          {request.accepted_owner_mobile && !isAcceptedDriver && (
+            <a href={`tel:${request.accepted_owner_mobile}`} className="inline-flex items-center gap-1 text-[12px] font-semibold text-amber-900 mt-2"><Phone size={11} /> {request.accepted_owner_name}</a>
+          )}
         </div>
       )}
 

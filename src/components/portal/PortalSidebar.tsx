@@ -360,20 +360,15 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // A group shows the moment at least one child would have on its own, and
   // carries only the children that actually passed — same derivation as
   // AdminSidebar, nothing about who sees which leaf changes.
-  // Real gap found live, 2026-11-09: "from where the drivers will
-  // register their vehicles because there is no navigation button in
-  // the portal" — submit_vehicle_registration (self-serve request ->
-  // admin_approve_vehicle_registration) already exists and works, but
-  // "My Vehicle" only ever appeared here once hasVehicle was already
-  // true, which only becomes true AFTER that approval — so a brand new
-  // driver had no way to even find the registration page short of
-  // someone handing them the raw URL. Swapped for "Register as a
-  // Driver" pointing at the registration form until they're approved.
+  // Real gap found live, 2026-11-09, since reverted 2026-12-09: "My
+  // Vehicle" used to swap to "Register as a Driver" when a user had no
+  // vehicle yet, since there was no other way to find the registration
+  // form. That standalone duplicate entry is now removed -- "Become Our
+  // Partner" (ungated, links to the same /my-vehicle/register form) is
+  // the one real discovery path for this now, so My Vehicle goes back to
+  // simply being hidden via requiresVehicleKeeper until a vehicle exists.
   const visibleMenuItems: MenuEntry[] = menuItems
     .map((entry) => {
-      if (!isGroup(entry) && entry.href === '/portal/my-vehicle' && !hasVehicle) {
-        return { ...entry, href: '/portal/my-vehicle/register', label: 'Register as a Driver', tKey: 'portal.registerVehicle', requiresVehicleKeeper: false }
-      }
       // 860: a fleet owner/staff member with no personal vehicle of their
       // own gets sent straight to the new separate fleet shell, never
       // into the single-driver my-vehicle one (that redirect was the

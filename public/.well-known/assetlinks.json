@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dhabpari.app",
+      "sha256_cert_fingerprints": [
+        "2C:BC:8F:C0:BD:68:3E:5E:9E:A6:E7:74:C1:18:09:80:40:7A:53:D6:1D:48:31:77:74:FD:B9:B2:33:46:5B:70"
+      ]
+    }
+  }
+]
