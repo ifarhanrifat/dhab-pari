@@ -275,21 +275,6 @@ export default function CityPurchasePage() {
         {area === 'out_of_city' && <p className="text-[11px] text-[#92400e] mt-1">{t('vp.bikeDisabledOutOfCityNote')}</p>}
       </div>
 
-      {/* Real ask, 2026-12-09: "move the input of the extra fee where we
-          are selecting the vehicles in the fee area" -- was sitting
-          right after the map, well before any fee ever shows on screen.
-          Moved here, directly under the vehicle (ride type) choice and
-          right before the fee tiers below start showing real numbers. */}
-      <div className="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-3 flex items-center gap-3">
-        <span className="text-[12.5px] font-bold text-[#1e293b] shrink-0">{t('vp.additionalTipLabel')}</span>
-        <div dir="ltr" className="flex items-center border border-[#e5e2d0] rounded-xl overflow-hidden bg-white shrink-0">
-          <button onClick={() => setTipPkr((v) => Math.max(0, v - 50))} className="w-8 h-8 border-0 text-[#166534] font-extrabold cursor-pointer">−</button>
-          <span className="w-16 text-center font-extrabold text-[13px] ltr-num">{fmt(tipPkr)}</span>
-          <button onClick={() => setTipPkr((v) => v + 50)} className="w-8 h-8 border-0 text-[#166534] font-extrabold cursor-pointer">+</button>
-        </div>
-        <span className="text-[10.5px] text-[#92400e] flex-1 min-w-0">{t('vp.additionalTipHint')}</span>
-      </div>
-
       <div>
         <label className="block text-[12px] font-semibold text-[#64748b] mb-1">{t('mb.paymentMethodsHeading')}</label>
         <div className="flex flex-wrap gap-1.5">
@@ -377,6 +362,19 @@ export default function CityPurchasePage() {
         })}
         <p className="text-[10.5px] text-[#94a3b8]">{t('cpx.detourRule')}</p>
         <p className="text-[10.5px] text-[#94a3b8]">{t('cpx.feeFixed')} {t('vp.goodsCostSeparateNote')}</p>
+      </div>
+
+      {/* Real ask, 2026-12-09: "move it below where all the fee are
+          displaying" -- after the urgency tiers and the one-way/two-way
+          fee cards above, not sitting up near the vehicle choice. */}
+      <div className="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-3 flex items-center gap-3">
+        <span className="text-[12.5px] font-bold text-[#1e293b] shrink-0">{t('vp.additionalTipLabel')}</span>
+        <div dir="ltr" className="flex items-center border border-[#e5e2d0] rounded-xl overflow-hidden bg-white shrink-0">
+          <button onClick={() => setTipPkr((v) => Math.max(0, v - 50))} className="w-8 h-8 border-0 text-[#166534] font-extrabold cursor-pointer">−</button>
+          <span className="w-16 text-center font-extrabold text-[13px] ltr-num">{fmt(tipPkr)}</span>
+          <button onClick={() => setTipPkr((v) => v + 50)} className="w-8 h-8 border-0 text-[#166534] font-extrabold cursor-pointer">+</button>
+        </div>
+        <span className="text-[10.5px] text-[#92400e] flex-1 min-w-0">{t('vp.additionalTipHint')}</span>
       </div>
 
       <div className="flex flex-col gap-1.5 text-[11.5px] text-[#1e3a5f] bg-[#eff6ff] border border-[#bfdbfe] rounded-xl p-2.5">

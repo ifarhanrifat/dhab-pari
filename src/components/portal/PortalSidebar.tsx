@@ -111,11 +111,17 @@ const menuItems: MenuEntry[] = [
   },
   // Real bug found live, 2026-12-08: /portal/marketplace has no page of
   // its own at all (only sub-routes do) -- this link 404d for every
-  // logged-in user who clicked it. /travel is the real day-to-day hub
-  // (confirmed via MobilityBottomNav's own "home" tab). activeMatch keeps
-  // this item highlighted across the whole section (buses/shops/etc),
-  // same as the old /portal/marketplace href did via plain prefix match.
-  { href: '/portal/marketplace/travel', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
+  // logged-in user who clicked it. First fix pointed it at /travel (the
+  // mobility/rides hub) since that was A real page -- but real report,
+  // 2026-12-09: that's not what "Marketplace" means to a villager here,
+  // it's the actual shops-and-vehicle-routes browse page that already
+  // exists at the public /marketplace route (it works fine signed in
+  // too -- same pattern Village Events/Chanda below already use,
+  // linking out of the portal section to a public2 page). activeMatch
+  // keeps this item highlighted across the whole /portal/marketplace/*
+  // section (buses/shops/travel/etc) even though the click target is
+  // now outside it, same as the first fix already did.
+  { href: '/marketplace', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
   { href: '/portal/classifieds', label: 'Buy & Sell', tKey: 'portal.classifieds', icon: Tag },
   { href: '/portal/my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, requiresShopKeeper: true },
   { href: '/portal/my-vehicle', label: 'My Vehicle', tKey: 'portal.myVehicle', icon: Bus, requiresVehicleKeeper: true },
