@@ -125,6 +125,13 @@ const menuItems: MenuEntry[] = [
   { href: '/portal/classifieds', label: 'Buy & Sell', tKey: 'portal.classifieds', icon: Tag },
   { href: '/portal/my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, requiresShopKeeper: true },
   { href: '/portal/my-vehicle', label: 'My Vehicle', tKey: 'portal.myVehicle', icon: Bus, requiresVehicleKeeper: true },
+  // Real gap, 2026-12-09: vehicle registration, fleet creation, and now
+  // shop registration (1032) each had their own real self-service flow
+  // but no single place introducing all of them together with their
+  // benefits -- a villager had to already know each one existed.
+  // Ungated (unlike My Shop/My Vehicle above): this is precisely for
+  // someone who does NOT have any of these yet.
+  { href: '/portal/partner', label: 'Become Our Partner', tKey: 'partner.navLabel', icon: UserPlus },
   {
     groupKey: 'support', label: 'Get Involved & Support', tKey: 'portal.groupSupport', icon: HandHeart,
     children: [

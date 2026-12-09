@@ -57,7 +57,11 @@ export function HeroWeatherDate() {
     // overall height/padding is untouched; this just needs to take up
     // less of it so the verse underneath has more room.
     <div dir="ltr" className="relative grid grid-cols-2 gap-2">
-      <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-0.5 text-start">
+      {/* Real report, 2026-12-09: this box never navigated anywhere at
+          all -- a plain div, unlike the date box beside it which already
+          links to /moon-finder. A real public weather page exists at
+          /weather; this just never pointed at it. */}
+      <Link href="/weather" dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2 py-0.5 text-start">
         <span className="shrink-0 text-base leading-none">☀️</span>
         <div className="min-w-0 flex flex-col">
           {weather ? (
@@ -71,7 +75,7 @@ export function HeroWeatherDate() {
             <span className="text-[10px] leading-[1.35] text-green-100">…</span>
           )}
         </div>
-      </div>
+      </Link>
       {/* Real gap found live on device: the old DateCard's moon icon
           opened the moon-finder camera tool (same icon in the header too)
           -- lost when this compact hero row replaced DateCard outright.

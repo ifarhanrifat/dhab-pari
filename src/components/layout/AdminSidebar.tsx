@@ -241,6 +241,7 @@ const menuItems: MenuEntry[] = [
       { href: '/admin/shops', label: 'Shops', tKey: 'nav.shops', icon: Store, system: 'donors_projects' },
       { href: '/admin/vehicles', label: 'Vehicles', tKey: 'nav.vehicles', icon: Bus, system: 'donors_projects' },
       { href: '/admin/vehicle-registrations', label: 'Vehicle Registrations', tKey: 'nav.vehicleRegistrations', icon: UserPlus, system: 'donors_projects' },
+      { href: '/admin/shop-registrations', label: 'Shop Registrations', tKey: 'nav.shopRegistrations', icon: UserPlus, system: 'donors_projects' },
       { href: '/admin/shadi-bookings', label: 'Shadi Bookings', tKey: 'nav.shadiBookings', icon: Users2, system: 'donors_projects' },
       { href: '/admin/equipment-advances', label: 'Machinery Advances', tKey: 'nav.equipmentAdvances', icon: Wrench, system: 'donors_projects' },
       { href: '/admin/fare-policies', label: 'Fare Policies', tKey: 'nav.farePolicies', icon: Receipt, system: 'donors_projects' },
