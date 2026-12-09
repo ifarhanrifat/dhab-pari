@@ -321,6 +321,20 @@ export default function CityPurchaseDetailPage() {
             )}
           </div>
 
+          {/* Real ask, 2026-12-09: "why not full payment display along
+              with purchase products price" -- then "the extra payment
+              is displaying at wrong spot" once it was added below the
+              itemized breakdown. Moved up to be the headline figure
+              right under who's doing the delivery -- the one number
+              this whole card exists to answer -- with the line-by-line
+              breakdown underneath for whoever wants the detail. Uses
+              the real purchased cost once the driver has bought the
+              item, the original budget estimate before that. */}
+          <div className="mt-2.5 pt-2.5 border-t border-[#f1f5f9] flex justify-between items-baseline">
+            <span className="text-[13px] font-bold text-[#1e293b]">{t('cpx.fullPaymentLabel')}</span>
+            <span className="ltr-num text-[20px] font-black text-[#166534]">₨{fmt((request.total_fare_pkr ?? 0) + (request.actual_goods_cost_pkr ?? request.goods_budget_pkr ?? 0))}</span>
+          </div>
+
           {request.trip_mode && (
             <span className={`inline-block mt-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${request.trip_mode === 'carry_back' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#e0e7ff] text-[#3730a3]'}`}>
               {request.trip_mode === 'carry_back' ? `🚗↩ ${t('cpx.carryTitle')}` : `🚗⇄ ${t('cpx.dedicatedTitle')}`}
@@ -336,7 +350,7 @@ export default function CityPurchaseDetailPage() {
             {!!request.tip_pkr && (
               <div className="flex justify-between"><span className="text-[#64748b]">{t('vp.additionalTipLabel')}</span><span className="ltr-num text-[#1e293b]">{fmt(request.tip_pkr)}</span></div>
             )}
-            <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#f1f5f9]"><span className="text-[#1e293b]">{t('vp.totalLabel')}</span><span className="ltr-num text-[#166534]">{fmt(request.total_fare_pkr ?? 0)}</span></div>
+            <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#f1f5f9]"><span className="text-[#1e293b]">{t('cpx.deliveryTotalLabel')}</span><span className="ltr-num text-[#166534]">{fmt(request.total_fare_pkr ?? 0)}</span></div>
             {request.goods_budget_pkr > 0 && <div className="flex justify-between"><span className="text-[#64748b]">{t('vp.goodsBudgetEstimateLabel')}</span><span className="ltr-num text-[#1e293b]">{fmt(request.goods_budget_pkr)}</span></div>}
             {request.actual_goods_cost_pkr != null && <div className="flex justify-between"><span className="text-[#64748b]">{t('vp.actualGoodsCostLabel')}</span><span className="ltr-num text-[#1e293b]">{fmt(request.actual_goods_cost_pkr)}</span></div>}
           </div>
