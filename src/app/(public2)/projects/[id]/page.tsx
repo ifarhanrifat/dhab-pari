@@ -329,10 +329,6 @@ export default function ProjectDetailPage() {
     const { error } = await supabase.from('project_votes').insert({ project_id: id, portal_user_id: portalUser.id })
     setVoting(false)
     if (error) { toast.error(friendlyError(error)); return }
-    // Real ask, 2026-12-09: the same button now turns into "Announce a
-    // Pledge" once voted (see the merged button below) -- just a plain
-    // confirmation here, no separate toast action needed on top of it.
-    toast.success(tr('x.voteCastToast'))
     load()
   }
 
@@ -555,11 +551,10 @@ export default function ProjectDetailPage() {
                 <p className="font-sans text-[14px] text-blue-700 mt-1">{tr('x.proposerCommittedMonthly').replace('{amount}', fmt(project.minimum_monthly_commitment_pkr))}</p>
               )}
             </div>
-            {/* Real ask, 2026-12-09: drop the separate 3rd "Announce a
-                Pledge" button -- once voted, the vote button itself turns
-                into the announce-pledge action (nothing useful left for
-                it to do once a vote can't be retracted), so there are
-                only ever 2 buttons here, always on one row. */}
+            {/* Real instruction, 2026-12-09: pledging on a still-voting
+                project was testing-only -- reverted back to just Share +
+                Vote, no announce-pledge capability here (donors.project_
+                accepts_donations() rejects 'upcoming' again, 1030). */}
             <div className="flex items-center gap-2">
               <ProjectShareCard
                 projectId={project.id} title={project.display_name || project.title}
@@ -568,12 +563,8 @@ export default function ProjectDetailPage() {
                 variant="button" label={tr('x.shareForVotes')}
                 className="flex items-center gap-1.5 whitespace-nowrap border-2 border-blue-600 text-blue-700 px-3 py-2.5 rounded-xl font-sans text-[13px] font-semibold hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
               />
-              <button
-                onClick={() => (myVoteId ? setShowAnnounce(true) : castVote())}
-                disabled={voting}
-                className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl font-sans text-[13px] font-semibold transition-all disabled:opacity-50 ${myVoteId ? 'border-2 border-dp2-primary text-dp2-primary hover:bg-dp2-primary hover:text-white cursor-pointer' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer'}`}
-              >
-                {myVoteId ? <Megaphone size={15} /> : <Vote size={15} />} {myVoteId ? tr('x.announcePledge') : tr('x.voteForProjectBtn')}
+              <button onClick={castVote} disabled={voting || !!myVoteId} className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl font-sans text-[13px] font-semibold transition-all disabled:opacity-100 ${myVoteId ? 'bg-blue-100 text-blue-700 border-2 border-blue-600 cursor-default' : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50'}`}>
+                <Vote size={15} /> {myVoteId ? tr('x.votedLabel') : tr('x.voteForProjectBtn')}
               </button>
             </div>
           </div>
@@ -843,9 +834,6 @@ export default function ProjectDetailPage() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-heading text-[17px] md:text-[21px] font-bold text-dp2-primary mb-4">{tr('x.announcePledge')}</h2>
             <p className="font-sans text-[14px] text-slate-500 mb-4">No payment needed now — your name shows in Announced until you pay. Pay anytime from your portal.</p>
-            {project?.status === 'upcoming' && (
-              <p className="font-sans text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">{tr('x.announcePledgeVotingNote')}</p>
-            )}
             <input type="number" min={1} value={announceAmount || ''} onChange={(e) => setAnnounceAmount(+e.target.value)} placeholder="Amount (PKR)" className="input-field mb-4" />
             <button onClick={submitAnnounce} disabled={announcing} className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans font-semibold cursor-pointer hover:bg-dp2-primary transition-all disabled:opacity-50">
               {announcing ? tr('x.announcingPledge') : tr('x.announcePledge')}

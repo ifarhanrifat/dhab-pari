@@ -115,8 +115,7 @@ function PortalStatementInner() {
     ...pledges.map((p): PendingItem => {
       const proj = Array.isArray(p.projects) ? p.projects[0] : p.projects
       const label = proj ? (isUrdu && proj.title_ur ? proj.title_ur : proj.title) : t('p.generalGiving')
-      const note = proj?.status === 'upcoming' ? t('p.votingPledgeNote') : undefined
-      return { key: `donor:${p.id}`, kind: 'donor', id: p.id, amount: p.amount_pkr, label, date: p.date, note }
+      return { key: `donor:${p.id}`, kind: 'donor', id: p.id, amount: p.amount_pkr, label, date: p.date }
     }),
     ...poolNeedsPay.map((p): PendingItem => ({ key: `pool:${p.id}`, kind: 'pool', id: p.id, amount: p.amount_pkr, label: p.particular, date: p.date })),
   ]
