@@ -76,6 +76,13 @@ export default function PortalDashboardPage() {
   const [academies, setAcademies] = useState<AcademyCard[]>([])
   const [batchFees, setBatchFees] = useState<BatchFee[]>([])
   const [funding, setFunding] = useState<Record<string, FundingRow>>({})
+  // Real report, 2026-12-09: "My Credit" (shop udhar) showed for every
+  // portal user regardless of whether they actually have any shop
+  // linked them as a credit customer -- the My Credit page itself
+  // already knows to show nothing for an unlinked user (my_credit_
+  // accounts() returns empty), this tile just never checked the same
+  // thing before deciding to show itself.
+  const [hasCredit, setHasCredit] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -95,6 +102,8 @@ export default function PortalDashboardPage() {
     }
     supabase.from('recurring_schedules').select('id', { count: 'exact', head: true })
       .eq('created_by_portal_user_id', user.id).eq('is_active', true).then(({ count }) => setActiveRecurring(count ?? 0))
+
+    supabase.rpc('my_credit_accounts').then(({ data }) => setHasCredit(((data ?? []) as unknown[]).length > 0))
 
     // Funding position (raised + spent) for whatever cards end up on
     // screen — real ledger totals for the project's own account, not the
@@ -181,7 +190,7 @@ export default function PortalDashboardPage() {
   ]
 
   const links = [
-    { href: '/portal/my-credit', label: t('sk.myCreditBtn'), icon: Wallet },
+    ...(hasCredit ? [{ href: '/portal/my-credit', label: t('sk.myCreditBtn'), icon: Wallet }] : []),
     ...(user.consumer_id ? [{ href: '/portal/water', label: t('p.waterBillsPayments'), icon: Droplets }] : []),
   ]
 

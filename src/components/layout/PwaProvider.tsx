@@ -152,6 +152,18 @@ export function PwaProvider() {
       || (window.navigator as Navigator & { standalone?: boolean }).standalone === true
     if (isStandalone) return
 
+    // Real report, 2026-12-09: "I already installed the app but that
+    // notification still appears... in the main webpage" -- a Capacitor
+    // WebView doesn't report display-mode: standalone (that's a browser-
+    // PWA concept, not a native-app one), so isStandalone above never
+    // catches someone already using the real native Android app. Same
+    // Capacitor.isNativePlatform() detection used everywhere else in this
+    // app that needs to know "are we inside the native app right now."
+    let cancelled = false
+    import('@capacitor/core').then(({ Capacitor }) => {
+      if (!cancelled && Capacitor.isNativePlatform()) setDismissed(true)
+    })
+
     // iOS never fires beforeinstallprompt — there is no programmatic install
     // at all, the user must use Share → Add to Home Screen. Worse, only
     // *Safari* can install: Chrome/Firefox/Edge on iOS are all Safari's engine

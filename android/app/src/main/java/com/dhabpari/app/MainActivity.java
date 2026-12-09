@@ -1,5 +1,7 @@
 package com.dhabpari.app;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -10,6 +12,28 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    // Real report, 2026-12-09: an https://www.dhabpari.com/... link
+    // (e.g. a shared project-voting link) needs to open this specific
+    // page inside the already-installed app, not just launch the app to
+    // whatever its default start URL is. App Links (the manifest's new
+    // autoVerify intent-filter) hands that URL to this activity as a VIEW
+    // intent -- this loads it into the existing WebView instead of
+    // ignoring it. launchMode="singleTask" (already set) means a second
+    // tap while the app is already running comes through onNewIntent,
+    // not a fresh onCreate, so both are handled the same way.
+    private void loadAppLinkIfPresent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri uri = intent.getData();
+        if (uri == null || getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().loadUrl(uri.toString());
+    }
+
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        loadAppLinkIfPresent(intent);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Explicit registration — see AppSettingsPlugin's own header comment
@@ -79,5 +103,7 @@ public class MainActivity extends BridgeActivity {
             }
             return insets;
         });
+
+        loadAppLinkIfPresent(getIntent());
     }
 }

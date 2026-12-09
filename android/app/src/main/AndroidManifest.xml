@@ -22,6 +22,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Real report, 2026-12-09: a project-voting link shared to
+                 WhatsApp opened the browser instead of this already-
+                 installed app when tapped from inside WhatsApp itself --
+                 this app never declared itself a handler for
+                 https://www.dhabpari.com links at all, so Android had no
+                 reason to offer it. android:autoVerify="true" is what
+                 makes Android actually prefer this app over the browser
+                 (Digital Asset Links verification) -- it only takes effect
+                 once /.well-known/assetlinks.json is published on the live
+                 site with this app's real signing-certificate SHA256
+                 fingerprint, and only in a freshly built + reinstalled APK,
+                 not the currently-installed one. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.dhabpari.com" />
+                <data android:scheme="https" android:host="dhabpari.com" />
+            </intent-filter>
+
         </activity>
 
         <provider

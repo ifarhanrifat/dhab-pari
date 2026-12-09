@@ -8,11 +8,16 @@
 // unconditionally ("make it visible for any condition") — this used to be
 // hidden on iOS, inside the native app itself, and permanently per-device
 // once dismissed once (localStorage), any of which could explain that
-// report. All three gates are removed on his explicit request: it now
-// always renders, on every platform, every visit, dismiss or not. The X
-// button still lets someone close it for the current page view, but that
-// no longer persists — it reappears on the next load/navigation, same as
-// every other visit.
+// report. All three gates were removed on his explicit request.
+//
+// Real report, 2026-12-09, the opposite problem: "I already installed the
+// app but that notification still appears." The native-app gate (removed
+// above) is the one that actually matters here — someone already running
+// this page *inside* the native Android app obviously has it installed,
+// so telling them to download it is simply wrong, not a preference either
+// way. Restored just that one check (Capacitor.isNativePlatform(), the
+// same detection every other native-aware file in this app already uses)
+// — iOS visibility and no-persistent-dismiss both stay exactly as asked.
 import { useEffect, useState } from 'react'
 import { Download, X, Smartphone, Share } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -29,13 +34,15 @@ export function DownloadAppBanner() {
   // UI that duplicating the ~3 lines of detection was simpler than forcing
   // one component to serve both shapes).
   const [isIos, setIsIos] = useState(false)
+  const [isNative, setIsNative] = useState(false)
 
   useEffect(() => {
     const ua = window.navigator.userAgent
     setIsIos(/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    import('@capacitor/core').then(({ Capacitor }) => setIsNative(Capacitor.isNativePlatform()))
   }, [])
 
-  if (!show) return null
+  if (!show || isNative) return null
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex items-start gap-3 bg-dp-secondary-container/40 border border-dp-secondary/25 rounded-lg px-4 py-3 mb-6 flex-wrap">
