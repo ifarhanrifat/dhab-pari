@@ -371,7 +371,7 @@ export default function CityPurchasePage() {
           )
         })}
         <p className="text-[10.5px] text-[#94a3b8]">{t('cpx.detourRule')}</p>
-        <p className="text-[10.5px] text-[#94a3b8]">{area === 'out_of_city' ? t('cpx.driverMayRaise') : t('cpx.feeFixed')} {t('vp.goodsCostSeparateNote')}</p>
+        <p className="text-[10.5px] text-[#94a3b8]">{t('cpx.feeFixed')} {t('vp.goodsCostSeparateNote')}</p>
       </div>
 
       <div className="flex flex-col gap-1.5 text-[11.5px] text-[#1e3a5f] bg-[#eff6ff] border border-[#bfdbfe] rounded-xl p-2.5">

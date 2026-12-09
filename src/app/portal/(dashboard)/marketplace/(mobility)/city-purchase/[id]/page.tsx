@@ -2,13 +2,23 @@
 
 // Live status for one City Purchase request. Same shared-screen shape as
 // dispatch/[callId] (villager and driver both land here, each sees the
-// actions their role allows), with two real additions dispatch doesn't
-// have: a driver-entered add-on fee at accept time, and a genuine two-
-// sided close (driver marks delivered, the villager separately confirms
-// received — dispatch lets the driver alone mark completion).
+// actions their role allows), with one real addition dispatch doesn't
+// have: a genuine two-sided close (driver marks delivered, the villager
+// separately confirms received — dispatch lets the driver alone mark
+// completion).
 //
 // Phase 4: re-skinned to the new design + moved under marketplace/
 // (mobility)/ — same RPCs throughout.
+//
+// Real ask, 2026-12-09: "fix the fee... let the drivers accept one or
+// leave the requests alone if they don't want" — accepting used to be a
+// 3-stage negotiation (driver quotes a fee within a committee floor/max
+// -> rider separately approves that exact price -> driver separately
+// "locks" the deal before they can even start shopping). The fee the
+// rider already saw when posting (the committee floor) is now the
+// final number, and accept_city_purchase_request folds in what those
+// other two steps used to do, so one tap lands the driver directly on
+// the purchase screen with no price-review step on either side.
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -62,11 +72,9 @@ export default function CityPurchaseDetailPage() {
   const [loading, setLoading] = useState(true)
   const [myVehicle, setMyVehicle] = useState<MyVehicleLite | null>(null)
   const [busy, setBusy] = useState(false)
-  const [addonInput, setAddonInput] = useState('')
   const [purchaseCostInput, setPurchaseCostInput] = useState('')
   const [billPath, setBillPath] = useState<string | null>(null)
   const [quote, setQuote] = useState<PriceQuote | null>(null)
-  const [riderChecked, setRiderChecked] = useState(false)
   // Editing a request nobody has accepted yet (777's update_city_purchase_request).
   const [editing, setEditing] = useState(false)
   const [eItem, setEItem] = useState('')
@@ -101,23 +109,19 @@ export default function CityPurchaseDetailPage() {
   const canRespond = myInvitation?.status === 'ringing'
   // The invited driver sees exactly what he'd be paid before accepting —
   // carry-back (one leg) or special trip (two legs), any urgency premium,
-  // and whether the shop is on his way (777).
+  // and whether the shop is on his way (777). Real ask, 2026-12-09: this
+  // used to be editable (the driver could quote above the floor, which
+  // then needed the rider to separately approve the exact price) — now
+  // read-only, the floor itself is the final fee, so there's nothing to
+  // adjust before accepting.
   useEffect(() => {
     if (!canRespond || !myVehicle) return
     let live = true
-    const id = setTimeout(() => {
-      supabase.rpc('city_purchase_quote_for_vehicle', { p_request_id: requestId, p_vehicle_id: myVehicle.id, p_addon_fee_pkr: addonInput ? Number(addonInput) : null })
-        .then(({ data }) => {
-          if (!live || !data) return
-          const q = data as PriceQuote
-          setQuote(q)
-          // Start the driver at the committee's floor — he may ask more.
-          setAddonInput((cur) => cur || String(q.fee_floor_pkr ?? q.addon_min_pkr))
-        })
-    }, 300)
-    return () => { live = false; clearTimeout(id) }
+    supabase.rpc('city_purchase_quote_for_vehicle', { p_request_id: requestId, p_vehicle_id: myVehicle.id, p_addon_fee_pkr: null })
+      .then(({ data }) => { if (live && data) setQuote(data as PriceQuote) })
+    return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canRespond, myVehicle?.id, addonInput, requestId])
+  }, [canRespond, myVehicle?.id, requestId])
   const isAcceptedDriver = !!(myVehicle && request?.accepted_vehicle_id === myVehicle.id)
   const isInitiator = !!(user && request?.initiator_portal_user_id === user.id)
 
@@ -131,21 +135,11 @@ export default function CityPurchaseDetailPage() {
   }
   const accept = async () => {
     if (!myVehicle) return
-    const addon = Number(addonInput)
-    if (!addon || addon <= 0) { toast.error(t('vp.enterServiceFeeError')); return }
     setBusy(true)
-    const { error } = await supabase.rpc('accept_city_purchase_request', { p_request_id: requestId, p_vehicle_id: myVehicle.id, p_addon_fee_pkr: addon })
+    const { error } = await supabase.rpc('accept_city_purchase_request', { p_request_id: requestId, p_vehicle_id: myVehicle.id })
     setBusy(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('vp.deliveryAcceptedToast'))
-    reload()
-  }
-  const approve = async () => {
-    setBusy(true)
-    const { error } = await supabase.rpc('approve_city_purchase_price', { p_request_id: requestId })
-    setBusy(false)
-    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(t('vp.priceApprovedToast'))
     reload()
   }
   const openEdit = () => {
@@ -165,15 +159,6 @@ export default function CityPurchaseDetailPage() {
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('cpx.editedToast'))
     setEditing(false)
-    reload()
-  }
-
-  const confirmDeal = async () => {
-    setBusy(true)
-    const { error } = await supabase.rpc('confirm_city_purchase_deal', { p_request_id: requestId })
-    setBusy(false)
-    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(t('cpx.dealLockedToast'))
     reload()
   }
 
@@ -285,8 +270,6 @@ export default function CityPurchaseDetailPage() {
           </div>
           {canRespond && (
             <div className="mt-3 pt-3 border-t border-amber-200 flex flex-col gap-2">
-              <input type="number" value={addonInput} onChange={(e) => setAddonInput(e.target.value)} placeholder={t('vp.yourServiceFeePlaceholder')} className="dp2-input text-[13.5px] bg-white" />
-              <p className="text-[11px] text-[#64748b]">{quote ? t('cpx.driverFeeHint').replace('{min}', fmt(quote.fee_floor_pkr ?? quote.addon_min_pkr)) : t('vp.serviceFeeBandHint')}</p>
               {quote && (
                 <div className="rounded-xl bg-white border border-amber-200 p-3 flex flex-col gap-1 text-[12px]">
                   <p className="font-bold text-[12.5px] text-[#1e293b]">{quote.trip_mode === 'carry_back' ? `🚗↩ ${t('cpx.carryTitle')}` : `🚗⇄ ${t('cpx.dedicatedTitle')}`}</p>
@@ -315,7 +298,7 @@ export default function CityPurchaseDetailPage() {
         </div>
       )}
 
-      {['priced', 'approved', 'purchased', 'delivered', 'completed'].includes(request.status) && (
+      {['approved', 'purchased', 'delivered', 'completed'].includes(request.status) && (
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-3.5">
           <p className="text-[13px] font-bold text-[#1e293b] flex items-center gap-1.5"><Truck size={13} className="text-[#166534]" /> {request.accepted_owner_name} · {request.accepted_vehicle_type}</p>
           {request.accepted_owner_mobile && <a href={`tel:${request.accepted_owner_mobile}`} className="inline-flex items-center gap-1 text-[12px] text-[#166534] mt-1"><Phone size={11} /> {request.accepted_owner_mobile}</a>}
@@ -344,30 +327,7 @@ export default function CityPurchaseDetailPage() {
             <button onClick={() => viewAttachment('bill')} className="mt-2 inline-flex items-center gap-1 text-[12px] text-[#166534] cursor-pointer"><Paperclip size={11} /> {t('vp.viewBillBtn')}</button>
           )}
 
-          {request.status === 'priced' && !isAcceptedDriver && (
-            <div className="mt-3 rounded-xl bg-[#fffbeb] border border-[#fde68a] p-3 flex flex-col gap-2">
-              <p className="text-[12.5px] font-bold text-[#92400e]">{t('cpx.stage1Heading')}</p>
-              <label className="flex items-start gap-2 text-[12px] text-[#78350f] cursor-pointer">
-                <input type="checkbox" checked={riderChecked} onChange={(e) => setRiderChecked(e.target.checked)} className="mt-0.5 accent-[#166534]" />
-                <span>{t('cpx.riderCheck').replace('{total}', fmt(request.total_fare_pkr ?? 0)).replace('{goods}', fmt(request.goods_budget_pkr))}</span>
-              </label>
-              <button onClick={approve} disabled={busy || !riderChecked} className="w-full py-2.5 bg-[#166534] text-white rounded-xl text-[13px] font-bold cursor-pointer disabled:opacity-50">{t('vp.approvePriceBtn')}</button>
-            </div>
-          )}
-          {request.status === 'priced' && isAcceptedDriver && (
-            <p className="mt-3 text-[12px] text-[#166534] font-semibold flex items-center gap-1"><Clock size={11} /> {t('vp.waitingForApprovalNote')}</p>
-          )}
-
-          {request.status === 'approved' && isAcceptedDriver && !request.driver_confirmed_at && (
-            <div className="mt-3 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] p-3 flex flex-col gap-2">
-              <p className="text-[12.5px] font-bold text-[#1e3a8a]">{t('cpx.stage2Heading')}</p>
-              <p className="text-[12px] text-[#1e3a8a]">{t('cpx.driverCheck').replace('{total}', fmt(request.total_fare_pkr ?? 0))}</p>
-              <div className="flex gap-2">
-                <button onClick={confirmDeal} disabled={busy} className="flex-1 py-2.5 bg-[#1d4ed8] text-white rounded-xl text-[13px] font-bold cursor-pointer disabled:opacity-50">{t('cpx.lockDealBtn')}</button>
-              </div>
-            </div>
-          )}
-          {request.status === 'approved' && isAcceptedDriver && request.driver_confirmed_at && (
+          {request.status === 'approved' && isAcceptedDriver && (
             <div className="mt-3 pt-3 border-t border-[#f1f5f9] flex flex-col gap-2">
               <p className="text-[12.5px] font-semibold text-[#1e293b]">{t('vp.markPurchasedHeading')}</p>
               <input type="number" value={purchaseCostInput} onChange={(e) => setPurchaseCostInput(e.target.value)} placeholder={t('vp.actualGoodsCostPlaceholder')} className="dp2-input text-[13.5px]" />
@@ -376,7 +336,7 @@ export default function CityPurchaseDetailPage() {
             </div>
           )}
           {request.status === 'approved' && !isAcceptedDriver && (
-            <p className="mt-3 text-[12px] text-[#166534] font-semibold flex items-center gap-1"><Clock size={11} /> {request.driver_confirmed_at ? t('vp.onTheWayNote') : t('cpx.waitingDriverLock')}</p>
+            <p className="mt-3 text-[12px] text-[#166534] font-semibold flex items-center gap-1"><Clock size={11} /> {t('vp.onTheWayNote')}</p>
           )}
           {request.deliver_by && ['approved', 'purchased'].includes(request.status) && (
             <p className="mt-2 text-[12px] font-semibold flex items-center gap-1 text-[#92400e]">
@@ -420,14 +380,15 @@ export default function CityPurchaseDetailPage() {
         />
       )}
 
-      {/* Real gap fixed, 2026-10-29: used to only show up through
-          'priced' — the two states where a real cancellation-fee tier
-          now applies (approved: free, purchased: driver's sunk cost)
-          never had a cancel entry point at all. 'delivered' stays out
-          on purpose — cancelling is blocked server-side there, the
-          ReportProblemButton above is the real path once goods have
-          actually changed hands. */}
-      {isInitiator && ['priced', 'approved', 'purchased'].includes(request.status) && (
+      {/* Real gap fixed, 2026-10-29: the two states where a real
+          cancellation-fee tier applies (approved: free, purchased:
+          driver's sunk cost) never had a cancel entry point at all.
+          'delivered' stays out on purpose — cancelling is blocked
+          server-side there, the ReportProblemButton above is the real
+          path once goods have actually changed hands. ('priced' doesn't
+          exist as a status any more, 2026-12-09 — acceptance now goes
+          straight to 'approved'.) */}
+      {isInitiator && ['approved', 'purchased'].includes(request.status) && (
         <button onClick={cancel} disabled={busy} className="text-[12px] text-[#64748b] cursor-pointer disabled:opacity-50 w-fit">{t('vp.cancelCallBtn')}</button>
       )}
       {editing && (

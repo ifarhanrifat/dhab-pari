@@ -13,11 +13,16 @@
 // page, chat needs the full thread) still goes through "View full
 // details" — a deliberate step deeper, not the only option any more.
 //
-// city_purchase is the one kind that can't be a plain accept/decline —
-// the driver sets their own service fee within the committee's min/max
-// band (same real distinction the self-invite fix earlier this session
-// already respected) — so it gets one extra input, same recipe as the
-// city-purchase detail page's own "ringing" block.
+// city_purchase used to be the one kind that couldn't be a plain
+// accept/decline -- the driver had to type their own service fee
+// within a committee min/max band, which then needed the rider to
+// separately approve that exact price before the driver could even
+// start shopping. Real ask, 2026-12-09: "fix the fee... let the
+// drivers accept one or leave the requests alone if they don't want" --
+// the fee the rider already saw when posting (the committee floor for
+// this area/urgency) is now the final number, so this is a plain
+// accept/decline like everything else, just with a read-only earnings
+// preview (cpQuote below) instead of an editable input.
 //
 // Real ask, 2026-10-30: "make the request which received by the driver
 // look like a professional and modern like the other modern apps... we
@@ -142,7 +147,7 @@ function splitRoute(s: string): [string, string] | null {
   return parts.length === 2 && parts[0] && parts[1] ? [parts[0], parts[1]] : null
 }
 
-async function respond(kind: QuickActionKind, id: string, vehicleId: string | null, accept: boolean, feePkr?: number) {
+async function respond(kind: QuickActionKind, id: string, vehicleId: string | null, accept: boolean) {
   const supabase = createClient()
   switch (kind) {
     case 'hourly': return supabase.rpc('respond_hourly_booking', { p_booking_id: id, p_accept: accept })
@@ -162,7 +167,7 @@ async function respond(kind: QuickActionKind, id: string, vehicleId: string | nu
       ? supabase.rpc('accept_shop_delivery', { p_order_id: id, p_vehicle_id: vehicleId })
       : supabase.rpc('decline_shop_delivery', { p_order_id: id, p_vehicle_id: vehicleId })
     case 'city_purchase': return accept
-      ? supabase.rpc('accept_city_purchase_request', { p_request_id: id, p_vehicle_id: vehicleId, p_addon_fee_pkr: feePkr })
+      ? supabase.rpc('accept_city_purchase_request', { p_request_id: id, p_vehicle_id: vehicleId })
       : supabase.rpc('decline_city_purchase_invitation', { p_request_id: id, p_vehicle_id: vehicleId })
     // A broadcast request, not a per-vehicle invitation — there's
     // nothing to "decline" (other drivers can still take it), so this
@@ -221,7 +226,6 @@ export function JobQuickActionSheet({ row: baseRow, vehicleId, onClose, onDone, 
   const row: QuickActionRow = detail && detail.id === baseRow.id && detail.type === baseRow.type ? { ...baseRow, ...detail } : baseRow
   const router = useRouter()
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null)
-  const [fee, setFee] = useState('')
   // Real ask, 2026-11-02: accepting a ride-dispatch request used to
   // navigate to the Trips list, which the driver then had to find the
   // row on and tap "Open Ride" just to reach this same popup —
@@ -253,12 +257,10 @@ export function JobQuickActionSheet({ row: baseRow, vehicleId, onClose, onDone, 
   useEffect(() => {
     if (baseRow.type !== 'city_purchase' || !baseRow.needsAction || !vehicleId) return
     let live = true
-    const id = setTimeout(() => {
-      createClient().rpc('city_purchase_quote_for_vehicle', { p_request_id: baseRow.id, p_vehicle_id: vehicleId, p_addon_fee_pkr: fee ? Number(fee) : null })
-        .then(({ data }) => { if (live && data) setCpQuote(data as typeof cpQuote) })
-    }, 300)
-    return () => { live = false; clearTimeout(id) }
-  }, [baseRow.type, baseRow.id, baseRow.needsAction, vehicleId, fee])
+    createClient().rpc('city_purchase_quote_for_vehicle', { p_request_id: baseRow.id, p_vehicle_id: vehicleId, p_addon_fee_pkr: null })
+      .then(({ data }) => { if (live && data) setCpQuote(data as typeof cpQuote) })
+    return () => { live = false }
+  }, [baseRow.type, baseRow.id, baseRow.needsAction, vehicleId])
 
   // A short buzz when a new request pops up, like every driver app —
   // the driver is often holding the phone with the screen on a map.
@@ -268,9 +270,8 @@ export function JobQuickActionSheet({ row: baseRow, vehicleId, onClose, onDone, 
   }, [row.id, row.needsAction])
 
   const act = async (accept: boolean) => {
-    if (row.type === 'city_purchase' && accept && !fee.trim()) { toast.error(t('vp.yourServiceFeePlaceholder')); return }
     setBusy(accept ? 'accept' : 'decline')
-    const { error } = await respond(row.type, row.id, NEEDS_VEHICLE_ID.has(row.type) ? vehicleId : null, accept, row.type === 'city_purchase' ? Number(fee) : undefined)
+    const { error } = await respond(row.type, row.id, NEEDS_VEHICLE_ID.has(row.type) ? vehicleId : null, accept)
     setBusy(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(accept ? t('vp.jobAcceptedToast') : t('vp.jobDeclinedToast'))
@@ -487,18 +488,12 @@ export function JobQuickActionSheet({ row: baseRow, vehicleId, onClose, onDone, 
 
           {row.needsAction ? (
             <>
-              {row.type === 'city_purchase' && (
-                <div>
-                  <input type="number" inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} placeholder={t('vp.yourServiceFeePlaceholder')} className="dp2-input" />
-                  <p className="font-sans text-[11px] text-[#64748b] mt-1">{t('vp.serviceFeeBandHint')}</p>
-                  {cpQuote && (
-                    <div className="mt-2 flex items-center justify-between rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
-                      <span className="font-sans text-[12px] font-semibold text-[#166534]">
-                        {cpQuote.trip_mode === 'carry_back' ? `🚗↩ ${t('cpx.carryTitle')}` : `🚗⇄ ${t('cpx.dedicatedTitle')}`} · {t('cpx.withinHours').replace('{h}', String(cpQuote.deliver_within_hours))}
-                      </span>
-                      <span className="font-sans text-[14px] font-extrabold text-[#14532d]"><span className="ltr-num">₨{fmt(cpQuote.total_fare_pkr)}</span></span>
-                    </div>
-                  )}
+              {row.type === 'city_purchase' && cpQuote && (
+                <div className="flex items-center justify-between rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
+                  <span className="font-sans text-[12px] font-semibold text-[#166534]">
+                    {cpQuote.trip_mode === 'carry_back' ? `🚗↩ ${t('cpx.carryTitle')}` : `🚗⇄ ${t('cpx.dedicatedTitle')}`} · {t('cpx.withinHours').replace('{h}', String(cpQuote.deliver_within_hours))}
+                  </span>
+                  <span className="font-sans text-[14px] font-extrabold text-[#14532d]">{t('cpx.youEarn')} <span className="ltr-num">₨{fmt(cpQuote.total_fare_pkr)}</span></span>
                 </div>
               )}
               <div className="flex items-center gap-2.5">
