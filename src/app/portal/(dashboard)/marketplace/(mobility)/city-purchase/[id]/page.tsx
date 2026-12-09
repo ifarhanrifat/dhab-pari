@@ -22,7 +22,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, MapPin, Phone, Clock, CheckCircle2, XCircle, Truck, PackageCheck, Paperclip, ShoppingBag, Pencil } from 'lucide-react'
+import { ArrowLeft, MapPin, Phone, Clock, CheckCircle2, XCircle, Truck, PackageCheck, Paperclip, ShoppingBag, Pencil, MessageCircle } from 'lucide-react'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -72,6 +72,7 @@ export default function CityPurchaseDetailPage() {
   const [loading, setLoading] = useState(true)
   const [myVehicle, setMyVehicle] = useState<MyVehicleLite | null>(null)
   const [busy, setBusy] = useState(false)
+  const [chatThreadId, setChatThreadId] = useState<string | null>(null)
   const [purchaseCostInput, setPurchaseCostInput] = useState('')
   const [billPath, setBillPath] = useState<string | null>(null)
   const [quote, setQuote] = useState<PriceQuote | null>(null)
@@ -97,6 +98,16 @@ export default function CityPurchaseDetailPage() {
     setLoading(false)
   }
   useEffect(() => { if (user) reload() }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Real gap fixed, 2026-12-09: "rider and villager can't chat when the
+  // purchase price is up or the same product is not available" — a
+  // real chat thread (negotiation_threads, same system 4 other booking
+  // types already use) is opened the instant a driver is accepted
+  // (accept_city_purchase_request itself) — this just looks it up so
+  // the "Message" button below has somewhere to send both sides.
+  useEffect(() => {
+    if (!user || !request?.accepted_vehicle_id) return
+    supabase.rpc('booking_thread_id', { p_ref_type: 'city_purchase_request', p_ref_id: requestId }).then(({ data }) => setChatThreadId(data))
+  }, [user, request?.accepted_vehicle_id, requestId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!user || !request) return
     if (request.status !== 'ringing') return
@@ -301,7 +312,14 @@ export default function CityPurchaseDetailPage() {
       {['approved', 'purchased', 'delivered', 'completed'].includes(request.status) && (
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-3.5">
           <p className="text-[13px] font-bold text-[#1e293b] flex items-center gap-1.5"><Truck size={13} className="text-[#166534]" /> {request.accepted_owner_name} · {request.accepted_vehicle_type}</p>
-          {request.accepted_owner_mobile && <a href={`tel:${request.accepted_owner_mobile}`} className="inline-flex items-center gap-1 text-[12px] text-[#166534] mt-1"><Phone size={11} /> {request.accepted_owner_mobile}</a>}
+          <div className="flex items-center gap-3 mt-1">
+            {request.accepted_owner_mobile && <a href={`tel:${request.accepted_owner_mobile}`} className="inline-flex items-center gap-1 text-[12px] text-[#166534]"><Phone size={11} /> {request.accepted_owner_mobile}</a>}
+            {chatThreadId && (
+              <button onClick={() => router.push(`/portal/marketplace/negotiations/${chatThreadId}`)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#166534] cursor-pointer">
+                <MessageCircle size={11} /> {t('cpx.messageBtn')}
+              </button>
+            )}
+          </div>
 
           {request.trip_mode && (
             <span className={`inline-block mt-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${request.trip_mode === 'carry_back' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#e0e7ff] text-[#3730a3]'}`}>

@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { MessageCircle, Package, Users, Truck, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { MessageCircle, Package, Users, Truck, CheckCircle2, XCircle, Clock, ShoppingBag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -18,8 +18,8 @@ interface ThreadRow {
   id: string; kind: string; status: string; item: string | null; agreed_amount_pkr: number | null
   created_at: string; as_role: 'user' | 'driver'; vehicle_owner_name: string; vehicle_type: string; last_message: string | null
 }
-const kindIcon = { fetch: Package, share: Users, pro: Truck, booking: MessageCircle } as const
-const KIND_TINT: Record<string, string> = { fetch: '#ffe4e6', share: '#e0f2fe', pro: '#fde68a', booking: '#dcfce7' }
+const kindIcon = { fetch: Package, share: Users, pro: Truck, booking: MessageCircle, city_purchase: ShoppingBag } as const
+const KIND_TINT: Record<string, string> = { fetch: '#ffe4e6', share: '#e0f2fe', pro: '#fde68a', booking: '#dcfce7', city_purchase: '#fde6d5' }
 
 export default function NegotiationsInboxPage() {
   const { t, isUrdu } = useLocale()

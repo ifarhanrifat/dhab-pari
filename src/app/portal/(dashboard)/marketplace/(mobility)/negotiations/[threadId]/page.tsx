@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Phone, Send, HandCoins, CheckCircle2, XCircle, Package, Users, Truck, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Phone, Send, HandCoins, CheckCircle2, XCircle, Package, Users, Truck, MessageCircle, ShoppingBag } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -25,7 +25,7 @@ interface ThreadInfo {
 interface Message { id: string; sender_role: 'user' | 'driver'; kind: 'text' | 'offer' | 'system'; body: string | null; amount_pkr: number | null; created_at: string }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
-const kindIcon = { fetch: Package, share: Users, pro: Truck, booking: MessageCircle } as const
+const kindIcon = { fetch: Package, share: Users, pro: Truck, booking: MessageCircle, city_purchase: ShoppingBag } as const
 
 export default function NegotiationThreadPage() {
   const { t, isUrdu } = useLocale()
