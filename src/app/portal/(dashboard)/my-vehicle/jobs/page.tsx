@@ -58,6 +58,12 @@ export default function MyVehicleJobsPage() {
   const [loading, setLoading] = useState(true)
   const [seg, setSeg] = useState<'new' | 'active' | 'done'>('new')
   const [openJob, setOpenJob] = useState<Row | null>(null)
+  // Real ask, 2026-12-09: "how can one biker collect multiple purchase
+  // calls, deliver one by one" -- a 2nd+ concurrent City Purchase stop
+  // is easy to miss buried in this generic list, so a real multi-stop
+  // run (my-vehicle/current-run) gets its own banner here once there
+  // actually is one (single-stop stays exactly as it already was).
+  const [currentRunCount, setCurrentRunCount] = useState(0)
 
   const reload = useCallback(async (v: Vehicle) => {
     const out: Row[] = []
@@ -150,6 +156,8 @@ export default function MyVehicleJobsPage() {
           href: `/portal/marketplace/city-purchase/${r.id}`,
         })
       }
+      const { data: run } = await supabase.rpc('my_current_delivery_run')
+      setCurrentRunCount(((run ?? []) as unknown[]).length)
     }
     if (v.delivers) {
       const { data } = await supabase.rpc('my_shop_delivery_invitations', { p_vehicle_id: v.id })
@@ -195,6 +203,13 @@ export default function MyVehicleJobsPage() {
   return (
     <div className="flex flex-col gap-3">
       <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary">{t('mb.navJobs')}</h1>
+
+      {currentRunCount >= 2 && (
+        <Link href="/portal/my-vehicle/current-run" className="flex items-center justify-between gap-2 bg-[#166534] text-white rounded-2xl px-3.5 py-3">
+          <span className="flex items-center gap-2 text-[13.5px] font-bold"><ShoppingBag size={16} /> {t('cpx.myCurrentRunTitle')}</span>
+          <span className="text-[11.5px] font-semibold bg-white/15 rounded-full px-2.5 py-1">{t('cpx.myCurrentRunSubtitle').replace('{n}', String(currentRunCount)).split(' — ')[0]}</span>
+        </Link>
+      )}
 
       <div className="flex items-center gap-1 bg-white border border-[#e5e2d0] rounded-full p-1 w-fit">
         {(['new', 'active', 'done'] as const).map((k) => (
