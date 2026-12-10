@@ -54,12 +54,12 @@ export function QuickAddAccountModal({ system, allowedTypes, onClose, onCreated 
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
+      <div className="dp-modal-box bg-white rounded-lg w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="dp-modal-head flex items-center justify-between">
           <h2 className="font-heading text-[18px] font-bold text-dp-primary">{t('y.newAccount')}</h2>
           <button onClick={onClose} className="cursor-pointer text-dp-on-surface-variant"><X size={20} /></button>
         </div>
-        <div className="space-y-4">
+        <div className="dp-modal-body space-y-4">
           {allowedTypes.length > 1 && (
             <div>
               <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('y.accountType')}</label>
@@ -76,6 +76,8 @@ export function QuickAddAccountModal({ system, allowedTypes, onClose, onCreated 
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('y.openingOptional')}</label>
             <input type="number" value={openingBalance || ''} onChange={(e) => setOpeningBalance(+e.target.value)} className="input-field" />
           </div>
+        </div>
+        <div className="dp-modal-foot">
           <button disabled={saving} onClick={save} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all cursor-pointer disabled:opacity-50">
             <Save size={16} /> {saving ? 'Creating...' : 'Create Account'}
           </button>

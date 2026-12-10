@@ -69,10 +69,10 @@ export function AddDonorModal({ onClose, onCreated }: AddDonorModalProps) {
     // overflow-y-auto; this one just never got it.
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-start sm:items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div
-        className="bg-white rounded-lg p-6 w-full max-w-lg my-4 sm:my-0 max-h-[calc(100vh-2rem)] overflow-y-auto shadow-xl"
+        className="dp-modal-box bg-white rounded-lg w-full max-w-lg my-4 sm:my-0 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-6">
+        <div className="dp-modal-head flex items-center justify-between">
           <div>
             <h2 className="font-heading text-[22px] font-bold text-dp-primary">{t('dn.addDonor')}</h2>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-0.5">{t('dn.addDonorHint')}</p>
@@ -80,7 +80,7 @@ export function AddDonorModal({ onClose, onCreated }: AddDonorModalProps) {
           <button onClick={onClose} className="cursor-pointer shrink-0"><X size={20} /></button>
         </div>
 
-        <div className="space-y-4">
+        <div className="dp-modal-body space-y-4">
           <div>
             <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('a.name')}</label>
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" autoFocus />
@@ -128,6 +128,8 @@ export function AddDonorModal({ onClose, onCreated }: AddDonorModalProps) {
               </div>
             )}
           </div>
+        </div>
+        <div className="dp-modal-foot">
           <button disabled={saving} onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
             {saving ? t('dn.saving') : t('dn.addDonor')}
           </button>

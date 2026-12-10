@@ -256,9 +256,9 @@ export default function AdminEventsPage() {
 
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing ? t('ve.editTitle') : t('ve.addTitle')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
-            <div className="space-y-4">
+          <div className="dp-modal-box bg-white rounded-lg w-full max-w-lg shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="dp-modal-head flex items-center justify-between"><h2 className="font-heading text-[14px] font-bold text-dp-primary">{editing ? t('ve.editTitle') : t('ve.addTitle')}</h2><button onClick={() => setShowForm(false)} className="cursor-pointer"><X size={20} /></button></div>
+            <div className="dp-modal-body space-y-4">
               <div>
                 <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('w.category')}</label>
                 <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field">
@@ -379,6 +379,8 @@ export default function AdminEventsPage() {
               <ImageUpload bucket="images" currentUrl={form.photo_url} onUpload={(url) => setForm({ ...form, photo_url: url })} label={t('lf.photoOptional')} />
               <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[14px]">{t('ic.active')}</span></label>
               <BeltTextField value={form.beltText} onChange={(v) => setForm({ ...form, beltText: v })} />
+            </div>
+            <div className="dp-modal-foot">
               <button onClick={save} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editing ? t('ic.updateBtn') : t('ve.addBtn')}</button>
             </div>
           </div>
