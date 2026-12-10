@@ -5,6 +5,7 @@ import { PlusCircle, X, Pencil, Trash2, CalendarDays, Gift, Clock, CheckCircle2,
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatEventDateTime } from '@/lib/formatEventDateTime'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { BeltTextField } from '@/components/admin/BeltTextField'
@@ -239,7 +240,7 @@ export default function AdminEventsPage() {
                 ) : !e.is_active && <span className="text-[10px] font-bold font-sans text-dp-on-surface-variant">{t('ic.inactive')}</span>}
               </div>
               <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{e.title}</h3>
-              <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{new Date(e.start_datetime).toLocaleString()}{e.location_text ? ` · ${e.location_text}` : ''}</p>
+              <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{formatEventDateTime(e.start_datetime, isUrdu)}{e.location_text ? ` · ${e.location_text}` : ''}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {e.category === 'wedding' && (

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { HeartHandshake, AlertTriangle, KeyRound } from 'lucide-react'
+import { HeartHandshake, AlertTriangle, KeyRound, Eye, EyeOff } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { SectorSelect } from '@/components/portal/SectorSelect'
 import { passwordMeetsPolicy } from '@/lib/passwordPolicy'
@@ -33,6 +33,7 @@ export default function PortalSignupPage() {
   })
   const [sectors, setSectors] = useState<string[]>([])
   const [error, setError] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [step, setStep] = useState<'form' | 'code'>('form')
   const [code, setCode] = useState('')
@@ -261,7 +262,12 @@ export default function PortalSignupPage() {
           </div>
           <div>
             <label className="block text-[13px] font-bold text-dp-on-surface-variant mb-1.5 tracking-[0.06em] uppercase font-sans">{t('g.passwordReq')}</label>
-            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required autoComplete="new-password" className="input-field" />
+            <div className="relative">
+              <input type={showPw ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required autoComplete="new-password" className="input-field pe-11" />
+              <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute end-3 top-1/2 -translate-y-1/2 text-dp-on-surface-variant cursor-pointer p-1" tabIndex={-1}>
+                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
             <PasswordChecklist password={form.password} />
           </div>
 

@@ -118,7 +118,7 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-[#E1F5EE] flex flex-col">
       {/* Header */}
-      <header className="bg-dp-primary w-full px-6 py-4">
+      <header className="bg-dp-primary w-full px-6 py-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
         <div className="max-w-[1200px] mx-auto flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
             <Lock size={18} className="text-white" />

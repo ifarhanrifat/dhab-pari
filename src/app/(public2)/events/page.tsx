@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CalendarDays, MapPin, User, Clock } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatEventDateTime } from '@/lib/formatEventDateTime'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SalamiSection } from '@/components/public/SalamiSection'
 import { WeddingFunctionsList } from '@/components/public/WeddingFunctionsList'
@@ -80,7 +81,7 @@ export default function VillageEventsPage() {
       {e.category === 'meeting' && e.agenda && <p className="font-sans text-[14.5px] text-slate-500 mt-1.5">{e.agenda}</p>}
       {(isUrdu ? e.description_ur : e.description) && <p className="font-sans text-[14.5px] text-slate-500 mt-1.5">{isUrdu ? e.description_ur : e.description}</p>}
       <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 font-sans text-[13.5px] text-slate-500">
-        <span className="flex items-center gap-1"><Clock size={12} /> <span className="ltr-num">{new Date(e.start_datetime).toLocaleString()}</span>{e.end_datetime && <span className="ltr-num"> – {new Date(e.end_datetime).toLocaleString()}</span>}</span>
+        <span className="flex items-center gap-1"><Clock size={12} /> <span className="ltr-num">{formatEventDateTime(e.start_datetime, isUrdu)}</span>{e.end_datetime && <span className="ltr-num"> – {formatEventDateTime(e.end_datetime, isUrdu)}</span>}</span>
         {e.location_text && <span className="flex items-center gap-1"><MapPin size={12} /> {e.location_text}</span>}
         {(e.venue_men || e.venue_women) && (
           <span className="flex items-center gap-1"><MapPin size={12} /> {e.venue_men ? `${t('ve.venueMen')}: ${e.venue_men}` : ''}{e.venue_men && e.venue_women ? ' · ' : ''}{e.venue_women ? `${t('ve.venueWomen')}: ${e.venue_women}` : ''}</span>

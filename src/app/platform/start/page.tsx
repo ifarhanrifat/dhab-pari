@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import {
   AlertTriangle, KeyRound, Building2, CheckCircle2, Droplets, HandCoins, Store,
-  CalendarCheck2, ShieldCheck, Smartphone, ArrowRight,
+  CalendarCheck2, ShieldCheck, Smartphone, ArrowRight, Eye, EyeOff,
 } from 'lucide-react'
 import { passwordMeetsPolicy } from '@/lib/passwordPolicy'
 import { PasswordChecklist } from '@/components/shared/PasswordChecklist'
@@ -75,6 +75,7 @@ export default function PlatformStartPage() {
   const [slugEdited, setSlugEdited] = useState(false)
   const [plans, setPlans] = useState<PlanOption[]>([])
   const [error, setError] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [step, setStep] = useState<'form' | 'code'>('form')
   const [code, setCode] = useState('')
@@ -329,7 +330,12 @@ export default function PlatformStartPage() {
             </div>
             <div>
               <label className="block text-[13px] font-bold text-dp-on-surface-variant mb-1.5 tracking-[0.06em] uppercase font-sans">Password *</label>
-              <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required autoComplete="new-password" className="input-field" />
+              <div className="relative">
+                <input type={showPw ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required autoComplete="new-password" className="input-field pe-11" />
+                <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute end-3 top-1/2 -translate-y-1/2 text-dp-on-surface-variant cursor-pointer p-1" tabIndex={-1}>
+                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               <PasswordChecklist password={form.password} />
             </div>
             <div>

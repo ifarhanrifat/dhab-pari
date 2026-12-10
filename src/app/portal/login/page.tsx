@@ -109,7 +109,7 @@ function PortalLoginInner() {
   }
 
   return (
-    <div dir={isUrdu ? 'rtl' : 'ltr'} className="min-h-screen bg-dp2-surface flex flex-col items-center justify-center px-4 py-10">
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="min-h-screen bg-dp2-surface flex flex-col items-center justify-center px-4 py-10" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 40px)' }}>
       <div className="mb-8 flex flex-col items-center text-center">
         <div className="w-14 h-14 rounded-full flex items-center justify-center text-white mb-4" style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
           <HeartHandshake size={26} />
@@ -138,7 +138,8 @@ function PortalLoginInner() {
                 {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            <div className="text-end mt-1.5">
+            <div className="flex items-center justify-between mt-1.5 gap-3">
+              <Link href="/portal/forgot-username" className="font-sans text-[13.5px] font-semibold text-dp2-primary-dark hover:underline">{t('p.forgotUsername')}</Link>
               <Link href="/portal/forgot-password" className="font-sans text-[13.5px] font-semibold text-dp2-primary-dark hover:underline">{t('p.forgotPassword')}</Link>
             </div>
           </div>
