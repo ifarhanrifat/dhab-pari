@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { usePushNotifications } from '@/hooks/usePushNotifications'
 import { toast } from 'sonner'
-import { Bell, CloudRain, Megaphone, BellRing, Volume2 } from 'lucide-react'
+import { Bell, CloudRain, Megaphone, BellRing, Volume2, ScrollText } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
@@ -20,7 +20,7 @@ export default function NotificationPreferencesPage() {
   const { permission, subscribe, subscribing } = usePushNotifications(user ? { portalUserId: user.id } : null)
   const [saving, setSaving] = useState<string | null>(null)
 
-  const toggle = async (field: 'notify_weather_alerts' | 'notify_general_appeals', value: boolean) => {
+  const toggle = async (field: 'notify_weather_alerts' | 'notify_general_appeals' | 'notify_committee_notices', value: boolean) => {
     if (!user) return
     setSaving(field)
     const supabase = createClient()
@@ -92,6 +92,18 @@ export default function NotificationPreferencesPage() {
           </div>
           <input type="checkbox" defaultChecked={user.notify_general_appeals ?? true} onChange={(e) => toggle('notify_general_appeals', e.target.checked)}
             disabled={saving === 'notify_general_appeals'} className="accent-dp-secondary w-5 h-5 cursor-pointer shrink-0" />
+        </label>
+
+        <label className="flex items-center justify-between gap-3 bg-white border border-dp-outline-variant rounded-lg p-4 cursor-pointer">
+          <div className="flex items-center gap-3">
+            <ScrollText size={20} className="text-dp-primary shrink-0" />
+            <div>
+              <p className="font-sans text-[14px] font-semibold text-dp-on-surface">{t('np.committeeNotices')}</p>
+              <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('np.committeeNoticesDesc')}</p>
+            </div>
+          </div>
+          <input type="checkbox" defaultChecked={user.notify_committee_notices ?? true} onChange={(e) => toggle('notify_committee_notices', e.target.checked)}
+            disabled={saving === 'notify_committee_notices'} className="accent-dp-secondary w-5 h-5 cursor-pointer shrink-0" />
         </label>
       </div>
 

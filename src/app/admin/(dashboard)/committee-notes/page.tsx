@@ -85,6 +85,7 @@ export default function CommitteeNotesPage() {
       link_label_ur: form.linkType === 'feature' ? (feature?.labelUr ?? null) : form.linkType === 'custom' ? (form.custom_label_ur.trim() || null) : null,
     }
     let noteId = editing
+    const isNew = !editing
     if (editing) {
       const { error } = await supabase.from('committee_notes').update(payload).eq('id', editing)
       setSaving(false)
@@ -96,6 +97,12 @@ export default function CommitteeNotesPage() {
       if (error) { toast.error(friendlyError(error)); return }
       noteId = data.id
       toast.success(t('cmn.noteCreated'))
+    }
+    // Real ask, 2026-12-10: committee notices now push a real notification,
+    // same as weather/emergency appeals -- only on first publish, never on
+    // an edit, so editing a note later doesn't re-notify everyone.
+    if (noteId && isNew && form.is_published) {
+      await supabase.rpc('notify_committee_note', { p_note_id: noteId })
     }
     // committee_notes is admin/super_admin-only (RLS, migration 303) --
     // always instant, never pending, so the belt line goes straight live.

@@ -133,7 +133,10 @@ const SEPARATOR = '    ——    '
 //     `rtl` flag passed in here, making that flag authoritative again,
 //     this time for real: the container's computed direction is
 //     whatever we just declared, not a guess about some ancestor.
-function useScrollTicker(text: string, rtl: boolean) {
+// Real ask, 2026-12-10: the three belts should run at different speeds --
+// calm/news fastest, emergency next, yellow (appeals + paid ilan) slowest
+// of all. speedPxPerSecond defaults to the original 90 for any other caller.
+function useScrollTicker(text: string, rtl: boolean, speedPxPerSecond = 90) {
   const containerRef = useRef<HTMLDivElement>(null)
   const pausedRef = useRef(false)
 
@@ -146,7 +149,7 @@ function useScrollTicker(text: string, rtl: boolean) {
     const contentWidth = container.scrollWidth / 2
     if (contentWidth <= 0) return
     const negative = rtl
-    const PIXELS_PER_SECOND = 90
+    const PIXELS_PER_SECOND = speedPxPerSecond
     let pos = 0
     let raf = 0
     let last = performance.now()
@@ -161,7 +164,7 @@ function useScrollTicker(text: string, rtl: boolean) {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [text, rtl])
+  }, [text, rtl, speedPxPerSecond])
 
   // Same real ask as the old CSS :hover rule this replaces -- pause to
   // read on a device that actually has a mouse, never latch paused from a
@@ -301,7 +304,10 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   // (same place a commercial ilan's contact_mobile already lives), never
   // ambiguous regardless of what else is sharing the scroll.
   const appealText = (a: Appeal) => `${label(a)}  ●  ${a.body_ur}  ●  ${a.body_en}${a.contact_number ? `  ●  ${a.contact_number}` : ''}`
-  const appealBody = (a: Appeal) => `${a.body_ur}  ●  ${a.body_en}${a.contact_number ? `  ●  ${a.contact_number}` : ''}`
+  // Real ask, 2026-12-10: weather and emergency should run Urdu-only on
+  // the belt, no English concatenated in (unlike other appeal types,
+  // left as-is -- only these two).
+  const appealBodyUr = (a: Appeal) => `${a.body_ur}${a.contact_number ? `  ●  ${a.contact_number}` : ''}`
   // Real ask, 2026-10-17: three stacked belts "looking very bad" once a
   // free appeal and a paid ilan were both live at once. Emergency keeps
   // its own dedicated red belt (never diluted by sharing scroll-time
@@ -319,16 +325,16 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   // strings, so an item can be its own clickable link (2026-10-17: "can
   // a click... land to its actual place") and a paid item can carry its
   // own distinct pill styling.
-  const emergencyTrack = emergencyAppeals.map(appealText).join(SEPARATOR)
-  const emergencyTicker = useScrollTicker(emergencyTrack, isUrdu)
+  const emergencyTrack = emergencyAppeals.map(appealBodyUr).join(SEPARATOR)
+  const emergencyTicker = useScrollTicker(emergencyTrack, isUrdu, 80)
   const yellowTrack = [...calmAppeals.map(appealText), ...paidIlans.map((p) => `${p.title_ur}  ●  ${p.body_ur}`)].join(SEPARATOR)
-  const yellowTicker = useScrollTicker(yellowTrack, isUrdu)
+  const yellowTicker = useScrollTicker(yellowTrack, isUrdu, 55)
 
   const renderEmergencyPass = (keyPrefix: string) => (
     <span className="px-4">
       {emergencyAppeals.map((a, i) => {
         const href = appealLink(a)
-        const content = appealText(a)
+        const content = appealBodyUr(a)
         return (
           <span key={`${keyPrefix}-${i}`}>
             {href ? <Link href={href} className="hover:underline">{content}</Link> : content}
@@ -359,7 +365,7 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
                 <CloudLightning size={11} className="shrink-0 text-amber-200" />
                 <span className={`text-[10px] font-black tracking-[0.08em] ${fx('belt_style_weather')}`}>{t('y.weatherAlertLabel')}</span>
               </span>
-              {'  '}{appealBody(slot.appeal)}
+              {'  '}{appealBodyUr(slot.appeal)}
             </>
           ) : (
             appealText(slot.appeal)
@@ -388,7 +394,7 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   // both columns (migration 375), so falling back to .message when
   // .message_ur is unset still only ever shows Urdu, never English.
   const tickerText = messages.map((m) => m.message_ur || m.message).join(SEPARATOR)
-  const messageTicker = useScrollTicker(tickerText, isUrdu)
+  const messageTicker = useScrollTicker(tickerText, isUrdu, 110)
   const renderCalmPass = (keyPrefix: string) => (
     <span className="px-4">
       {messages.map((m, i) => {
@@ -396,7 +402,7 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
         const content = m.message_ur || m.message
         const inner = m.link_type === 'committee_note' ? (
           <>
-            <span className="inline-flex items-center gap-1.5 bg-dp-primary text-white px-2.5 py-0.5 rounded-full align-middle mx-0.5">
+            <span className="inline-flex items-center gap-1.5 bg-[#78350f] text-white px-2.5 py-0.5 rounded-full align-middle mx-0.5">
               <span className={`text-[10px] font-black tracking-[0.06em] ${fx('belt_style_ilan')}`}>{t('y.committeeNoticeLabel')}</span>
             </span>
             {'  '}{content}
