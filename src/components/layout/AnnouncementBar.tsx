@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { AlertTriangle, Megaphone } from 'lucide-react'
+import { AlertTriangle, Megaphone, CloudLightning } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 
 interface TickerMessage {
@@ -213,11 +213,17 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   const [messages, setMessages] = useState<TickerMessage[]>([])
   const [appeals, setAppeals] = useState<Appeal[]>([])
   const [paidIlans, setPaidIlans] = useState<PaidIlan[]>([])
+  const [beltStyles, setBeltStyles] = useState<Record<string, string>>({})
 
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: ap } = await supabase.rpc(source === 'portal' ? 'my_appeals' : 'public_appeals')
     setAppeals((ap ?? []) as Appeal[])
+
+    // Category badge styles (Admin Settings → News Belt Styles), 2026-12-10.
+    const { data: styleRows } = await supabase.from('site_settings').select('key, value')
+      .in('key', ['belt_style_weather', 'belt_style_emergency', 'belt_style_ilan', 'belt_style_paid_ilan'])
+    if (styleRows) setBeltStyles(Object.fromEntries(styleRows.map((r) => [r.key, r.value ?? 'none'])))
 
     // Paid ticker-placement commercial ilans (migration 671) — run by
     // the platform team, unrelated to the free belts above.
@@ -280,6 +286,13 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   }, [load])
 
   const label = (a: Appeal) => SEVERITY_LABEL[a.severity] ?? SEVERITY_LABEL.appeal
+  // 'none' or unset → no class, plain badge. Scoped to the small fixed
+  // badge chips only, never the wide scrolling track (see the big
+  // comment above belt-fx-* in globals.css for why).
+  const fx = (settingKey: string) => {
+    const v = beltStyles[settingKey]
+    return v && v !== 'none' ? `belt-fx-${v}` : ''
+  }
   // Real ask, 2026-10-17: a standalone fixed phone-number badge (outside
   // the scroll) made no sense once a free appeal and a paid vehicle ad
   // could both be live in the same belt at once -- a reader had no way
@@ -288,6 +301,7 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
   // (same place a commercial ilan's contact_mobile already lives), never
   // ambiguous regardless of what else is sharing the scroll.
   const appealText = (a: Appeal) => `${label(a)}  ●  ${a.body_ur}  ●  ${a.body_en}${a.contact_number ? `  ●  ${a.contact_number}` : ''}`
+  const appealBody = (a: Appeal) => `${a.body_ur}  ●  ${a.body_en}${a.contact_number ? `  ●  ${a.contact_number}` : ''}`
   // Real ask, 2026-10-17: three stacked belts "looking very bad" once a
   // free appeal and a paid ilan were both live at once. Emergency keeps
   // its own dedicated red belt (never diluted by sharing scroll-time
@@ -339,11 +353,21 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
       {yellowSlots.map((slot, i) => {
         const href = slot.kind === 'appeal' ? appealLink(slot.appeal) : paidIlanLink(slot.ilan)
         const inner = slot.kind === 'appeal' ? (
-          appealText(slot.appeal)
+          slot.appeal.kind === 'weather' ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 bg-[#0c4a6e] text-white px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(0,0,0,.25)] border border-white/10 align-middle mx-0.5">
+                <CloudLightning size={11} className="shrink-0 text-amber-200" />
+                <span className={`text-[10px] font-black tracking-[0.08em] ${fx('belt_style_weather')}`}>{t('y.weatherAlertLabel')}</span>
+              </span>
+              {'  '}{appealBody(slot.appeal)}
+            </>
+          ) : (
+            appealText(slot.appeal)
+          )
         ) : (
           <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#1a1f2e] to-[#2d3548] text-white px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(0,0,0,.25)] border border-white/10 align-middle mx-0.5">
             <Megaphone size={11} className="shrink-0 text-amber-300" />
-            <span className="text-[10px] font-black tracking-[0.08em] text-amber-300 shrink-0">{t('il.sponsoredLabel')}</span>
+            <span className={`text-[10px] font-black tracking-[0.08em] text-amber-300 shrink-0 ${fx('belt_style_paid_ilan')}`}>{t('il.sponsoredLabel')}</span>
             <span className="opacity-40">●</span>
             <span>{slot.ilan.title_ur}  ●  {slot.ilan.body_ur}{slot.ilan.contact_mobile ? `  ●  ${slot.ilan.contact_mobile}` : ''}</span>
           </span>
@@ -370,9 +394,17 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
       {messages.map((m, i) => {
         const href = tickerLink(m)
         const content = m.message_ur || m.message
+        const inner = m.link_type === 'committee_note' ? (
+          <>
+            <span className="inline-flex items-center gap-1.5 bg-dp-primary text-white px-2.5 py-0.5 rounded-full align-middle mx-0.5">
+              <span className={`text-[10px] font-black tracking-[0.06em] ${fx('belt_style_ilan')}`}>{t('y.committeeNoticeLabel')}</span>
+            </span>
+            {'  '}{content}
+          </>
+        ) : content
         return (
           <span key={`${keyPrefix}-${i}`}>
-            {href ? <Link href={href} className="hover:underline">{content}</Link> : content}
+            {href ? <Link href={href} className="hover:underline">{inner}</Link> : inner}
             {i < messages.length - 1 ? SEPARATOR : ''}
           </span>
         )
@@ -404,7 +436,7 @@ export function AnnouncementBar({ source = 'public' }: { source?: 'public' | 'po
               even mid-message. */}
           <span className="shrink-0 flex items-center gap-1.5 h-full px-3 bg-black/20 font-sans text-[12px] font-bold tracking-[0.06em]">
             <AlertTriangle size={14} className="shrink-0" />
-            <span className="hidden sm:inline">{t('y.urgent')}</span>
+            <span className={`hidden sm:inline ${fx('belt_style_emergency')}`}>{t('y.urgent')}</span>
           </span>
 
           <div ref={emergencyTicker.containerRef} dir={isUrdu ? 'rtl' : 'ltr'} className="flex-1 min-w-0 overflow-hidden">

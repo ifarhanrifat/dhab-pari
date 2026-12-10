@@ -121,6 +121,22 @@ const CATEGORIES: {
     blurbKey: 'st.cat.danger.blurb' },
 ]
 
+// The 10 belt-fx-* classes in globals.css, plus 'none' -- shared by all
+// four belt_style_* keys below rather than repeated per select.
+const BELT_STYLE_OPTIONS: { value: string; labelKey: string }[] = [
+  { value: 'none', labelKey: 'st.belt.none' },
+  { value: 'pulse', labelKey: 'st.belt.pulse' },
+  { value: 'blink', labelKey: 'st.belt.blink' },
+  { value: 'glow', labelKey: 'st.belt.glow' },
+  { value: 'shimmer', labelKey: 'st.belt.shimmer' },
+  { value: 'gradient', labelKey: 'st.belt.gradient' },
+  { value: 'flash', labelKey: 'st.belt.flash' },
+  { value: 'glitch', labelKey: 'st.belt.glitch' },
+  { value: 'bounce', labelKey: 'st.belt.bounce' },
+  { value: 'fire', labelKey: 'st.belt.fire' },
+  { value: 'underline', labelKey: 'st.belt.underline' },
+]
+
 // labelKey is an i18n key — resolved via tr() at render time (module scope
 // has no useLocale()).
 const settingGroups: { labelKey: string; description?: string; keys: string[]; category: SettingsCategory }[] = [
@@ -143,6 +159,11 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
     ], category: 'payments',
   },
   { labelKey: 'st.grp.office', keys: ['office_hours', 'contact_email', 'water_walkin_info_en', 'water_walkin_info_ur'], category: 'general' },
+  {
+    labelKey: 'st.grp.beltStyles', description: 'st.grp.beltStyles.desc', keys: [
+      'belt_style_weather', 'belt_style_emergency', 'belt_style_ilan', 'belt_style_paid_ilan',
+    ], category: 'general',
+  },
   // One group per audience, in the tab that audience actually lives in.
   // These were a single "Universal Slip" group inside the water supply's
   // Documents tab — so the DONOR print format was set from a water supply
@@ -246,6 +267,10 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
 // printer fields, named the way the person changing them would describe
 // them; everything else still falls back to the key.
 const FIELD_LABELS: Record<string, string> = {
+  belt_style_weather: 'Weather alert badge style',
+  belt_style_emergency: 'Emergency badge style',
+  belt_style_ilan: 'Committee notice badge style',
+  belt_style_paid_ilan: 'Sponsored/paid ad badge style',
   contact_email: 'Contact email — public water bill page',
   project_early_access_hours: 'Gold+ donor early access (hours) — newly-upcoming projects stay visible only to Gold/Platinum/Diamond/Royal Patron donors for this long before everyone else can see them',
   donor_enable_bank: 'Bank Transfer — offer to donors',
@@ -697,7 +722,16 @@ export default function AdminSettingsPage() {
                       <span className="block font-normal text-[12px] text-dp-on-surface-variant mt-0.5">{setting.description}</span>
                     )}
                   </label>
-                  {key === 'slip_display_mode' ? (
+                  {key.startsWith('belt_style_') ? (
+                    <div className="flex items-center gap-3">
+                      <select value={values[key] || 'none'} onChange={(e) => setValues({ ...values, [key]: e.target.value })} className="input-field flex-1">
+                        {BELT_STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{tr(o.labelKey)}</option>)}
+                      </select>
+                      <span className={`shrink-0 inline-flex items-center px-3 py-1.5 rounded-full bg-dp-primary text-white text-[11px] font-black tracking-[0.06em] ${(values[key] && values[key] !== 'none') ? `belt-fx-${values[key]}` : ''}`}>
+                        {tr('st.belt.preview')}
+                      </span>
+                    </div>
+                  ) : key === 'slip_display_mode' ? (
                     <>
                       <select value={values[key] || 'both'} onChange={(e) => setValues({ ...values, [key]: e.target.value })} className="input-field">
                         <option value="both">{tr('st.bothLangs')}</option>

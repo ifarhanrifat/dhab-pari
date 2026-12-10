@@ -626,6 +626,75 @@ html[lang='ur'] .dp-toaster-center [data-sonner-toast] * {
   background: var(--color-dp-surface-container-lowest);
 }
 
+/* --- News-belt category badges (weather / emergency / committee notice /
+   sponsored), 2026-12-10 -------------------------------------------------
+   Real ask: each of these four should show its own distinctive, eye-
+   catching label chip, picked from a set of styles in Admin Settings, with
+   the actual message continuing to scroll plainly right after it -- not
+   the whole scrolling line animated. Every effect below is scoped to the
+   small, fixed-width badge chip only, NEVER the wide scrolling ticker
+   track itself: that track is driven by scrollLeft specifically because a
+   transform animation on it painted blank on a real Android WebView once
+   it got wide enough (see useScrollTicker's own long comment above) -- a
+   badge chip is tiny and static, a completely different, safe paint path,
+   so transform/scale effects are fine here even though they'd be risky on
+   the track. bf-none is the explicit "no style" option. */
+@keyframes bf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.belt-fx-pulse { animation: bf-pulse 1.8s ease-in-out infinite; }
+
+@keyframes bf-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+.belt-fx-blink { animation: bf-blink 1s steps(1) infinite; }
+
+@keyframes bf-glow { 0%, 100% { box-shadow: 0 0 2px 0 currentColor; } 50% { box-shadow: 0 0 14px 3px currentColor; } }
+.belt-fx-glow { animation: bf-glow 1.8s ease-in-out infinite; }
+
+@keyframes bf-shimmer { 0% { background-position: -120% 0; } 100% { background-position: 220% 0; } }
+.belt-fx-shimmer {
+  background-image: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.65) 50%, transparent 65%), var(--bf-base-bg, linear-gradient(90deg,#1a1f2e,#2d3548));
+  background-size: 250% 100%, 100% 100%;
+  animation: bf-shimmer 2.4s linear infinite;
+}
+
+@keyframes bf-gradient-text { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.belt-fx-gradient {
+  background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #47cf73, #2d9cdb, #ff5f6d);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: bf-gradient-text 3s linear infinite;
+}
+
+@keyframes bf-flash { 0%, 100% { background-color: var(--bf-flash-color, #ba1a1a); } 50% { background-color: var(--bf-flash-color-alt, #7a0000); } }
+.belt-fx-flash { animation: bf-flash .7s ease-in-out infinite; }
+
+@keyframes bf-glitch {
+  0%, 100% { transform: translate(0, 0); filter: none; }
+  20% { transform: translate(-1.5px, 1px); filter: hue-rotate(20deg); }
+  40% { transform: translate(1.5px, -1px); filter: hue-rotate(-20deg); }
+  60% { transform: translate(-1px, -1px); filter: none; }
+  80% { transform: translate(1px, 1px); filter: hue-rotate(10deg); }
+}
+.belt-fx-glitch { animation: bf-glitch 2.2s steps(1) infinite; }
+
+@keyframes bf-bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.belt-fx-bounce { animation: bf-bounce 1.1s ease-in-out infinite; }
+
+@keyframes bf-fire-bg { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.belt-fx-fire {
+  background-image: linear-gradient(90deg, #ff4d00, #ffb703, #ff4d00);
+  background-size: 200% 100%;
+  animation: bf-fire-bg 1.6s ease-in-out infinite;
+}
+
+.belt-fx-underline { position: relative; }
+.belt-fx-underline::after {
+  content: ''; position: absolute; left: 0; bottom: -3px; height: 2px; width: 40%;
+  background: currentColor; border-radius: 2px;
+  animation: bf-underline-sweep 1.8s ease-in-out infinite;
+}
+@keyframes bf-underline-sweep { 0% { left: 0%; } 50% { left: 60%; } 100% { left: 0%; } }
+
+.belt-fx-none { animation: none; }
+
 /* --- Transaction forms (Expense/Income/.../Generate Bill/Purchase Bill):
    no outer card behind the form itself — fields sit straight on the page
    background — so every input needs a bold, clearly-visible border on its
