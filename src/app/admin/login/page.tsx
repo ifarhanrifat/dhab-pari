@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Eye, EyeOff, ShieldAlert, Lock, AlertTriangle } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { savePasswordCredential } from '@/lib/savePasswordCredential'
 
 const MIN_DELAY_MS = 1000   // 1 s after first failure, doubles each time
 const MAX_DELAY_MS = 8000   // cap at 8 s
@@ -79,6 +80,7 @@ export default function AdminLoginPage() {
 
       if (res.ok) {
         setFailCount(0)
+        void savePasswordCredential(email.trim().toLowerCase(), password)
         router.push('/admin')
         router.refresh()
         return

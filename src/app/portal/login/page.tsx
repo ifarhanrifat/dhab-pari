@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Eye, EyeOff, HeartHandshake, AlertTriangle } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { savePasswordCredential } from '@/lib/savePasswordCredential'
 
 const MIN_DELAY_MS = 1000
 const MAX_DELAY_MS = 8000
@@ -85,6 +86,7 @@ function PortalLoginInner() {
 
       if (res.ok) {
         setFailCount(0)
+        void savePasswordCredential(username.trim(), password)
         router.push(safeNext)
         router.refresh()
         return
