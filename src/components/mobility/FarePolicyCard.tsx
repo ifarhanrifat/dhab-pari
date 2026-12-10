@@ -53,7 +53,18 @@ export function FarePolicyCard({ service, audience = 'rider', vehicle, defaultOp
       if (service === 'shadi') lines.push(r('fp.shadi.day', { hours: fmt(policy.full_day_hours ?? 12) }))
       else lines.push(t(`fp.${service}.base`))
       if (policy.travel_rate_per_km_pkr > 0) lines.push(r('fp.travel', { free: fmt(policy.free_radius_km), rate: fmt(policy.travel_rate_per_km_pkr) }))
-      if (policy.max_distance_km) lines.push(r('fp.max', { max: fmt(policy.max_distance_km) }))
+      // Real fix, 2026-12-10: "ask the committee for a custom quote"
+      // promised a manual path that never existed anywhere in the
+      // codebase -- past max_distance_km used to just refuse the
+      // booking outright. A service with a real outstation_rate_per_km_pkr
+      // (shadi) now prices that distance instead of blocking it; one
+      // without it (hourly/rental/equipment) still has a real hard
+      // limit, so that line stays, just without the false promise.
+      if (policy.max_distance_km) {
+        lines.push(policy.outstation_rate_per_km_pkr
+          ? r('fp.outstation', { max: fmt(policy.max_distance_km), rate: fmt(policy.outstation_rate_per_km_pkr) })
+          : r('fp.max', { max: fmt(policy.max_distance_km) }))
+      }
       if (policy.advance_pct > 0) lines.push(r(service === 'shadi' ? 'fp.shadi.advance' : 'fp.eq.advance', { pct: fmt(policy.advance_pct) }))
     }
     // Real gap found 2026-11-05 comparing against a competitor's policy

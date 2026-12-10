@@ -11,6 +11,7 @@ export interface FarePolicy {
   service_key: FareService
   free_radius_km: number
   travel_rate_per_km_pkr: number
+  outstation_rate_per_km_pkr: number | null
   max_distance_km: number | null
   advance_pct: number
   overtime_grace_minutes: number
@@ -40,6 +41,7 @@ export function loadFarePolicies(force = false): Promise<FarePolicy[]> {
       .then(({ data }) => ((data ?? []) as FarePolicy[]).map((p) => ({
         ...p,
         free_radius_km: Number(p.free_radius_km), travel_rate_per_km_pkr: Number(p.travel_rate_per_km_pkr),
+        outstation_rate_per_km_pkr: p.outstation_rate_per_km_pkr == null ? null : Number(p.outstation_rate_per_km_pkr),
         max_distance_km: p.max_distance_km == null ? null : Number(p.max_distance_km), advance_pct: Number(p.advance_pct),
         overtime_rate_pct: Number(p.overtime_rate_pct), full_day_hours: p.full_day_hours == null ? null : Number(p.full_day_hours),
       })))
