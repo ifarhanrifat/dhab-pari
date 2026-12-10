@@ -65,7 +65,6 @@ export default function ShadiBookingPage() {
   const [eventDate, setEventDate] = useState('')
   const [venueLoc, setVenueLoc] = useState<PickedLocation | null>(null)
   const [showPicker, setShowPicker] = useState(false)
-  const [distanceKm, setDistanceKm] = useState('')
   const [notes, setNotes] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [submitting, setSubmitting] = useState(false)
@@ -156,11 +155,10 @@ export default function ShadiBookingPage() {
   const submit = async () => {
     if (!eventDate) { toast.error(t('vp.shadiDateRequired')); return }
     if (!venueLoc) { toast.error(t('vp.shadiVenueRequired')); return }
-    if (distanceKm === '' || Number(distanceKm) < 0) { toast.error(t('vp.shadiDistanceRequired')); return }
     if (selectedIds.size === 0) { toast.error(t('vp.shadiSelectVehicleRequired')); return }
     setSubmitting(true)
     const { data, error } = await supabase.rpc('create_shadi_event', {
-      p_event_date: eventDate, p_venue_address: venueLoc.label, p_distance_km: Number(distanceKm),
+      p_event_date: eventDate, p_venue_address: venueLoc.label, p_distance_km: null,
       p_notes: notes.trim() || null, p_vehicle_ids: Array.from(selectedIds),
       p_venue_lat: venueLoc.lat, p_venue_lng: venueLoc.lng,
     })
@@ -187,15 +185,17 @@ export default function ShadiBookingPage() {
       {tab === 'new' ? (
         <>
           <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
-            <div className="grid grid-cols-2 gap-3 mb-3">
-              <div>
-                <label className="block text-[12px] font-semibold text-[#64748b] mb-1">{t('vp.eventDateLabel')}</label>
-                <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="dp2-input text-[13.5px]" />
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold text-[#64748b] mb-1">{t('vp.distanceKmLabel')}</label>
-                <input type="number" value={distanceKm} onChange={(e) => setDistanceKm(e.target.value)} placeholder={t('vp.distanceKmPlaceholder')} className="dp2-input text-[13.5px]" />
-              </div>
+            {/* Real bug fixed, 2026-12-10: this used to sit next to a
+                manually-typed "Approximate Distance" number -- but the
+                real price was always computed from the venue pin below
+                (required either way), never from that number, so a
+                villager was forced to guess a figure that didn't
+                actually affect anything and could visibly disagree
+                with their real price. Distance is now always computed
+                server-side from the venue pin itself. */}
+            <div className="mb-3">
+              <label className="block text-[12px] font-semibold text-[#64748b] mb-1">{t('vp.eventDateLabel')}</label>
+              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="dp2-input text-[13.5px]" />
             </div>
             {showPicker ? (
               <div className="mb-3">
