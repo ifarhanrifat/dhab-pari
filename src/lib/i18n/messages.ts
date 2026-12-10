@@ -1159,6 +1159,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     'billing.ok.billDeleted': 'Bill deleted',
     // ── Public home page ─────────────────────────────────────────────────
     'home.availableFunds': 'Available Funds',
+    'home.requiredFunds': 'Required Funds', 'home.requiredProjects': 'Ongoing Projects',
+    'home.requiredWazifa': 'Wazifa (monthly)', 'home.requiredSadqa': 'Esal-e-Sawab (monthly)',
     'home.active': 'ACTIVE',
     'home.activeDrives': 'Active Community Drives',
     'home.thisMonth': 'This Month',
@@ -7712,6 +7714,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     'billing.ok.billDeleted': 'بل حذف ہو گیا',
     // ── Public home page ─────────────────────────────────────────────────
     'home.availableFunds': 'دستیاب فنڈز',
+    'home.requiredFunds': 'درکار فنڈز', 'home.requiredProjects': 'جاری منصوبے',
+    'home.requiredWazifa': 'وظیفہ (ماہانہ)', 'home.requiredSadqa': 'ایصال ثواب (ماہانہ)',
     'home.active': 'فعال',
     'home.activeDrives': 'جاری فلاحی مہمات',
     'home.thisMonth': 'اس ماہ',

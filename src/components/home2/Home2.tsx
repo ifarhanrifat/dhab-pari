@@ -45,7 +45,8 @@ interface Home2Props {
   news: { id: string; title: string; title_ur: string | null; category: string | null; content: string | null; content_ur: string | null; is_featured: boolean }[]
   videos: { id: string; title: string; title_ur: string | null; thumbnail_url: string | null; duration_seconds: number | null }[]
   donors: { id: string; name: string; amount_pkr: number; date: string }[]
-  stats: { available_funds: number; active_projects: number; donations_this_month: number; registered_households: number; revenue_this_month: number; expenses_this_month: number }
+  stats: { available_funds: number; active_projects: number; donations_this_month: number; registered_households: number; revenue_this_month: number; expenses_this_month: number
+    required_funds: number; required_funds_projects: number; required_funds_wazifa: number; required_funds_sadqa: number }
   jobs: { id: string; category: string | null; headline: string; sector: string | null }[]
   volunteers: { id: string; full_name: string; projectTitle: string }[]
   achievements: { id: string; is_private: boolean; text_ur: string | null; done_by_name: string | null }[]
@@ -212,10 +213,21 @@ export function Home2(props: Home2Props) {
   ]
 
   const fundTabs = [
-    { key: 'fund_available', emoji: Wallet, label: t('home.availableFunds', 'Available Funds'), value: `PKR ${fmtPKR(props.stats.available_funds)}`, cta: t('home.financialReport', 'Financial Report'), href: '/donate', visible: site.donorsEnabled,
+    // Real ask, 2026-12-10: "remove this dastyab fund and display the
+    // darkar funds here instead" -- Available Funds (cash on hand)
+    // replaced with Required Funds (what's actually needed right now):
+    // ongoing projects' remaining budget gap (a standing total) plus
+    // Wazifa and Sadqa's currently-active monthly commitments (recurring),
+    // broken out below rather than left as one opaque number since
+    // they're genuinely different kinds of "need." Mentorship was
+    // confirmed in scope too, but has no cost anywhere in its own
+    // schema -- a free volunteer service -- so it contributes nothing
+    // here, on purpose.
+    { key: 'fund_required', emoji: HandCoins, label: t('home.requiredFunds', 'Required Funds'), value: `PKR ${fmtPKR(props.stats.required_funds)}`, cta: ub('Donate', 'عطیہ دیں'), href: '/donate', visible: site.donorsEnabled,
       subs: [
-        { v: `+${fmtPKR(props.stats.revenue_this_month)}`, k: t('home.revenueMonth', 'Revenue (month)'), c: '#166534' },
-        { v: `-${fmtPKR(props.stats.expenses_this_month)}`, k: t('home.expensesMonth', 'Expenses (month)'), c: '#b91c1c' },
+        { v: fmtPKR(props.stats.required_funds_projects), k: t('home.requiredProjects', 'Ongoing Projects'), c: '#b91c1c' },
+        { v: fmtPKR(props.stats.required_funds_wazifa), k: t('home.requiredWazifa', 'Wazifa (monthly)'), c: '#b91c1c' },
+        { v: fmtPKR(props.stats.required_funds_sadqa), k: t('home.requiredSadqa', 'Esal-e-Sawab (monthly)'), c: '#b91c1c' },
       ] },
     { key: 'fund_drives', emoji: GitBranch, label: t('home.activeDrives', 'Active Drives'), value: `${props.stats.active_projects}`, cta: t('home.viewAll', 'View Projects'), href: '/projects', visible: site.donorsEnabled, subs: [] },
     { key: 'fund_month', emoji: Heart, label: t('home.thisMonth', 'This Month'), value: `PKR ${fmtPKR(props.stats.donations_this_month)}`, cta: ub('Donate', 'عطیہ دیں'), href: '/donate', visible: site.donorsEnabled, subs: [] },
@@ -351,7 +363,11 @@ export function Home2(props: Home2Props) {
               <Link href={cur.href} className="relative block h-[172px] rounded-2xl border-2 border-dp2-primary/20 bg-white shadow-[0_2px_6px_rgba(0,0,0,.06)] p-4 flex flex-col">
                 <span dir="ltr" className="shrink-0 text-[24px] font-extrabold tracking-tight text-dp2-primary-dark">{cur.value}</span>
                 {cur.subs.length > 0 ? (
-                  <div className="shrink-0 grid grid-cols-2 gap-2 mt-2.5">
+                  // Required Funds has 3 breakdown lines (Projects/Wazifa/
+                  // Sadqa) instead of the usual 2 -- grid-cols-3 keeps them
+                  // on one row within this card's fixed height; any other
+                  // tab's 2 subs still get the original 2-column layout.
+                  <div className={`shrink-0 grid gap-2 mt-2.5 ${cur.subs.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                     {cur.subs.map((s) => (
                       <div key={s.k} className="rounded-xl border border-dp2-card-border px-2.5 py-2">
                         <div dir="ltr" className="font-bold text-[15px]" style={{ color: s.c }}>{s.v}</div>

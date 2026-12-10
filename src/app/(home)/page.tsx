@@ -32,6 +32,7 @@ export const revalidate = 60
 interface HomepageStats {
   available_funds: number; active_projects: number; donations_this_month: number
   registered_households: number; revenue_this_month: number; expenses_this_month: number
+  required_funds: number; required_funds_projects: number; required_funds_wazifa: number; required_funds_sadqa: number
 }
 
 export default async function HomePage() {
@@ -255,7 +256,7 @@ export default async function HomePage() {
   const news = newsRes.data ?? []
   const videos = videosRes?.data ?? []
   const donors = donorsRes.data ?? []
-  const stats = (statsRes.data as HomepageStats | null) ?? { available_funds: 0, active_projects: 0, donations_this_month: 0, registered_households: 0, revenue_this_month: 0, expenses_this_month: 0 }
+  const stats = (statsRes.data as HomepageStats | null) ?? { available_funds: 0, active_projects: 0, donations_this_month: 0, registered_households: 0, revenue_this_month: 0, expenses_this_month: 0, required_funds: 0, required_funds_projects: 0, required_funds_wazifa: 0, required_funds_sadqa: 0 }
   const jobs = jobsRes.data ?? []
   const volunteers = volunteersRes.data ?? []
   const achievements = achievementsRes.data ?? []
