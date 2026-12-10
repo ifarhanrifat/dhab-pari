@@ -725,10 +725,10 @@ function UpcomingCard({ project, voteCount, isHot, dt, isUrdu }: { project: Proj
           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="flex-1">
             <Link
               href={`/projects/${project.id}`}
-              className="w-full py-3 bg-dp2-primary-dark text-white font-sans text-[15px] font-semibold tracking-[0.05em] rounded-xl shadow-sm hover:shadow-md hover:brightness-110 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3 px-2 bg-dp2-primary-dark text-white font-sans text-[12.5px] font-semibold tracking-[0.02em] rounded-xl shadow-sm hover:shadow-md hover:brightness-110 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
               style={isUrdu ? urduStyle : undefined}
             >
-              <ThumbsUp size={16} />
+              <ThumbsUp size={14} className="shrink-0" />
               {dt('viewAndVote')}
             </Link>
           </motion.div>
@@ -742,7 +742,7 @@ function UpcomingCard({ project, voteCount, isHot, dt, isUrdu }: { project: Proj
           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
             <Link
               href="/suggestions"
-              className="h-full px-5 py-3 border-2 border-dp2-primary-dark text-dp2-primary-dark font-sans text-[14.5px] font-semibold tracking-[0.03em] rounded-xl hover:bg-dp2-surface transition-colors text-center flex items-center justify-center"
+              className="h-full px-3 py-3 border-2 border-dp2-primary-dark text-dp2-primary-dark font-sans text-[11.5px] font-semibold tracking-[0.01em] rounded-xl hover:bg-dp2-surface transition-colors text-center flex items-center justify-center whitespace-nowrap"
               style={isUrdu ? urduStyle : undefined}
             >
               {dt('submitSuggestion')}
