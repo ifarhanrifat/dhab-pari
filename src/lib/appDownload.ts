@@ -32,3 +32,11 @@
 // website has no access to installed-package info from outside the app.
 export const APK_VERSION = 22
 export const APK_DOWNLOAD_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/attachments/app/dhab-pari-v${APK_VERSION}.apk`
+// Real bug, 2026-12-11: a device downloaded a byte-identical, correctly-
+// content-typed APK as a .zip anyway -- the Storage object had no
+// Content-Disposition header, and some Android browsers sniff the raw
+// bytes (a ZIP signature, since an APK genuinely is one) to decide how
+// to save a download when that header's missing. /api/download-apk
+// proxies the real file and sets both headers explicitly itself, so
+// this is what every download link should actually point at.
+export const APK_PROXY_URL = '/api/download-apk'

@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import { Download, X, Smartphone, Share } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { APK_DOWNLOAD_URL } from '@/lib/appDownload'
+import { APK_PROXY_URL } from '@/lib/appDownload'
 
 export function DownloadAppBanner() {
   const { t, isUrdu } = useLocale()
@@ -65,7 +65,7 @@ export function DownloadAppBanner() {
             <p className="font-sans text-[13.5px] font-bold text-dp-on-surface">{t('p.downloadAppTitle')}</p>
             <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('p.downloadAppHint')}</p>
           </div>
-          <a href={APK_DOWNLOAD_URL} download className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary transition-colors">
+          <a href={APK_PROXY_URL} download className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer bg-dp-secondary text-white hover:bg-dp-primary transition-colors">
             <Download size={13} /> {t('p.downloadAppBtn')}
           </a>
         </>

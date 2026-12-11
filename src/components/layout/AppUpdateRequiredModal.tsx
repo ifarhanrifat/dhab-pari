@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Download, RotateCcw, X } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { APK_DOWNLOAD_URL, APK_VERSION } from '@/lib/appDownload'
+import { APK_PROXY_URL, APK_VERSION } from '@/lib/appDownload'
 
 // Real ask, 2026-09-25: the existing Download App prompt (DownloadAppBanner)
 // is just a static "get the app" pitch -- it has no way to know whether the
@@ -70,7 +70,7 @@ export function AppUpdateRequiredModal() {
         </ol>
         <div className="flex items-center gap-2">
           <a
-            href={APK_DOWNLOAD_URL}
+            href={APK_PROXY_URL}
             download
             className="flex-1 flex items-center justify-center gap-1.5 bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[13.5px] font-semibold hover:bg-dp-primary transition-all"
           >
