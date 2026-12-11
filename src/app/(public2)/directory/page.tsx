@@ -96,11 +96,11 @@ export default function DirectoryPage() {
 
       {subcategoriesPresent.length > 1 && (
         <div className="flex flex-wrap gap-1.5 mb-6 -mt-3">
-          <button onClick={() => setSubFilter(null)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${!subFilter ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
+          <button onClick={() => setSubFilter(null)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${!subFilter ? 'bg-dp2-primary-dark text-white' : 'bg-white border border-dp2-card-border text-slate-500 hover:border-dp2-primary-dark'}`}>
             {t('dir.allSubcategories')}
           </button>
           {subcategoriesPresent.map((s) => (
-            <button key={s} onClick={() => setSubFilter(s)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${subFilter === s ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
+            <button key={s} onClick={() => setSubFilter(s)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${subFilter === s ? 'bg-dp2-primary-dark text-white' : 'bg-white border border-dp2-card-border text-slate-500 hover:border-dp2-primary-dark'}`}>
               {t(`dir.sub.${s}`)}
             </button>
           ))}
