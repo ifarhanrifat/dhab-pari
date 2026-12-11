@@ -3,6 +3,7 @@ package com.dhabpari.app;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
@@ -68,6 +69,19 @@ public class MainActivity extends BridgeActivity {
         WebView earlyWebView = getBridge() != null ? getBridge().getWebView() : null;
         if (earlyWebView != null) {
             earlyWebView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+            // Real report, 2026-12-11: pulling down anywhere looked like the
+            // whole page was being dragged/bounced. overscroll-behavior-y:
+            // contain (globals.css) already stops that from ever triggering
+            // a real native pull-to-refresh reload, but it does NOT stop the
+            // visual bounce/glow itself -- that's a native rendering effect
+            // this WebView applies on its own, independent of CSS or of
+            // calling preventDefault() on the touch event in JS. The web
+            // app's own PullToRefresh.tsx already implements a real,
+            // controlled pull-to-refresh; this was the one piece missing --
+            // without it, that correct JS gesture was rendering underneath
+            // the WebView's own competing native bounce at the same time.
+            earlyWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         }
 
         // Real bug, confirmed live on a Pixel 4a: the ticker/header rendered
