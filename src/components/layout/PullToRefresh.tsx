@@ -10,6 +10,14 @@ const PULL_THRESHOLD = 72
 // finger exactly and feeling like it's being torn off the page.
 const DAMPING = 0.5
 const MAX_PULL = 110
+// Real report, 2026-12-11: on a short page (scrollTop is 0 everywhere
+// because there's nothing to scroll), a downward drag starting anywhere
+// on screen armed the gesture -- "pulling down from anywhere refreshes
+// instead of just the frozen header." Scroll position alone can't tell
+// "at the top of real content" apart from "page too short to scroll" --
+// this also requires the drag to actually start near the sticky header
+// itself, never lower on the screen, regardless of scroll height.
+const START_ZONE_PX = 140
 
 // Real ask: "make this app like when we pull down it should refresh all the
 // portal, admin and website" — mounted once in the root layout so it covers
@@ -77,6 +85,7 @@ export function PullToRefresh() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (refreshing) return
+      if (e.touches[0].clientY > START_ZONE_PX) { startY.current = null; return }
       const target = e.target instanceof Element ? e.target : null
       const scroller = findScrollParent(target)
       scrollTarget.current = scroller
