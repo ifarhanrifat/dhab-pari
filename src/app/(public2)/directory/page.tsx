@@ -49,7 +49,7 @@ export default function DirectoryPage() {
   // (/directory?category=machinery) instead of landing on "business" and
   // making someone click again.
   const initialCategory = searchParams.get('category')
-  const [tab, setTab] = useState(initialCategory && CATEGORIES.includes(initialCategory) ? initialCategory : 'business')
+  const [tab, setTab] = useState(initialCategory && CATEGORIES.includes(initialCategory) ? initialCategory : 'health')
   const [search, setSearch] = useState('')
   // Independent of search -- e.g. "all Health entries" vs "just
   // gynaecologists within Health". Resets whenever the main category tab
@@ -95,12 +95,12 @@ export default function DirectoryPage() {
       </div>
 
       {subcategoriesPresent.length > 1 && (
-        <div className="flex flex-wrap gap-2 mb-6 -mt-3">
-          <button onClick={() => setSubFilter(null)} className={`px-3.5 py-1.5 rounded-full font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${!subFilter ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
+        <div className="flex flex-wrap gap-1.5 mb-6 -mt-3">
+          <button onClick={() => setSubFilter(null)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${!subFilter ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
             {t('dir.allSubcategories')}
           </button>
           {subcategoriesPresent.map((s) => (
-            <button key={s} onClick={() => setSubFilter(s)} className={`px-3.5 py-1.5 rounded-full font-sans text-[13.5px] font-semibold cursor-pointer transition-all ${subFilter === s ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
+            <button key={s} onClick={() => setSubFilter(s)} className={`px-2.5 py-1 rounded-full font-sans text-[12px] font-semibold cursor-pointer transition-all ${subFilter === s ? 'bg-dp2-primary-dark text-white' : 'bg-dp2-surface text-slate-500 hover:bg-dp2-surface'}`}>
               {t(`dir.sub.${s}`)}
             </button>
           ))}

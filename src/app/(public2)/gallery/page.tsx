@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { motion } from 'motion/react'
-import { Images, ChevronLeft, PlayCircle } from 'lucide-react'
+import { Images, ChevronLeft, PlayCircle, Eye } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { Lightbox } from '@/components/public/Lightbox'
 
@@ -15,6 +15,7 @@ interface Album {
   title_ur: string | null
   category: string | null
   cover_url: string | null
+  views: number
 }
 
 interface GalleryItem {
@@ -86,6 +87,10 @@ export default function GalleryPage() {
       .order('display_order')
     setItems(data ?? [])
     setItemsLoading(false)
+    // Real ask, 2026-12-11: a real view counter, not a fake/static one --
+    // fires once per real album open, same pattern as video/news pages.
+    supabase.rpc('increment_view_count', { p_content_type: 'gallery_album', p_content_id: albumId })
+    setAlbums((cur) => cur.map((a) => (a.id === albumId ? { ...a, views: a.views + 1 } : a)))
   }
 
   const closeAlbum = () => {
@@ -154,6 +159,9 @@ export default function GalleryPage() {
                   <h3 className="font-heading text-[14px] md:text-[16px] font-bold text-white leading-snug line-clamp-2 drop-shadow">
                     {albumTitle(album)}
                   </h3>
+                  <p className="flex items-center gap-1 text-[11px] font-sans text-white/80 mt-0.5 ltr-num">
+                    <Eye size={11} /> {album.views} {t('x.views')}
+                  </p>
                 </div>
               </motion.button>
             )

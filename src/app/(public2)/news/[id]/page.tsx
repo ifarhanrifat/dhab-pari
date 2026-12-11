@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 
-// A published article rarely changes and isn't per-visitor (view count here
-// is a display-only column, not incremented by this render).
+// A published article rarely changes and isn't per-visitor -- this page is
+// still cached for 5 minutes, but the real view count now comes from
+// ViewPing below, which fires client-side on every real page load
+// independent of this server-side cache.
 export const revalidate = 300
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
@@ -10,6 +12,7 @@ import { T } from '@/components/i18n/T'
 import { ImageSlot2 } from '@/components/design2/ImageSlot2'
 import { NewsComments } from '@/components/public/NewsComments'
 import { NewsArticleBody } from '@/components/public/NewsArticleBody'
+import { ViewPing } from '@/components/public/ViewPing'
 import type { DonorBadgeTier } from '@/lib/donorBadges'
 
 const categoryEmojis: Record<string, string> = {
@@ -51,6 +54,7 @@ export default async function NewsDetailPage({
 
   return (
     <div className="max-w-[1200px] mx-auto py-10">
+      <ViewPing contentType="news_post" contentId={post.id} />
       {/* Back link */}
       <Link
         href="/news"

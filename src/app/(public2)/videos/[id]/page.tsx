@@ -4,9 +4,12 @@ import Link from 'next/link'
 import { ArrowLeft, Eye, Calendar, Tag } from 'lucide-react'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { T, LocaleDir } from '@/components/i18n/T'
+import { ViewPing } from '@/components/public/ViewPing'
 
-// A published video rarely changes and isn't per-visitor (view count here is
-// a display-only column, not incremented by this render).
+// A published video rarely changes and isn't per-visitor -- this page is
+// still cached for 5 minutes, but the real view count now comes from
+// ViewPing below, which fires client-side on every real page load
+// independent of this server-side cache.
 export const revalidate = 300
 
 export default async function VideoDetailPage({
@@ -28,6 +31,7 @@ export default async function VideoDetailPage({
 
   return (
     <div className="max-w-[1200px] mx-auto py-10">
+      <ViewPing contentType="video" contentId={video.id} />
       <Link
         href="/videos"
         className="inline-flex items-center gap-2 text-dp2-primary-dark font-sans text-[15px] font-semibold tracking-[0.05em] hover:underline mb-8"

@@ -134,29 +134,18 @@ export default function WaterBillPage() {
       {/* ===== LEFT: Main Content ===== */}
       <div className="flex-1 space-y-8">
 
-        {/* Page Title — always bilingual regardless of the language toggle
-            (a public utility page where either script should be findable),
-            not driven by isUrdu. Real report with a screenshot, 2026-09-24:
-            the Urdu half was overlapping/wrapping into the English half on
-            a phone. Two causes, both now fixed: lineHeight: 2.5 was a
-            leftover from the Nastaliq era (see globals.css's font-urdu-ui
-            comment) — Noto Sans Arabic needs nowhere near that much room,
-            and stacking it on an h1 already carrying its own line-height
-            produced inconsistent, overlapping line boxes when the two
-            scripts wrapped together. And the two halves had no separating
-            structure at all (just an inline "·" and a space) to wrap
-            cleanly at a narrow width — a flex row with its own gap does. */}
+        {/* Page Title — used to always show both scripts regardless of the
+            language toggle (a public utility page where either script
+            should be findable). Real ask, 2026-12-11: that read as "English
+            still showing in Urdu mode" -- reverted to follow isUrdu like
+            every other page, English-only or Urdu-only, never both at once. */}
         <div className="space-y-2">
-          <h1 className="font-heading text-[20px] md:text-[23px] font-bold text-dp2-primary section-title flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span>Water Bill Lookup</span>
-            <span aria-hidden>·</span>
-            <span
-              className="text-[20px] md:text-[21px]"
-              dir="rtl"
-              style={{ fontFamily: 'var(--font-urdu-ui)' }}
-            >
-              پانی کا بل چیک کریں
-            </span>
+          <h1 className="font-heading text-[20px] md:text-[23px] font-bold text-dp2-primary section-title">
+            {isUrdu ? (
+              <span dir="rtl" style={{ fontFamily: 'var(--font-urdu-ui)' }}>پانی کا بل چیک کریں</span>
+            ) : (
+              <span>Water Bill Lookup</span>
+            )}
           </h1>
           <p className={`text-slate-500 font-sans text-[15px] ${isUrdu ? 'leading-[26px]' : 'leading-[24px]'}`}>
             {t('x.enterConsumerId')}
@@ -171,7 +160,7 @@ export default function WaterBillPage() {
                 htmlFor="consumer_id"
                 className="block font-sans text-[15px] font-semibold tracking-[0.05em] text-slate-500 mb-2"
               >
-                CONSUMER NO. / کنزیومر نمبر
+                {isUrdu ? 'کنزیومر نمبر' : 'CONSUMER NO.'}
               </label>
               <div className="relative">
                 <Search
