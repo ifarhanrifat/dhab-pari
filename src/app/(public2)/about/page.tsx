@@ -59,7 +59,7 @@ export default async function AboutPage() {
     supabase
       .from('site_settings')
       .select('key, value')
-      .in('key', ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur', 'display_language']),
+      .in('key', ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur', 'display_language', 'village_history_p1', 'village_history_p1_ur', 'village_history_p2', 'village_history_p2_ur']),
   ])
 
   const allMembers = members ?? []
@@ -84,14 +84,21 @@ export default async function AboutPage() {
   // in the browser (<Bi>/<LocaleDir>), same as every other public page now —
   // this page used to follow only the site-wide display_language setting,
   // so an Urdu reader saw it entirely in English under an Urdu header.
+  // Real ask, 2026-12-11: village history used to be a hardcoded i18n
+  // template with no admin-editable counterpart, unlike about_text/
+  // vision/mission -- same fallback pattern as those: a tenant that
+  // hasn't set village_history_p1(_ur)/p2(_ur) still gets the old
+  // generic template, filled in from site context.
   const history = (lang: 'en' | 'ur') => {
     const m = messages[lang]
+    const p1Key = lang === 'ur' ? 'village_history_p1_ur' : 'village_history_p1'
+    const p2Key = lang === 'ur' ? 'village_history_p2_ur' : 'village_history_p2'
     return {
-      p1: m['x.villageHistoryP1']
+      p1: settingsMap[p1Key] || m['x.villageHistoryP1']
         .replaceAll('{name}', lang === 'ur' ? site.nameUrdu : site.name)
         .replaceAll('{district}', site.district)
         .replaceAll('{province}', site.province),
-      p2: m['x.villageHistoryP2'].replaceAll('{established}', site.established),
+      p2: settingsMap[p2Key] || m['x.villageHistoryP2'].replaceAll('{established}', site.established),
       heading: m['x.aboutHeading'].replaceAll('{name}', lang === 'ur' ? site.nameUrdu : site.name),
     }
   }

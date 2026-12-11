@@ -43,12 +43,31 @@ function findScrollParent(node: Element | null): Element {
   return document.scrollingElement || document.documentElement
 }
 
+// Real ask, 2026-12-11: "first time there should be instructions to pull
+// [the header] for refreshes... and this will display one time only" --
+// localStorage rather than account state, since this is a one-off UI tip,
+// not something that needs to sync across a user's devices or survive
+// them being logged into two different accounts.
+const HINT_KEY = 'dp_pull_refresh_hint_seen'
+
 export function PullToRefresh() {
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const [showHint, setShowHint] = useState(false)
   const startY = useRef<number | null>(null)
   const pulling = useRef(false)
   const scrollTarget = useRef<Element | null>(null)
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(HINT_KEY)) setShowHint(true)
+    } catch { /* private window / blocked storage -- just skip the hint */ }
+  }, [])
+
+  const dismissHint = () => {
+    setShowHint(false)
+    try { localStorage.setItem(HINT_KEY, '1') } catch { /* nothing to persist to -- fine */ }
+  }
 
   useEffect(() => {
     // No touch gestures to hook on desktop, and nothing to pull to refresh
@@ -79,6 +98,7 @@ export function PullToRefresh() {
       // an upward scroll starting at the top is never hijacked.
       e.preventDefault()
       setPull(Math.min(MAX_PULL, delta * DAMPING))
+      if (showHint) dismissHint()
     }
 
     const onTouchEnd = () => {
@@ -109,31 +129,43 @@ export function PullToRefresh() {
     // pull is read inside onTouchEnd via closure — re-bind whenever it
     // changes so that read is never stale.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pull, refreshing])
-
-  if (pull === 0 && !refreshing) return null
+  }, [pull, refreshing, showHint])
 
   const progress = Math.min(1, pull / PULL_THRESHOLD)
 
   return (
-    <div
-      className="fixed inset-x-0 top-0 z-[90] flex justify-center pointer-events-none"
-      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-      aria-hidden="true"
-    >
-      <div
-        className="mt-2 w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center transition-transform"
-        style={{
-          transform: `translateY(${refreshing ? 8 : pull - 36}px)`,
-          opacity: refreshing ? 1 : progress,
-        }}
-      >
-        <RotateCw
-          size={18}
-          className={refreshing ? 'text-dp-secondary animate-spin' : 'text-dp-secondary'}
-          style={!refreshing ? { transform: `rotate(${progress * 360}deg)` } : undefined}
-        />
-      </div>
-    </div>
+    <>
+      {(pull > 0 || refreshing) && (
+        <div
+          className="fixed inset-x-0 top-0 z-[90] flex justify-center pointer-events-none"
+          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+          aria-hidden="true"
+        >
+          <div
+            className="mt-2 w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center transition-transform"
+            style={{
+              transform: `translateY(${refreshing ? 8 : pull - 36}px)`,
+              opacity: refreshing ? 1 : progress,
+            }}
+          >
+            <RotateCw
+              size={18}
+              className={refreshing ? 'text-dp-secondary animate-spin' : 'text-dp-secondary'}
+              style={!refreshing ? { transform: `rotate(${progress * 360}deg)` } : undefined}
+            />
+          </div>
+        </div>
+      )}
+      {showHint && pull === 0 && !refreshing && (
+        <button
+          onClick={dismissHint}
+          className="fixed top-3 inset-x-3 z-[90] mx-auto max-w-sm bg-[#1a1f2e] text-white text-[12.5px] font-sans rounded-full px-4 py-2.5 shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+        >
+          <RotateCw size={13} className="shrink-0" />
+          صفحہ تازہ کرنے کے لیے اوپر سے نیچے کی طرف کھینچیں
+        </button>
+      )}
+    </>
   )
 }

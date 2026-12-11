@@ -226,7 +226,7 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
   // plain English, with the trailing English punctuation visibly
   // bidi-reordered inside the page's RTL paragraph context (a stray "."
   // appearing before the sentence instead of after it).
-  { labelKey: 'st.grp.about', keys: ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur'], category: 'general' },
+  { labelKey: 'st.grp.about', keys: ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur', 'village_history_p1', 'village_history_p1_ur', 'village_history_p2', 'village_history_p2_ur'], category: 'general' },
   // Migration 307 — every word on the four homepage welfare cards. One
   // group per card so each opens/collapses on its own rather than one
   // 60-field wall; fieldsFor(card) keeps the four in the same order the
@@ -267,6 +267,10 @@ const settingGroups: { labelKey: string; description?: string; keys: string[]; c
 // printer fields, named the way the person changing them would describe
 // them; everything else still falls back to the key.
 const FIELD_LABELS: Record<string, string> = {
+  village_history_p1: 'Village History — paragraph 1 (English)',
+  village_history_p1_ur: 'Village History — paragraph 1 (Urdu)',
+  village_history_p2: 'Village History — paragraph 2 (English)',
+  village_history_p2_ur: 'Village History — paragraph 2 (Urdu)',
   belt_style_weather: 'Weather alert badge style',
   belt_style_emergency: 'Emergency badge style',
   belt_style_ilan: 'Committee notice badge style',
@@ -711,7 +715,7 @@ export default function AdminSettingsPage() {
           <div className="space-y-4">
             {group.keys.map((key) => {
               const setting = settings.find((s) => s.key === key)
-              const isLong = ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur', 'invoice_instructions', 'donor_invoice_instructions', 'receipt_fund_note', 'donor_receipt_fund_note', 'publisher_guidelines_ur', 'publisher_guidelines_en', 'recurring_policy_ur', 'recurring_policy_en', 'water_walkin_info_en', 'water_walkin_info_ur'].includes(key) || WELFARE_LONG_FIELDS.includes(key) || PORTAL_GUIDE_LONG_FIELDS.includes(key) || ADMIN_GUIDE_LONG_FIELDS.includes(key)
+              const isLong = ['about_text', 'about_text_ur', 'vision', 'vision_ur', 'mission', 'mission_ur', 'invoice_instructions', 'donor_invoice_instructions', 'receipt_fund_note', 'donor_receipt_fund_note', 'publisher_guidelines_ur', 'publisher_guidelines_en', 'recurring_policy_ur', 'recurring_policy_en', 'water_walkin_info_en', 'water_walkin_info_ur', 'village_history_p1', 'village_history_p1_ur', 'village_history_p2', 'village_history_p2_ur'].includes(key) || WELFARE_LONG_FIELDS.includes(key) || PORTAL_GUIDE_LONG_FIELDS.includes(key) || ADMIN_GUIDE_LONG_FIELDS.includes(key)
               return (
                 <div key={key}>
                   <label className="block font-sans mb-2">
