@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Send, MessageCircle, Megaphone, AlertTriangle, X, Radio, Inbox, Timer, Save, CheckCircle2, Trash2, Pencil } from 'lucide-react'
+import { Send, MessageCircle, Megaphone, AlertTriangle, X, Timer, Save, CheckCircle2, Trash2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -9,12 +9,6 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { IlanApprovalSection } from '@/components/admin/IlanApprovalSection'
-
-interface HelpReqPending {
-  sourceType: 'help_request'; id: string; category: string; description: string; location_text: string | null
-  contact_name: string; contact_mobile: string; created_at: string
-}
-type PendingItem = HelpReqPending
 
 interface ExpirySetting { alert_type: string; label: string; label_ur: string | null; default_hours: number }
 
@@ -115,22 +109,13 @@ export default function AdminNotificationsPage() {
   // set, instead of a second form existing somewhere else.
   const [editingAppealId, setEditingAppealId] = useState<string | null>(null)
 
-  // Real ask, 2026-10-01: "why to create separate sections?" — Help
-  // Requests used to have its own bespoke approve-and-broadcast buttons
-  // on its own admin page, duplicating what this "control room" already
-  // does for every other appeal. It funnels its pending queue through
-  // here instead — one place to approve, reject, and set a custom
-  // expiry before broadcasting. (Death Announcements used to share this
-  // same queue too, until the feature was removed outright, 2026-12-08
-  // — emergency alerts above now cover that need instead.)
-  const [pending, setPending] = useState<PendingItem[]>([])
-  const [pendingExpiry, setPendingExpiry] = useState<Record<string, string>>({})
-  const loadPending = async () => {
-    const { data: hr } = await supabase.from('help_requests').select('id, category, description, location_text, contact_name, contact_mobile, created_at').eq('moderation_status', 'pending')
-    const combined: PendingItem[] = ((hr ?? []) as Omit<HelpReqPending, 'sourceType'>[]).map((r) => ({ ...r, sourceType: 'help_request' as const }))
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    setPending(combined)
-  }
+  // Real ask, 2026-12-14: Help Requests' own pending-approval queue
+  // (previously funneled through here, 2026-10-01: "why to create
+  // separate sections?") moved to /admin/community-reports instead, now
+  // that Report-a-Problem and Ask-for-Help share one table and one
+  // review screen (migration 1045). Approving one there still broadcasts
+  // through this exact same create_appeal() -- only where the approve
+  // button lives moved, not what it does.
 
   const load = async () => { const { data } = await supabase.from('notifications_log').select('*').order('created_at', { ascending: false }).limit(20); setLogs(data ?? []); setLoading(false) }
   const loadAppeals = async () => {
@@ -175,42 +160,8 @@ export default function AdminNotificationsPage() {
     return `${h} ${t('aes.hours')}`
   }
 
-  useEffect(() => { load(); loadAppeals(); loadPending(); loadExpirySettings() }, [])
+  useEffect(() => { load(); loadAppeals(); loadExpirySettings() }, [])
 
-  const approvePending = async (item: PendingItem) => {
-    const { data: { user } } = await supabase.auth.getUser()
-    const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
-    const { error: updateErr } = await supabase.from('help_requests').update({
-      moderation_status: 'approved', is_active: true, reviewed_by: me?.id, reviewed_at: new Date().toISOString(),
-    }).eq('id', item.id)
-    if (updateErr) { toast.error(friendlyError(updateErr)); return }
-
-    const catLabel = t(`hr.cat.${item.category}`)
-    const bodyUr = `${catLabel}: ${item.description} — رابطہ: ${item.contact_name} (${item.contact_mobile})`
-    const bodyEn = `${catLabel}: ${item.description} — Contact: ${item.contact_name} (${item.contact_mobile})`
-
-    const customExpiry = pendingExpiry[item.id]
-    const { error: appealErr } = await supabase.rpc('create_appeal', {
-      p_kind: 'other', p_severity: 'emergency', p_alert_type: item.sourceType,
-      p_body_ur: bodyUr, p_body_en: bodyEn, p_title_ur: 'مدد درکار ہے', p_title_en: 'Need Help',
-      p_contact_name: item.contact_name, p_contact_number: item.contact_mobile,
-      p_expires_at: customExpiry ? new Date(customExpiry).toISOString() : null,
-    })
-    if (appealErr) toast.error(t('mod.approvedNoBroadcast') + ': ' + friendlyError(appealErr))
-    else toast.success(t('mod.approvedAndBroadcast'))
-    loadPending(); loadAppeals()
-  }
-
-  const rejectPending = async (item: PendingItem) => {
-    const { data: { user } } = await supabase.auth.getUser()
-    const { data: me } = await supabase.from('admin_users').select('id').eq('auth_user_id', user!.id).single()
-    const { error } = await supabase.from('help_requests').update({
-      moderation_status: 'rejected', reviewed_by: me?.id, reviewed_at: new Date().toISOString(),
-    }).eq('id', item.id)
-    if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('mod.rejected'))
-    loadPending()
-  }
 
   // "This will reach 34 people" before sending is the difference between a
   // considered broadcast and a guess.
@@ -337,45 +288,6 @@ export default function AdminNotificationsPage() {
       {!access.loading && access.canMarketplace && (
         <div className="mb-8 pb-8 border-b border-dp-outline-variant">
           <IlanApprovalSection />
-        </div>
-      )}
-
-      {/* Real ask, 2026-10-01: one control room, not scattered approve
-          buttons on every feature's own page. Help Requests land here
-          pending, get approved/rejected here (with an optional custom
-          expiry right at approval time), and broadcast through the
-          exact same create_appeal() as
-          everything else. */}
-      {pending.length > 0 && (
-        <div className="bg-white border-2 border-amber-400 rounded-lg overflow-hidden mb-8">
-          <div className="px-6 py-4 border-b border-dp-outline-variant bg-amber-50 flex items-center gap-2.5">
-            <Inbox size={20} className="text-amber-700" />
-            <h2 className="font-sans text-[14px] font-semibold text-amber-800">{t('al.pendingApprovalTitle')} ({pending.length})</h2>
-          </div>
-          <div className="divide-y divide-dp-outline-variant">
-            {pending.map((item) => (
-              <div key={`${item.sourceType}-${item.id}`} className="p-4">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="min-w-0">
-                    <span className="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant font-sans">
-                      {t('em.needHelpTitle')}
-                    </span>
-                    <p className="font-sans text-[14px] text-dp-on-surface mt-1.5">{t(`hr.cat.${item.category}`)}: {item.description}</p>
-                    <p className="font-sans text-[12.5px] text-dp-on-surface-variant mt-1">{item.contact_name} · {item.contact_mobile}{item.location_text ? ` · ${item.location_text}` : ''}</p>
-                  </div>
-                  <div className="flex items-end gap-2 shrink-0">
-                    <div>
-                      <label className="block font-sans text-[11px] text-dp-on-surface-variant mb-1">{t('al.customExpiryOptional')}</label>
-                      <ExpiryPresetButtons onPick={(v) => setPendingExpiry({ ...pendingExpiry, [item.id]: v })} />
-                      <input type="datetime-local" value={pendingExpiry[item.id] ?? ''} onChange={(e) => setPendingExpiry({ ...pendingExpiry, [item.id]: e.target.value })} className="input-field text-[12.5px] py-1.5" />
-                    </div>
-                    <button onClick={() => approvePending(item)} title={t('mod.approveAndBroadcast')} className="p-2 bg-emerald-600 text-white rounded-lg cursor-pointer hover:bg-emerald-700"><Radio size={15} /></button>
-                    <button onClick={() => rejectPending(item)} title={t('mod.reject')} className="p-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg cursor-pointer hover:bg-dp-surface-container-low"><X size={15} /></button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 

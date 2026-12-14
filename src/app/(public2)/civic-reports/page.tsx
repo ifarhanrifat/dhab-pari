@@ -32,8 +32,9 @@ export default function CivicReportsPage() {
   const [status, setStatus] = useState('')
 
   useEffect(() => {
-    createClient().from('civic_reports')
+    createClient().from('community_reports')
       .select('id, category, title, description, photo_url, location_text, status, created_at')
+      .eq('kind', 'civic_problem')
       .order('created_at', { ascending: false })
       .then(({ data }) => { setReports(data ?? []); setLoading(false) })
   }, [])
@@ -48,7 +49,7 @@ export default function CivicReportsPage() {
         <h1 className="font-heading text-[20px] md:text-[23px] font-bold leading-[28px] text-slate-800 flex items-center gap-3"><AlertTriangle size={28} className="text-dp2-primary-dark" /> {t('cr.pageTitle')}</h1>
         <p className="text-slate-500 font-sans text-[15px] leading-[26px] max-w-2xl mt-2">
           {t('cr.pageIntro')}{' '}
-          <Link href="/portal/report-problem" className="text-dp2-primary-dark font-semibold hover:underline">{t('cr.reportYours')}</Link>.
+          <Link href="/portal/community-reports" className="text-dp2-primary-dark font-semibold hover:underline">{t('cr.reportYours')}</Link>.
         </p>
       </div>
 

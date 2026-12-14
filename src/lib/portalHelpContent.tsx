@@ -16,7 +16,7 @@ export type PortalHelpKey =
   | 'statement' | 'water' | 'recurring' | 'complaints' | 'suggestions'
   | 'bloodDonor' | 'getInvolved' | 'institutes' | 'mentors' | 'myVolunteering'
   | 'postJob' | 'profile' | 'proposeProject' | 'submitBlog' | 'talentShowcase'
-  | 'trainingPrograms' | 'marketplace' | 'lostFound' | 'reportProblem' | 'askForHelp' | 'classifieds' | 'badges'
+  | 'trainingPrograms' | 'marketplace' | 'lostFound' | 'communityReports' | 'classifieds' | 'badges'
 
 interface HelpEntry { title: string; body: ReactNode }
 
@@ -243,22 +243,13 @@ export const PORTAL_HELP_CONTENT: Record<PortalHelpKey, HelpEntry> = {
     ),
   },
 
-  askForHelp: {
-    title: 'مدد کی درخواست کیسے دیں؟',
+  communityReports: {
+    title: 'مسئلہ رپورٹ کریں یا مدد مانگیں؟',
     body: (
       <>
-        <P>طبی مدد، آمد و رفت، بزرگ کی دیکھ بھال، لاپتہ شخص، آگ، یا حادثہ — یہاں سے مدد کی درخواست دیں۔ یہ فوراً عوامی ایمرجنسی صفحے پر نظر آئے گی تاکہ کوئی بھی گاؤں والا مدد کر سکے۔</P>
+        <P>ٹوٹی سٹریٹ لائٹ، کچرا، سڑک، نکاسی آب یا بجلی کا کوئی مسئلہ نظر آئے؟ "مسئلہ رپورٹ کریں" منتخب کریں — قسم، جگہ، اور اگر ممکن ہو تصویر لگائیں۔ آپ کی رپورٹ فوراً عوامی صفحے پر نظر آئے گی، اور کمیٹی جیسے جیسے اس پر کام کرے گی اس کی حالت (زیرِ جائزہ/تفویض شدہ/جاری/مکمل) یہاں اپڈیٹ ہوتی رہے گی۔</P>
+        <P>طبی مدد، آمد و رفت، بزرگ کی دیکھ بھال، لاپتہ شخص، آگ، یا حادثہ — "مدد مانگیں" منتخب کریں۔ یہ فوراً عوامی ایمرجنسی صفحے پر نظر آئے گی تاکہ کوئی بھی گاؤں والا مدد کر سکے۔</P>
         <P>خون کی ضرورت کے لیے یہاں نہیں — اس کا اپنا مخصوص صفحہ ہے (خون کا عطیہ)، وہاں سے درخواست دیں۔</P>
-      </>
-    ),
-  },
-
-  reportProblem: {
-    title: 'گاؤں کا مسئلہ کیسے رپورٹ کریں؟',
-    body: (
-      <>
-        <P>ٹوٹی سٹریٹ لائٹ، کچرا، سڑک، نکاسی آب یا بجلی کا کوئی مسئلہ نظر آئے؟ یہاں سے رپورٹ کریں — قسم، جگہ، اور اگر ممکن ہو تصویر لگائیں۔</P>
-        <P>آپ کی رپورٹ فوراً عوامی صفحے پر نظر آئے گی، اور کمیٹی جیسے جیسے اس پر کام کرے گی اس کی حالت (زیرِ جائزہ/تفویض شدہ/جاری/مکمل) یہاں اپڈیٹ ہوتی رہے گی۔</P>
       </>
     ),
   },

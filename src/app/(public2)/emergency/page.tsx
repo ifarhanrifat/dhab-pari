@@ -27,8 +27,8 @@ export default function EmergencyPage() {
     Promise.all([
       supabase.from('important_contacts').select('id, label, label_ur, phone, whatsapp_number, category')
         .eq('is_active', true).in('category', EMERGENCY_CATEGORIES).order('display_order'),
-      supabase.from('help_requests').select('id, category, description, location_text, contact_name, contact_mobile')
-        .eq('status', 'open').order('created_at', { ascending: false }).limit(30),
+      supabase.from('community_reports').select('id, category, description, location_text, contact_name, contact_mobile')
+        .eq('kind', 'help_request').eq('status', 'open').order('created_at', { ascending: false }).limit(30),
     ]).then(([cRes, hRes]) => {
       setContacts(cRes.data ?? [])
       setRequests(hRes.data ?? [])
@@ -78,7 +78,7 @@ export default function EmergencyPage() {
           {/* Need Help board */}
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
             <h2 className="font-heading text-[17px] md:text-[21px] font-bold text-dp2-primary flex items-center gap-2"><HandHeart size={20} className="text-dp2-primary-dark" /> {t('em.needHelpTitle')}</h2>
-            <Link href="/portal/ask-for-help" className="bg-dp2-primary-dark text-white px-4 py-2 rounded-xl font-sans text-[14px] font-semibold hover:bg-dp2-primary transition-all">{t('em.askForHelp')}</Link>
+            <Link href="/portal/community-reports" className="bg-dp2-primary-dark text-white px-4 py-2 rounded-xl font-sans text-[14px] font-semibold hover:bg-dp2-primary transition-all">{t('em.askForHelp')}</Link>
           </div>
           <p className="font-sans text-[14.5px] text-slate-500 mb-4">{t('em.needHelpIntro')}</p>
 

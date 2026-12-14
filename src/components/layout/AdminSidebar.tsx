@@ -187,8 +187,7 @@ const menuItems: MenuEntry[] = [
   // billing with no village website at all, same mechanism (and same
   // "product switch, not an RLS wall" caveat) as every other
   // system-tagged item already in this file.
-  { href: '/admin/civic-reports', label: 'Village Problems', tKey: 'nav.civicReports', icon: AlertTriangle, system: 'donors_projects' },
-  { href: '/admin/help-requests', label: 'Help Requests', tKey: 'nav.helpRequests', icon: HandHeart, system: 'donors_projects' },
+  { href: '/admin/community-reports', label: 'Village Problems & Help Requests', tKey: 'cmr.adminNavLabel', icon: AlertTriangle, system: 'donors_projects' },
   { href: '/admin/events', label: 'Village Events', tKey: 'nav.villageEvents', icon: CalendarDays, system: 'donors_projects' },
   { href: '/admin/village-map', label: 'Village Map', tKey: 'nav.villageMap', icon: MapPin, system: 'donors_projects' },
   { href: '/admin/crop-prices', label: 'Crop Prices', tKey: 'nav.cropPrices', icon: Wheat, system: 'donors_projects' },
