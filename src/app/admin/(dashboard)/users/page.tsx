@@ -31,6 +31,7 @@ interface AdminUser {
   can_delete_accounts: boolean
   can_restore_deleted: boolean
   can_invite_users: boolean
+  can_manage_committee_workspace: boolean
   access_water_supply: boolean
   access_donors_projects: boolean
   access_marketplace: boolean
@@ -136,6 +137,7 @@ const publishFields: { key: keyof AdminUser; labelKey: string; hintKey: string }
 const adminPermissionFields: { key: keyof AdminUser; labelKey: string }[] = [
   { key: 'can_restore_deleted', labelKey: 'us.perm.canRestore' },
   { key: 'can_invite_users', labelKey: 'us.perm.canInvite' },
+  { key: 'can_manage_committee_workspace', labelKey: 'us.perm.canManageCommittee' },
 ]
 
 const emptyInvite = {
@@ -143,7 +145,7 @@ const emptyInvite = {
   can_post_transactions: false, can_edit_transactions: false, can_delete_transactions: false,
   can_view_reports: false, can_approve_transactions: false,
   can_manage_parties: false, can_manage_accounts: false, can_edit_accounts: false, can_delete_accounts: false,
-  can_restore_deleted: false, can_invite_users: false,
+  can_restore_deleted: false, can_invite_users: false, can_manage_committee_workspace: false,
   access_water_supply: false, access_donors_projects: false, access_marketplace: false,
   can_publish_news: false, can_publish_videos: false, can_publish_gallery: false,
   can_publish_ticker: false, can_publish_jobs: false,

@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     can_post_transactions?: boolean; can_edit_transactions?: boolean; can_delete_transactions?: boolean
     can_view_reports?: boolean; can_approve_transactions?: boolean
     can_manage_parties?: boolean; can_manage_accounts?: boolean; can_edit_accounts?: boolean; can_delete_accounts?: boolean
-    can_restore_deleted?: boolean; can_invite_users?: boolean
+    can_restore_deleted?: boolean; can_invite_users?: boolean; can_manage_committee_workspace?: boolean
     access_water_supply?: boolean; access_donors_projects?: boolean; access_marketplace?: boolean
     can_publish_news?: boolean; can_publish_videos?: boolean; can_publish_gallery?: boolean
     can_publish_ticker?: boolean; can_publish_jobs?: boolean; can_publish_poetry?: boolean; can_publish_blog?: boolean
@@ -103,6 +103,7 @@ export async function POST(req: NextRequest) {
     can_delete_accounts: !!body.can_delete_accounts,
     can_restore_deleted: !!body.can_restore_deleted,
     can_invite_users: !!body.can_invite_users,
+    can_manage_committee_workspace: !!body.can_manage_committee_workspace,
     access_water_supply: !!body.access_water_supply,
     can_publish_news: !!body.can_publish_news,
     can_publish_videos: !!body.can_publish_videos,
