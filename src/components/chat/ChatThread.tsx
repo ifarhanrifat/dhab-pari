@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 
 interface Reaction { emoji: string; count: number; reacted_by_me: boolean }
+interface MentionTag { id: string; name: string }
 interface Message {
   id: string
   body: string
@@ -22,8 +23,21 @@ interface Message {
   reply_to_body: string | null
   reply_to_sender_name: string | null
   seen: boolean
+  mentions: MentionTag[] | null
 }
 interface MutedMember { key: string; portal_user_id: string | null; admin_user_id: string | null; name: string | null; reason: string | null }
+interface MemberOption { id: string; name: string; is_portal: boolean }
+
+function renderBody(body: string, mentions: MentionTag[] | null, mine: boolean) {
+  if (!mentions || mentions.length === 0) return body
+  const names = mentions.map((m) => m.name).filter(Boolean).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (names.length === 0) return body
+  const re = new RegExp(`(@(?:${names.join('|')}))`, 'g')
+  const parts = body.split(re)
+  return parts.map((part, i) => part.startsWith('@') && names.some((n) => `@${n}` === part)
+    ? <span key={i} className={`font-semibold ${mine ? 'text-white' : 'text-dp-primary'}`}>{part}</span>
+    : <span key={i}>{part}</span>)
+}
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🙏', '👏']
 
@@ -88,6 +102,9 @@ export default function ChatThread({
   const [muted, setMuted] = useState<MutedMember[]>([])
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
   const [recording, setRecording] = useState(false)
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null)
+  const [mentionResults, setMentionResults] = useState<MemberOption[]>([])
+  const [pendingMentions, setPendingMentions] = useState<(MemberOption)[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -130,12 +147,18 @@ export default function ChatThread({
     setSending(true)
     const text = body.trim()
     const replyId = replyingTo?.id ?? null
+    const mentionedPortalIds = pendingMentions.filter((m) => m.is_portal).map((m) => m.id)
+    const mentionedAdminIds = pendingMentions.filter((m) => !m.is_portal).map((m) => m.id)
     setBody('')
     setReplyingTo(null)
+    setPendingMentions([])
+    setMentionQuery(null)
     try {
       const { error } = await supabase.rpc('post_community_chat_message', {
         p_group_id: groupId, p_body: text, p_reply_to_message_id: replyId,
         p_kind: kind, p_attachment_path: attachmentPath, p_attachment_duration_seconds: durationSeconds,
+        p_mentioned_portal_ids: mentionedPortalIds.length ? mentionedPortalIds : null,
+        p_mentioned_admin_ids: mentionedAdminIds.length ? mentionedAdminIds : null,
       })
       if (error) throw error
     } catch (e) {
@@ -144,6 +167,27 @@ export default function ChatThread({
     } finally {
       setSending(false)
     }
+  }
+
+  useEffect(() => {
+    if (mentionQuery === null) { setMentionResults([]); return }
+    const t = setTimeout(async () => {
+      const { data } = await supabase.rpc('search_chat_members', { p_group_id: groupId, p_query: mentionQuery })
+      setMentionResults((data ?? []) as MemberOption[])
+    }, 150)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionQuery, groupId])
+
+  const onBodyChange = (val: string) => {
+    setBody(val)
+    const match = val.match(/@(\w*)$/)
+    setMentionQuery(match ? match[1] : null)
+  }
+  const selectMention = (opt: MemberOption) => {
+    setBody((cur) => cur.replace(/@(\w*)$/, `@${opt.name} `))
+    setPendingMentions((cur) => cur.some((m) => m.id === opt.id) ? cur : [...cur, opt])
+    setMentionQuery(null)
   }
 
   const pickImage = () => fileInputRef.current?.click()
@@ -276,10 +320,10 @@ export default function ChatThread({
                 <div className={`rounded-2xl font-sans text-[14px] whitespace-pre-wrap break-words ${m.kind === 'text' ? 'px-3.5 py-2' : 'p-1.5'} ${
                   m.is_deleted ? 'bg-transparent border border-dashed border-slate-300 text-slate-400 italic px-3.5 py-2' : mine ? `${accentBg} text-white` : 'bg-slate-100 text-slate-800'
                 }`}>
-                  {m.is_deleted ? m.body : m.kind === 'text' ? m.body : (
+                  {m.is_deleted ? m.body : m.kind === 'text' ? renderBody(m.body, m.mentions, mine) : (
                     <div className="flex flex-col gap-1">
                       <AttachmentView path={m.attachment_path!} kind={m.kind} duration={m.attachment_duration_seconds} />
-                      {m.body && <span className="px-2 pb-1">{m.body}</span>}
+                      {m.body && <span className="px-2 pb-1">{renderBody(m.body, m.mentions, mine)}</span>}
                     </div>
                   )}
                 </div>
@@ -338,7 +382,16 @@ export default function ChatThread({
               <button onClick={() => setReplyingTo(null)} className="shrink-0 text-slate-400 hover:text-slate-600 cursor-pointer"><X size={16} /></button>
             </div>
           )}
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center relative">
+            {mentionQuery !== null && mentionResults.length > 0 && (
+              <div className="absolute bottom-[calc(100%+6px)] left-0 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-56 max-h-48 overflow-y-auto z-20">
+                {mentionResults.map((opt) => (
+                  <button key={opt.id} onClick={() => selectMention(opt)} className="w-full text-left px-3 py-1.5 font-sans text-[13px] text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    {opt.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onImageChosen} />
             <button onClick={pickImage} disabled={sending || recording} className="text-slate-500 hover:text-slate-700 p-2 cursor-pointer disabled:opacity-40" title="Send a photo"><ImageIcon size={18} /></button>
             {recording ? (
@@ -348,7 +401,7 @@ export default function ChatThread({
             )}
             <input
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => onBodyChange(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
               placeholder={placeholder}
               maxLength={2000}
