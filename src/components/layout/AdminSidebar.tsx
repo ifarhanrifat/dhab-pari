@@ -189,6 +189,7 @@ const menuItems: MenuEntry[] = [
   // system-tagged item already in this file.
   { href: '/admin/community-reports', label: 'Village Problems & Help Requests', tKey: 'cmr.adminNavLabel', icon: AlertTriangle, system: 'donors_projects' },
   { href: '/admin/committee-chat', label: 'Committee Chat', tKey: 'nav.committeeChat', icon: MessageSquare, system: 'donors_projects' },
+  { href: '/admin/community-chat', label: 'Village Chat (moderation)', tKey: 'nav.communityChatModeration', icon: MessageSquare, system: 'donors_projects' },
   { href: '/admin/events', label: 'Village Events', tKey: 'nav.villageEvents', icon: CalendarDays, system: 'donors_projects' },
   { href: '/admin/village-map', label: 'Village Map', tKey: 'nav.villageMap', icon: MapPin, system: 'donors_projects' },
   { href: '/admin/crop-prices', label: 'Crop Prices', tKey: 'nav.cropPrices', icon: Wheat, system: 'donors_projects' },
