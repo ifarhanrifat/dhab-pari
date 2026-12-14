@@ -28,12 +28,24 @@ function readTenantIdCookie(): string | undefined {
   return match ? decodeURIComponent(match[1]) : undefined
 }
 
+// Shares the session cookie across every *.dhabpari.com subdomain — the
+// GupShup community app (gupshup.dhabpari.com) is a separate Next.js
+// deployment on the same Supabase project, and this is what lets someone
+// already logged into the main portal land there already signed in, with
+// no separate handoff/token exchange. A leading-dot domain cookie is only
+// valid on a real deployment (a bare "localhost" has no dot for it to
+// attach to), so this stays host-only in dev/preview.
+const SHARED_COOKIE_DOMAIN = process.env.NODE_ENV === 'production' ? '.dhabpari.com' : undefined
+
 function makeClient() {
   const tenantId = readTenantIdCookie()
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    tenantId ? { global: { headers: { 'x-tenant-id': tenantId } } } : undefined
+    {
+      ...(tenantId ? { global: { headers: { 'x-tenant-id': tenantId } } } : {}),
+      ...(SHARED_COOKIE_DOMAIN ? { cookieOptions: { domain: SHARED_COOKIE_DOMAIN } } : {}),
+    }
   )
 }
 

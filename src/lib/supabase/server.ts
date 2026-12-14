@@ -1,6 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
+// Shares the session cookie across every *.dhabpari.com subdomain — see
+// the matching comment in src/lib/supabase/client.ts for why (the GupShup
+// community app is a separate deployment on the same Supabase project).
+const SHARED_COOKIE_DOMAIN = process.env.NODE_ENV === 'production' ? '.dhabpari.com' : undefined
+
 export async function createClient() {
   const cookieStore = await cookies()
   // Set by middleware.ts from the request's Host header, resolved against
@@ -22,7 +27,7 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, SHARED_COOKIE_DOMAIN ? { ...options, domain: SHARED_COOKIE_DOMAIN } : options)
             )
           } catch {
             // Called from Server Component — ignore
@@ -30,6 +35,7 @@ export async function createClient() {
         },
       },
       ...(tenantId ? { global: { headers: { 'x-tenant-id': tenantId } } } : {}),
+      ...(SHARED_COOKIE_DOMAIN ? { cookieOptions: { domain: SHARED_COOKIE_DOMAIN } } : {}),
     }
   )
 }
