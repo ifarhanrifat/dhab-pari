@@ -141,6 +141,7 @@ const menuItems: MenuEntry[] = [
       { href: '/portal/post-job', label: 'My Job Listings', tKey: 'portal.postJob', icon: Briefcase },
       { href: '/portal/lost-found', label: 'Lost & Found', tKey: 'portal.lostFound', icon: Search },
       { href: '/portal/community-reports', label: 'Report a Problem / Ask for Help', tKey: 'cmr.navLabel', icon: AlertTriangle },
+      { href: '/portal/community-chat', label: 'Village Chat', tKey: 'cc.navLabel', icon: MessageSquare },
       { href: '/events', label: 'Village Events', tKey: 'nav.villageEvents', icon: CalendarDays },
       { href: '/portal/my-salami', label: 'My Salami', tKey: 'sl.myPledges', icon: Gift },
       { href: '/chanda', label: 'Chanda', tKey: 'ch.pageTitle', icon: Landmark },
