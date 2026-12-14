@@ -12,13 +12,7 @@ interface Message {
   body: string
   created_at: string
   sender_admin_user_id: string
-  admin_users: { full_name: string } | { full_name: string }[] | null
-}
-
-function senderName(m: Message) {
-  const a = m.admin_users
-  if (!a) return '—'
-  return Array.isArray(a) ? (a[0]?.full_name ?? '—') : a.full_name
+  sender_name: string | null
 }
 
 function timeLabel(iso: string) {
@@ -29,6 +23,12 @@ function timeLabel(iso: string) {
 // active admin_users login (the villager-facing general chat lives in the
 // separate Community App; this one stays here since admins already have a
 // session in this dashboard — no auth handoff needed for this piece yet).
+//
+// Messages load via get_chat_messages()/resolve_chat_sender_name() rather
+// than a direct table read with an embedded admin_users(full_name) join —
+// admin_users' own RLS only lets someone see their own row or an admin-tier
+// peer's, which silently nulled out committee members onboarded via a
+// linked portal identity (migration 1048) instead of a direct admin login.
 export default function CommitteeChatPage() {
   const { isUrdu } = useLocale()
   const supabase = createClient()
@@ -50,10 +50,8 @@ export default function CommitteeChatPage() {
       const { data: group } = await supabase.from('chat_groups').select('id').eq('kind', 'committee').single()
       if (!group) { setLoading(false); return }
       setGroupId(group.id)
-      const { data: msgs } = await supabase.from('chat_messages')
-        .select('id, body, created_at, sender_admin_user_id, admin_users(full_name)')
-        .eq('group_id', group.id).order('created_at', { ascending: true }).limit(200)
-      setMessages((msgs ?? []) as unknown as Message[])
+      const { data: msgs } = await supabase.rpc('get_chat_messages', { p_group_id: group.id })
+      setMessages((msgs ?? []) as Message[])
       setLoading(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,9 +63,9 @@ export default function CommitteeChatPage() {
       .channel(`committee-chat:${groupId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `group_id=eq.${groupId}` },
         async (payload) => {
-          const row = payload.new as { id: string; sender_admin_user_id: string }
-          const { data: sender } = await supabase.from('admin_users').select('full_name').eq('id', row.sender_admin_user_id).single()
-          setMessages((cur) => cur.some((m) => m.id === row.id) ? cur : [...cur, { ...(payload.new as Message), admin_users: sender }])
+          const row = payload.new as Message
+          const { data: name } = await supabase.rpc('resolve_chat_sender_name', { p_sender_portal_user_id: null, p_sender_admin_user_id: row.sender_admin_user_id })
+          setMessages((cur) => cur.some((m) => m.id === row.id) ? cur : [...cur, { ...row, sender_name: name }])
         })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
@@ -106,7 +104,7 @@ export default function CommitteeChatPage() {
           <p className="text-center text-slate-400 font-sans text-[13.5px] py-8">No messages yet — start the conversation.</p>
         ) : messages.map((m) => (
           <div key={m.id} className={`flex flex-col ${m.sender_admin_user_id === adminId ? 'items-end' : 'items-start'}`}>
-            <span className="text-[11.5px] text-slate-400 font-sans mb-0.5">{senderName(m)} · {timeLabel(m.created_at)}</span>
+            <span className="text-[11.5px] text-slate-400 font-sans mb-0.5">{m.sender_name ?? '—'} · {timeLabel(m.created_at)}</span>
             <div className={`rounded-2xl px-3.5 py-2 max-w-[80%] font-sans text-[14px] whitespace-pre-wrap break-words ${
               m.sender_admin_user_id === adminId ? 'bg-dp-primary text-white' : 'bg-slate-100 text-slate-800'
             }`}>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { PlusCircle, X, Pencil, Trash2, Gem, Check } from 'lucide-react'
+import { PlusCircle, X, Pencil, Trash2, Gem, Check, UserPlus, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { ImageUpload } from '@/components/admin/ImageUpload'
@@ -37,6 +37,10 @@ export default function AdminMembersPage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState(empty)
+  const [inviting, setInviting] = useState<Member | null>(null)
+  const [inviteMobile, setInviteMobile] = useState('')
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [sendingInvite, setSendingInvite] = useState(false)
   const supabase = createClient()
 
   const load = async () => {
@@ -72,6 +76,27 @@ export default function AdminMembersPage() {
   }
 
   const adminUserName = (id: string | null) => adminUsers.find((a) => a.id === id)?.full_name ?? null
+
+  // Phase 1 of the Community App plan's committee-onboarding piece: sends a
+  // one-time, 48h invite rather than letting a committee member claim a
+  // login themselves. accept_committee_invite() checks the mobile matches
+  // their own portal account before linking anything — this button only
+  // issues the token, it never grants access by itself.
+  const sendInvite = async () => {
+    if (!inviting || !inviteMobile.trim()) return
+    setSendingInvite(true)
+    try {
+      const { data, error } = await supabase.rpc('invite_committee_member', { p_committee_member_id: inviting.id, p_mobile: inviteMobile.trim() })
+      if (error) throw error
+      const token = (data as { token: string }).token
+      setInviteLink(`https://www.dhabpari.com/portal/accept-invite?token=${token}`)
+    } catch (e) {
+      toast.error(friendlyError(e))
+    } finally {
+      setSendingInvite(false)
+    }
+  }
+  const closeInvite = () => { setInviting(null); setInviteMobile(''); setInviteLink(null) }
 
   const save = async () => {
     if (!form.name.trim() || !form.position.trim()) { toast.error(t('mb.nameAndPositionRequired')); return }
@@ -157,12 +182,44 @@ export default function AdminMembersPage() {
             <div className="flex items-center gap-2 shrink-0">
               <span className={`text-[10px] font-bold font-sans px-2 py-0.5 rounded-full ${m.is_active ? 'bg-dp-secondary-container text-dp-on-secondary-container' : 'bg-dp-surface-container text-dp-on-surface-variant'}`}>{m.is_active ? t('g.active') : t('g.inactive')}</span>
               <span className="text-[12px] font-sans text-dp-on-surface-variant">#{m.display_order}</span>
+              {!m.admin_user_id && (
+                <button onClick={() => setInviting(m)} title="Invite to link their portal account" className="p-2 text-dp-secondary hover:bg-dp-secondary/10 rounded-lg cursor-pointer"><UserPlus size={16} /></button>
+              )}
               <button onClick={() => edit(m)} className="p-2 text-dp-primary hover:bg-dp-primary/10 rounded-lg cursor-pointer"><Pencil size={16} /></button>
               <button onClick={() => remove(m.id)} className="p-2 text-dp-error hover:bg-dp-error/10 rounded-lg cursor-pointer"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
       </div>
+      {inviting && (
+        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={closeInvite}>
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4"><h2 className="font-heading text-[14px] font-bold text-dp-primary">Invite {inviting.name} to link their account</h2><button onClick={closeInvite} className="cursor-pointer"><X size={20} /></button></div>
+            {!inviteLink ? (
+              <>
+                <p className="font-sans text-[13px] text-dp-on-surface-variant mb-3">
+                  They'll verify this mobile number matches their own portal account before anything is linked — this never grants access by itself.
+                </p>
+                <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">Their portal mobile number</label>
+                <input value={inviteMobile} onChange={(e) => setInviteMobile(e.target.value)} placeholder="03xxxxxxxxx" className="input-field mb-4" />
+                <button onClick={sendInvite} disabled={sendingInvite || !inviteMobile.trim()} className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all disabled:opacity-50">
+                  {sendingInvite ? 'Sending…' : 'Create invite'}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-sans text-[13px] text-dp-on-surface-variant mb-3">Send this link — it expires in 48 hours and can only be used by that mobile number's own portal account.</p>
+                <div className="flex items-center gap-2 mb-4">
+                  <input readOnly value={inviteLink} className="input-field flex-1 text-[12px]" />
+                  <button onClick={() => { navigator.clipboard.writeText(inviteLink); toast.success('Copied') }} className="p-2.5 border border-dp-outline-variant rounded-lg cursor-pointer"><Copy size={16} /></button>
+                </div>
+                <a href={`https://wa.me/?text=${encodeURIComponent(`Assalam o Alaikum ${inviting.name}, please tap this link to link your account for the committee workspace: ${inviteLink}`)}`}
+                  target="_blank" rel="noopener noreferrer" className="w-full block text-center bg-dp-secondary text-white py-3 rounded-lg font-sans text-[11px] font-semibold hover:bg-dp-primary transition-all">Share via WhatsApp</a>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>

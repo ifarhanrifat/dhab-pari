@@ -60,7 +60,7 @@ interface LeafItem {
   // as it did before that fix. Falls back to href when unset -- every
   // other item's behavior is unchanged.
   activeMatch?: string
-  requiresConsumer?: boolean; requiresShopKeeper?: boolean; requiresVehicleKeeper?: boolean; requiresManagedFunds?: boolean
+  requiresConsumer?: boolean; requiresShopKeeper?: boolean; requiresVehicleKeeper?: boolean; requiresManagedFunds?: boolean; requiresCommitteeLink?: boolean
   // 2026-11-18: from the sidebar audit — the mockup groups its 14 fleet
   // nav items into 4 labeled clusters (Workspace/Network & fleet/People
   // & commerce/Finance & control); dhab-pari's fleet section was one
@@ -142,6 +142,7 @@ const menuItems: MenuEntry[] = [
       { href: '/portal/lost-found', label: 'Lost & Found', tKey: 'portal.lostFound', icon: Search },
       { href: '/portal/community-reports', label: 'Report a Problem / Ask for Help', tKey: 'cmr.navLabel', icon: AlertTriangle },
       { href: '/portal/community-chat', label: 'Village Chat', tKey: 'cc.navLabel', icon: MessageSquare },
+      { href: '/portal/committee-chat', label: 'Committee Chat', tKey: 'cc.committeeNavLabel', icon: MessageSquare, requiresCommitteeLink: true },
       { href: '/events', label: 'Village Events', tKey: 'nav.villageEvents', icon: CalendarDays },
       { href: '/portal/my-salami', label: 'My Salami', tKey: 'sl.myPledges', icon: Gift },
       { href: '/chanda', label: 'Chanda', tKey: 'ch.pageTitle', icon: Landmark },
@@ -240,6 +241,10 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   const [fleetHasRouteVehicles, setFleetHasRouteVehicles] = useState(true)
   const [fleetHasEquipment, setFleetHasEquipment] = useState(true)
   const [hasManagedFunds, setHasManagedFunds] = useState(false)
+  // Committee-workspace access via a linked identity (see migration 1048) --
+  // distinct from a direct admin login, which uses /admin/committee-chat
+  // instead and never sees this portal nav item at all.
+  const [hasCommitteeLink, setHasCommitteeLink] = useState(false)
   // 2026-11-18: from the sidebar audit — the mockup's "Live fleet map
   // (12)" / "Schedules & dispatch (4)" nav badges are live-looking
   // operational counts, not unread-notification counts, so they don't
@@ -276,6 +281,10 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       supabase.from('shops').select('id').eq('portal_user_id', user.id).limit(1),
       supabase.from('shop_staff').select('id').eq('portal_user_id', user.id).limit(1),
     ]).then(([owned, staff]) => setHasShop((owned.data?.length ?? 0) > 0 || (staff.data?.length ?? 0) > 0))
+    // A portal user has no RLS visibility into admin_users at all, even
+    // their own linked row — current_committee_admin_id() resolves it
+    // through a SECURITY DEFINER function instead of a direct table read.
+    supabase.rpc('current_committee_admin_id').then(({ data }) => setHasCommitteeLink(!!data))
     // Real gap found live, 2026-11-11: this only ever checked vehicles.
     // portal_user_id — the same bug class this file's own hasShop fix
     // above already covers for shop_staff, just never applied to
@@ -355,7 +364,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   }
 
   const isLeafVisible = (item: LeafItem) =>
-    (!item.requiresConsumer || user?.consumer_id) && (!item.requiresShopKeeper || hasShop) && (!item.requiresVehicleKeeper || hasVehicle) && (!item.requiresManagedFunds || hasManagedFunds)
+    (!item.requiresConsumer || user?.consumer_id) && (!item.requiresShopKeeper || hasShop) && (!item.requiresVehicleKeeper || hasVehicle) && (!item.requiresManagedFunds || hasManagedFunds) && (!item.requiresCommitteeLink || hasCommitteeLink)
 
   // A group shows the moment at least one child would have on its own, and
   // carries only the children that actually passed — same derivation as
