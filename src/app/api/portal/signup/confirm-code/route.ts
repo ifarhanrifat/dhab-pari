@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { validateSignupFields, checkSignupDuplicates, createSignupAccount, resolveSignupTenantId } from '@/lib/portalSignup'
 import { getCookieTenantId } from '@/lib/tenant'
 
@@ -66,12 +65,7 @@ export async function POST(req: NextRequest) {
   // Sign them in immediately (cookie-bound client) so signup flows straight
   // into the portal without a separate login step — same as the original
   // single-step route always did.
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll(), setAll: (list) => list.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } }
-  )
+  const supabase = await createClient()
   await supabase.auth.signInWithPassword({ email: result.email, password: result.password })
 
   return NextResponse.json({ success: true })

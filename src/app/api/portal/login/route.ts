@@ -1,7 +1,6 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
 import { getCookieTenantId } from '@/lib/tenant'
 
@@ -89,12 +88,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid credentials.', remaining: newState.remaining, retryAfter: newState.retryAfter }, { status: 401 })
   }
 
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll(), setAll: (list) => list.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } }
-  )
+  const supabase = await createClient()
   const site = await getPublicSiteContext(supabase, await getCookieTenantId())
 
   const { error } = await supabase.auth.signInWithPassword({ email: syntheticEmail(portalUser.mobile), password })
