@@ -35,16 +35,15 @@ CREATE INDEX IF NOT EXISTS chat_group_members_portal_idx ON chat_group_members(p
 CREATE INDEX IF NOT EXISTS chat_group_members_admin_idx ON chat_group_members(admin_user_id) WHERE admin_user_id IS NOT NULL;
 
 ALTER TABLE chat_group_members ENABLE ROW LEVEL SECURITY;
-CREATE POLICY chat_group_members_read ON chat_group_members FOR SELECT TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM chat_group_members me
-      WHERE me.group_id = chat_group_members.group_id
-        AND (me.portal_user_id = current_portal_user_id() OR me.admin_user_id = current_committee_admin_id())
-    )
-  );
--- No direct write policy -- only through find_or_create_dm().
 
+-- A SECURITY DEFINER helper, not a bare correlated subquery against this
+-- same table -- a self-referencing USING clause here hits Postgres's own
+-- infinite-recursion guard (42P17), confirmed live via a real impersonated
+-- RLS test (SET LOCAL ROLE authenticated + request.jwt.claims). A
+-- SECURITY DEFINER function's own internal query bypasses RLS entirely
+-- (same reason current_portal_user_id() querying portal_users -- which
+-- also has RLS -- works at all), which is exactly what avoids the
+-- recursion: this function is defined before the policy that calls it.
 CREATE OR REPLACE FUNCTION chat_dm_member(p_group_id uuid) RETURNS boolean AS $$
   SELECT EXISTS (
     SELECT 1 FROM chat_group_members m WHERE m.group_id = p_group_id AND (
@@ -52,6 +51,10 @@ CREATE OR REPLACE FUNCTION chat_dm_member(p_group_id uuid) RETURNS boolean AS $$
     )
   );
 $$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
+CREATE POLICY chat_group_members_read ON chat_group_members FOR SELECT TO authenticated
+  USING (chat_dm_member(group_id));
+-- No direct write policy -- only through find_or_create_dm().
 
 -- Extend the two visibility helpers from migration 1055 with a dm branch.
 -- chat_reactions_read / chat_read_marks_group_visible / chat_mentions_read
@@ -217,10 +220,15 @@ GRANT EXECUTE ON FUNCTION search_people_to_message(varchar) TO authenticated;
 
 -- post_community_chat_message gains a dm branch -- authorize via
 -- chat_dm_member() instead of the general/committee checks, no mute-check
--- (muting isn't a concept that applies to a 1:1 thread).
+-- (muting isn't a concept that applies to a 1:1 thread). Everything else
+-- (mention insertion/notifications) is carried over unchanged from 1052 --
+-- this function's real current signature has two mention-array params
+-- that migration 1051's copy (what this file was drafted against) didn't
+-- have yet.
 CREATE OR REPLACE FUNCTION post_community_chat_message(
   p_group_id uuid, p_body text, p_reply_to_message_id uuid DEFAULT NULL,
-  p_kind varchar DEFAULT 'text', p_attachment_path text DEFAULT NULL, p_attachment_duration_seconds int DEFAULT NULL
+  p_kind varchar DEFAULT 'text', p_attachment_path text DEFAULT NULL, p_attachment_duration_seconds int DEFAULT NULL,
+  p_mentioned_portal_ids uuid[] DEFAULT NULL, p_mentioned_admin_ids uuid[] DEFAULT NULL
 ) RETURNS uuid AS $$
 DECLARE
   v_group chat_groups;
@@ -229,6 +237,10 @@ DECLARE
   v_reply chat_messages;
   v_id uuid;
   v_body text := trim(COALESCE(p_body, ''));
+  v_sender_name varchar;
+  v_mention_portal_id uuid;
+  v_mention_admin_id uuid;
+  v_mention_admin admin_users;
 BEGIN
   SELECT * INTO v_group FROM chat_groups WHERE chat_groups.id = p_group_id;
   IF NOT FOUND THEN
@@ -295,6 +307,35 @@ BEGIN
     RAISE EXCEPTION 'unknown group kind';
   END IF;
 
+  v_sender_name := resolve_chat_sender_name(v_portal_user_id, v_committee_admin_id);
+
+  IF p_mentioned_portal_ids IS NOT NULL THEN
+    FOREACH v_mention_portal_id IN ARRAY p_mentioned_portal_ids LOOP
+      IF v_mention_portal_id IS NULL THEN CONTINUE; END IF;
+      INSERT INTO chat_mentions (message_id, mentioned_portal_user_id) VALUES (v_id, v_mention_portal_id);
+      INSERT INTO portal_notifications (portal_user_id, event_type, title, body, link)
+      SELECT v_mention_portal_id, 'chat_mention', COALESCE(v_sender_name, 'Someone') || ' mentioned you', left(v_body, 200), '/portal/community-chat'
+      WHERE EXISTS (SELECT 1 FROM portal_users WHERE id = v_mention_portal_id AND tenant_id = v_group.tenant_id);
+    END LOOP;
+  END IF;
+
+  IF p_mentioned_admin_ids IS NOT NULL THEN
+    FOREACH v_mention_admin_id IN ARRAY p_mentioned_admin_ids LOOP
+      IF v_mention_admin_id IS NULL THEN CONTINUE; END IF;
+      INSERT INTO chat_mentions (message_id, mentioned_admin_user_id) VALUES (v_id, v_mention_admin_id);
+      SELECT * INTO v_mention_admin FROM admin_users WHERE id = v_mention_admin_id AND tenant_id = v_group.tenant_id;
+      IF FOUND THEN
+        IF v_mention_admin.linked_portal_user_id IS NOT NULL THEN
+          INSERT INTO portal_notifications (portal_user_id, event_type, title, body, link)
+          VALUES (v_mention_admin.linked_portal_user_id, 'chat_mention', COALESCE(v_sender_name, 'Someone') || ' mentioned you', left(v_body, 200), '/portal/committee-chat');
+        ELSIF v_mention_admin.auth_user_id IS NOT NULL THEN
+          INSERT INTO notifications (recipient_id, event_type, title, body, link)
+          VALUES (v_mention_admin.id, 'chat_mention', COALESCE(v_sender_name, 'Someone') || ' mentioned you', left(v_body, 200), '/admin/committee-chat');
+        END IF;
+      END IF;
+    END LOOP;
+  END IF;
+
   RETURN v_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
@@ -304,7 +345,7 @@ CREATE OR REPLACE FUNCTION get_chat_messages(p_group_id uuid, p_limit int DEFAUL
 RETURNS TABLE (
   id uuid, body text, created_at timestamptz, sender_portal_user_id uuid, sender_admin_user_id uuid, sender_name varchar,
   is_deleted boolean, reactions jsonb, kind varchar, attachment_path text, attachment_duration_seconds int,
-  reply_to_message_id uuid, reply_to_body text, reply_to_sender_name varchar, seen boolean
+  reply_to_message_id uuid, reply_to_body text, reply_to_sender_name varchar, seen boolean, mentions jsonb
 ) AS $$
 DECLARE
   v_group chat_groups;
@@ -347,7 +388,11 @@ BEGIN
             (cm.sender_portal_user_id IS NOT NULL AND rm.portal_user_id = cm.sender_portal_user_id) OR
             (cm.sender_admin_user_id IS NOT NULL AND rm.admin_user_id = cm.sender_admin_user_id)
           )
-      )
+      ),
+      COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('id', COALESCE(mn.mentioned_portal_user_id, mn.mentioned_admin_user_id), 'name', resolve_chat_sender_name(mn.mentioned_portal_user_id, mn.mentioned_admin_user_id)))
+        FROM chat_mentions mn WHERE mn.message_id = cm.id
+      ), '[]'::jsonb)
     FROM chat_messages cm
     LEFT JOIN chat_messages rt ON rt.id = cm.reply_to_message_id
     WHERE cm.group_id = p_group_id ORDER BY cm.created_at ASC LIMIT p_limit;
