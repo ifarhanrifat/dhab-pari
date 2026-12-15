@@ -52,26 +52,59 @@ function syntheticEmail(mobile: string) {
   return `${mobile.replace(/[^0-9]/g, '')}@portal.dhabpari.local`
 }
 
+// GupShup's native Android app is a separate installed app with its own
+// sandboxed WebView storage — the shared .dhabpari.com cookie trick only
+// works within ONE browsing context, so a session created by navigating to
+// the dhab-pari native app's own login screen can never be seen by
+// GupShup's app at all. Rather than duplicate this entire login flow
+// (synthetic-email resolution, rate limiting, blocked-account handling) a
+// second time over there, GupShup's own login screen calls straight into
+// this same route with `credentials: 'include'`. The Set-Cookie response
+// (Domain=.dhabpari.com, set by the shared helper in src/lib/supabase/
+// server.ts) is honored by the calling WebView's own cookie jar regardless
+// of which origin's JS initiated the request — exactly the SSO mechanism
+// this route already implements, just reached by a direct API call instead
+// of a page navigation. Scoped to this one trusted origin, not a wildcard,
+// since this endpoint sets a real session cookie.
+const GUPSHUP_ORIGIN = 'https://gupshup.dhabpari.com'
+
+function corsHeaders(req: NextRequest): HeadersInit {
+  const origin = req.headers.get('origin')
+  if (origin !== GUPSHUP_ORIGIN) return {}
+  return { 'Access-Control-Allow-Origin': GUPSHUP_ORIGIN, 'Access-Control-Allow-Credentials': 'true', 'Vary': 'Origin' }
+}
+
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: { ...corsHeaders(req), 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' },
+  })
+}
+
 export async function POST(req: NextRequest) {
+  const cors = corsHeaders(req)
+  const json = (body: unknown, init?: ResponseInit) =>
+    NextResponse.json(body, { ...init, headers: { ...(init?.headers ?? {}), ...cors } })
+
   const ip = getClientIp(req)
   const { blocked, remaining, retryAfter } = getRateLimitState(ip)
   if (blocked) {
-    return NextResponse.json({ error: `Too many failed attempts. Try again in ${Math.ceil(retryAfter / 60)} minute(s).`, retryAfter }, { status: 429 })
+    return json({ error: `Too many failed attempts. Try again in ${Math.ceil(retryAfter / 60)} minute(s).`, retryAfter }, { status: 429 })
   }
 
   let body: { username?: string; password?: string }
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
+    return json({ error: 'Invalid request.' }, { status: 400 })
   }
 
   const { username, password } = body
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
-    return NextResponse.json({ error: 'Username and password are required.' }, { status: 400 })
+    return json({ error: 'Username and password are required.' }, { status: 400 })
   }
   if (username.length > 30 || password.length > 256) {
-    return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 })
+    return json({ error: 'Invalid credentials.' }, { status: 401 })
   }
 
   // Same generic "Invalid credentials" outcome whether the username doesn't
@@ -85,7 +118,7 @@ export async function POST(req: NextRequest) {
   if (!portalUser) {
     recordFailure(ip)
     const newState = getRateLimitState(ip)
-    return NextResponse.json({ error: 'Invalid credentials.', remaining: newState.remaining, retryAfter: newState.retryAfter }, { status: 401 })
+    return json({ error: 'Invalid credentials.', remaining: newState.remaining, retryAfter: newState.retryAfter }, { status: 401 })
   }
 
   const supabase = await createClient()
@@ -101,7 +134,7 @@ export async function POST(req: NextRequest) {
     // case below, not folded into it.
     if (error.code === 'user_banned') {
       recordFailure(ip)
-      return NextResponse.json(
+      return json(
         { error: `Your account has been blocked. If you think this is a mistake, message us on WhatsApp: ${site.whatsapp}.` },
         { status: 403 }
       )
@@ -109,7 +142,7 @@ export async function POST(req: NextRequest) {
     recordFailure(ip)
     const newState = getRateLimitState(ip)
     const remainingMsg = newState.remaining > 0 ? ` (${newState.remaining} attempt${newState.remaining === 1 ? '' : 's'} left)` : ''
-    return NextResponse.json({ error: `Invalid credentials.${remainingMsg}`, remaining: newState.remaining, retryAfter: newState.retryAfter }, { status: 401 })
+    return json({ error: `Invalid credentials.${remainingMsg}`, remaining: newState.remaining, retryAfter: newState.retryAfter }, { status: 401 })
   }
 
   if (!portalUser.is_active) {
@@ -120,12 +153,12 @@ export async function POST(req: NextRequest) {
     // before that route existed — belt and braces).
     await supabase.auth.signOut()
     recordFailure(ip)
-    return NextResponse.json(
+    return json(
       { error: `Your account has been blocked. If you think this is a mistake, message us on WhatsApp: ${site.whatsapp}.` },
       { status: 403 }
     )
   }
 
   recordSuccess(ip)
-  return NextResponse.json({ ok: true }, { status: 200 })
+  return json({ ok: true }, { status: 200 })
 }
