@@ -31,9 +31,17 @@ CREATE OR REPLACE FUNCTION match_contacts_bulk(p_hashes text[]) RETURNS TABLE (
 ) AS $$
 DECLARE
   v_tenant_id uuid := my_tenant_id();
+  v_my_portal_id uuid := current_portal_user_id();
+  v_my_committee_id uuid := current_committee_admin_id();
 BEGIN
   IF v_tenant_id IS NULL OR p_hashes IS NULL THEN RETURN; END IF;
 
+  -- Excludes the caller's own row, same convention as
+  -- search_people_to_message -- otherwise someone who has saved their own
+  -- number in their own phone contacts (a very normal thing to do) would
+  -- see themselves marked "on GupShup" and hit find_or_create_dm's
+  -- "cannot message yourself" exception on tap.
+  --
   -- mobile_core_hash is varchar (matching the other identity columns'
   -- convention in this file); RETURNS TABLE requires an exact type match
   -- per column, so it's cast to text here rather than widening the
@@ -42,11 +50,13 @@ BEGIN
     SELECT p.mobile_core_hash::text, p.id, p.full_name, true
     FROM portal_users p
     WHERE p.tenant_id = v_tenant_id AND p.is_active = true AND p.auth_user_id IS NOT NULL
+      AND p.id IS DISTINCT FROM v_my_portal_id
       AND p.mobile_core_hash = ANY(p_hashes)
     UNION ALL
     SELECT a.mobile_core_hash::text, a.id, a.full_name, false
     FROM admin_users a
     WHERE a.tenant_id = v_tenant_id AND a.is_active = true
+      AND a.id IS DISTINCT FROM v_my_committee_id
       AND a.mobile_core_hash = ANY(p_hashes);
 END;
 $$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;
