@@ -3,11 +3,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getEasyPaisaConfig, verifyReturnedFields } from '@/lib/payments/easypaisa'
 
 // EasyPaisa's own redirect back (postBackURL above) — mirrors
-// /api/webhooks/jazzcash exactly (see that file's own comment for the
-// full reasoning: no admin session exists here, so this writes directly
+// /api/webhooks/jazzcash exactly, including the gateway_events atomic
+// idempotency guard (see that file's own comment for the full
+// reasoning). No admin session exists here, so this writes directly
 // via the service-role client, with the verified hash as the real
-// authorization boundary). Idempotent — a replayed callback on an
-// already-paid invoice is a silent no-op.
+// authorization boundary.
 async function handleReturn(fields: Record<string, string>) {
   const config = getEasyPaisaConfig()
   const origin = `https://${process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'dhabpari.com'}`
@@ -15,31 +15,57 @@ async function handleReturn(fields: Record<string, string>) {
 
   if (!config) return redirectTo('error')
 
-  if (!verifyReturnedFields(fields, config.hashKey)) {
-    console.error('easypaisa webhook: hash verification failed', fields.orderRefNum)
-    return redirectTo('error')
-  }
-
   const txnRefNo = fields.orderRefNum
-  const responseCode = fields.responseCode ?? fields.status
   if (!txnRefNo) return redirectTo('error')
 
   const admin = createAdminClient()
+
+  const { error: insertError } = await admin.from('gateway_events').insert({
+    provider: 'easypaisa', event_key: txnRefNo, raw_payload: fields,
+  })
+  if (insertError) {
+    if (insertError.code === '23505') {
+      const { data: existing } = await admin.from('gateway_events')
+        .select('outcome').eq('provider', 'easypaisa').eq('event_key', txnRefNo).maybeSingle()
+      if (existing?.outcome === 'paid' || existing?.outcome === 'already_paid') return redirectTo('success')
+      if (existing?.outcome === 'failed') return redirectTo('failed')
+      return redirectTo('error')
+    }
+    console.error('easypaisa webhook: failed to record gateway event', insertError)
+    return redirectTo('error')
+  }
+  const markOutcome = (outcome: string, invoiceId?: string) =>
+    admin.from('gateway_events').update({ processed_at: new Date().toISOString(), outcome, invoice_id: invoiceId ?? null })
+      .eq('provider', 'easypaisa').eq('event_key', txnRefNo)
+
+  if (!verifyReturnedFields(fields, config.hashKey)) {
+    console.error('easypaisa webhook: hash verification failed', txnRefNo)
+    await markOutcome('invalid_signature')
+    return redirectTo('error')
+  }
+
+  const responseCode = fields.responseCode ?? fields.status
+
   const { data: invoice } = await admin.from('platform_invoices')
     .select('id, status, tenant_id')
     .eq('invoice_number', txnRefNo)
     .maybeSingle()
   if (!invoice) {
     console.error('easypaisa webhook: no invoice for orderRefNum', txnRefNo)
+    await markOutcome('invoice_not_found')
     return redirectTo('error')
   }
 
-  if (invoice.status === 'paid') return redirectTo('success')
+  if (invoice.status === 'paid') {
+    await markOutcome('already_paid', invoice.id)
+    return redirectTo('success')
+  }
 
   // '0000'/'00' is the commonly documented EasyPaisa success code family —
   // same caveat as jazzcash.ts: verify against live docs once real
   // credentials exist.
   if (responseCode !== '0000' && responseCode !== '00') {
+    await markOutcome('failed', invoice.id)
     return redirectTo('failed')
   }
 
@@ -58,6 +84,7 @@ async function handleReturn(fields: Record<string, string>) {
     details: { invoice_id: invoice.id, gateway: 'easypaisa', reference: fields.transactionId || null },
   })
 
+  await markOutcome('paid', invoice.id)
   return redirectTo('success')
 }
 

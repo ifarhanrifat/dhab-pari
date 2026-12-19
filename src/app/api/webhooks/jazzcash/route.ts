@@ -10,8 +10,14 @@ import { getJazzCashConfig, verifyReturnedFields } from '@/lib/payments/jazzcash
 // authorization boundary here, equivalent in spirit to is_platform_admin()
 // for every other platform_* mutation.
 //
-// Idempotent: a replayed or duplicate callback on an already-paid invoice
-// is a silent no-op, never a user-facing error.
+// Idempotent, atomically: gateway_events.(provider, event_key) is
+// unique, and the raw event is inserted there BEFORE anything else runs
+// — a conflict means this exact callback was already handled, so this
+// looks up what happened last time and returns that outcome instead of
+// re-running the payment logic. The invoice.status==='paid' check below
+// still exists as a second, independent guard (e.g. the invoice was
+// marked paid some other way between two different txnRefNo callbacks),
+// not as the only line of defense against a double-processed callback.
 async function handleReturn(fields: Record<string, string>) {
   const config = getJazzCashConfig()
   if (!config) {
@@ -21,31 +27,57 @@ async function handleReturn(fields: Record<string, string>) {
   const origin = `https://${process.env.NEXT_PUBLIC_DOMAIN?.trim() || 'dhabpari.com'}`
   const redirectTo = (status: 'success' | 'failed' | 'error') => NextResponse.redirect(`${origin}/admin/subscription?payment=${status}`)
 
-  if (!verifyReturnedFields(fields, config.integritySalt)) {
-    console.error('jazzcash webhook: secure hash verification failed', fields.pp_TxnRefNo)
-    return redirectTo('error')
-  }
-
   const txnRefNo = fields.pp_TxnRefNo
-  const responseCode = fields.pp_ResponseCode
   if (!txnRefNo) return redirectTo('error')
 
   const admin = createAdminClient()
+
+  const { error: insertError } = await admin.from('gateway_events').insert({
+    provider: 'jazzcash', event_key: txnRefNo, raw_payload: fields,
+  })
+  if (insertError) {
+    if (insertError.code === '23505') {
+      const { data: existing } = await admin.from('gateway_events')
+        .select('outcome').eq('provider', 'jazzcash').eq('event_key', txnRefNo).maybeSingle()
+      if (existing?.outcome === 'paid' || existing?.outcome === 'already_paid') return redirectTo('success')
+      if (existing?.outcome === 'failed') return redirectTo('failed')
+      return redirectTo('error')
+    }
+    console.error('jazzcash webhook: failed to record gateway event', insertError)
+    return redirectTo('error')
+  }
+  const markOutcome = (outcome: string, invoiceId?: string) =>
+    admin.from('gateway_events').update({ processed_at: new Date().toISOString(), outcome, invoice_id: invoiceId ?? null })
+      .eq('provider', 'jazzcash').eq('event_key', txnRefNo)
+
+  if (!verifyReturnedFields(fields, config.integritySalt)) {
+    console.error('jazzcash webhook: secure hash verification failed', txnRefNo)
+    await markOutcome('invalid_signature')
+    return redirectTo('error')
+  }
+
+  const responseCode = fields.pp_ResponseCode
+
   const { data: invoice } = await admin.from('platform_invoices')
     .select('id, status, tenant_id')
     .eq('invoice_number', txnRefNo)
     .maybeSingle()
   if (!invoice) {
     console.error('jazzcash webhook: no invoice for txnRefNo', txnRefNo)
+    await markOutcome('invoice_not_found')
     return redirectTo('error')
   }
 
   // Already settled — most likely a duplicate callback. Treat as success
   // either way rather than erroring on something already resolved.
-  if (invoice.status === 'paid') return redirectTo('success')
+  if (invoice.status === 'paid') {
+    await markOutcome('already_paid', invoice.id)
+    return redirectTo('success')
+  }
 
   // '000' is JazzCash's documented success code for this API.
   if (responseCode !== '000') {
+    await markOutcome('failed', invoice.id)
     return redirectTo('failed')
   }
 
@@ -64,6 +96,7 @@ async function handleReturn(fields: Record<string, string>) {
     details: { invoice_id: invoice.id, gateway: 'jazzcash', reference: fields.pp_RetreivalReferenceNo || null },
   })
 
+  await markOutcome('paid', invoice.id)
   return redirectTo('success')
 }
 
