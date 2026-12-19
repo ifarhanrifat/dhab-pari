@@ -70,6 +70,7 @@ const SEVERITIES: [string, string][] = [
 ]
 const KIND_KEYS: [string, string][] = [
   ['medical', 'al.kindMedical'],
+  ['janaza', 'al.kindJanaza'],
   ['project', 'al.kindProject'],
   ['maintenance', 'al.kindMaintenance'],
   ['blood', 'al.kindBlood'],
