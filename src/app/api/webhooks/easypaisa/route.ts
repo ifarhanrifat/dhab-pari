@@ -5,8 +5,10 @@ import { getEasyPaisaConfig, verifyReturnedFields } from '@/lib/payments/easypai
 // EasyPaisa's own redirect back (postBackURL above) — mirrors
 // /api/webhooks/jazzcash exactly, including the gateway_events atomic
 // idempotency guard (see that file's own comment for the full
-// reasoning). No admin session exists here, so this writes directly
-// via the service-role client, with the verified hash as the real
+// reasoning, including why the hash check runs before the insert — a
+// forged callback must never be able to claim the real event_key).
+// No admin session exists here, so this writes directly via the
+// service-role client, with the verified hash as the real
 // authorization boundary.
 async function handleReturn(fields: Record<string, string>) {
   const config = getEasyPaisaConfig()
@@ -17,6 +19,11 @@ async function handleReturn(fields: Record<string, string>) {
 
   const txnRefNo = fields.orderRefNum
   if (!txnRefNo) return redirectTo('error')
+
+  if (!verifyReturnedFields(fields, config.hashKey)) {
+    console.error('easypaisa webhook: hash verification failed', txnRefNo)
+    return redirectTo('error')
+  }
 
   const admin = createAdminClient()
 
@@ -37,12 +44,6 @@ async function handleReturn(fields: Record<string, string>) {
   const markOutcome = (outcome: string, invoiceId?: string) =>
     admin.from('gateway_events').update({ processed_at: new Date().toISOString(), outcome, invoice_id: invoiceId ?? null })
       .eq('provider', 'easypaisa').eq('event_key', txnRefNo)
-
-  if (!verifyReturnedFields(fields, config.hashKey)) {
-    console.error('easypaisa webhook: hash verification failed', txnRefNo)
-    await markOutcome('invalid_signature')
-    return redirectTo('error')
-  }
 
   const responseCode = fields.responseCode ?? fields.status
 

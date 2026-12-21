@@ -18,6 +18,12 @@ import { getJazzCashConfig, verifyReturnedFields } from '@/lib/payments/jazzcash
 // still exists as a second, independent guard (e.g. the invoice was
 // marked paid some other way between two different txnRefNo callbacks),
 // not as the only line of defense against a double-processed callback.
+//
+// The secure-hash check runs BEFORE that insert, not after: event_key
+// is the real invoice's txnRefNo, so a forged callback that claimed it
+// first would permanently block the real, validly-signed callback for
+// the same invoice from ever being recorded. An unsigned/invalid
+// callback is rejected without writing to gateway_events at all.
 async function handleReturn(fields: Record<string, string>) {
   const config = getJazzCashConfig()
   if (!config) {
@@ -29,6 +35,11 @@ async function handleReturn(fields: Record<string, string>) {
 
   const txnRefNo = fields.pp_TxnRefNo
   if (!txnRefNo) return redirectTo('error')
+
+  if (!verifyReturnedFields(fields, config.integritySalt)) {
+    console.error('jazzcash webhook: secure hash verification failed', txnRefNo)
+    return redirectTo('error')
+  }
 
   const admin = createAdminClient()
 
@@ -49,12 +60,6 @@ async function handleReturn(fields: Record<string, string>) {
   const markOutcome = (outcome: string, invoiceId?: string) =>
     admin.from('gateway_events').update({ processed_at: new Date().toISOString(), outcome, invoice_id: invoiceId ?? null })
       .eq('provider', 'jazzcash').eq('event_key', txnRefNo)
-
-  if (!verifyReturnedFields(fields, config.integritySalt)) {
-    console.error('jazzcash webhook: secure hash verification failed', txnRefNo)
-    await markOutcome('invalid_signature')
-    return redirectTo('error')
-  }
 
   const responseCode = fields.pp_ResponseCode
 
