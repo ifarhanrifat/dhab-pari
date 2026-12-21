@@ -3457,12 +3457,14 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Marketplace — portal browse/checkout (phase 4)
     'mp.pageTitle': 'Marketplace', 'mp.pageSubtitle': 'Order from local shops, or book a seat on a ride — pay the same way you always do here.',
-    'ot.orderNotFound': 'Order not found.', 'ot.orderCancelledHint': 'This order was cancelled.',
+    'ot.orderNotFound': 'Order not found.', 'ot.orderCancelledHint': 'This order was cancelled.', 'ot.orderExpiredHint': 'This order was not confirmed in time and has expired.',
     'ot.readyForPickupHint': 'Ready — come collect it from the shop.', 'ot.readyAndCollectedHint': 'Collected — thanks!',
+    'ot.cancelOrderButton': 'Cancel order', 'ot.cancelOrderConfirm': 'Cancel this order? The shop has not confirmed it yet.', 'ot.orderCancelledToast': 'Order cancelled.',
     'ot.deliveringToLabel': 'Delivering to', 'ot.deliveryFeeLabel': 'Delivery fee', 'ot.deliveryPersonLabel': 'Delivery',
     'mp.searchPlaceholder': 'Search for a product...', 'mp.searchResultsHeading': 'Search results', 'mp.noResults': 'Nothing matched that search.',
     'mp.visitStoreNote': 'visit this store to buy', 'mp.myOrdersHeading': 'My orders & bookings',
     'mp.confirmedStatus': 'Confirmed', 'mp.rejectedStatus': 'Could not be confirmed', 'mp.awaitingStatus': 'Awaiting confirmation',
+    'mp.buyerCancelledStatus': 'Buyer cancelled', 'mp.expiredStatus': 'Expired, unconfirmed',
     'mp.cancelledStatus': 'Cancelled', 'mp.cancelBookingBtn': 'Cancel booking',
     'mp.unnamedRiderLabel': 'App rider',
     'mp.confirmCancelHint': 'Cancel this seat booking?', 'mp.confirmLateCancelHint': "This is within 2 hours of departure — the driver already turned away other riders for this seat, so cancelling now won't be refunded. Cancel anyway?",
@@ -10010,12 +10012,14 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Marketplace — portal browse/checkout (phase 4)
     'mp.pageTitle': 'مارکیٹ پلیس', 'mp.pageSubtitle': 'گاؤں کی دکانوں سے چیزیں منگوائیں، یا کسی گاڑی میں نشست بک کروائیں — ادائیگی اسی طریقے سے جیسے ہمیشہ کرتے ہیں۔',
-    'ot.orderNotFound': 'آرڈر نہیں ملا۔', 'ot.orderCancelledHint': 'یہ آرڈر منسوخ کر دیا گیا تھا۔',
+    'ot.orderNotFound': 'آرڈر نہیں ملا۔', 'ot.orderCancelledHint': 'یہ آرڈر منسوخ کر دیا گیا تھا۔', 'ot.orderExpiredHint': 'اس آرڈر کی وقت پر تصدیق نہیں ہوئی اور یہ ختم ہو گیا۔',
     'ot.readyForPickupHint': 'تیار ہے — دکان سے لے لیں۔', 'ot.readyAndCollectedHint': 'لے لیا گیا — شکریہ!',
+    'ot.cancelOrderButton': 'آرڈر منسوخ کریں', 'ot.cancelOrderConfirm': 'یہ آرڈر منسوخ کریں؟ دکان نے ابھی تک اس کی تصدیق نہیں کی۔', 'ot.orderCancelledToast': 'آرڈر منسوخ کر دیا گیا۔',
     'ot.deliveringToLabel': 'ڈیلیوری کہاں', 'ot.deliveryFeeLabel': 'ڈیلیوری فیس', 'ot.deliveryPersonLabel': 'ڈیلیوری',
     'mp.searchPlaceholder': 'کوئی چیز تلاش کریں...', 'mp.searchResultsHeading': 'تلاش کے نتائج', 'mp.noResults': 'اس تلاش سے کچھ نہیں ملا۔',
     'mp.visitStoreNote': 'خریدنے کے لیے دکان پر جائیں', 'mp.myOrdersHeading': 'میرے آرڈرز اور بکنگز',
     'mp.confirmedStatus': 'تصدیق شدہ', 'mp.rejectedStatus': 'تصدیق نہیں ہو سکی', 'mp.awaitingStatus': 'تصدیق کا انتظار',
+    'mp.buyerCancelledStatus': 'خریدار نے منسوخ کیا', 'mp.expiredStatus': 'میعاد ختم، تصدیق نہیں ہوئی',
     'mp.cancelledStatus': 'منسوخ', 'mp.cancelBookingBtn': 'بکنگ منسوخ کریں',
     'mp.unnamedRiderLabel': 'ایپ مسافر',
     'mp.confirmCancelHint': 'کیا یہ سیٹ بکنگ منسوخ کرنی ہے؟', 'mp.confirmLateCancelHint': 'روانگی میں 2 گھنٹے سے کم وقت باقی ہے — ڈرائیور اس سیٹ کے لیے دوسرے مسافروں کو پہلے ہی منع کر چکا ہے، اس لیے اب منسوخ کرنے پر رقم واپس نہیں ہوگی۔ پھر بھی منسوخ کریں؟',

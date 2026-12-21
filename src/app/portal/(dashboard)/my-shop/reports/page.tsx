@@ -450,6 +450,8 @@ export default function ShopReportsPage() {
  <p className="font-sans text-[14px] font-bold text-[#ec3013]">{fmt(o.total_amount_pkr)}</p>
  {o.status === 'confirmed' && <span className="inline-flex items-center gap-1 text-[#ec3013] text-[11px] font-bold"><CheckCircle2 size={11} /> {t('mp.confirmedStatus')}</span>}
  {o.status === 'rejected' && <span className="inline-flex items-center gap-1 text-[#ae1800] text-[11px] font-bold" title={o.rejected_reason ?? undefined}><XCircle size={11} /> {t('mp.rejectedStatus')}</span>}
+ {o.status === 'cancelled' && <span className="inline-flex items-center gap-1 text-[#7a736d] text-[11px] font-bold"><XCircle size={11} /> {t('mp.buyerCancelledStatus')}</span>}
+ {o.status === 'expired' && <span className="inline-flex items-center gap-1 text-[#7a736d] text-[11px] font-bold"><XCircle size={11} /> {t('mp.expiredStatus')}</span>}
  {o.status === 'announced' && summary?.commission_mode !== 'per_order' && <span className="inline-flex items-center gap-1 text-[#201e1d] text-[11px] font-bold"><Clock size={11} /> {t('mp.awaitingStatus')}</span>}
  </div>
  </div>

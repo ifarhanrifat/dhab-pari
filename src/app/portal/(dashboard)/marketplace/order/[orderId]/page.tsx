@@ -13,7 +13,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, MapPin, Phone, PackageCheck, ChefHat, Truck, CheckCircle2, XCircle, Store as StoreIcon, Ban } from 'lucide-react'
+import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -43,6 +45,7 @@ export default function OrderTrackingPage() {
 
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
+  const [cancelling, setCancelling] = useState(false)
 
   const load = () =>
     supabase.from('shop_orders')
@@ -51,6 +54,16 @@ export default function OrderTrackingPage() {
       .then(({ data }) => { setOrder(data as unknown as Order); setLoading(false) })
 
   useEffect(() => { if (user) load() }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cancelOrder = async () => {
+    if (!window.confirm(t('ot.cancelOrderConfirm'))) return
+    setCancelling(true)
+    const { error } = await supabase.rpc('cancel_shop_order', { p_order_id: params.orderId })
+    setCancelling(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('ot.orderCancelledToast'))
+    load()
+  }
 
   // The shop (or a biker's acceptance) can move this along at any time —
   // poll while the order is still active so an open tab catches up
@@ -90,7 +103,7 @@ export default function OrderTrackingPage() {
       {isCancelled ? (
         <div className="rounded-lg p-4 mb-4 text-center border-2" style={{ borderColor: '#6b6560', background: '#f0eded' }}>
           <Ban size={18} style={{ color: '#6b6560' }} className="mx-auto mb-1.5" />
-          <p className="font-sans text-[13px] font-semibold" style={{ color: '#6b6560' }}>{t('ot.orderCancelledHint')}</p>
+          <p className="font-sans text-[13px] font-semibold" style={{ color: '#6b6560' }}>{t(order.status === 'expired' ? 'ot.orderExpiredHint' : 'ot.orderCancelledHint')}</p>
         </div>
       ) : isPickup ? (
         <div className="bg-white border border-dp-outline-variant rounded-lg p-4 mb-4 text-center">
@@ -140,6 +153,14 @@ export default function OrderTrackingPage() {
               <Phone size={16} />
             </a>
           )}
+        </div>
+      )}
+
+      {order.status === 'announced' && (
+        <div className="flex justify-center mt-4">
+          <button onClick={cancelOrder} disabled={cancelling} className="font-sans text-[13px] font-semibold text-[#b3261e] hover:underline disabled:opacity-50 cursor-pointer">
+            {t('ot.cancelOrderButton')}
+          </button>
         </div>
       )}
 
