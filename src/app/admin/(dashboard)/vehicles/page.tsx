@@ -239,7 +239,7 @@ function AdminVehiclesInner() {
 
   const load = async () => {
     setLoading(true)
-    const { data } = await supabase.from('vehicles').select('*').order('owner_name')
+    const { data } = await supabase.from('vehicles_masked').select('*').order('owner_name')
     setVehicles(data ?? [])
     if (data && data.length > 0) {
       const { data: allRoutes } = await supabase.from('vehicle_routes').select('id, vehicle_id').in('vehicle_id', data.map((v) => v.id))
