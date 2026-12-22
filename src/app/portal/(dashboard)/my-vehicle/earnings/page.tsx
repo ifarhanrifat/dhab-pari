@@ -82,7 +82,7 @@ export default function MyVehicleEarningsPage() {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('vehicles').select('id, owner_mobile').eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
+    supabase.from('vehicles_masked').select('id, owner_mobile').eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
       if (data) { setVehicleId(data.id); setOwnerMobile(data.owner_mobile); await reload(data.id) }
       setLoading(false)
     })

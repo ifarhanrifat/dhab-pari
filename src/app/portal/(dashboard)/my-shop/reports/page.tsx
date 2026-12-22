@@ -38,7 +38,7 @@ interface ShopOrder {
  id: string; status: string; total_amount_pkr: number; created_at: string; rejected_reason: string | null
  fulfillment_status: string; delivery_address: string | null; buyer_mobile: string | null; portal_user_id: string
  shop_order_items: { quantity: number; shop_products: { name: string; name_ur: string | null } | null }[]
- vehicles: { owner_name: string; owner_mobile: string | null } | null
+ vehicles: { id: string; owner_name: string } | null
 }
 interface WalkinSale { id: string; total_amount_pkr: number; created_at: string; shop_sale_items: { product_name_snapshot: string; quantity: number }[] }
 interface DemandRow { query: string; searches: number }
@@ -64,6 +64,7 @@ export default function ShopReportsPage() {
  const [bestSellers, setBestSellers] = useState<BestSeller[]>([])
  const [orders, setOrders] = useState<ShopOrder[]>([])
  const [customerTrust, setCustomerTrust] = useState<Record<string, Trust>>({})
+ const [carrierPhones, setCarrierPhones] = useState<Record<string, string | null>>({})
  const [sales, setSales] = useState<WalkinSale[]>([])
  const [demand, setDemand] = useState<{ matched: DemandRow[]; unmatched: DemandRow[] } | null>(null)
  const [orderActionId, setOrderActionId] = useState<string | null>(null)
@@ -87,10 +88,21 @@ export default function ShopReportsPage() {
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [orders])
 
+ // owner_mobile no longer travels with the embedded vehicles(...) row
+ // (migration 1125) -- fetched separately via the booking-gated RPC,
+ // one call per distinct delivery vehicle, skipping anyone already cached.
+ useEffect(() => {
+ const vehicleIds = [...new Set(orders.map((o) => o.vehicles?.id).filter((id): id is string => !!id))].filter((id) => !(id in carrierPhones))
+ if (vehicleIds.length === 0) return
+ Promise.all(vehicleIds.map((id) => supabase.rpc('vehicle_contact_info_for_rider', { p_vehicle_id: id }).then(({ data }) => [id, (data as { owner_mobile?: string | null } | null)?.owner_mobile ?? null] as const)))
+ .then((pairs) => setCarrierPhones((prev) => ({ ...prev, ...Object.fromEntries(pairs) })))
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [orders])
+
  const reloadOrders = async (shopId: string) => {
  const [{ data: s }, { data: o }] = await Promise.all([
  supabase.rpc('shop_dashboard_summary', { p_shop_id: shopId }),
- supabase.from('shop_orders').select('id, status, total_amount_pkr, created_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, portal_user_id, shop_order_items(quantity, shop_products(name, name_ur)), vehicles!delivery_vehicle_id(owner_name, owner_mobile)')
+ supabase.from('shop_orders').select('id, status, total_amount_pkr, created_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, portal_user_id, shop_order_items(quantity, shop_products(name, name_ur)), vehicles!delivery_vehicle_id(id, owner_name)')
  .eq('shop_id', shopId).order('created_at', { ascending: false }).limit(20),
  ])
  setSummary(s as unknown as Summary)
@@ -108,7 +120,7 @@ export default function ShopReportsPage() {
  supabase.rpc('shop_dashboard_summary', { p_shop_id: data.id }),
  supabase.rpc('shop_daily_earnings', { p_shop_id: data.id, p_days: 14 }),
  supabase.rpc('shop_best_sellers', { p_shop_id: data.id, p_days: 1 }),
- supabase.from('shop_orders').select('id, status, total_amount_pkr, created_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, portal_user_id, shop_order_items(quantity, shop_products(name, name_ur)), vehicles!delivery_vehicle_id(owner_name, owner_mobile)')
+ supabase.from('shop_orders').select('id, status, total_amount_pkr, created_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, portal_user_id, shop_order_items(quantity, shop_products(name, name_ur)), vehicles!delivery_vehicle_id(id, owner_name)')
  .eq('shop_id', data.id).order('created_at', { ascending: false }).limit(20),
  supabase.from('shop_sales').select('id, total_amount_pkr, created_at, shop_sale_items(product_name_snapshot, quantity)')
  .eq('shop_id', data.id).order('created_at', { ascending: false }).limit(20),
@@ -464,7 +476,7 @@ export default function ShopReportsPage() {
  </div>
  </div>
  )}
- <OrderFulfillmentPanel order={{ ...o, carrier_name: o.vehicles?.owner_name ?? null, carrier_mobile: o.vehicles?.owner_mobile ?? null }} onChanged={() => shop && reloadOrders(shop.id)} />
+ <OrderFulfillmentPanel order={{ ...o, carrier_name: o.vehicles?.owner_name ?? null, carrier_mobile: (o.vehicles?.id && carrierPhones[o.vehicles.id]) ?? null }} onChanged={() => shop && reloadOrders(shop.id)} />
  </div>
  ))}
  </div>

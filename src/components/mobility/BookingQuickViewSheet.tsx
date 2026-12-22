@@ -20,7 +20,7 @@
 // Each booking table already has a direct-select RLS policy for its
 // own parties (hourly_bookings_parties_read etc.) — no new backend.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, Ban, Radio, XCircle, MessageCircle, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -41,19 +41,19 @@ interface Props { kind: QuickViewKind; rawId: string; onClose: () => void; onCha
 interface HourlyDetail {
   id: string; status: string; pickup_address: string; decline_reason: string | null
   total_amount_pkr: number | null; base_amount_pkr: number; pin: string | null
-  vehicle_id: string; vehicles: { owner_name: string; owner_mobile: string | null; vehicle_type: string; model: string | null }
+  vehicle_id: string; vehicles: { owner_name: string; vehicle_type: string; model: string | null }
 }
 interface RentalDetail {
   id: string; status: string; from_address: string; to_address: string; decline_reason: string | null
   total_amount_pkr: number | null; base_amount_pkr: number; pin: string | null
-  vehicle_id: string; vehicles: { owner_name: string; owner_mobile: string | null; vehicle_type: string; model: string | null }
+  vehicle_id: string; vehicles: { owner_name: string; vehicle_type: string; model: string | null }
 }
 interface EquipmentDetail {
   id: string; kind: string; status: string; site_address: string; decline_reason: string | null
   total_amount_pkr: number | null; rate_pkr: number; pin: string | null
-  vehicle_id: string; vehicles: { owner_name: string; owner_mobile: string | null; vehicle_type: string; model: string | null }
+  vehicle_id: string; vehicles: { owner_name: string; vehicle_type: string; model: string | null }
 }
-type RideVehicle = { owner_name: string; owner_mobile: string | null; vehicle_type: string; model: string | null; vehicle_number: string | null }
+type RideVehicle = { id: string; owner_name: string; vehicle_type: string; model: string | null; vehicle_number: string | null }
 interface RideDetail {
   id: string; status: string; total_amount_pkr: number; rejected_reason: string | null; seats: number; travel_date: string
   // Adda-based bookings (checked in at an adda, no posted route) have
@@ -112,10 +112,10 @@ function StatusBanner({ t, status, declineReason }: { t: (k: string, f?: string)
   return null
 }
 
-const HOURLY_SELECT = 'id, status, pickup_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, owner_mobile, vehicle_type, model)'
-const RENTAL_SELECT = 'id, status, from_address, to_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, owner_mobile, vehicle_type, model)'
-const EQUIPMENT_SELECT = 'id, kind, status, site_address, decline_reason, total_amount_pkr, rate_pkr, pin, vehicle_id, vehicles(owner_name, owner_mobile, vehicle_type, model)'
-const RIDE_SELECT = 'id, status, total_amount_pkr, rejected_reason, seats, travel_date, route_id, adda_queue_entry_id, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, vehicles(owner_name, owner_mobile, vehicle_type, model, vehicle_number)), adda_queue_entries(vehicles(owner_name, owner_mobile, vehicle_type, model, vehicle_number), addas(name, name_ur))'
+const HOURLY_SELECT = 'id, status, pickup_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
+const RENTAL_SELECT = 'id, status, from_address, to_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
+const EQUIPMENT_SELECT = 'id, kind, status, site_address, decline_reason, total_amount_pkr, rate_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
+const RIDE_SELECT = 'id, status, total_amount_pkr, rejected_reason, seats, travel_date, route_id, adda_queue_entry_id, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, vehicles(id, owner_name, vehicle_type, model, vehicle_number)), adda_queue_entries(vehicles(id, owner_name, vehicle_type, model, vehicle_number), addas(name, name_ur))'
 
 export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props) {
   const { t, isUrdu } = useLocale()
@@ -133,6 +133,27 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
   const chatThreadType: ChatThreadType = kind === 'hourly' ? 'hourly_booking' : kind === 'rental' ? 'rental_booking' : kind === 'equipment' ? 'equipment_booking' : 'adda'
   const chatRefId = kind === 'hourly' ? hourly?.id : kind === 'rental' ? rental?.id : kind === 'equipment' ? equipment?.id : ride?.adda_queue_entry_id
   const chatUnread = useChatUnread(chatThreadType, chatRefId)
+
+  // owner_mobile no longer travels with the embedded vehicles(...) row
+  // (migration 1125 -- the base table revoked column-level SELECT on it
+  // for everyone) -- fetched separately via a booking-gated RPC, only
+  // while the booking is actually in the same "active" status each
+  // CallButton below is already individually gated on.
+  const activeVehicleId =
+    kind === 'hourly' && hourly && (hourly.status === 'accepted' || hourly.status === 'in_progress') ? hourly.vehicle_id :
+    kind === 'equipment' && equipment && (equipment.status === 'accepted' || equipment.status === 'in_progress') ? equipment.vehicle_id :
+    kind === 'rental' && rental && (rental.status === 'accepted' || rental.status === 'in_progress') ? rental.vehicle_id :
+    kind === 'ride' && ride && ride.status === 'confirmed' ? (ride.vehicle_routes?.vehicles?.id ?? ride.adda_queue_entries?.vehicles?.id ?? null) :
+    null
+  const [contactPhone, setContactPhone] = useState<string | null>(null)
+  useEffect(() => {
+    setContactPhone(null)
+    if (!activeVehicleId) return
+    supabase.rpc('vehicle_contact_info_for_rider', { p_vehicle_id: activeVehicleId }).then(({ data }) => {
+      setContactPhone((data as { owner_mobile?: string | null } | null)?.owner_mobile ?? null)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeVehicleId])
 
   const cancel = async () => {
     setBusy(true)
@@ -167,7 +188,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
           <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(hourly.total_amount_pkr ?? hourly.base_amount_pkr)}</p>
           {(hourly.status === 'accepted' || hourly.status === 'in_progress') && (
             <div className="flex items-center gap-3">
-              <CallButton phone={hourly.vehicles.owner_mobile} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
+              <CallButton phone={contactPhone} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
               <button onClick={() => setShowChat(true)} className="relative inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534] cursor-pointer"><span className="relative inline-flex"><MessageCircle size={13} /><UnreadDot show={chatUnread} /></span> {t('vp.chatBtn')}</button>
             </div>
           )}
@@ -192,7 +213,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
           <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(equipment.total_amount_pkr ?? equipment.rate_pkr)}</p>
           {(equipment.status === 'accepted' || equipment.status === 'in_progress') && (
             <div className="flex items-center gap-3">
-              <CallButton phone={equipment.vehicles.owner_mobile} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
+              <CallButton phone={contactPhone} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
               <button onClick={() => setShowChat(true)} className="relative inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534] cursor-pointer"><span className="relative inline-flex"><MessageCircle size={13} /><UnreadDot show={chatUnread} /></span> {t('vp.chatBtn')}</button>
             </div>
           )}
@@ -217,7 +238,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
           <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(rental.total_amount_pkr ?? rental.base_amount_pkr)}</p>
           {(rental.status === 'accepted' || rental.status === 'in_progress') && (
             <div className="flex items-center gap-3">
-              <CallButton phone={rental.vehicles.owner_mobile} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
+              <CallButton phone={contactPhone} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
               <button onClick={() => setShowChat(true)} className="relative inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534] cursor-pointer"><span className="relative inline-flex"><MessageCircle size={13} /><UnreadDot show={chatUnread} /></span> {t('vp.chatBtn')}</button>
             </div>
           )}
@@ -253,7 +274,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
                 <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(ride.total_amount_pkr)}</p>
                 {ride.status === 'confirmed' && vehicle && (
                   <div className="flex items-center gap-3">
-                    <CallButton phone={vehicle.owner_mobile} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
+                    <CallButton phone={contactPhone} className="inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-[#166534]" />
                     {/* Route-based rides already have their own real
                         group chat (RouteGroupPanel, reached from the
                         route's own detail page) — only adda bookings

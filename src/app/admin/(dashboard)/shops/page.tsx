@@ -48,7 +48,7 @@ interface Order {
   id: string; status: string; total_amount_pkr: number; announced_method: string | null; announced_at: string | null; rejected_reason: string | null
   fulfillment_status: string; delivery_address: string | null; buyer_mobile: string | null
   shop_order_items: { quantity: number; shop_products: { name: string; name_ur: string | null; flavor: string | null; flavor_ur: string | null } | null }[]
-  vehicles: { owner_name: string; owner_mobile: string | null } | null
+  vehicles: { id: string; owner_name: string } | null
 }
 
 const emptyShop = {
@@ -101,6 +101,7 @@ function AdminShopsInner() {
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [coverByProduct, setCoverByProduct] = useState<Record<string, string>>({})
   const [orders, setOrders] = useState<Order[]>([])
+  const [carrierPhones, setCarrierPhones] = useState<Record<string, string | null>>({})
   const [orderActionId, setOrderActionId] = useState<string | null>(null)
   const [charges, setCharges] = useState<LumpsumCharge[]>([])
   const [topups, setTopups] = useState<WalletTopup[]>([])
@@ -163,9 +164,19 @@ function AdminShopsInner() {
 
   const loadOrders = async (shopId: string) => {
     const { data } = await supabase.from('shop_orders')
-      .select('id, status, total_amount_pkr, announced_method, announced_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, shop_order_items(quantity, shop_products(name, name_ur, flavor, flavor_ur)), vehicles!delivery_vehicle_id(owner_name, owner_mobile)')
+      .select('id, status, total_amount_pkr, announced_method, announced_at, rejected_reason, fulfillment_status, delivery_address, buyer_mobile, shop_order_items(quantity, shop_products(name, name_ur, flavor, flavor_ur)), vehicles!delivery_vehicle_id(id, owner_name)')
       .eq('shop_id', shopId).order('created_at', { ascending: false })
-    setOrders((data ?? []) as unknown as Order[])
+    const rows = (data ?? []) as unknown as Order[]
+    setOrders(rows)
+    // owner_mobile no longer travels with the embedded vehicles(...) row
+    // (migration 1125) -- admins qualify for vehicle_contact_info_for_rider
+    // unconditionally (is_admin_of_tenant), so this always resolves for an
+    // order with a delivery vehicle, regardless of fulfillment_status.
+    const vehicleIds = [...new Set(rows.map((o) => o.vehicles?.id).filter((id): id is string => !!id))]
+    if (vehicleIds.length > 0) {
+      Promise.all(vehicleIds.map((id) => supabase.rpc('vehicle_contact_info_for_rider', { p_vehicle_id: id }).then(({ data: d }) => [id, (d as { owner_mobile?: string | null } | null)?.owner_mobile ?? null] as const)))
+        .then((pairs) => setCarrierPhones((prev) => ({ ...prev, ...Object.fromEntries(pairs) })))
+    }
   }
 
   const loadCharges = async (shopId: string) => {
@@ -586,7 +597,7 @@ function AdminShopsInner() {
                         </div>
                       )}
                     </div>
-                    <OrderFulfillmentPanel order={{ ...o, carrier_name: o.vehicles?.owner_name ?? null, carrier_mobile: o.vehicles?.owner_mobile ?? null }} onChanged={() => loadOrders(selected.id)} />
+                    <OrderFulfillmentPanel order={{ ...o, carrier_name: o.vehicles?.owner_name ?? null, carrier_mobile: (o.vehicles?.id && carrierPhones[o.vehicles.id]) ?? null }} onChanged={() => loadOrders(selected.id)} />
                   </div>
                 ))}
               </div>

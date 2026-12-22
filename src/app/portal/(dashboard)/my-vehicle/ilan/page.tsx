@@ -64,7 +64,7 @@ export default function MyVehicleIlanPage() {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('vehicles').select('id, owner_mobile').eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
+    supabase.from('vehicles_masked').select('id, owner_mobile').eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
       if (data) { setVehicleId(data.id); setContact(data.owner_mobile ?? ''); await load(data.id) }
       setLoading(false)
     })

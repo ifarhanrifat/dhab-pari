@@ -27,7 +27,7 @@ interface Order {
   fulfillment_status: string; fulfillment_mode: string; delivery_address: string | null; delivery_fee_pkr: number | null
   accepted_at: string | null; out_for_delivery_at: string | null; delivered_at: string | null
   shops: { name: string; name_ur: string | null } | null
-  vehicles: { owner_name: string; owner_mobile: string | null; vehicle_type: string; vehicle_number: string | null } | null
+  vehicles: { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null } | null
 }
 
 const STEPS = ['pending', 'accepted', 'preparing', 'out_for_delivery', 'delivered'] as const
@@ -46,14 +46,28 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [cancelling, setCancelling] = useState(false)
+  const [deliveryPhone, setDeliveryPhone] = useState<string | null>(null)
 
   const load = () =>
     supabase.from('shop_orders')
-      .select('id, status, total_amount_pkr, rejected_reason, created_at, fulfillment_status, fulfillment_mode, delivery_address, delivery_fee_pkr, accepted_at, out_for_delivery_at, delivered_at, shops(name, name_ur), vehicles!delivery_vehicle_id(owner_name, owner_mobile, vehicle_type, vehicle_number)')
+      .select('id, status, total_amount_pkr, rejected_reason, created_at, fulfillment_status, fulfillment_mode, delivery_address, delivery_fee_pkr, accepted_at, out_for_delivery_at, delivered_at, shops(name, name_ur), vehicles!delivery_vehicle_id(id, owner_name, vehicle_type, vehicle_number)')
       .eq('id', params.orderId).maybeSingle()
       .then(({ data }) => { setOrder(data as unknown as Order); setLoading(false) })
 
   useEffect(() => { if (user) load() }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // owner_mobile no longer travels with the embedded vehicles(...) row
+  // (migration 1125) -- fetched separately via the booking-gated RPC,
+  // which recognizes "buyer of a not-yet-delivered order" as one of its
+  // qualifying relationships.
+  useEffect(() => {
+    setDeliveryPhone(null)
+    if (!order?.vehicles?.id) return
+    supabase.rpc('vehicle_contact_info_for_rider', { p_vehicle_id: order.vehicles.id }).then(({ data }) => {
+      setDeliveryPhone((data as { owner_mobile?: string | null } | null)?.owner_mobile ?? null)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.vehicles?.id])
 
   const cancelOrder = async () => {
     if (!window.confirm(t('ot.cancelOrderConfirm'))) return
@@ -148,8 +162,8 @@ export default function OrderTrackingPage() {
             <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{order.vehicles.owner_name}</p>
             <p className="font-sans text-[12px] text-dp-on-surface-variant">{order.vehicles.vehicle_type}{order.vehicles.vehicle_number ? ` · ${order.vehicles.vehicle_number}` : ''}</p>
           </div>
-          {order.vehicles.owner_mobile && (
-            <a href={`tel:${order.vehicles.owner_mobile}`} className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-dp-secondary-container/50 text-dp-secondary hover:bg-dp-secondary hover:text-white transition-colors">
+          {deliveryPhone && (
+            <a href={`tel:${deliveryPhone}`} className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-dp-secondary-container/50 text-dp-secondary hover:bg-dp-secondary hover:text-white transition-colors">
               <Phone size={16} />
             </a>
           )}
