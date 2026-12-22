@@ -13,6 +13,20 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    // Real bug, confirmed live, 2026-12-22: a GupShup deep-link (a VIEW
+    // intent straight into a shop-catalog page) raced the native inset
+    // listener below -- loadAppLinkIfPresent used to run unconditionally
+    // at the end of onCreate, right after registering that listener, so
+    // the WebView could abandon its normal load and start painting the
+    // deep-linked page before the first systemBars() insets dispatch had
+    // landed and set the real top padding. The ticker/header rendered
+    // under the status bar for a flash, only on this path -- a plain
+    // icon launch never calls loadAppLinkIfPresent (its intent action is
+    // MAIN, not VIEW) and the splash cover hides the load anyway, so the
+    // race was never visible there. This flag defers the app-link load
+    // until the listener's first callback has actually applied padding.
+    private boolean insetsApplied = false;
+
     // Real report, 2026-12-09: an https://www.dhabpari.com/... link
     // (e.g. a shared project-voting link) needs to open this specific
     // page inside the already-installed app, not just launch the app to
@@ -115,9 +129,11 @@ public class MainActivity extends BridgeActivity {
             if (webView != null) {
                 webView.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             }
+            if (!insetsApplied) {
+                insetsApplied = true;
+                loadAppLinkIfPresent(getIntent());
+            }
             return insets;
         });
-
-        loadAppLinkIfPresent(getIntent());
     }
 }
