@@ -26,7 +26,6 @@ interface ScheduleRow {
   vehicle_number: string | null; vehicle_type: string
 }
 
-const DAY_ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 function fmtTime(t: string | null) {
   if (!t) return null
   const [h, m] = t.split(':')
@@ -115,7 +114,7 @@ export default function FleetTerminalSchedulePage() {
                         )}
                       </div>
                       <p className="font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">
-                        {r.vehicle_number || r.vehicle_type} · {r.days_of_week.length === 7 ? t('mv.everyDayLabel') : r.days_of_week.map((d) => DAY_ABBR[d]).join(' ')}
+                        {r.vehicle_number || r.vehicle_type} · {r.days_of_week.length === 7 ? t('mv.everyDayLabel') : r.days_of_week.map((d) => t(`mv.dayShort.${d}`)).join(' ')}
                       </p>
                     </div>
                   )

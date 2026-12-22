@@ -76,7 +76,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 // villager, so their landing stays this page, same as before.
 const FLEET_LANDING_PATH: Record<string, string> = {
   driver: '/portal/drive',
-  terminal_staff: '/portal/fleet/bookings',
+  terminal_staff: '/portal/fleet/departures',
   accountant: '/portal/fleet/cash',
   fleet_manager: '/portal/fleet',
 }
