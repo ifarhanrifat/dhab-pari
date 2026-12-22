@@ -36,8 +36,15 @@ export function PwaProvider() {
   // login it sat directly on top of the password field and the Sign In
   // button. Staff/portal auth screens are working surfaces, not places to
   // advertise the app — the service worker below still registers everywhere.
+  //
+  // Real overlap found live, 2026-12-23: this sits at bottom-36 on mobile
+  // "to clear the bottom nav and the floating WhatsApp bubble" (see below),
+  // but never accounted for DriverShuffleFloatingButton, which sits at that
+  // exact same bottom-36/right-4 spot on /portal/drive — this full-width
+  // banner covered it outright. FloatingWhatsAppButton already excludes
+  // that same route for the same reason; this now matches.
   const suppressed = pathname?.startsWith('/admin') || pathname?.startsWith('/portal/login')
-    || pathname?.startsWith('/portal/signup')
+    || pathname?.startsWith('/portal/signup') || pathname?.startsWith('/portal/drive')
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return

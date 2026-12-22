@@ -25,7 +25,7 @@
 // a driver or rider sees here.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
@@ -37,6 +37,7 @@ import { BookingLifecycleSheet, type LifecycleKind } from '@/components/mobility
 import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
+import { useFloatingDock } from '@/components/layout/FloatingDockContext'
 
 type ItemState = 'ongoing' | 'searching' | 'action' | 'waiting'
 
@@ -114,6 +115,19 @@ function formatSeatDate(travelDate: string, departureTime: string | null) {
   const [h, m] = departureTime.split(':').map(Number)
   const timeStr = new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
   return `${dateStr} · ${timeStr}`
+}
+
+// 2026-12-22 fix list, item 6.2: a route that's scheduled today but
+// never actually started kept showing "Due now — start route" all day
+// long, with no cap — the exact same never-ending-urgency shape as the
+// ghost-departure "1010 minutes late" bug fixed server-side in
+// 1141/run_ghost_departure_sweep. This is the client-side equivalent
+// for this hub's own nudge: once a scheduled departure is this far in
+// the past with the run still not started, it's abandoned for the day,
+// not "about to leave" — stop pushing the urgent chip.
+const STALE_DUTY_CEILING_MS = 3 * 60 * 60 * 1000
+function isStaleDuty(departureAtToday: string) {
+  return Date.now() - new Date(departureAtToday).getTime() > STALE_DUTY_CEILING_MS
 }
 
 function useNow(enabled: boolean) {
@@ -258,10 +272,24 @@ function useDraggablePosition() {
   return { pos, elRef: setEl, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, wasDragged: () => moved.current }
 }
 
+// 2026-12-22 fix list, item 6.1: "the owner of QA Peshawar-Karachi
+// Coaches sees [a driver-route nudge] on every page." This hub is
+// mounted globally so a rider/driver never loses track of an active
+// booking while browsing elsewhere — right for the ordinary mobility
+// pages it was built for, but wrong inside the fleet admin area, where
+// a fleet owner/manager browsing their own Staff/Expenses/Vehicles
+// pages has no reason to see a driver-facing trip chip following them
+// around. Scoped to fleet's own home and bookings pages only, same as
+// the ask ("shown on home and bookings pages"); every other page in
+// the app (marketplace, my-vehicle, donate, etc.) is unaffected.
+const FLEET_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/bookings'])
+
 export function FloatingBookingsHub() {
   const { t, isUrdu } = useLocale()
   const { user } = usePortalUser()
   const router = useRouter()
+  const pathname = usePathname()
+  const hiddenOnThisPage = !!pathname?.startsWith('/portal/fleet') && !FLEET_ALLOWED_HREFS.has(pathname)
   const [items, setItems] = useState<HubItem[]>([])
   const [openSheet, setOpenSheet] = useState<HubItem['sheet'] | null>(null)
   const [openRideSheetId, setOpenRideSheetId] = useState<string | null>(null)
@@ -271,6 +299,7 @@ export function FloatingBookingsHub() {
   const [openTicketInfo, setOpenTicketInfo] = useState<RideTicketInfo | null>(null)
   const [listOpen, setListOpen] = useState(false)
   const drag = useDraggablePosition()
+  const { setBookingsHubVisible } = useFloatingDock()
 
   const load = useCallback(async () => {
     const supabase = createClient()
@@ -424,7 +453,7 @@ export function FloatingBookingsHub() {
           out.push({
             key: `rti-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
             dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
-            countdownTarget: !item.today_run_finished && item.departure_at_today ? new Date(item.departure_at_today).getTime() : undefined,
+            countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
           })
         } else if (item.kind === 'adda_ongoing') {
           out.push({ key: `ado-${item.entry_id}`, role: 'driver', emoji: '🚐', label: `${nm(item.adda_name, item.adda_name_ur)}`, state: 'ongoing', since: new Date().toISOString(), href: '/portal/my-vehicle/adda' })
@@ -461,7 +490,7 @@ export function FloatingBookingsHub() {
         out.push({
           key: `rti-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
           dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
-          countdownTarget: !item.today_run_finished && item.departure_at_today ? new Date(item.departure_at_today).getTime() : undefined,
+          countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
         })
       }
     }
@@ -670,6 +699,16 @@ export function FloatingBookingsHub() {
   const hasCountdown = useMemo(() => items.some((i) => i.countdownTarget != null), [items])
   const now = useNow(hasCountdown)
 
+  // Announce whether this corner is actually occupied right now, so
+  // FloatingWhatsAppButton (mounted globally, same corner, same
+  // z-index) can get out of the way on whichever page that happens to
+  // be true — this hub's own visibility is data-driven, not something a
+  // static per-route list can predict.
+  useEffect(() => {
+    setBookingsHubVisible(!!user && items.length > 0 && !hiddenOnThisPage)
+  }, [user, items.length, hiddenOnThisPage, setBookingsHubVisible])
+  useEffect(() => () => setBookingsHubVisible(false), [setBookingsHubVisible])
+
   const openItem = (it: HubItem) => {
     setListOpen(false)
     if (it.rideSheetBookingId) setOpenRideSheetId(it.rideSheetBookingId)
@@ -703,7 +742,10 @@ export function FloatingBookingsHub() {
     )
   }
 
-  if (!user || items.length === 0) return renderSheet()
+  // An already-open sheet (the user tapped an item before navigating
+  // away from fleet's own home/bookings) still renders — only the
+  // floating corner chip itself is scoped off this page.
+  if (!user || items.length === 0 || hiddenOnThisPage) return renderSheet()
 
   const badgeColor = (s: ItemState) => (s === 'ongoing' ? '#166534' : s === 'action' ? '#f59e0b' : '#166534')
   const dotBg = (s: ItemState) => (s === 'ongoing' ? '#dcfce7' : s === 'action' ? '#fef3c7' : '#dcfce7')

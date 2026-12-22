@@ -44,8 +44,11 @@ export function ShopBottomNav() {
     { key: 'reports', href: '/portal/my-shop/reports', icon: BarChart3, label: t('sk.navReports'), active: pathname === '/portal/my-shop/reports' },
   ]
 
+  // Fix-list, 2026-12-22: same desktop fix as MobilityBottomNav — this
+  // bar is phone-only now; PortalSidebar's own My Shop group carries
+  // these same 6 destinations for md+.
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40">
+    <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden">
       <div className="max-w-md mx-auto grid grid-cols-6 bg-[#201e1d] border-t-2" style={{ borderTopColor: ACCENT }}>
         {tabs.map((tab) => {
           const Icon = tab.icon

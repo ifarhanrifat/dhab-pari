@@ -12,6 +12,7 @@ import { PullToRefresh } from "@/components/layout/PullToRefresh";
 import { AppUpdateRequiredModal } from "@/components/layout/AppUpdateRequiredModal";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { SiteProvider } from "@/components/layout/SiteProvider";
+import { FloatingDockProvider } from "@/components/layout/FloatingDockContext";
 import { getPublicSiteContext } from "@/lib/publicSite";
 import { getEffectiveTenantId } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
@@ -221,6 +222,7 @@ export default async function RootLayout({
             what makes the logical CSS properties mirror the whole layout. */}
         <SiteProvider site={site}>
         <LocaleProvider>
+        <FloatingDockProvider>
         <PullToRefresh />
         {children}
         <PwaProvider />
@@ -232,6 +234,7 @@ export default async function RootLayout({
             exist in that page's tree before. */}
         <DriverPendingRequestGate />
         <FloatingWhatsAppButton />
+        </FloatingDockProvider>
         </LocaleProvider>
         </SiteProvider>
         <AppUpdateRequiredModal />

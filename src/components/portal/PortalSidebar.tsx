@@ -48,17 +48,19 @@ import {
   Receipt,
   Clock,
   Construction,
+  Home,
+  ShoppingCart,
+  LayoutGrid,
+  Package,
+  Tags,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 interface LeafItem {
   href: string; label: string; tKey: string; icon: LucideIcon
   // The link target and the "am I active" prefix aren't always the same
-  // path -- Marketplace's own href has to be a real page (/travel; bare
-  // /portal/marketplace 404s, no page.tsx there), but it should still
-  // highlight across the whole section (buses/shops/travel/etc), same
-  // as it did before that fix. Falls back to href when unset -- every
-  // other item's behavior is unchanged.
+  // path -- an item can want to highlight across a wider section than
+  // just its own href. Falls back to href when unset.
   activeMatch?: string
   requiresConsumer?: boolean; requiresShopKeeper?: boolean; requiresVehicleKeeper?: boolean; requiresManagedFunds?: boolean; requiresCommitteeLink?: boolean
   // 2026-11-18: from the sidebar audit — the mockup groups its 14 fleet
@@ -83,6 +85,34 @@ const isGroup = (e: MenuEntry): e is GroupItem => 'children' in e
 // community & education, get-involved/support) that expand in place —
 // Marketplace/My Shop/My Vehicle stay standalone since each already opens
 // into its own multi-tab layout rather than being a single screen.
+//
+// Fix-list, 2026-12-22, item 6.4: "on desktop the bottom phone menu
+// becomes the side menu." Marketplace/My Shop went from that lone
+// standalone row to real accordion groups below, reusing
+// MobilityBottomNav's/ShopBottomNav's own 6 tabs each (same hrefs/
+// tKeys) — on a real desktop browser a rider/shopkeeper now has those
+// same destinations here instead of only a phone-width bottom bar
+// centered in the middle of an otherwise full-width page. Those bottom
+// bars stay for phones (see their own md:hidden); this is additive.
+const mobilityChildren: LeafItem[] = [
+  { href: '/portal/marketplace', activeMatch: '/portal/marketplace', label: 'Home', tKey: 'mb.navHome', icon: Home },
+  { href: '/portal/marketplace/buses', label: 'Sharing', tKey: 'mb.navBuses', icon: Bus },
+  { href: '/portal/marketplace/machinery', label: 'Machinery', tKey: 'mb.navMachinery', icon: Construction },
+  { href: '/portal/marketplace/trips', label: 'Bookings', tKey: 'mb.navBookings', icon: Ticket },
+  { href: '/portal/marketplace/negotiations', label: 'Chat', tKey: 'mb.navChat', icon: MessageSquare },
+  { href: '/portal/marketplace/account', label: 'Account', tKey: 'mb.navAccount', icon: UserCog },
+]
+// requiresShopKeeper on every child (not the group) -- a GroupItem has
+// no visibility gate of its own, it only auto-hides once every child
+// has been filtered out, same mechanism every other group already uses.
+const shopChildren: LeafItem[] = [
+  { href: '/portal/my-shop', activeMatch: '/portal/my-shop', label: 'Dashboard', tKey: 'sk.navDashboard', icon: LayoutGrid, requiresShopKeeper: true },
+  { href: '/portal/my-shop/sell', label: 'Counter', tKey: 'sk.navCounter', icon: ShoppingCart, requiresShopKeeper: true },
+  { href: '/portal/my-shop/customers', label: 'Customers', tKey: 'sk.navCustomers', icon: Users, requiresShopKeeper: true },
+  { href: '/portal/my-shop?view=stock', label: 'Stock', tKey: 'sk.navStock', icon: Package, requiresShopKeeper: true },
+  { href: '/portal/my-shop?view=catalog', label: 'Catalog', tKey: 'sk.navCatalog', icon: Tags, requiresShopKeeper: true },
+  { href: '/portal/my-shop/reports', label: 'Reports', tKey: 'sk.navReports', icon: BarChart3, requiresShopKeeper: true },
+]
 const menuItems: MenuEntry[] = [
   { href: '/portal', label: 'Dashboard', tKey: 'portal.dashboard', icon: LayoutDashboard },
   {
@@ -121,9 +151,9 @@ const menuItems: MenuEntry[] = [
   // list, so a villager landed straight on "one store and some bus
   // routes" instead of picking a pillar first. Pointing it at the real
   // hub that was there all along fixes both.
-  { href: '/portal/marketplace', activeMatch: '/portal/marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag },
+  { groupKey: 'marketplace', label: 'Marketplace', tKey: 'portal.marketplace', icon: ShoppingBag, children: mobilityChildren },
   { href: '/portal/classifieds', label: 'Buy & Sell', tKey: 'portal.classifieds', icon: Tag },
-  { href: '/portal/my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, requiresShopKeeper: true },
+  { groupKey: 'my-shop', label: 'My Shop', tKey: 'portal.myShop', icon: Store, children: shopChildren },
   { href: '/portal/my-vehicle', label: 'My Vehicle', tKey: 'portal.myVehicle', icon: Bus, requiresVehicleKeeper: true },
   // Real gap, 2026-12-09: vehicle registration, fleet creation, and now
   // shop registration (1032) each had their own real self-service flow

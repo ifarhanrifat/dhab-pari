@@ -146,7 +146,7 @@ function PortalLoginInner() {
               <input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required
                 autoComplete="current-password" disabled={isLocked || loading}
                 className="w-full px-4 py-3 pe-12 bg-white border-2 border-dp2-card-border rounded-xl focus:border-dp2-primary-dark focus:ring-0 transition-all text-[17px] font-sans disabled:opacity-50"
-                placeholder="••••••••" />
+                placeholder={t('p.yourPassword', 'Your password')} />
               <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-500 cursor-pointer p-1" tabIndex={-1}>
                 {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>

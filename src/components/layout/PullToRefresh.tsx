@@ -66,7 +66,13 @@ export function PullToRefresh() {
   const pulling = useRef(false)
   const scrollTarget = useRef<Element | null>(null)
 
+  // Fix-list, 2026-12-22: this bar used to show on desktop too, where
+  // there's no touch gesture to pull at all -- the hint made no sense
+  // there. Same touch-capability check the gesture listener below
+  // already uses, so the hint only ever shows where the gesture is
+  // actually possible.
   useEffect(() => {
+    if (!('ontouchstart' in window)) return
     try {
       if (!localStorage.getItem(HINT_KEY)) setShowHint(true)
     } catch { /* private window / blocked storage -- just skip the hint */ }
@@ -142,11 +148,18 @@ export function PullToRefresh() {
 
   const progress = Math.min(1, pull / PULL_THRESHOLD)
 
+  // Fix-list, 2026-12-22: the hint used to sit as its own persistent
+  // top banner, visible on every page load until manually dismissed --
+  // exactly the clutter the ask was to remove. It now only ever
+  // appears alongside the real pull indicator, i.e. while the user is
+  // actually mid-pull, the one moment the instruction is relevant; it
+  // still self-dismisses (via onTouchMove's existing dismissHint()
+  // call) the first time anyone actually pulls.
   return (
     <>
       {(pull > 0 || refreshing) && (
         <div
-          className="fixed inset-x-0 top-0 z-[90] flex justify-center pointer-events-none"
+          className="fixed inset-x-0 top-0 z-[90] flex flex-col items-center pointer-events-none"
           style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
           aria-hidden="true"
         >
@@ -163,17 +176,12 @@ export function PullToRefresh() {
               style={!refreshing ? { transform: `rotate(${progress * 360}deg)` } : undefined}
             />
           </div>
+          {showHint && !refreshing && (
+            <span className="mt-1 bg-[#1a1f2e] text-white text-[11px] font-sans rounded-full px-3 py-1 shadow-lg">
+              صفحہ تازہ کرنے کے لیے اوپر سے نیچے کی طرف کھینچیں
+            </span>
+          )}
         </div>
-      )}
-      {showHint && pull === 0 && !refreshing && (
-        <button
-          onClick={dismissHint}
-          className="fixed top-3 inset-x-3 z-[90] mx-auto max-w-sm bg-[#1a1f2e] text-white text-[12.5px] font-sans rounded-full px-4 py-2.5 shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
-        >
-          <RotateCw size={13} className="shrink-0" />
-          صفحہ تازہ کرنے کے لیے اوپر سے نیچے کی طرف کھینچیں
-        </button>
       )}
     </>
   )

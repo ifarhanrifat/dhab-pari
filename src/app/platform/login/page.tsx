@@ -177,7 +177,7 @@ export default function PlatformLoginPage() {
                   autoComplete="current-password"
                   disabled={isLocked || loading}
                   className="w-full px-4 py-3 pe-12 bg-white border-2 border-dp-outline-variant rounded-lg focus:border-[#1a1f2e] focus:ring-0 transition-all text-[16px] font-sans text-dp-on-surface disabled:opacity-50 disabled:cursor-not-allowed"
-                  placeholder="••••••••"
+                  placeholder="Your password"
                 />
                 <button
                   type="button"

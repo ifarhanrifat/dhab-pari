@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
+import { useFloatingDock } from '@/components/layout/FloatingDockContext'
 
 // Click-to-chat: opens the visitor's own WhatsApp with our number
 // pre-filled — no third-party service, no backend, same wa.me pattern used
@@ -23,8 +24,23 @@ import { useSite } from '@/components/layout/SiteProvider'
 export function FloatingWhatsAppButton() {
   const pathname = usePathname()
   const site = useSite()
+  const { bookingsHubVisible } = useFloatingDock()
   if (pathname?.startsWith('/admin')) return null
-  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive')) return null
+  // Fix-list, 2026-12-22: "must never sit behind the bottom menu or
+  // cover content." The shop screens have their own bottom tab bar
+  // (ShopBottomNav) whose callers reserve just enough bottom padding to
+  // clear THAT bar — this bubble floats above it, in the one strip of
+  // bottom-right content that padding never accounted for. Same reason
+  // the 3 routes below (each with their own bottom nav) are already
+  // excluded.
+  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive') || pathname?.startsWith('/portal/my-shop')) return null
+  // Real overlap found live, 2026-12-23: FloatingBookingsHub only
+  // renders once it actually has an active booking/job to show, so it
+  // can appear on ANY /portal/(dashboard) page (fleet/*, my-shop/*,
+  // donate, etc.), not just the three routes above where it's always
+  // on. Both sit bottom-right at the same z-index — defer to the hub
+  // on whichever page that happens to be true today.
+  if (bookingsHubVisible) return null
   // A tenant that hasn't set a WhatsApp number yet gets no floating button
   // at all, rather than a dead link to nowhere.
   if (!site.whatsappLink) return null

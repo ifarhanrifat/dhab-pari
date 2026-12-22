@@ -26,13 +26,19 @@ export function MobilityBottomNav() {
     { key: 'acct', href: '/portal/marketplace/account', emoji: '👤', label: t('mb.navAccount'), active: pathname === '/portal/marketplace/account' },
   ]
 
+  // Fix-list, 2026-12-22: "on desktop the bottom phone menu becomes
+  // the side menu" — this used to stay fixed at the bottom on every
+  // width, just centered and capped to max-w-md, reading as an
+  // undersized phone bar stranded in the middle of an otherwise
+  // full-width desktop page. PortalSidebar's own Marketplace group now
+  // carries these same 6 destinations for md+; this bar is phone-only.
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40">
+    <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden">
       <div className="max-w-md mx-auto grid grid-cols-6 bg-white border-t border-[#e5e2d0]">
         {tabs.map((tab) => (
           <Link key={tab.key} href={tab.href} className="flex flex-col items-center gap-0.5 py-2.5 cursor-pointer" style={{ color: tab.active ? '#005A36' : '#94a3b8' }}>
             <span className="text-[17px] leading-none">{tab.emoji}</span>
-            <span className="font-sans text-[9px]" style={{ fontWeight: tab.active ? 700 : 500 }}>{tab.label}</span>
+            <span className="font-sans text-[10px] leading-tight text-center" style={{ fontWeight: tab.active ? 700 : 500 }}>{tab.label}</span>
           </Link>
         ))}
       </div>
