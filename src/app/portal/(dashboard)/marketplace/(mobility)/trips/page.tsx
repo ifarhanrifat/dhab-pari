@@ -191,8 +191,16 @@ export default function TripsPage() {
       // (end_route_run) kept showing in the Active tab forever — status
       // alone only ever tracks payment ('announced'/'confirmed'), never
       // the physical trip, so dropped_off_at is the real completion signal.
+      // Real bug found 2026-12-22: mapStatus buckets 'announced' straight
+      // into 'confirmed' for every booking kind, but for a ride seat
+      // specifically 'announced' means the rider booked and the
+      // driver/fleet hasn't accepted yet -- RideTicketSheet already uses
+      // seat_accepted_at (not raw status) to tell those apart correctly;
+      // this list never did, so it showed "Confirmed" for a seat that's
+      // genuinely still pending.
+      const rideStatus = b.dropped_off_at ? 'completed' : (b.status === 'announced' && !b.seat_accepted_at) ? 'pending' : mapStatus(b.status)
       out.push({
-        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: b.dropped_off_at ? 'completed' : mapStatus(b.status), date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url,
+        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url,
         isLiveRoute: isLive,
         ticket: (!isLive && vr && b.ticket_no && !b.dropped_off_at && ['announced', 'confirmed'].includes(b.status)) ? {
           bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no,

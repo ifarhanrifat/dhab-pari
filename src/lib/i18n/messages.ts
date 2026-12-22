@@ -424,6 +424,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.willNeedDriverConfirmNote': 'Booking this won\'t confirm your seat instantly — pay the driver directly, then they confirm it. Until then, another paying rider could take this seat, and you won\'t see the live map/chat/group yet. If the driver never responds, it\'s automatically cancelled.',
     'mv.seatPendingDriverNote': 'Pending driver confirmation — not yet in the ride group', 'mv.seatConfirmedInGroupNote': 'Confirmed — you are in the ride group',
     'mv.ticketHeading': 'Your ticket', 'mv.ticketPresentHint': 'Show this ticket number or QR code at boarding.',
+    'mv.qrPendingConfirmHint': 'QR appears once your seat is confirmed',
     'mv.ticketNoLabel': 'Ticket #', 'mv.pendingReturnLegBadge': 'Return leg',
     'mv.fromToLabel': 'From → To', 'mv.viewTicketBtn': 'View ticket',
     'mv.busDepartsMessage': 'Your bus departs for {destination} on {date} at {time}.', 'mv.busDepartsMessageNoTime': 'Your bus departs for {destination} on {date}.',
@@ -3449,9 +3450,12 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Marketplace — vehicles/routes (phase 2 admin catalog)
     'mk.vehiclesTitle': 'Vehicles', 'mk.newVehicleBtn': 'New Vehicle', 'mk.noVehiclesYet': 'No vehicles added yet.',
+    'mk.searchVehiclesPlaceholder': 'Search by owner, type, or number plate', 'mk.vehicleFilterAll': 'All vehicles', 'mk.vehicleFilterActive': 'Active only', 'mk.vehicleFilterBlocked': 'Blocked only',
+    'mk.noVehiclesMatchFilter': 'No vehicles match this search.',
     'mk.seatsLabel': 'seats', 'mk.routesCount': 'routes', 'mk.backToVehicles': '← Back to vehicles', 'mk.editVehicleBtn': 'Edit Vehicle',
     'mk.vehicleSaved': 'Vehicle saved', 'mk.vehicleDeleted': 'Vehicle deleted',
     'mk.confirmDeleteVehicle': 'Delete this vehicle and all its routes? This can\'t be undone.',
+    'mk.confirmBlockVehicle': 'Block this vehicle? It will stop appearing in search and can no longer take new bookings until unblocked.',
     'mk.deleteVehicleBtn': 'Delete', 'mk.deleteVehicleTempNote': 'Temporary — for removing test vehicles during development.',
     'mk.vehicleTypePlaceholder': 'Type (e.g. Van, Coaster, Car)', 'mk.vehicleNumberPlaceholder': 'Registration number (optional)',
     'mk.totalSeatsLabel': 'Total seats', 'mk.vehicleActiveLabel': 'Listed (visible to customers)',
@@ -6988,6 +6992,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.willNeedDriverConfirmNote': 'بک کرنے سے آپ کی نشست فوری تصدیق شدہ نہیں ہوگی — ڈرائیور کو براہ راست ادائیگی کریں، پھر وہ تصدیق کریں گے۔ تب تک کوئی اور ادائیگی کرنے والا مسافر یہ نشست لے سکتا ہے، اور آپ کو ابھی لائیو میپ/چیٹ/گروپ نظر نہیں آئے گا۔ اگر ڈرائیور جواب نہ دے تو یہ خودکار طور پر منسوخ ہو جائے گی۔',
     'mv.seatPendingDriverNote': 'ڈرائیور کی تصدیق کا انتظار — ابھی سواری گروپ میں شامل نہیں', 'mv.seatConfirmedInGroupNote': 'تصدیق شدہ — آپ سواری گروپ میں شامل ہیں',
     'mv.ticketHeading': 'آپ کی ٹکٹ', 'mv.ticketPresentHint': 'سوار ہوتے وقت یہ ٹکٹ نمبر یا QR کوڈ دکھائیں۔',
+    'mv.qrPendingConfirmHint': 'نشست تصدیق ہونے پر QR ظاہر ہوگا',
     'mv.ticketNoLabel': 'ٹکٹ نمبر', 'mv.pendingReturnLegBadge': 'واپسی کی سیٹ',
     'mv.fromToLabel': 'سے → تک', 'mv.viewTicketBtn': 'ٹکٹ دیکھیں',
     'mv.busDepartsMessage': 'آپ کی بس {destination} کے لیے {date} کو {time} پر روانہ ہوگی۔', 'mv.busDepartsMessageNoTime': 'آپ کی بس {destination} کے لیے {date} کو روانہ ہوگی۔',
@@ -10007,9 +10012,12 @@ export const messages: Record<Locale, Record<string, string>> = {
 
     // Marketplace — vehicles/routes (phase 2 admin catalog)
     'mk.vehiclesTitle': 'گاڑیاں', 'mk.newVehicleBtn': 'نئی گاڑی', 'mk.noVehiclesYet': 'ابھی تک کوئی گاڑی شامل نہیں کی گئی۔',
+    'mk.searchVehiclesPlaceholder': 'مالک، قسم یا نمبر پلیٹ سے تلاش کریں', 'mk.vehicleFilterAll': 'تمام گاڑیاں', 'mk.vehicleFilterActive': 'صرف فعال', 'mk.vehicleFilterBlocked': 'صرف بلاک شدہ',
+    'mk.noVehiclesMatchFilter': 'اس تلاش سے کوئی گاڑی نہیں ملی۔',
     'mk.seatsLabel': 'نشستیں', 'mk.routesCount': 'روٹس', 'mk.backToVehicles': '← گاڑیوں کی طرف واپس', 'mk.editVehicleBtn': 'گاڑی میں ترمیم کریں',
     'mk.vehicleSaved': 'گاڑی محفوظ ہو گئی', 'mk.vehicleDeleted': 'گاڑی حذف ہو گئی',
     'mk.confirmDeleteVehicle': 'یہ گاڑی اور اس کے تمام روٹس حذف کر دیں؟ یہ واپس نہیں ہو سکتا۔',
+    'mk.confirmBlockVehicle': 'اس گاڑی کو بلاک کریں؟ یہ تلاش میں نظر آنا بند ہو جائے گی اور غیر بلاک ہونے تک نئی بکنگ نہیں لے سکے گی۔',
     'mk.deleteVehicleBtn': 'حذف کریں', 'mk.deleteVehicleTempNote': 'عارضی — ٹیسٹ گاڑیاں ہٹانے کے لیے، ڈیویلپمنٹ کے دوران۔',
     'mk.vehicleTypePlaceholder': 'قسم (مثلاً وین، کوسٹر، کار)', 'mk.vehicleNumberPlaceholder': 'رجسٹریشن نمبر (اختیاری)',
     'mk.totalSeatsLabel': 'کل نشستیں', 'mk.vehicleActiveLabel': 'فہرست میں شامل (گاہکوں کو نظر آئے گی)',

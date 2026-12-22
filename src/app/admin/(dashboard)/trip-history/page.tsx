@@ -41,7 +41,12 @@ interface RunDetail {
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
-function fmtDateTime(iso: string | null) { return iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—' }
+// Real bug found 2026-12-22: timeZone was left to whatever the viewing
+// device/browser happens to be set to, so an admin on a device not set
+// to Pakistan time saw trip times shifted from real local time. Pinned
+// to Asia/Karachi since these are always Pakistan operations, regardless
+// of the admin's own device clock.
+function fmtDateTime(iso: string | null) { return iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' }) : '—' }
 function today() { return new Date().toISOString().slice(0, 10) }
 
 export default function AdminTripHistoryPage() {

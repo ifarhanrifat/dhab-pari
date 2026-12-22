@@ -145,7 +145,7 @@ export default function BusesPage() {
   const [toCity, setToCity] = useState('')
   const [sortBy, setSortBy] = useState<'price' | 'time'>('price')
   const [tripType, setTripType] = useState<'oneway' | 'roundtrip'>('oneway')
-  const [departDate, setDepartDate] = useState('')
+  const [departDate, setDepartDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [returnDate, setReturnDate] = useState('')
   const [seatsWanted, setSeatsWanted] = useState(1)
   const [serviceClassFilter, setServiceClassFilter] = useState<string | null>(null)
@@ -235,6 +235,25 @@ export default function BusesPage() {
     if (!tm) return '—'
     const [h, m] = tm.split(':').map(Number)
     return new Date(2000, 0, 1, h, m).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: 'numeric', minute: '2-digit' })
+  }
+  // Real bug found 2026-12-22: route_duration_min was shown as a raw
+  // minute count (e.g. "1440 min" for a 24-hour route) with no
+  // hours/minutes conversion anywhere.
+  const durationLabel = (min: number) => {
+    const total = Math.round(min)
+    const h = Math.floor(total / 60)
+    const m = total % 60
+    if (h <= 0) return `${m} ${t('bus.durationUnit')}`
+    if (m === 0) return `${h}${t('mv.hoursShortSuffix')}`
+    return `${h}${t('mv.hoursShortSuffix')} ${m} ${t('bus.durationUnit')}`
+  }
+  // Falls back to the bus's total seat count (old behaviour) while the
+  // real availability for this route+date hasn't been fetched yet.
+  const seatsLeftLabel = (routeId: string, date: string, totalSeats: number | null | undefined) => {
+    const known = availByKey[`${routeId}|${date}`]
+    if (known != null) return <span className="flex items-center gap-1"><Users size={11} /> {known} {t('bus.seatsLeft')}</span>
+    if (totalSeats != null) return <span className="flex items-center gap-1"><Users size={11} /> {totalSeats} {t('bus.seatsShort')}</span>
+    return null
   }
 
   // Group every route and trip by destination city.
@@ -331,8 +350,39 @@ export default function BusesPage() {
     return fares.length ? Math.min(...fares) : null
   }, [legResults, legReturnMatches])
 
+  // Real bug found 2026-12-22: scheduled-route cards showed the bus's
+  // total seat count, not seats actually left — unlike one-off trips
+  // (which already carry seats_available). route_seats_available already
+  // does this exact math server-side (effective seats minus booked minus
+  // manual minus monthly-riding); fetched per visible route+date rather
+  // than adding a schema change.
+  const [availByKey, setAvailByKey] = useState<Record<string, number>>({})
+  const legDate = activeTab === 'return' ? returnDate : departDate
+  useEffect(() => {
+    const candidates = [...legResults.routes.filter((r) => !r.is_monthly_fixed), ...legReturnMatches]
+    const keys = Array.from(new Set(candidates.map((r) => `${r.id}|${legDate}`)))
+    const missing = keys.filter((k) => !(k in availByKey))
+    if (missing.length === 0) return
+    let cancelled = false
+    const supabase = createClient()
+    Promise.all(missing.map(async (k) => {
+      const [routeId, date] = k.split('|')
+      const { data } = await supabase.rpc('route_seats_available', { p_route_id: routeId, p_travel_date: date })
+      return [k, typeof data === 'number' ? data : null] as const
+    })).then((results) => {
+      if (cancelled) return
+      setAvailByKey((prev) => {
+        const next = { ...prev }
+        for (const [k, v] of results) if (v != null) next[k] = v
+        return next
+      })
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legResults.routes, legReturnMatches, legDate])
+
   const resetSearch = () => {
-    setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(''); setReturnDate('')
+    setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(new Date().toISOString().slice(0, 10)); setReturnDate('')
     setSeatsWanted(1); setServiceClassFilter(null); setSearched(false); setActiveTab('departure')
     setDepartureBooked(false); setReturnBooked(false)
   }
@@ -455,7 +505,8 @@ export default function BusesPage() {
     return <span className="flex items-center gap-1"><CalendarDays size={11} /> {days.map((d) => t(`bus.dayShort.${short[d]}`)).join(', ')}</span>
   }
   const renderRoute = (r: RouteRow, legTab?: 'departure' | 'return', isBestChoice?: boolean) => {
-    const departed = legTab && hasDepartedToday(legTab === 'return' ? returnDate : departDate, r.departure_time)
+    const rowDate = legTab === 'return' ? returnDate : departDate
+    const departed = legTab && hasDepartedToday(rowDate, r.departure_time)
     return (
       <div key={r.id} role="button" tabIndex={0} onClick={() => openRoute(r, legTab)} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70' : 'bg-white border-[#e5e7eb]'}`}>
         {isBestChoice && !departed && bestChoiceRibbon}
@@ -473,9 +524,9 @@ export default function BusesPage() {
           </p>
           <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi></p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
-            {r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>}
+            {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.departure_time)}</span></span>
-            {r.route_duration_min != null && <span className="ltr-num">{Math.round(r.route_duration_min)} {t('bus.durationUnit')}</span>}
+            {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab)}
           </div>
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
@@ -536,9 +587,9 @@ export default function BusesPage() {
           </p>
           <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi></p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
-            {r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>}
+            {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.return_departure_time)}</span></span>
-            {r.route_duration_min != null && <span className="ltr-num">{Math.round(r.route_duration_min)} {t('bus.durationUnit')}</span>}
+            {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab ?? 'return')}
           </div>
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{noTimeToday ? t('bus.noTimeTodayHint') : t('bus.departedHint')}</p>}

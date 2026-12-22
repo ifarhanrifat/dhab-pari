@@ -24,7 +24,7 @@
 
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Ticket as TicketIcon, X, Landmark, CreditCard } from 'lucide-react'
+import { Ticket as TicketIcon, X, Landmark, CreditCard, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -164,7 +164,19 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
         <div className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           <div className="flex flex-col items-center gap-2">
-            {qr && <img src={qr} alt="QR" width={140} height={140} className="rounded-lg border border-[#e5e2d0]" />}
+            {/* Real bug found 2026-12-22: the QR rendered unconditionally,
+                scannable before the seat was ever actually confirmed —
+                same gate as the "on board" banner above (paymentConfirmed
+                || boardedAt || droppedOffAt), not just whether the image
+                happened to be ready yet. */}
+            {info.paymentConfirmed || info.boardedAt || info.droppedOffAt ? (
+              qr && <img src={qr} alt="QR" width={140} height={140} className="rounded-lg border border-[#e5e2d0]" />
+            ) : (
+              <div className="w-[140px] h-[140px] rounded-lg border border-dashed border-[#e5e2d0] bg-[#f8fafc] flex flex-col items-center justify-center gap-1.5 text-[#94a3b8]">
+                <Lock size={22} />
+                <p className="font-sans text-[10.5px] text-center px-2">{t('mv.qrPendingConfirmHint')}</p>
+              </div>
+            )}
             <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
           </div>
 

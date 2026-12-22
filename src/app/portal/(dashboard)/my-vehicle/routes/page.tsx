@@ -617,14 +617,17 @@ export default function MyVehicleRoutesPage() {
     }
     const baseFare = form.total_fare_pkr ? Number(form.total_fare_pkr) : null
     if (!baseFare || baseFare <= 0) { toast.error(t('mv.enterTotalFareError')); return }
-    // Real bug found live, 2026-11-25: this field's own hint text (just
-    // above it, mv.baseFareHint) promises "fare per seat = total fare /
-    // seat count", but the raw, undivided total was sent straight through
-    // as p_fare_per_seat_pkr — every rider would've been charged the
-    // whole vehicle's fare for one seat. totalSeats is kept in sync with
-    // postVehicleId by selectVehicle (and the initial vehicle load), so
-    // it's already the right count for whichever bus this route is for.
-    const farePerSeat = totalSeats ? Math.round(baseFare / totalSeats) : baseFare
+    // Real bug found live, 2026-12-22: the field's current label/hint
+    // (mv.baseFareLabel/mv.baseFareHint — "Base fare (full route)...
+    // every shorter fare is derived from this") plainly means this
+    // number IS already the per-seat fare, matching what
+    // create_vehicle_route_self's terminal_zone branch expects for
+    // p_fare_per_seat_pkr. The 2026-11-25 division below was a fix for
+    // a different, since-resolved mislabeling (back when this field
+    // meant "total fare for the whole vehicle") and was never removed
+    // when the label changed — it was silently turning a typed Rs 900
+    // into Rs 20 on a 45-seat bus. baseFare is already the right value.
+    const farePerSeat = baseFare
 
     setPosting(true)
     const { data, error } = await supabase.rpc('create_vehicle_route_self', {

@@ -26,10 +26,10 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 
 interface RouteInfo {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
-  return_departure_time: string | null; fare_per_seat_pkr: number | null; vehicle_id: string
+  return_departure_time: string | null; fare_per_seat_pkr: number | null; vehicle_id: string; fare_mode: string
 }
 interface VehicleInfo { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean }
-interface Stop { id: string; label: string; label_ur: string | null; stop_order: number }
+interface Stop { id: string; label: string; label_ur: string | null; stop_order: number; lat: number | null; lng: number | null }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
@@ -60,12 +60,12 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   const isPerOrder = vehicle?.commission_mode === 'per_order'
 
   useEffect(() => {
-    supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, return_departure_time, fare_per_seat_pkr, vehicle_id').eq('id', routeId).single().then(async ({ data: r }) => {
+    supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, return_departure_time, fare_per_seat_pkr, vehicle_id, fare_mode').eq('id', routeId).single().then(async ({ data: r }) => {
       setRoute(r)
       if (r) {
         const [{ data: v }, { data: st }] = await Promise.all([
           supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, is_sleeper').eq('id', r.vehicle_id).single(),
-          supabase.from('route_stops').select('id, label, label_ur, stop_order').eq('route_id', r.id).order('stop_order'),
+          supabase.from('route_stops').select('id, label, label_ur, stop_order, lat, lng').eq('route_id', r.id).order('stop_order'),
         ])
         setVehicle(v)
         setStops(st ?? [])
@@ -90,8 +90,30 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, travelDate, isSeatNumbered])
 
+  // Real bug found 2026-12-22: this estimate always quoted the full
+  // fare regardless of which stop was picked, even though
+  // book_standalone_return_seat already charges less for a shorter
+  // board stop (v_forward_fraction = 1 - route_fraction_remaining(...)
+  // in that RPC) -- so the actual charge was already correct, but the
+  // quote shown before booking wasn't, and didn't match it. Mirrors the
+  // server's own formula for the fare_mode it applies to; terminal_zone
+  // routes use a separate per-city-zone fare table server-side that
+  // this sheet doesn't have the city data to preview yet, so those
+  // still show the flat per-seat fare here (unchanged, still correct
+  // for that fare mode at the search-results level).
+  const [segmentFraction, setSegmentFraction] = useState(1)
+  useEffect(() => {
+    if (!route || route.fare_mode === 'terminal_zone' || !boardStopId) { setSegmentFraction(1); return }
+    const boardStop = stops.find((s) => s.id === boardStopId)
+    if (!boardStop || boardStop.lat == null || boardStop.lng == null) { setSegmentFraction(1); return }
+    supabase.rpc('route_fraction_remaining', { p_route_id: route.id, p_lat: boardStop.lat, p_lng: boardStop.lng }).then(({ data }) => {
+      setSegmentFraction(1 - (data as number))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.id, route?.fare_mode, boardStopId, stops])
+
   const fare = route?.fare_per_seat_pkr ?? 0
-  const total = fare * seatsWanted
+  const total = fare * seatsWanted * segmentFraction
 
   const submit = async () => {
     if (!route) return

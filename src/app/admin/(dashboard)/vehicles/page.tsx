@@ -120,6 +120,17 @@ function AdminVehiclesInner() {
   const supabase = createClient()
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  // Real gap found 2026-12-22: the vehicle list had no search or filter
+  // of any kind -- every vehicle in the tenant rendered in one long grid.
+  const [vehicleQuery, setVehicleQuery] = useState('')
+  const [vehicleStatusFilter, setVehicleStatusFilter] = useState<'all' | 'active' | 'blocked'>('all')
+  const visibleVehicles = vehicles.filter((v) => {
+    if (vehicleStatusFilter === 'active' && !v.is_active) return false
+    if (vehicleStatusFilter === 'blocked' && v.is_active) return false
+    const q = vehicleQuery.trim().toLowerCase()
+    if (!q) return true
+    return v.owner_name.toLowerCase().includes(q) || v.vehicle_type.toLowerCase().includes(q) || (v.vehicle_number ?? '').toLowerCase().includes(q)
+  })
   const [routeCountByVehicle, setRouteCountByVehicle] = useState<Record<string, number>>({})
   const [trustByVehicle, setTrustByVehicle] = useState<Record<string, { score: number; tier: string; avg_stars: number; rating_count: number; complaints: number; urgent_upheld: number }>>({})
   const [loading, setLoading] = useState(true)
@@ -536,6 +547,7 @@ function AdminVehiclesInner() {
   // form. One click here does the same thing the checkbox in that form
   // already did.
   const toggleVehicleActive = async (v: Vehicle) => {
+    if (v.is_active && !confirm(t('mk.confirmBlockVehicle'))) return
     const { error } = await supabase.from('vehicles').update({ is_active: !v.is_active }).eq('id', v.id)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(v.is_active ? t('mk.vehicleBlockedToast') : t('mk.vehicleUnblockedToast'))
@@ -1003,8 +1015,25 @@ function AdminVehiclesInner() {
           {loading && <p className="text-center py-8 text-dp-on-surface-variant font-sans text-[14px]"><LoadingDots /></p>}
           {!loading && vehicles.length === 0 && <p className="text-center py-8 text-dp-on-surface-variant font-sans text-[14px]">{t('mk.noVehiclesYet')}</p>}
 
+          {!loading && vehicles.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <div className="relative flex-1">
+                <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-dp-on-surface-variant" />
+                <input value={vehicleQuery} onChange={(e) => setVehicleQuery(e.target.value)} placeholder={t('mk.searchVehiclesPlaceholder')} className="input-field ps-9" />
+              </div>
+              <select value={vehicleStatusFilter} onChange={(e) => setVehicleStatusFilter(e.target.value as 'all' | 'active' | 'blocked')} className="input-field sm:w-auto">
+                <option value="all">{t('mk.vehicleFilterAll')}</option>
+                <option value="active">{t('mk.vehicleFilterActive')}</option>
+                <option value="blocked">{t('mk.vehicleFilterBlocked')}</option>
+              </select>
+            </div>
+          )}
+          {!loading && vehicles.length > 0 && visibleVehicles.length === 0 && (
+            <p className="text-center py-8 text-dp-on-surface-variant font-sans text-[14px]">{t('mk.noVehiclesMatchFilter')}</p>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {vehicles.map((v) => (
+            {visibleVehicles.map((v) => (
               <button key={v.id} onClick={() => openVehicle(v)} className="text-start bg-white border border-dp-outline-variant rounded-lg p-4 hover:border-dp-secondary transition-colors cursor-pointer">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

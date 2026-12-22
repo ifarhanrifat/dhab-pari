@@ -1045,7 +1045,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.boardStopLabel')}</label>
                 <select value={boardStopId ?? ''} onChange={(e) => { setBoardStopId(e.target.value || null); if (e.target.value && e.target.value === alightStopId) setAlightStopId(null) }} className="input-field">
                   <option value="">{t('mv.fullRouteOption')}</option>
-                  {stops.map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
+                  {/* Real bug found 2026-12-22: the last stop (the route's
+                      own destination) was offered as a boarding option --
+                      nobody can board at the final stop, and picking it
+                      left the alight list (which only shows stops after
+                      the chosen board stop, above) with nothing to offer. */}
+                  {stops.filter((s) => s.stop_order < Math.max(...stops.map((x) => x.stop_order))).map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
                 </select>
                 {boardStopId && (
                   <>
