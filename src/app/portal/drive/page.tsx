@@ -957,7 +957,13 @@ function DriveOperationsPageInner() {
   const noShowPassenger = async (p: Passenger) => {
     if (!confirm(t('mv.confirmMarkNoShowHint'))) return
     setBusyId(p.id)
-    const { error } = await supabase.rpc('mark_manual_ticket_no_show', { p_id: p.id, p_reason: t('mv.noShowReason') })
+    // mark_ride_booking_no_show (1128) is the online-booking counterpart
+    // to mark_manual_ticket_no_show -- added so this button, which used
+    // to only render for source === 'manual', can now also cover an
+    // 'app'-source row.
+    const { error } = p.source === 'app'
+      ? await supabase.rpc('mark_ride_booking_no_show', { p_booking_id: p.id, p_reason: t('mv.noShowReason') })
+      : await supabase.rpc('mark_manual_ticket_no_show', { p_id: p.id, p_reason: t('mv.noShowReason') })
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.passengerNoShowToast'))
@@ -1089,14 +1095,7 @@ function DriveOperationsPageInner() {
               {!boarded && (
                 <>
                   <button onClick={() => openBoardingLuggage(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50"><CheckCircle2 size={11} /> {t('mv.markBoardedBtn')}</button>
-                  {/* No-show for an online ('app'-source) booking has no
-                      matching RPC yet (mark_manual_ticket_no_show only
-                      covers walk-up sales) -- needs its own migration,
-                      not shipped in this pass. Button stays manual-only
-                      until that lands. */}
-                  {p.source === 'manual' && (
-                    <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
-                  )}
+                  <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
                 </>
               )}
               {boarded && !alighted && (
