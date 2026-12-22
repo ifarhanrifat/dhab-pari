@@ -97,6 +97,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [available, setAvailable] = useState<number | null>(null)
   const [checkingAvailability, setCheckingAvailability] = useState(false)
   const [seats, setSeats] = useState(initialSeats ?? 1)
+  // Real gap found live, 2026-12-22: no way to put a different rider's
+  // name/number on a self-service seat booking -- the ticket, stop
+  // desk and roster all just showed the booking account's own name
+  // (pu.full_name/pu.mobile), even when booking for a spouse/parent.
+  // Optional override, blank by default (falls back to the account's
+  // own details server-side when empty, via place_ride_booking's
+  // nullif(trim(...), '') and route_departure_chalan's COALESCE).
+  const [passengerName, setPassengerName] = useState('')
+  const [passengerMobile, setPassengerMobile] = useState('')
   // 845/846: seat-number picking is van-kind-only (van/bus/coaster/
   // hiace, per 833's vehicle_kind grouping) — every other kind keeps
   // the plain seat-count stepper, no change for them at all.
@@ -356,6 +365,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       p_route_id: route.id, p_travel_date: travelDate, p_seats: seats, p_method: isPerOrder ? 'direct' : null, p_proof_url: null,
       p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId,
       p_seat_numbers: isSeatNumbered ? selectedSeats : null,
+      p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
     })
     setSubmitting(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -385,9 +395,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       destination: isUrdu && route.destination_ur ? route.destination_ur : route.destination,
       travelDate, departureTime: route.departure_time, seats, seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: total,
       boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
-      paymentConfirmed: false, isPerOrder,
+      paymentConfirmed: false, isPerOrder, passengerName: passengerName.trim() || null,
     })
-    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1)
+    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile('')
     loadMyBookings()
     onBooked?.()
   }
@@ -1123,6 +1133,13 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {isFlex && (
                   <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2">{t('mp.flexEstimateNote').replace('{n}', String(seatsBookedSoFar + seats))}</p>
                 )}
+                <div className="mt-3">
+                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.passengerOverrideLabel')}</label>
+                  <div className="flex gap-2">
+                    <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerOverrideNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px]" />
+                    <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
+                  </div>
+                </div>
                 <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
                   <p className="font-heading text-[19px] font-bold text-dp-secondary">{fmt(total)}</p>

@@ -44,6 +44,11 @@ export interface RideTicketInfo {
   seatNumbers?: number[] | null
   amountPkr: number
   boardLabel?: string | null
+  // Only populated on the ticket shown right after booking (this
+  // sheet's other two callers, trips/page.tsx and FloatingBookingsHub,
+  // don't select passenger_name/mobile from their own list queries
+  // yet) -- a real but smaller follow-up than showing it at all.
+  passengerName?: string | null
   paymentConfirmed: boolean
   isPerOrder: boolean
   delayMinutes?: number | null
@@ -185,6 +190,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
               </div>
             )}
             <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
+            {info.passengerName && <p className="font-sans text-[12px] text-[#64748b]">{info.passengerName}</p>}
           </div>
 
           {/* 2026-11-26 (968): trip-outcome banners take priority over the

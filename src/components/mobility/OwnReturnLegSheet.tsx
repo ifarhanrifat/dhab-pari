@@ -50,6 +50,8 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   const [vehicleKind, setVehicleKind] = useState<string | null>(null)
   const [stops, setStops] = useState<Stop[]>([])
   const [boardStopId, setBoardStopId] = useState<string | null>(null)
+  const [passengerName, setPassengerName] = useState('')
+  const [passengerMobile, setPassengerMobile] = useState('')
   const [takenSeats, setTakenSeats] = useState<number[]>([])
   const [selectedSeats, setSelectedSeats] = useState<number[]>([])
   const [available, setAvailable] = useState<number | null>(null)
@@ -133,6 +135,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
         p_route_id: route.id, p_travel_date: travelDate, p_board_stop_id: boardStopId,
         p_method: isPerOrder ? 'direct' : null, p_proof_url: null,
         p_seat_number: isSeatNumbered ? selectedSeats[i] : null,
+        p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
       })
       if (error) { setSubmitting(false); toast.error(friendlyError(error, undefined, isUrdu)); return }
       lastResult = data as BookResult
@@ -147,7 +150,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
       destination: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
       travelDate, departureTime: route.return_departure_time, seats: seatsWanted,
       seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: lastResult.total * seatsWanted,
-      paymentConfirmed: false, isPerOrder,
+      paymentConfirmed: false, isPerOrder, passengerName: passengerName.trim() || null,
     })
     onBooked?.()
   }
@@ -191,6 +194,13 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
                 </div>
               )}
 
+              <div className="mt-3">
+                <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.passengerOverrideLabel')}</label>
+                <div className="flex gap-2">
+                  <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerOverrideNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px]" />
+                  <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
+                </div>
+              </div>
               <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
                 <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
                 <p className="font-heading text-[19px] font-bold text-dp-secondary">{fmt(total)}</p>
