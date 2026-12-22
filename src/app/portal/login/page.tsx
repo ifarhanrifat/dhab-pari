@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Eye, EyeOff, HeartHandshake, AlertTriangle } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -37,7 +37,6 @@ function PortalLoginInner() {
   const [failCount, setFailCount] = useState(0)
   const [delayLeft, setDelayLeft] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const router = useRouter()
   const searchParams = useSearchParams()
   // Only ever follow a same-origin relative path — a bare `next` value
   // from the URL is untrusted input, and honoring an absolute or
@@ -87,8 +86,18 @@ function PortalLoginInner() {
       if (res.ok) {
         setFailCount(0)
         void savePasswordCredential(username.trim(), password)
-        router.push(safeNext)
-        router.refresh()
+        // Real bug, found 2026-12-22: router.push + router.refresh only
+        // re-renders server components -- the browser's Supabase client
+        // (src/lib/supabase/client.ts) is a module-level singleton that
+        // caches its session in memory once initialized, and nothing
+        // tells it to re-read the cookie this login's /api/portal/login
+        // call just changed server-side. In a long-lived app session
+        // that switches between accounts (portal <-> admin, or a
+        // different portal account) without ever fully restarting, every
+        // client-side query kept running as whichever session was
+        // cached first. A hard navigation forces the whole page -- and
+        // that singleton -- to re-initialize from the now-current cookie.
+        window.location.href = safeNext
         return
       }
       if (res.status === 429 && data.retryAfter) {

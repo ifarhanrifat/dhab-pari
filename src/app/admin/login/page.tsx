@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Eye, EyeOff, ShieldAlert, Lock, AlertTriangle } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -31,7 +30,6 @@ export default function AdminLoginPage() {
   const [failCount, setFailCount]     = useState(0)
   const [delayLeft, setDelayLeft]     = useState(0)    // cooldown between retries
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const router   = useRouter()
 
   // Countdown for server-side lockout
   useEffect(() => {
@@ -81,8 +79,20 @@ export default function AdminLoginPage() {
       if (res.ok) {
         setFailCount(0)
         void savePasswordCredential(email.trim().toLowerCase(), password)
-        router.push('/admin')
-        router.refresh()
+        // Real bug, found 2026-12-22: router.push + router.refresh only
+        // re-renders server components -- the browser's Supabase client
+        // (src/lib/supabase/client.ts) is a module-level singleton that
+        // caches its session in memory once initialized, and nothing
+        // tells it to re-read the cookie this login's /api/admin/login
+        // call just changed server-side. In a long-lived app session
+        // that switches accounts (e.g. a portal login, then an admin
+        // login, without the app ever fully restarting) every
+        // client-side query kept running as whichever session was
+        // cached first -- confirmed live: logging into admin@dhabpari.com
+        // rendered the dashboard as a stale portal session instead.
+        // A hard navigation forces the whole page -- and that singleton
+        // -- to re-initialize from the now-current cookie.
+        window.location.href = '/admin'
         return
       }
 

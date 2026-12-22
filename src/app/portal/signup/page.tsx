@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { HeartHandshake, AlertTriangle, KeyRound, Eye, EyeOff } from 'lucide-react'
@@ -37,7 +36,6 @@ export default function PortalSignupPage() {
   const [loading, setLoading] = useState(false)
   const [step, setStep] = useState<'form' | 'code'>('form')
   const [code, setCode] = useState('')
-  const router = useRouter()
 
   // Which village this signup belongs to. On a village's own subdomain,
   // the cookie src/proxy.ts set from the Host header is authoritative —
@@ -129,8 +127,12 @@ export default function PortalSignupPage() {
         setLoading(false)
         return
       }
-      router.push('/portal/welcome')
-      router.refresh()
+      // See admin/login and portal/login's identical fix, 2026-12-22: a
+      // soft client-side navigation never tells the browser's
+      // module-singleton Supabase client (src/lib/supabase/client.ts) to
+      // re-read the cookie this signup just set server-side. A hard
+      // navigation forces it to re-initialize from the current one.
+      window.location.href = '/portal/welcome'
     } catch {
       setError(t('p.networkErrorRetry'))
       setLoading(false)

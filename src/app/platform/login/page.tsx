@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Building2, Lock, AlertTriangle } from 'lucide-react'
 import { SITE } from '@/lib/constants'
 
@@ -19,7 +18,6 @@ export default function PlatformLoginPage() {
   const [failCount, setFailCount] = useState(0)
   const [delayLeft, setDelayLeft] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const router = useRouter()
 
   useEffect(() => {
     if (lockedUntil === 0) return
@@ -66,8 +64,12 @@ export default function PlatformLoginPage() {
 
       if (res.ok) {
         setFailCount(0)
-        router.push('/platform')
-        router.refresh()
+        // See admin/login and portal/login's identical fix, 2026-12-22:
+        // a soft client-side navigation never tells the browser's
+        // module-singleton Supabase client (src/lib/supabase/client.ts)
+        // to re-read the cookie this login just changed server-side. A
+        // hard navigation forces it to re-initialize from the current one.
+        window.location.href = '/platform'
         return
       }
 
