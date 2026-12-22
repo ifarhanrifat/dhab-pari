@@ -20,6 +20,7 @@ export const messages: Record<Locale, Record<string, string>> = {
   en: {
     // ── Common actions ───────────────────────────────────────────────────
     'action.save': 'Save',
+    'action.saved': 'Saved.',
     'action.saveAll': 'Save All',
     'action.cancel': 'Cancel',
     'action.close': 'Close',
@@ -684,6 +685,10 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.shuffleOnlyActiveDriverHint': 'Only {name}, who is currently driving, can hand off duty.',
     'mv.complianceDocsHeading': 'Compliance documents', 'mv.docType.route_permit': 'Route permit', 'mv.docType.fitness_certificate': 'Fitness certificate', 'mv.docType.insurance': 'Insurance', 'mv.docType.driver_licence': 'Driver licence',
     'mv.role.staff': 'Staff', 'mv.role.manager': 'Manager', 'mv.role.booking_officer': 'Booking Officer', 'mv.role.terminal_manager': 'Terminal Manager', 'mv.role.accountant': 'Accountant', 'mv.role.other': 'Other', 'mv.role.driver': 'Driver',
+    'mv.role.fleet_manager': 'Fleet Manager', 'mv.role.terminal_staff': 'Terminal Staff',
+    'mv.confirmRoleChangeHint': 'Change this person’s role? This changes what they can see and do.',
+    'mv.terminalStaffNeedsCounterHint': 'Terminal staff must have a counter set.',
+    'mv.terminalStaffCounterRequiredOption': 'Select a counter (required)',
     'mv.fleetOwnerRoleLabel': 'Fleet Owner',
     'mv.delayedCountFoot': '{n} route(s) delayed', 'mv.allOnTimeFoot': 'All routes on time',
     'mv.actionCentreHeading': 'Action centre', 'mv.delayedRouteAlertLabel': 'Delayed {n}m',
@@ -6617,6 +6622,7 @@ export const messages: Record<Locale, Record<string, string>> = {
   ur: {
     // ── Common actions ───────────────────────────────────────────────────
     'action.save': 'محفوظ کریں',
+    'action.saved': 'محفوظ ہو گیا۔',
     'action.saveAll': 'سب محفوظ کریں',
     'action.cancel': 'منسوخ کریں',
     'action.close': 'بند کریں',
@@ -7265,6 +7271,10 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.shuffleOnlyActiveDriverHint': 'صرف {name}، جو فی الحال گاڑی چلا رہے ہیں، ذمہ داری منتقل کر سکتے ہیں۔',
     'mv.complianceDocsHeading': 'ضروری دستاویزات', 'mv.docType.route_permit': 'روٹ پرمٹ', 'mv.docType.fitness_certificate': 'فٹنس سرٹیفکیٹ', 'mv.docType.insurance': 'انشورنس', 'mv.docType.driver_licence': 'ڈرائیونگ لائسنس',
     'mv.role.staff': 'سٹاف', 'mv.role.manager': 'منیجر', 'mv.role.booking_officer': 'بکنگ آفیسر', 'mv.role.terminal_manager': 'ٹرمینل مینیجر', 'mv.role.accountant': 'اکاؤنٹنٹ', 'mv.role.other': 'دیگر', 'mv.role.driver': 'ڈرائیور',
+    'mv.role.fleet_manager': 'فلیٹ منیجر', 'mv.role.terminal_staff': 'ٹرمینل سٹاف',
+    'mv.confirmRoleChangeHint': 'اس شخص کا کردار تبدیل کریں؟ اس سے وہ کیا دیکھ اور کر سکتے ہیں، تبدیل ہو جائے گا۔',
+    'mv.terminalStaffNeedsCounterHint': 'ٹرمینل سٹاف کے لیے کاؤنٹر مقرر ہونا ضروری ہے۔',
+    'mv.terminalStaffCounterRequiredOption': 'کاؤنٹر منتخب کریں (لازمی)',
     'mv.fleetOwnerRoleLabel': 'فلیٹ مالک',
     'mv.delayedCountFoot': '{n} روٹ تاخیر کا شکار', 'mv.allOnTimeFoot': 'تمام روٹس وقت پر ہیں',
     'mv.actionCentreHeading': 'ایکشن سینٹر', 'mv.delayedRouteAlertLabel': '{n} منٹ تاخیر',

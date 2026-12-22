@@ -20,7 +20,8 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 
 interface StaffMember {
-  id: string; portal_user_id: string; full_name: string; counter_id: string | null; counter_city: string | null; counter_name: string | null
+  id: string; portal_user_id: string; full_name: string; mobile: string | null; username: string | null
+  counter_id: string | null; counter_city: string | null; counter_name: string | null
   home_terminal_id: string | null; home_terminal_city: string | null; home_terminal_name: string | null
   role: string; commission_amount_pkr: number | null; commission_this_month_pkr: number; current_monthly_salary_pkr: number | null
   overtime_this_month_pkr: number; on_duty_since: string | null; on_duty_shift_id: string | null
@@ -46,7 +47,10 @@ interface StaffInvite {
 // below stays for the other real case: someone bringing their OWN new
 // vehicle into the fleet, which does need its own admin-reviewed
 // registration.
-const INVITE_ROLES = ['driver', 'staff', 'manager', 'booking_officer', 'terminal_manager', 'accountant', 'other'] as const
+// 2026-12-23: Section 3 of the live review — 7 roles collapsed to 4
+// (fleet_manager merges Staff+Manager, terminal_staff merges Booking
+// Officer+Terminal Manager+Other, accountant/driver unchanged).
+const INVITE_ROLES = ['driver', 'fleet_manager', 'terminal_staff', 'accountant'] as const
 interface PayrollSettings {
   pay_frequency: 'monthly' | 'weekly' | 'per_trip'; overtime_calculation: 'hourly_rate' | 'fixed_shift' | 'manual'
   overtime_hourly_rate_pkr: number | null; overtime_fixed_shift_pkr: number | null
@@ -58,7 +62,7 @@ interface RosterShift {
 }
 const PAY_FREQUENCY_SUFFIX_KEY: Record<string, string> = { monthly: 'mv.perMonthSuffixLabel', weekly: 'mv.perWeekSuffixLabel', per_trip: 'mv.perTripSuffixLabel' }
 
-const PERMISSION_ROLES = ['booking_officer', 'terminal_manager', 'accountant', 'other'] as const
+const PERMISSION_ROLES = ['terminal_staff', 'accountant'] as const
 const PERMISSION_MODULES = ['staff_payroll', 'cash', 'bookings', 'schedule'] as const
 // 2026-11-21: real complaint, given live — "huge page, don't know what
 // it's for," next to a direct comparison to how professional HR/staff
@@ -80,7 +84,8 @@ export default function FleetStaffPage() {
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [counters, setCounters] = useState<Counter[]>([])
   const [phone, setPhone] = useState('')
-  const [inviteRole, setInviteRole] = useState<string>('staff')
+  const [inviteRole, setInviteRole] = useState<string>('fleet_manager')
+  const [inviteCounterId, setInviteCounterId] = useState('')
   const [adding, setAdding] = useState(false)
   const [invites, setInvites] = useState<StaffInvite[]>([])
   const [lastCode, setLastCode] = useState<string | null>(null)
@@ -157,8 +162,11 @@ export default function FleetStaffPage() {
   // not a one-click add).
   const inviteStaff = async () => {
     if (!fleetId || !phone.trim()) { toast.error(t('mv.enterDriverPhoneError')); return }
+    if (inviteRole === 'terminal_staff' && !inviteCounterId) { toast.error(t('mv.terminalStaffNeedsCounterHint')); return }
     setAdding(true)
-    const { data, error } = await supabase.rpc('invite_fleet_staff', { p_fleet_id: fleetId, p_phone: phone, p_role: inviteRole })
+    const { data, error } = await supabase.rpc('invite_fleet_staff', {
+      p_fleet_id: fleetId, p_phone: phone, p_role: inviteRole, p_counter_id: inviteRole === 'terminal_staff' ? inviteCounterId : null,
+    })
     setAdding(false)
     if (error) { toast.error(friendlyError(error)); return }
     const result = data as { status: 'added' | 'invited'; full_name?: string; code?: string }
@@ -170,6 +178,7 @@ export default function FleetStaffPage() {
       toast.success(t('mv.staffInviteSentToast'))
     }
     setPhone('')
+    setInviteCounterId('')
     load()
   }
 
@@ -203,6 +212,7 @@ export default function FleetStaffPage() {
     if (!fleetId) return
     const { error } = await supabase.rpc('assign_staff_to_counter', { p_fleet_id: fleetId, p_portal_user_id: portalUserId, p_counter_id: counterId || null })
     if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.saved'))
     load()
   }
 
@@ -235,8 +245,10 @@ export default function FleetStaffPage() {
   }
 
   const setRole = async (fleetStaffId: string, role: string) => {
+    if (!confirm(t('mv.confirmRoleChangeHint'))) return
     const { error } = await supabase.rpc('set_fleet_staff_role', { p_fleet_staff_id: fleetStaffId, p_role: role })
     if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.saved'))
     load()
   }
 
@@ -402,6 +414,13 @@ export default function FleetStaffPage() {
                 <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                   {INVITE_ROLES.map((r) => <option key={r} value={r}>{t(`mv.role.${r}`)}</option>)}
                 </select>
+                {inviteRole === 'terminal_staff' && (
+                  <select value={inviteCounterId} onChange={(e) => setInviteCounterId(e.target.value)}
+                    className={`w-full px-3 py-2 border rounded-lg font-sans text-[13px] ${!inviteCounterId ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
+                    <option value="">{t('mv.terminalStaffCounterRequiredOption')}</option>
+                    {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                  </select>
+                )}
                 <button onClick={inviteStaff} disabled={adding} className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
                   <Send size={13} /> {adding ? t('action.loading') : t('mv.sendInviteBtn')}
                 </button>
@@ -487,12 +506,9 @@ export default function FleetStaffPage() {
               </div>
               <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] shrink-0">
                 <option value="">{t('mv.allRolesOption')}</option>
-                <option value="staff">{t('mv.role.staff')}</option>
-                <option value="manager">{t('mv.role.manager')}</option>
-                <option value="booking_officer">{t('mv.role.booking_officer')}</option>
-                <option value="terminal_manager">{t('mv.role.terminal_manager')}</option>
+                <option value="fleet_manager">{t('mv.role.fleet_manager')}</option>
+                <option value="terminal_staff">{t('mv.role.terminal_staff')}</option>
                 <option value="accountant">{t('mv.role.accountant')}</option>
-                <option value="other">{t('mv.role.other')}</option>
                 <option value="driver">{t('mv.role.driver')}</option>
               </select>
             </div>
@@ -513,20 +529,25 @@ export default function FleetStaffPage() {
                     </span>
                     <button onClick={() => removeStaff(s.portal_user_id)} className="shrink-0 font-sans text-[11px] font-bold text-[#b91c1c] cursor-pointer">{t('action.remove')}</button>
                   </div>
+                  {/* 2026-12-23: two staff can share a display name (e.g.
+                      two "QA Driver Bus One" cards) — phone/username
+                      tells them apart. */}
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] ms-9 -mt-0.5 ltr-num">{s.mobile ?? s.username ?? ''}</p>
                   <select value={s.role} onChange={(e) => setRole(s.id, e.target.value)} className="mt-1.5 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
-                    <option value="staff">{t('mv.role.staff')}</option>
-                    <option value="manager">{t('mv.role.manager')}</option>
-                    <option value="booking_officer">{t('mv.role.booking_officer')}</option>
-                    <option value="terminal_manager">{t('mv.role.terminal_manager')}</option>
+                    <option value="fleet_manager">{t('mv.role.fleet_manager')}</option>
+                    <option value="terminal_staff">{t('mv.role.terminal_staff')}</option>
                     <option value="accountant">{t('mv.role.accountant')}</option>
-                    <option value="other">{t('mv.role.other')}</option>
                     <option value="driver">{t('mv.role.driver')}</option>
                   </select>
                   {counters.length > 0 && (
-                    <select value={s.counter_id ?? ''} onChange={(e) => assignCounter(s.portal_user_id, e.target.value)} className="mt-1.5 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
+                    <select value={s.counter_id ?? ''} onChange={(e) => assignCounter(s.portal_user_id, e.target.value)}
+                      className={`mt-1.5 w-full px-2 py-1.5 border rounded-lg font-sans text-[11.5px] ${s.role === 'terminal_staff' && !s.counter_id ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
                       <option value="">{t('mv.noCounterOption')}</option>
                       {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
                     </select>
+                  )}
+                  {s.role === 'terminal_staff' && !s.counter_id && (
+                    <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('mv.terminalStaffNeedsCounterHint')}</p>
                   )}
                   {s.role === 'driver' && counters.length > 0 && (
                     <div className="mt-1.5">
