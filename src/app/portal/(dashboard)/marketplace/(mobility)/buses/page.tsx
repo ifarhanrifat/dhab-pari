@@ -875,6 +875,7 @@ export default function BusesPage() {
       )}
       {ownReturnLegRouteId && (
         <OwnReturnLegSheet routeId={ownReturnLegRouteId} travelDate={ownReturnLegDate} seatsWanted={seatsWanted}
+          isGenuineReturn={tripType === 'roundtrip' && bookingLegTab === 'return'}
           onClose={() => setOwnReturnLegRouteId(null)} onBooked={handleLegBooked} />
       )}
     </div>

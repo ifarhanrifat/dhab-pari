@@ -361,6 +361,18 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.returnSeatHint': 'Join just the trip back, even if you were never on the way out — the fare is based on how far you ride.',
     'mv.noReturnSeatsYetHint': 'No return seats open yet for this date.',
     'mv.bookReturnSeatBtn': 'Book one-way return seat', 'mv.returnSeatBookedToast': 'Return seat booked — Rs {amount}',
+    // Distinct from the return-seat keys above on purpose: this same
+    // OwnReturnLegSheet also books a scheduled two-way route's reverse
+    // direction for someone whose own trip simply runs that way (e.g.
+    // Karachi -> Peshawar when the route is filed as Peshawar -> Karachi)
+    // -- that's an ordinary one-way booking, not "a return," and must
+    // never say so. Keep the keys above untouched: they're still correct
+    // for a one-off ad-hoc trip's genuine return leg (results/shared/
+    // travel pages, RouteGroupPanel), where a vehicle really did have to
+    // arrive first before that seat existed.
+    'mv.seatsOpenNote': '{n} seat(s) open for this date.',
+    'mv.noSeatsYetHint': 'No seats open yet for this date.',
+    'mv.bookSeatBtn': 'Book seat', 'mv.seatBookedToast': 'Seat booked — Rs {amount}',
     'mv.atDestinationNote': 'Vehicle is at the destination now — return seats open',
     'mv.findRideNearMeBtn': 'Find a ride near a stop', 'mv.findRideNearMeHint': 'Pick a stop on the map — see every van or shared ride that actually passes near it, with timing and open seats.',
     'mv.noRoutesNearPoint': 'No vehicle passes near that point right now.', 'mv.seatsLeftSuffix': 'seat(s) left', 'mv.nextRunLabel': 'Next run',
@@ -6922,6 +6934,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.returnSeatHint': 'صرف واپسی کا سفر شامل ہوں، چاہے آپ جاتے وقت ساتھ نہ تھے — کرایہ آپ کے سفر کی دوری کے مطابق ہوگا۔',
     'mv.noReturnSeatsYetHint': 'اس تاریخ کے لیے ابھی واپسی کی کوئی نشست خالی نہیں۔',
     'mv.bookReturnSeatBtn': 'ایک طرفہ واپسی سیٹ بک کریں', 'mv.returnSeatBookedToast': 'واپسی سیٹ بک ہو گئی — روپے {amount}',
+    'mv.seatsOpenNote': 'اس تاریخ کے لیے {n} نشست(یں) خالی ہیں۔',
+    'mv.noSeatsYetHint': 'اس تاریخ کے لیے ابھی کوئی نشست خالی نہیں۔',
+    'mv.bookSeatBtn': 'سیٹ بک کریں', 'mv.seatBookedToast': 'سیٹ بک ہو گئی — روپے {amount}',
     'mv.atDestinationNote': 'گاڑی ابھی منزل پر ہے — واپسی کی سیٹیں خالی ہیں',
     'mv.findRideNearMeBtn': 'اسٹاپ کے قریب سواری تلاش کریں', 'mv.findRideNearMeHint': 'نقشے پر ایک اسٹاپ منتخب کریں — ہر وین یا شیئرڈ سواری دیکھیں جو اصل میں اس کے قریب سے گزرتی ہے، وقت اور خالی نشستوں کے ساتھ۔',
     'mv.noRoutesNearPoint': 'اس مقام کے قریب فی الحال کوئی گاڑی نہیں گزرتی۔', 'mv.seatsLeftSuffix': 'نشست(یں) باقی', 'mv.nextRunLabel': 'اگلا سفر',

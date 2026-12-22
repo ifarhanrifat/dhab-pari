@@ -33,8 +33,15 @@ interface Stop { id: string; label: string; label_ur: string | null; stop_order:
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
-export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, onClose, onBooked }: {
-  routeId: string; travelDate: string; seatsWanted: number; onClose: () => void; onBooked?: () => void
+export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineReturn, onClose, onBooked }: {
+  // True only when this is actually the return half of a round-trip
+  // booking the rider deliberately started (tripType === 'roundtrip' and
+  // they're on the Return tab). False for a plain one-way search that
+  // happens to match a two-way route's reverse direction -- for that
+  // rider this leg isn't a "return" at all, it's their whole trip, and
+  // the copy below must read that way (real report, 2026-12-22: a
+  // one-way Karachi -> Peshawar search called itself a return booking).
+  routeId: string; travelDate: string; seatsWanted: number; isGenuineReturn: boolean; onClose: () => void; onBooked?: () => void
 }) {
   const { t, isUrdu } = useLocale()
   const supabase = createClient()
@@ -111,7 +118,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, onClose, o
     }
     setSubmitting(false)
     if (!lastResult) return
-    toast.success(t('mv.returnSeatBookedToast').replace('{amount}', fmt(lastResult.total * seatsWanted)))
+    toast.success(t(isGenuineReturn ? 'mv.returnSeatBookedToast' : 'mv.seatBookedToast').replace('{amount}', fmt(lastResult.total * seatsWanted)))
     setTicketView({
       bookingId: lastResult.booking_id, vehicleId: route.vehicle_id, ticketNo: ticketNos.join(' + '),
       origin: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : (isUrdu && route.destination_ur ? route.destination_ur : route.destination),
@@ -141,7 +148,9 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, onClose, o
               🕒 {route.return_departure_time ? route.return_departure_time.slice(0, 5) : t('mk.noFixedTime')} · {travelDate}
             </p>
             <p className="font-heading text-[20px] font-bold text-dp-secondary mt-2">{fmt(fare)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
-            <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-2">{t('mv.returnSeatHint')}</p>
+            {isGenuineReturn && (
+              <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-2">{t('mv.returnSeatHint')}</p>
+            )}
 
             <div className="bg-white border border-dp-outline-variant rounded-lg p-4 mt-4">
               <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mv.pickBoardStopLabel')}</label>
@@ -151,7 +160,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, onClose, o
               </select>
 
               {available != null && (
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2 ltr-num">{t('mv.returnSeatsOpenNote').replace('{n}', String(available))}</p>
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2 ltr-num">{t(isGenuineReturn ? 'mv.returnSeatsOpenNote' : 'mv.seatsOpenNote').replace('{n}', String(available))}</p>
               )}
 
               {isSeatNumbered && vehicle && (
@@ -173,9 +182,9 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, onClose, o
 
               <button onClick={submit} disabled={submitting || !boardStopId || (isSeatNumbered && selectedSeats.length !== seatsWanted) || available === 0}
                 className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                {submitting ? t('mp.placingBooking') : t('mv.bookReturnSeatBtn')}
+                {submitting ? t('mp.placingBooking') : t(isGenuineReturn ? 'mv.bookReturnSeatBtn' : 'mv.bookSeatBtn')}
               </button>
-              {available === 0 && <p className="font-sans text-[13px] text-dp-error mt-3">{t('mv.noReturnSeatsYetHint')}</p>}
+              {available === 0 && <p className="font-sans text-[13px] text-dp-error mt-3">{t(isGenuineReturn ? 'mv.noReturnSeatsYetHint' : 'mv.noSeatsYetHint')}</p>}
             </div>
           </>
         )}
