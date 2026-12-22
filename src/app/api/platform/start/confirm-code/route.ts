@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { validatePlatformSignupFields, checkPlatformSignupAvailability, type PlatformSignupBody } from '@/lib/platformSignup'
 
@@ -75,12 +74,10 @@ export async function POST(req: NextRequest) {
 
   await admin.from('platform_signup_verifications').delete().eq('email', validated.data.adminEmail)
 
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll(), setAll: (list) => list.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } }
-  )
+  // Same fix as /api/admin/login (2026-12-22): route through the shared
+  // helper so this writes the one consistently .dhabpari.com-scoped
+  // session cookie instead of a host-only duplicate of it.
+  const supabase = await createClient()
   await supabase.auth.signInWithPassword({ email: validated.data.adminEmail, password: validated.data.password })
 
   return NextResponse.json({ success: true, tenant_id: tenantId })

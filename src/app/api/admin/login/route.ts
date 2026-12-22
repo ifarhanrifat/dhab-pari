@@ -1,6 +1,5 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 
 // In-memory rate limiter — resets on cold start, fine for low-traffic admin portal
 const attempts = new Map<string, { count: number; lockedUntil: number; lastAttempt: number }>()
@@ -84,21 +83,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 })
   }
 
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet) => {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
+  // Real bug found live, 2026-12-22: this used to hand-roll its own
+  // createServerClient without the shared .dhabpari.com cookie-domain
+  // option (see src/lib/supabase/server.ts and client.ts), while
+  // portal login already went through that shared helper correctly.
+  // That wrote this login's session as a plain host-only cookie
+  // alongside any already-present domain-scoped one from an earlier
+  // portal login on the same browser/device -- two cookies of the same
+  // name, and whichever document.cookie happened to return first won,
+  // so a successful admin login could still render as the stale portal
+  // session. Routing through the shared helper, like portal login
+  // already does, makes every login write the one consistently-scoped
+  // cookie instead.
+  const supabase = await createClient()
 
   const { error } = await supabase.auth.signInWithPassword({
     email: email.trim().toLowerCase(),

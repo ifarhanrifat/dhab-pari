@@ -1,6 +1,5 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 
 // Same rate-limit shape as /api/admin/login — this panel has cross-tenant
 // privilege, so it's at least as sensitive a target, not less.
@@ -76,19 +75,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 })
   }
 
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet) => {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
-        },
-      },
-    }
-  )
+  // Same fix as /api/admin/login (2026-12-22): route through the shared
+  // helper so this writes the one consistently .dhabpari.com-scoped
+  // session cookie instead of a host-only duplicate of it.
+  const supabase = await createClient()
 
   const { error } = await supabase.auth.signInWithPassword({
     email: email.trim().toLowerCase(),
