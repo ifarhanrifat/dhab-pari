@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -850,7 +851,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
               ) : monthlyDetail.my_subscription.status === 'pending' ? (
                 <p className="font-sans text-[13px] font-semibold text-amber-700">⏳ {t('mv.monthlyPendingConfirmStatusLabel')}</p>
               ) : monthlyDetail.my_subscription.status === 'pending_cancellation' ? (
-                <p className="font-sans text-[13px] font-semibold text-amber-700">{t('mv.monthlyPendingCancellationStatusLabel').replace('{date}', monthlyDetail.my_subscription.scheduled_cancellation_at ? new Date(monthlyDetail.my_subscription.scheduled_cancellation_at).toLocaleDateString() : '')}</p>
+                <p className="font-sans text-[13px] font-semibold text-amber-700">{t('mv.monthlyPendingCancellationStatusLabel').replace('{date}', monthlyDetail.my_subscription.scheduled_cancellation_at ? formatUrduDateShort(new Date(monthlyDetail.my_subscription.scheduled_cancellation_at), false, true) : '')}</p>
               ) : (
                 <p className="font-sans text-[13px] font-semibold text-emerald-700">✅ {t('mv.monthlyActiveStatusLabel')}</p>
               )}

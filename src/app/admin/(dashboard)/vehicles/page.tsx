@@ -42,7 +42,7 @@ interface Vehicle {
   offers_loader: boolean; loader_trip_rate_pkr: number | null
   fleet_id: string | null
 }
-interface Fleet { id: string; name: string; owning_portal_user_id: string }
+interface Fleet { id: string; name: string; owning_portal_user_id: string; owner_name?: string | null }
 interface TractorService { id: string; vehicle_id: string; service_key: string; name_en: string; name_ur: string; rate_pkr: number; unit: string }
 interface Route {
   id: string; vehicle_id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -124,13 +124,22 @@ function AdminVehiclesInner() {
   // of any kind -- every vehicle in the tenant rendered in one long grid.
   const [vehicleQuery, setVehicleQuery] = useState('')
   const [vehicleStatusFilter, setVehicleStatusFilter] = useState<'all' | 'active' | 'blocked'>('all')
+  // Fix-list, 2026-12-22, section 9: "filter by type/fleet" on the Buses
+  // list -- '' means "any" for both, matching vehicleStatusFilter's own
+  // 'all' convention.
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState('')
+  const [vehicleFleetFilter, setVehicleFleetFilter] = useState('')
   const visibleVehicles = vehicles.filter((v) => {
     if (vehicleStatusFilter === 'active' && !v.is_active) return false
     if (vehicleStatusFilter === 'blocked' && v.is_active) return false
+    if (vehicleTypeFilter && v.vehicle_type !== vehicleTypeFilter) return false
+    if (vehicleFleetFilter === '__none__' && v.fleet_id) return false
+    if (vehicleFleetFilter && vehicleFleetFilter !== '__none__' && v.fleet_id !== vehicleFleetFilter) return false
     const q = vehicleQuery.trim().toLowerCase()
     if (!q) return true
     return v.owner_name.toLowerCase().includes(q) || v.vehicle_type.toLowerCase().includes(q) || (v.vehicle_number ?? '').toLowerCase().includes(q)
   })
+  const distinctVehicleTypes = Array.from(new Set(vehicles.map((v) => v.vehicle_type))).sort()
   const [routeCountByVehicle, setRouteCountByVehicle] = useState<Record<string, number>>({})
   const [trustByVehicle, setTrustByVehicle] = useState<Record<string, { score: number; tier: string; avg_stars: number; rating_count: number; complaints: number; urgent_upheld: number }>>({})
   const [loading, setLoading] = useState(true)
@@ -181,8 +190,16 @@ function AdminVehiclesInner() {
   const [newFleetName, setNewFleetName] = useState('')
   const [addingFleet, setAddingFleet] = useState(false)
   useEffect(() => {
-    supabase.from('fleets').select('id, name, owning_portal_user_id').order('name').then(({ data }) => setFleets(data ?? []))
+    // Fix-list, 2026-12-22, section 9: "show fleet+owner (not driver)" --
+    // vehicles.owner_name is a free-text column that, for a fleet
+    // vehicle, actually holds whoever is currently assigned to drive it
+    // (same dual meaning vehicles.portal_user_id has — see
+    // create_fleet_vehicle_direct's own comment), not the fleet's real
+    // owner. owning_portal_user_id resolves that for real.
+    supabase.from('fleets').select('id, name, owning_portal_user_id, portal_users(full_name)').order('name').then(({ data }) =>
+      setFleets(((data ?? []) as unknown as (Fleet & { portal_users: { full_name: string } | null })[]).map((f) => ({ ...f, owner_name: f.portal_users?.full_name ?? null }))))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const fleetById = Object.fromEntries(fleets.map((f) => [f.id, f]))
   const addNewFleet = async () => {
     if (!newFleetName.trim() || !vehicleForm.portal_user_id) return
     setAddingFleet(true)
@@ -247,6 +264,12 @@ function AdminVehiclesInner() {
   const [routeForm, setRouteForm] = useState(emptyRoute)
 
   const [saving, setSaving] = useState(false)
+  // Fix-list, 2026-12-22, section 9: "paper/permit/fitness validity+
+  // expiry warnings" on the Buses list -- worst status per vehicle
+  // (expired beats expiring_soon beats valid), from the same
+  // fleet_vehicle_documents status computation the fleet owner's own
+  // page already uses, widened in migration 1143 for admin access.
+  const [docStatusByVehicle, setDocStatusByVehicle] = useState<Record<string, 'expired' | 'expiring_soon'>>({})
 
   const load = async () => {
     setLoading(true)
@@ -259,6 +282,14 @@ function AdminVehiclesInner() {
       setRouteCountByVehicle(counts)
       supabase.rpc('vehicle_trust_bulk', { p_vehicle_ids: data.map((v) => v.id) }).then(({ data: trust }) => setTrustByVehicle(trust ?? {}))
     }
+    supabase.rpc('admin_vehicle_documents').then(({ data: docs }) => {
+      const worst: Record<string, 'expired' | 'expiring_soon'> = {}
+      for (const d of (docs ?? []) as { vehicle_id: string; status: string }[]) {
+        if (d.status === 'expired') worst[d.vehicle_id] = 'expired'
+        else if (d.status === 'expiring_soon' && worst[d.vehicle_id] !== 'expired') worst[d.vehicle_id] = 'expiring_soon'
+      }
+      setDocStatusByVehicle(worst)
+    })
     setLoading(false)
   }
   useEffect(() => { load() }, [])
@@ -1026,6 +1057,15 @@ function AdminVehiclesInner() {
                 <option value="active">{t('mk.vehicleFilterActive')}</option>
                 <option value="blocked">{t('mk.vehicleFilterBlocked')}</option>
               </select>
+              <select value={vehicleTypeFilter} onChange={(e) => setVehicleTypeFilter(e.target.value)} className="input-field sm:w-auto">
+                <option value="">{t('mk.vehicleFilterAllTypes')}</option>
+                {distinctVehicleTypes.map((vt) => <option key={vt} value={vt}>{vt}</option>)}
+              </select>
+              <select value={vehicleFleetFilter} onChange={(e) => setVehicleFleetFilter(e.target.value)} className="input-field sm:w-auto">
+                <option value="">{t('mk.vehicleFilterAllFleets')}</option>
+                <option value="__none__">{t('mk.vehicleFilterIndependent')}</option>
+                {fleets.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
             </div>
           )}
           {!loading && vehicles.length > 0 && visibleVehicles.length === 0 && (
@@ -1037,14 +1077,32 @@ function AdminVehiclesInner() {
               <button key={v.id} onClick={() => openVehicle(v)} className="text-start bg-white border border-dp-outline-variant rounded-lg p-4 hover:border-dp-secondary transition-colors cursor-pointer">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-sans text-[15px] font-bold text-dp-on-surface truncate">{v.owner_name}</p>
+                    {/* Fix-list, 2026-12-22: a fleet vehicle's own
+                        owner_name holds whoever is currently assigned to
+                        drive it, not who owns the fleet -- show the
+                        fleet + its real owner instead for any vehicle
+                        with a fleet_id; independent owner-operators are
+                        unaffected (no fleet_id, same display as before). */}
+                    {v.fleet_id && fleetById[v.fleet_id] ? (
+                      <>
+                        <p className="font-sans text-[15px] font-bold text-dp-on-surface truncate">{fleetById[v.fleet_id].name}</p>
+                        <p className="font-sans text-[11px] text-dp-on-surface-variant truncate">{t('mk.fleetOwnerLabel')}: {fleetById[v.fleet_id].owner_name ?? '—'}</p>
+                      </>
+                    ) : (
+                      <p className="font-sans text-[15px] font-bold text-dp-on-surface truncate">{v.owner_name}</p>
+                    )}
                     <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{v.vehicle_type}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}</p>
                   </div>
-                  <span className={`shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${v.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-dp-surface-container-high text-dp-on-surface-variant'}`}>
+                  <span className={`shrink-0 status-pill ${v.is_active ? 'status-pill-success' : 'status-pill-neutral'}`}>
                     {v.is_active ? t('mk.active') : t('mk.inactive')}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                  {docStatusByVehicle[v.id] && (
+                    <span className={`status-pill ${docStatusByVehicle[v.id] === 'expired' ? 'status-pill-error' : 'status-pill-warning'}`}>
+                      {docStatusByVehicle[v.id] === 'expired' ? t('mk.docExpiredBadge') : t('mk.docExpiringSoonBadge')}
+                    </span>
+                  )}
                   {/* Seats/Routes are meaningless on a machine — seats is
                       hardcoded to 1 and it never runs a route — same
                       category list used everywhere else this session. */}

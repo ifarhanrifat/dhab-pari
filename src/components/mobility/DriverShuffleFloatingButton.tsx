@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { onTripEnded } from '@/lib/tripEndedEvent'
 
 interface ShiftStatus {
   has_co_driver: boolean; is_assigned_driver?: boolean; run_active?: boolean
@@ -59,7 +60,8 @@ export function DriverShuffleFloatingButton() {
     if (!user) return
     check()
     const id = setInterval(check, POLL_MS)
-    return () => clearInterval(id)
+    const unlisten = onTripEnded(check)
+    return () => { clearInterval(id); unlisten() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 

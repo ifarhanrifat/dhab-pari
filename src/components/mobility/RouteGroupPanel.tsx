@@ -28,6 +28,7 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import type { LeafletMapHandle, MapPin } from '@/components/shared/LeafletMap'
+import { notifyTripEnded } from '@/lib/tripEndedEvent'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -255,6 +256,7 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
     const { error } = await supabase.rpc('end_route_run', { p_route_id: routeId })
     setRunBusy(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    notifyTripEnded()
     load()
   }
 

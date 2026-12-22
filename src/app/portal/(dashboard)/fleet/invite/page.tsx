@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { ChevronLeft, UserPlus, Copy, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -20,7 +21,7 @@ interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; v
 interface Invite { id: string; invited_phone: string; expires_at: string; redeemed_at: string | null; vehicle_id: string | null }
 
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return formatUrduDateShort(new Date(iso))
 }
 
 export default function FleetInvitePage() {

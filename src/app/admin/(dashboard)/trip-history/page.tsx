@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { History, Users2, Package, Fuel, TrendingUp, ArrowLeft, UserCog } from 'lucide-react'
+import { History, Users2, Package, Fuel, TrendingUp, ArrowLeft, UserCog, Search, Ticket, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
@@ -24,10 +24,16 @@ import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import type { MapPin } from '@/components/shared/LeafletMap'
+import { formatPkr } from '@/lib/urduFormat'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
 interface RunRow { id: string; route_id: string; direction: string; started_at: string; ended_at: string | null; origin: string; destination: string; owner_name: string; vehicle_type: string }
+interface BookingRow {
+  id: string; source: 'app' | 'counter'; ticket_no: string | null; passenger_name: string; passenger_mobile: string | null
+  status: string; travel_date: string; seats: number; total_amount_pkr: number; payment_method: string | null
+  origin: string; destination: string; owner_name: string
+}
 interface Passenger { id: string; source: 'manual' | 'app'; passenger_name: string; seats: number; amount: number; boarded_at: string | null; dropped_off_at: string | null }
 interface Luggage { id: string; sender_name: string; receiver_name: string; fare_pkr: number; status: string; loaded_at: string | null; delivered_at: string | null }
 interface DriverEntry { owner_name: string; reason: string; created_at: string | null; ended_at?: string | null }
@@ -61,6 +67,40 @@ export default function AdminTripHistoryPage() {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [detail, setDetail] = useState<RunDetail | null>(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
+
+  // Fix-list, 2026-12-22, section 9: "Bookings: search by ticket/phone/
+  // date with status/payment/refund actions" -- no admin booking lookup
+  // existed anywhere before admin_search_bookings (migration 1144).
+  const [activeTab, setActiveTab] = useState<'runs' | 'bookings'>('runs')
+  const [bookingQuery, setBookingQuery] = useState('')
+  const [bookingDate, setBookingDate] = useState('')
+  const [bookingStatus, setBookingStatus] = useState('')
+  const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [loadingBookings, setLoadingBookings] = useState(false)
+  const [cancelingId, setCancelingId] = useState<string | null>(null)
+
+  const searchBookings = async () => {
+    setLoadingBookings(true)
+    const { data, error } = await supabase.rpc('admin_search_bookings', {
+      p_query: bookingQuery.trim() || null, p_date: bookingDate || null, p_status: bookingStatus || null,
+    })
+    setLoadingBookings(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    setBookings((data ?? []) as BookingRow[])
+  }
+  useEffect(() => { if (access.canDonorsProjects && activeTab === 'bookings') searchBookings() }, [access.canDonorsProjects, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cancelBooking = async (b: BookingRow) => {
+    if (!confirm(t('th.confirmCancelBooking'))) return
+    setCancelingId(b.id)
+    const { error } = b.source === 'app'
+      ? await supabase.rpc('cancel_ride_booking', { p_booking_id: b.id, p_reason: 'Cancelled by admin' })
+      : await supabase.rpc('cancel_manual_booking', { p_id: b.id })
+    setCancelingId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('th.bookingCancelledToast'))
+    searchBookings()
+  }
 
   const loadRuns = async () => {
     setLoading(true)
@@ -206,27 +246,94 @@ export default function AdminTripHistoryPage() {
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant mt-1">{t('th.pageSubtitle')}</p>
       </div>
 
-      <div className="flex gap-2 mb-4">
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field max-w-[180px] ltr-num" />
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+      <div className="flex gap-1.5 mb-4 border-b border-dp-outline-variant">
+        <button onClick={() => setActiveTab('runs')} className={`px-3 py-2 font-sans text-[12.5px] font-bold border-b-2 -mb-px cursor-pointer flex items-center gap-1.5 ${activeTab === 'runs' ? 'border-dp-secondary text-dp-secondary' : 'border-transparent text-dp-on-surface-variant'}`}>
+          <History size={13} /> {t('th.runsTab')}
+        </button>
+        <button onClick={() => setActiveTab('bookings')} className={`px-3 py-2 font-sans text-[12.5px] font-bold border-b-2 -mb-px cursor-pointer flex items-center gap-1.5 ${activeTab === 'bookings' ? 'border-dp-secondary text-dp-secondary' : 'border-transparent text-dp-on-surface-variant'}`}>
+          <Ticket size={13} /> {t('th.bookingsTab')}
+        </button>
       </div>
 
-      {loading ? (
-        <p className="font-sans text-[13.5px] text-dp-on-surface-variant"><LoadingDots /></p>
-      ) : runs.length === 0 ? (
-        <p className="font-sans text-[13.5px] text-dp-on-surface-variant">{t('th.noRunsHint')}</p>
+      {activeTab === 'runs' ? (
+        <>
+          <div className="flex gap-2 mb-4">
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+          </div>
+
+          {loading ? (
+            <p className="font-sans text-[13.5px] text-dp-on-surface-variant"><LoadingDots /></p>
+          ) : runs.length === 0 ? (
+            <p className="font-sans text-[13.5px] text-dp-on-surface-variant">{t('th.noRunsHint')}</p>
+          ) : (
+            <div className="space-y-2">
+              {runs.map((r) => (
+                <button key={r.id} onClick={() => openRun(r.id)} className="w-full text-start bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-dp-secondary">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_type}</span></p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.origin} → {r.destination} · {r.direction}</p>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant">{fmtDateTime(r.started_at)}{r.ended_at ? ` – ${fmtDateTime(r.ended_at)}` : ` · ${t('th.inProgressLabel')}`}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       ) : (
-        <div className="space-y-2">
-          {runs.map((r) => (
-            <button key={r.id} onClick={() => openRun(r.id)} className="w-full text-start bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-dp-secondary">
-              <div className="min-w-0">
-                <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_type}</span></p>
-                <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.origin} → {r.destination} · {r.direction}</p>
-                <p className="font-sans text-[11px] text-dp-on-surface-variant">{fmtDateTime(r.started_at)}{r.ended_at ? ` – ${fmtDateTime(r.ended_at)}` : ` · ${t('th.inProgressLabel')}`}</p>
-              </div>
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="flex flex-col sm:flex-row gap-2 mb-4">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-dp-on-surface-variant" />
+              <input value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && searchBookings()} placeholder={t('th.searchBookingsPlaceholder')} className="input-field ps-9" />
+            </div>
+            <input type="date" value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} className="input-field sm:max-w-[160px] ltr-num" />
+            <select value={bookingStatus} onChange={(e) => setBookingStatus(e.target.value)} className="input-field sm:w-auto">
+              <option value="">{t('th.bookingStatusAll')}</option>
+              <option value="confirmed">{t('th.bookingStatusConfirmed')}</option>
+              <option value="cancelled">{t('th.bookingStatusCancelled')}</option>
+              <option value="pending">{t('th.bookingStatusPending')}</option>
+              <option value="no_show">{t('th.bookingStatusNoShow')}</option>
+            </select>
+            <button onClick={searchBookings} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary whitespace-nowrap">{t('th.searchBtn')}</button>
+          </div>
+
+          {loadingBookings ? (
+            <p className="font-sans text-[13.5px] text-dp-on-surface-variant"><LoadingDots /></p>
+          ) : bookings.length === 0 ? (
+            <p className="font-sans text-[13.5px] text-dp-on-surface-variant">{t('th.noBookingsHint')}</p>
+          ) : (
+            <div className="space-y-2">
+              {bookings.map((b) => (
+                <div key={b.id} className="bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">
+                      {b.passenger_name}{b.passenger_mobile ? <span className="font-normal text-dp-on-surface-variant ltr-num"> · {b.passenger_mobile}</span> : null}
+                    </p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{b.origin} → {b.destination} · {b.owner_name}</p>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant">
+                      {b.travel_date} · {b.seats} {t('mk.seatsLabel')} · <span className="ltr-num">{formatPkr(b.total_amount_pkr)}</span>{b.payment_method ? ` · ${b.payment_method}` : ''}
+                      {b.ticket_no ? <span className="ltr-num"> · #{b.ticket_no}</span> : null}
+                    </p>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-2">
+                    <span className={`status-pill ${
+                      b.status === 'confirmed' ? 'status-pill-success'
+                        : b.status === 'cancelled' ? 'status-pill-error'
+                        : 'status-pill-neutral'}`}>
+                      {b.status}
+                    </span>
+                    {b.status !== 'cancelled' && (
+                      <button onClick={() => cancelBooking(b)} disabled={cancelingId === b.id} className="text-[11px] font-bold text-red-600 cursor-pointer disabled:opacity-50 flex items-center gap-1">
+                        <X size={12} /> {t('th.cancelBookingBtn')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

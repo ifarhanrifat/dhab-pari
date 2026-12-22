@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useBookingLiveStatus } from '@/hooks/useBookingLiveStatus'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
@@ -268,7 +269,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
                 <div className="flex items-center justify-between gap-2 bg-[#F9F9F6] rounded-xl p-3">
                   <span className="font-sans text-[12px] text-[#64748b]">{t('mb.travelDateLabel')}</span>
                   <span className="font-sans text-[12.5px] font-semibold text-[#1e293b] ltr-num">
-                    {new Date(ride.travel_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}{ride.vehicle_routes?.departure_time ? ` · ${ride.vehicle_routes.departure_time.slice(0, 5)}` : ''} · {ride.seats} {t('vp.seatsLabel')}
+                    {formatUrduDateShort(new Date(ride.travel_date))}{ride.vehicle_routes?.departure_time ? ` · ${ride.vehicle_routes.departure_time.slice(0, 5)}` : ''} · {ride.seats} {t('vp.seatsLabel')}
                   </span>
                 </div>
                 <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(ride.total_amount_pkr)}</p>

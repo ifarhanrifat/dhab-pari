@@ -431,6 +431,36 @@ select.input-field {
    Layering this class lets an ordinary Tailwind utility override it like
    any normal component class, no !-prefix required. */
 @layer components {
+  /* Design brief, 2026-12-22, section 1 "status-colour pills" -- every
+     status badge on the transport side (active/inactive, booking
+     status, document expiry) has been hand-written per page with its
+     own ad-hoc Tailwind color pair (emerald-100/emerald-700,
+     red-100/red-700, amber-100/amber-700...). One shared, named set
+     here so new badges reuse it instead of re-guessing shades, and so
+     a future palette change is one edit instead of a grep-and-replace.
+     success reuses the brand's own secondary-container (the app's
+     green IS the brand accent already); MD3 has no warning/error-
+     adjacent "amber" role of its own, so that one stays a literal. */
+  .status-pill {
+    @apply inline-flex items-center text-[10px] font-bold uppercase px-2 py-0.5 rounded-full;
+  }
+  .status-pill-success {
+    background-color: var(--color-dp-secondary-container);
+    color: var(--color-dp-on-secondary-container);
+  }
+  .status-pill-warning {
+    background-color: #fef3c7;
+    color: #92400e;
+  }
+  .status-pill-error {
+    background-color: var(--color-dp-error-container);
+    color: var(--color-dp-on-error-container);
+  }
+  .status-pill-neutral {
+    background-color: var(--color-dp-surface-container-high);
+    color: var(--color-dp-on-surface-variant);
+  }
+
   .voucher-underline {
     width: 100%;
     background: transparent;

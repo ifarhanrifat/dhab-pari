@@ -31,6 +31,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
+import { formatUrduDateShort, formatTime12 } from '@/lib/urduFormat'
 import { RequestWaitingSheet, type WaitingKind, type WaitingSummary } from '@/components/mobility/RequestWaitingSheet'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { BookingLifecycleSheet, type LifecycleKind } from '@/components/mobility/BookingLifecycleSheet'
@@ -110,10 +111,10 @@ interface HubItem {
 // communicates urgency, this communicates which day it's actually for.
 function formatSeatDate(travelDate: string, departureTime: string | null) {
   const d = new Date(`${travelDate}T00:00:00`)
-  const dateStr = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const dateStr = formatUrduDateShort(d)
   if (!departureTime) return dateStr
   const [h, m] = departureTime.split(':').map(Number)
-  const timeStr = new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const timeStr = formatTime12(new Date(2000, 0, 1, h, m))
   return `${dateStr} · ${timeStr}`
 }
 

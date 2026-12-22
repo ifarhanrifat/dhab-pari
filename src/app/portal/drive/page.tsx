@@ -37,7 +37,9 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { useLiveLocation } from '@/hooks/useLiveLocation'
+import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
+import { formatUrduDateShort } from '@/lib/urduFormat'
+import { notifyTripEnded } from '@/lib/tripEndedEvent'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
@@ -55,7 +57,7 @@ type Tab = 'home' | 'trip' | 'cash' | 'pay'
 interface MyRoute {
   id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean
   days_of_week: number[]; vehicle_id: string; vehicle_number: string | null; vehicle_type: string | null
-  fleet_id: string; is_co_driver: boolean
+  fleet_id: string; is_co_driver: boolean; route_duration_min: number | null
 }
 interface StopRow {
   id: string; label: string; stop_order: number; counter_id: string | null; counter_name: string | null; counter_city: string | null
@@ -150,6 +152,33 @@ function projectOntoRoute(path: { lat: number; lng: number }[], point: { lat: nu
 }
 function etaMinutesFor(kmAhead: number, speedKph: number | null) {
   return Math.max(0, Math.round(kmAhead / Math.max(12, speedKph ?? 0) * 60))
+}
+
+// Fix-list, 2026-12-22: "stop list has an unnamed stop" -- a route_stops
+// row with no linked fleet_counters AND a blank label (bad seed data,
+// not something to guess-fix blind on a live route) rendered as an
+// empty, unclickable-looking belt pill. Every call site already prefers
+// counter_name · counter_city over the raw label; this just adds the
+// one fallback none of them had for when both are empty, instead of
+// silently showing nothing.
+function stopDisplayLabel(s: { label: string; counter_name: string | null; counter_city: string | null; stop_order: number }, t: (key: string, fallback?: string) => string): string {
+  if (s.counter_name) return `${s.counter_name} · ${s.counter_city}`
+  if (s.label) return s.label
+  return t('mv.genericStopLabel').replace('{n}', String(s.stop_order))
+}
+
+// useLiveLocation() only ever stored the raw error.message, so a GPS
+// timeout mid-trip showed up on the "driving" bar as the browser/native
+// plugin's own literal English text ("Timeout expired") in the middle of
+// an otherwise all-Urdu screen. classifyLocationError still works on just
+// a message string (no error code needed — it has a message-based
+// fallback), so route it through there instead of printing it as-is.
+function liveShareErrorHint(message: string, t: (key: string, fallback?: string) => string): string {
+  const reason = classifyLocationError({ message })
+  if (reason === 'timeout') return t('dr.liveShareTimeoutHint')
+  if (reason === 'services_disabled') return t('dr.liveShareServicesDisabledHint')
+  if (reason === 'permission_denied') return t('dr.locationDeniedError')
+  return t('dr.liveShareUnavailableHint')
 }
 
 // Avatar gradient + initial — matches the design reference's .avatar.g1..g5
@@ -286,6 +315,7 @@ function DriveOperationsPageInner() {
   const [speedKph, setSpeedKph] = useState<number | null>(null)
   const lastFixRef = useRef<{ lat: number; lng: number; t: number } | null>(null)
   const [endingTrip, setEndingTrip] = useState(false)
+  const [showEndTripConfirm, setShowEndTripConfirm] = useState(false)
   // Real gap found live, 2026-11-24: start_route_run (the one RPC that
   // actually creates today's route_runs row — everything else here,
   // including route_departure_chalan's own run_started_at it reads back,
@@ -378,6 +408,21 @@ function DriveOperationsPageInner() {
   const [walkupAmount, setWalkupAmount] = useState('')
   const [savingWalkup, setSavingWalkup] = useState(false)
 
+  // Fix-list, 2026-12-22: "cash settlement... shows all 8 terminals
+  // instead of just this route's" -- `counters` is every counter in the
+  // whole fleet (fetched once, fleet-wide, for other uses on this page);
+  // the stops actually on THIS route already carry their own linked
+  // counter via route_stops.counter_id/fleet_counters, scoped by the
+  // routeId effect above -- dedupe those instead of listing every
+  // terminal the fleet owns. Falls back to the fleet-wide list only if
+  // this route has no counter-linked stops at all, so the field never
+  // goes from "too many options" to "no options."
+  const routeCounters = (() => {
+    const seen = new Map<string, { id: string; name: string | null; city: string }>()
+    for (const s of stops) if (s.counter_id) seen.set(s.counter_id, { id: s.counter_id, name: s.counter_name, city: s.counter_city ?? '' })
+    return seen.size > 0 ? Array.from(seen.values()) : counters
+  })()
+
   // Cash handover
   const [handoverAmount, setHandoverAmount] = useState('')
   const [handoverCounterId, setHandoverCounterId] = useState('')
@@ -392,7 +437,7 @@ function DriveOperationsPageInner() {
     const { data: v } = await supabase.from('vehicles').select('id, fleet_id, portal_user_id, vehicle_number, vehicle_type').eq('portal_user_id', user!.id).maybeSingle()
     const { data: coDriverRoutes } = await supabase
       .from('vehicle_routes')
-      .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id, vehicles(fleet_id, vehicle_number, vehicle_type)')
+      .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min, vehicles(fleet_id, vehicle_number, vehicle_type)')
       .eq('co_driver_portal_user_id', user!.id).eq('is_active', true)
 
     const myRoutes: MyRoute[] = []
@@ -400,22 +445,22 @@ function DriveOperationsPageInner() {
 
     if (v) {
       const { data: r } = await supabase.from('vehicle_routes')
-        .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id')
+        .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min')
         .eq('vehicle_id', (v as { id: string }).id).eq('is_active', true)
-      for (const row of (r ?? []) as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string }[]) {
+      for (const row of (r ?? []) as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null }[]) {
         myRoutes.push({
           ...row, vehicle_number: (v as { vehicle_number: string | null }).vehicle_number, vehicle_type: (v as { vehicle_type: string | null }).vehicle_type,
           fleet_id: myFleetId!, is_co_driver: false,
         })
       }
     }
-    for (const row of (coDriverRoutes ?? []) as unknown as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; vehicles: { fleet_id: string; vehicle_number: string | null; vehicle_type: string | null } | null }[]) {
+    for (const row of (coDriverRoutes ?? []) as unknown as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null; vehicles: { fleet_id: string; vehicle_number: string | null; vehicle_type: string | null } | null }[]) {
       if (myRoutes.find((x) => x.id === row.id)) continue
       myFleetId = myFleetId ?? row.vehicles?.fleet_id ?? null
       myRoutes.push({
         id: row.id, origin: row.origin, destination: row.destination, departure_time: row.departure_time, is_two_way: row.is_two_way,
         days_of_week: row.days_of_week, vehicle_id: row.vehicle_id, vehicle_number: row.vehicles?.vehicle_number ?? null, vehicle_type: row.vehicles?.vehicle_type ?? null,
-        fleet_id: row.vehicles?.fleet_id ?? '', is_co_driver: true,
+        fleet_id: row.vehicles?.fleet_id ?? '', is_co_driver: true, route_duration_min: row.route_duration_min,
       })
     }
 
@@ -800,14 +845,21 @@ function DriveOperationsPageInner() {
     reload(routeId, direction)
   }
 
+  // Fix-list, 2026-12-22: "ending a trip shows only a plain browser
+  // 'are you sure' box -- show a proper end-trip screen with passengers
+  // carried, cash collected and the stop challan." window.confirm() gave
+  // no context at all (and can't be styled/localized properly); the
+  // sheet below reuses data already loaded on this page (chalan,
+  // onboardRoster, masterChallan) rather than fetching anything new.
   const endTripNow = async () => {
-    if (!confirm(t('dr.confirmEndTripHint'))) return
+    setShowEndTripConfirm(false)
     setEndingTrip(true)
     const { error } = await supabase.rpc('end_route_run', { p_route_id: routeId })
     setEndingTrip(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('dr.tripEndedToast'))
     setShowTripPopup(false)
+    notifyTripEnded()
     reload(routeId, direction)
   }
 
@@ -897,7 +949,7 @@ function DriveOperationsPageInner() {
   const isLockedToOwnTerminal = !!myCounterId
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
     { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: null },
-    ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label, counterId: s.counter_id })),
+    ...sequencedStops.map((s) => ({ key: s.id, label: stopDisplayLabel(s, t), counterId: s.counter_id })),
   ]
   // Real gap raised by the user: this dropdown used to list every stop on
   // the route flatly — ones already closed today, and ones that have
@@ -907,7 +959,7 @@ function DriveOperationsPageInner() {
   // is just the matching UI declutter, not the only guard).
   const closedStopKeys = new Set((masterChallan?.stop_challans ?? []).map((sc) => sc.stop_id ?? 'origin'))
   const nextStopKey = chalan && chalan.next_stops.length > 0
-    ? sequencedStops.find((s) => (s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label) === chalan.next_stops[0].label)?.id ?? null
+    ? sequencedStops.find((s) => stopDisplayLabel(s, t) === chalan.next_stops[0].label)?.id ?? null
     : null
   const visibleStopOptions = stopOptions
     .filter((o) => !isLockedToOwnTerminal || o.counterId === myCounterId)
@@ -1203,7 +1255,7 @@ function DriveOperationsPageInner() {
         const mapPins: LeafletPin[] = [
           ...stopsWithCoords.map((s): LeafletPin => ({
             lat: s.lat!, lng: s.lng!, emoji: '📍', color: '#d4a13c',
-            popupHtml: `<b>${s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label}</b>`,
+            popupHtml: `<b>${stopDisplayLabel(s, t)}</b>`,
           })),
           ...catchRequests.filter((r) => !r.seat_accepted_at && r.catch_lat != null && r.catch_lng != null).map((r): LeafletPin => ({
             lat: r.catch_lat!, lng: r.catch_lng!, emoji: '🙋', color: '#c73c3c',
@@ -1234,7 +1286,7 @@ function DriveOperationsPageInner() {
         // one place "next stop" info needs to live now, so the
         // redundant floating map card this view also had is gone.
         const stopBeltRows = sequencedStops.filter((s) => s.lat != null && s.lng != null).map((s) => {
-          const label = s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label
+          const label = stopDisplayLabel(s, t)
           return {
             id: s.id, label,
             done: !!masterChallan?.stop_challans.find((sc) => sc.stop_id === s.id),
@@ -1292,8 +1344,23 @@ function DriveOperationsPageInner() {
                 <span className="font-sans text-[12px] font-bold text-white truncate">{chalan.origin} → {chalan.destination}</span>
               </span>
               <span className="font-sans text-[10.5px] text-[#b7cdc0] truncate">{user?.full_name}</span>
-              {sharing && geoError && <span className="font-sans text-[10px] text-amber-200 truncate">· {geoError}</span>}
+              {sharing && geoError && <span className="font-sans text-[10px] text-amber-200 truncate">· {liveShareErrorHint(geoError, t)}</span>}
             </div>
+
+            {/* Fix-list, 2026-12-22: "warn on trips running far over
+                expected time" -- route_duration_min is the route's own
+                planned duration; 1.5x is a conservative first cut (a
+                real jam/detour shouldn't false-positive at a tighter
+                margin). Warn only -- auto-closing a run server-side
+                needs a safe cutoff the fleet owner should set, not one
+                guessed here, so that half is deliberately not built
+                yet. */}
+            {chalan.run_started_at && currentRoute?.route_duration_min && (Date.now() - new Date(chalan.run_started_at).getTime()) > currentRoute.route_duration_min * 1.5 * 60000 && (
+              <div className="flex items-center gap-2 px-3.5 py-2 shrink-0" style={{ background: '#7c2d12' }}>
+                <AlertTriangle size={14} className="text-amber-200 shrink-0" />
+                <span className="font-sans text-[11px] font-bold text-amber-100">{t('dr.tripOverrunningHint')}</span>
+              </div>
+            )}
 
             {/* One continuous scrolling view — map, then stops/KPI
                 sidebar cards, then alight alerts, then route group —
@@ -1329,13 +1396,22 @@ function DriveOperationsPageInner() {
 
                       {!mapExpanded && (
                         <>
+                          {/* Fix-list, 2026-12-22: "hide speed, ETA and
+                              distance boxes when there is no GPS instead
+                              of showing '—'" -- myLivePos is the real
+                              signal for "do we have a fix at all", speedKph
+                              can still be momentarily null between two
+                              fixes even while sharing is live, so gate on
+                              the position, not the derived speed. */}
+                          {myLivePos && (
                           <div className="absolute z-[5] rounded-xl px-3.5 py-2.5 text-center min-w-[84px]" style={{ top: 54, insetInlineStart: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)', backdropFilter: 'blur(6px)' }}>
-                            <p className="font-sans text-[30px] font-bold text-white leading-none ltr-num">{speedKph ?? '—'}</p>
+                            <p className="font-sans text-[30px] font-bold text-white leading-none ltr-num">{speedKph ?? 0}</p>
                             <p className="font-sans text-[9.5px] mt-0.5" style={{ color: '#b7cdc0' }}>{t('dr.kphUnit')}</p>
                             <div className="mt-1.5 mx-auto rounded-full overflow-hidden" style={{ width: 60, height: 4, background: 'rgba(255,255,255,.16)' }}>
                               <div className="h-full rounded-full" style={{ width: `${Math.min(100, ((speedKph ?? 0) / 90) * 100)}%`, background: 'linear-gradient(90deg,#e8bd63,#7be3ac)' }} />
                             </div>
                           </div>
+                          )}
 
                           <div className="absolute z-[5] flex flex-col gap-1.5" style={{ top: 10, insetInlineEnd: 10 }}>
                             <button onClick={() => tripMapRef.current?.zoomIn()} className="w-8 h-8 rounded-[10px] flex items-center justify-center cursor-pointer" style={{ background: 'rgba(255,255,255,.94)', color: '#0f3d2e' }}><Plus size={14} /></button>
@@ -1426,13 +1502,15 @@ function DriveOperationsPageInner() {
 
                   {!mapExpanded && (
                   <>
-                  {/* KPI strip */}
-                  {(() => {
+                  {/* KPI strip -- fix-list, 2026-12-22: hide this whole
+                      strip (not just each value) once there's no GPS fix
+                      at all, instead of rendering 3 cards full of "—". */}
+                  {myLivePos && (() => {
                     const remainingKm = routePath && routePath.length >= 2 && driverKmNow != null ? Math.max(0, projectOntoRoute(routePath, routePath[routePath.length - 1]).distanceAlongKm - driverKmNow) : null
                     return (
                       <div className="grid grid-cols-3 gap-2">
                         {[
-                          { icon: <Gauge size={13} />, label: t('dr.currentSpeedLabel'), value: speedKph ?? '—', unit: t('dr.kphUnit'), bar: '#2a8a63' },
+                          { icon: <Gauge size={13} />, label: t('dr.currentSpeedLabel'), value: speedKph ?? 0, unit: t('dr.kphUnit'), bar: '#2a8a63' },
                           { icon: <Clock size={13} />, label: t('dr.etaToDestLabel'), value: remainingKm != null ? etaMinutesFor(remainingKm, speedKph) : '—', unit: t('dr.minUnit'), bar: '#d4a13c' },
                           { icon: <RouteIcon size={13} />, label: t('dr.remainingDistLabel'), value: remainingKm != null ? remainingKm.toFixed(1) : '—', unit: t('dr.kmUnit'), bar: '#2f6fb0' },
                         ].map((kpi, i) => (
@@ -1619,7 +1697,7 @@ function DriveOperationsPageInner() {
                     </button>
                     <div className="grid grid-cols-2 gap-2">
                       <button onClick={() => { setShowTripPopup(false); setTab('trip') }} className="py-2.5 rounded-full font-sans text-[12.5px] font-semibold cursor-pointer" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#4a564e' }}>{t('dr.openStopDeskBtn')}</button>
-                      <button onClick={endTripNow} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
+                      <button onClick={() => setShowEndTripConfirm(true)} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
                     </div>
                   </div>
                   </>
@@ -1703,7 +1781,7 @@ function DriveOperationsPageInner() {
           than a real app's top bar. Same dp-primary token the public
           site's own BottomNav.tsx already uses, not a one-off hex. */}
       <div className="flex items-center justify-between gap-2 bg-dp-primary rounded-2xl px-3.5 py-3">
-        <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> SAFAR Driver</h1>
+        <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> {t('dr.appTitle')}</h1>
         {/* Opens the new in-page My Profile overlay (mockup match)
             instead of navigating away to the generic /portal/account
             catch-all -- that page is a 25-item list built for every
@@ -1878,7 +1956,7 @@ function DriveOperationsPageInner() {
               default routes with any day I've been roster-assigned to
               cover someone else's, and my own upcoming leave days. */}
           {(jobCalendar.length > 0 || leaveDays.length > 0) && (() => {
-            const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+            const shortDate = (d: string) => formatUrduDateShort(new Date(d + 'T00:00:00'), true)
             const overrideJobs = jobCalendar.filter((j) => j.via === 'roster_override')
             const defaultJobs = jobCalendar.filter((j) => j.via !== 'roster_override')
             const groups = new Map<string, JobCalendarEntry[]>()
@@ -2113,7 +2191,7 @@ function DriveOperationsPageInner() {
                   <input type="number" min="0" value={handoverAmount} onChange={(e) => setHandoverAmount(e.target.value)} placeholder={t('mv.handoverAmountLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                   <select value={handoverCounterId} onChange={(e) => setHandoverCounterId(e.target.value)} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                     <option value="">{t('mv.handoverReceivedAtLabel')}</option>
-                    {counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.name} · ${c.city}` : c.city}</option>)}
+                    {routeCounters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.name} · ${c.city}` : c.city}</option>)}
                   </select>
                   <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                   <button onClick={submitHandover} disabled={submittingHandover} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
@@ -2162,7 +2240,7 @@ function DriveOperationsPageInner() {
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
                 {payroll.recent_commissions.map((c) => (
                   <div key={c.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
-                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{new Date(c.created_at).toLocaleDateString()} · {c.seats} {t('mv.seatsSuffix')}</span>
+                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{formatUrduDateShort(new Date(c.created_at))} · {c.seats} {t('mv.seatsSuffix')}</span>
                     <span className="font-sans text-[12px] font-bold text-[#166534] ltr-num">₨{fmt(Number(c.amount_pkr))}</span>
                   </div>
                 ))}
@@ -2321,6 +2399,40 @@ function DriveOperationsPageInner() {
         </div>
       )}
 
+      {showEndTripConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-[96] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowEndTripConfirm(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#c73c3c' }}>
+              <p className="font-sans text-[14px] font-bold text-white">{t('dr.endTripConfirmHeading')}</p>
+              <button onClick={() => setShowEndTripConfirm(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3">
+              <p className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripConfirmSubHint')}</p>
+              <div className="rounded-2xl p-3.5 flex flex-col gap-2.5" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripOnboardLabel')}</span>
+                  <span className="font-sans text-[14px] font-bold ltr-num">{onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripCashLabel')}</span>
+                  <span className="font-sans text-[14px] font-bold ltr-num" style={{ color: '#166534' }}>₨{fmt(chalan?.cash_collected_pkr ?? 0)}</span>
+                </div>
+                {masterChallan && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripChallanLabel')}</span>
+                    <span className="font-sans text-[14px] font-bold ltr-num">{masterChallan.closed_stops} / {masterChallan.total_stops}</span>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => setShowEndTripConfirm(false)} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer" style={{ background: '#fff', border: '1px solid #e2ded0', color: '#16221c' }}>{t('action.cancel')}</button>
+                <button onClick={endTripNow} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* My Profile, 2026-12-05: matches the reference mockup's own
           Profile screen, reached from the header's account icon
           instead of navigating away to /portal/account (that page is a
@@ -2358,7 +2470,7 @@ function DriveOperationsPageInner() {
                     {tripHistory.length === 0 ? <p className="font-sans text-[11.5px] text-[#94a3b8] py-2">{t('dr.noTripHistoryHint')}</p> : tripHistory.map((h, i) => (
                       <div key={i} className="py-2">
                         <p className="font-sans text-[12px] font-semibold">{h.origin} → {h.destination}</p>
-                        <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{new Date(h.started_at).toLocaleDateString()}</p>
+                        <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{formatUrduDateShort(new Date(h.started_at))}</p>
                       </div>
                     ))}
                   </div>

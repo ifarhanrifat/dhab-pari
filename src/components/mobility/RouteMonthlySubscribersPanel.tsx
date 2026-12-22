@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
@@ -131,7 +132,7 @@ export function RouteMonthlySubscribersPanel({ routeId, onClose }: { routeId: st
                     <p className="font-sans text-[10.5px] text-[#64748b] truncate">{s.stop_label ?? '—'} · ₨{fmt(s.monthly_fee_pkr)}</p>
                     {s.status === 'pending_cancellation' && s.scheduled_cancellation_at && (
                       <p className="font-sans text-[10px] font-bold text-amber-700 flex items-center gap-1 mt-0.5">
-                        <Clock size={10} /> {t('mv.pendingCancellationLabel').replace('{date}', new Date(s.scheduled_cancellation_at).toLocaleDateString())}
+                        <Clock size={10} /> {t('mv.pendingCancellationLabel').replace('{date}', formatUrduDateShort(new Date(s.scheduled_cancellation_at), false, true))}
                       </p>
                     )}
                   </div>

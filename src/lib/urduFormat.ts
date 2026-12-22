@@ -23,3 +23,47 @@ export function formatUrduTime(time: string): string {
   h = h % 12 || 12
   return `${toUrduDigits(h)}:${mStr} ${suffix}`
 }
+
+// Same 7 day names Section 5's terminal-schedule board already uses via
+// i18n (mv.dayShort.0..6) -- kept here too, as a plain array, for call
+// sites that only have a JS Date and no t() handy (reusing the i18n key
+// elsewhere; this isn't a competing second source of the same strings,
+// just the non-React-context version of the identical wording).
+const WEEKDAY_UR = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ']
+
+// Design-brief rule: dates read "22 دسمبر", never the browser's own
+// locale default (toLocaleDateString(undefined, ...) silently falls back
+// to the device's system locale -- en-US on most phones -- so an
+// otherwise all-Urdu screen got "Mon, 5 Jan" stamped on it mid-sentence).
+export function formatUrduDateShort(date: Date, withWeekday = false, withYear = false): string {
+  let out = `${toUrduDigits(date.getDate())} ${MONTH_UR[date.getMonth()]}`
+  if (withYear) out += ` ${toUrduDigits(date.getFullYear())}`
+  return withWeekday ? `${WEEKDAY_UR[date.getDay()]}، ${out}` : out
+}
+
+// Design-brief rule: times read "9:00 PM" in Latin/ltr-num on an Urdu
+// screen (tabular figures, same convention the rest of the app already
+// uses for numbers) -- distinct from formatUrduTime above, which spells
+// the half out in Urdu (شام/صبح) for narrative/document text.
+export function formatTime12(date: Date): string {
+  let h = date.getHours()
+  const suffix = h >= 12 ? 'PM' : 'AM'
+  h = h % 12 || 12
+  return `${h}:${String(date.getMinutes()).padStart(2, '0')} ${suffix}`
+}
+
+// Design-brief rule: durations read "2 گھنٹے 10 منٹ", never raw minutes
+// or a 21:00:00-style interval string.
+export function formatUrduDuration(totalMinutes: number): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  const h = Math.floor(m / 60)
+  const rem = m % 60
+  if (h === 0) return `${toUrduDigits(rem)} منٹ`
+  if (rem === 0) return `${toUrduDigits(h)} گھنٹے`
+  return `${toUrduDigits(h)} گھنٹے ${toUrduDigits(rem)} منٹ`
+}
+
+// Design-brief rule: money reads "₨3,500" everywhere, tabular/ltr.
+export function formatPkr(amount: number): string {
+  return `₨${Math.round(amount).toLocaleString('en-US')}`
+}

@@ -71,7 +71,7 @@ export default function FleetReportsPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(today())
 
-  const [pl, setPl] = useState<{ vehicles: FleetVehicleSummary[]; fleet_today_profit_pkr: number; fleet_month_profit_pkr: number } | null>(null)
+  const [pl, setPl] = useState<{ vehicles: FleetVehicleSummary[]; fleet_today_profit_pkr: number; fleet_month_profit_pkr: number; cash_in_counters_pkr?: number; cash_with_drivers_pkr?: number } | null>(null)
   const [expenses, setExpenses] = useState<ExpenseTxn[]>([])
   const [salaries, setSalaries] = useState<SalaryTxn[]>([])
   const [ledgerLines, setLedgerLines] = useState<LedgerTxn[]>([])
@@ -245,6 +245,17 @@ export default function FleetReportsPage() {
             <div className="grid grid-cols-2 gap-2 p-2.5 border-b border-[#f1f5f9] bg-[#F9F9F6]">
               <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_today_profit_pkr ?? 0)}`} />
               <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} />
+              {/* Fix-list, 2026-12-22: "P&L shows ₨0 while counters hold
+                  ₨14,500" -- today/month profit is correctly a flow
+                  metric (revenue recognized IN that period) and a
+                  counter's uncollected cash from an earlier period
+                  rightly doesn't count as this period's profit; the
+                  real gap was that balance being invisible anywhere on
+                  this same report. These two are a running balance, not
+                  a flow -- shown here, clearly separate, not folded
+                  into the profit figures above. */}
+              <FleetStat label={t('mv.cashWithTerminalsLabel')} icon="₨" value={`₨${fmt(pl?.cash_in_counters_pkr ?? 0)}`} valueClassName={(pl?.cash_in_counters_pkr ?? 0) > 0 ? 'text-[#b45309]' : undefined} />
+              <FleetStat label={t('mv.cashWithDriversLabel')} icon="₨" value={`₨${fmt(pl?.cash_with_drivers_pkr ?? 0)}`} valueClassName={(pl?.cash_with_drivers_pkr ?? 0) > 0 ? 'text-[#b45309]' : undefined} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-start border-collapse">

@@ -10,6 +10,7 @@ import { Fuel, FileImage, Plus, History } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -24,7 +25,7 @@ function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return formatUrduDateShort(new Date(iso))
 }
 
 export default function FleetExpensesPage() {
@@ -147,7 +148,7 @@ export default function FleetExpensesPage() {
               <FleetFormField label={t('mv.attributeToTripLabel')} full>
                 <select value={routeRunId} onChange={(e) => setRouteRunId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                   <option value="">—</option>
-                  {recentRuns.map((r) => <option key={r.id} value={r.id}>{r.vehicle_routes?.origin} → {r.vehicle_routes?.destination} · {new Date(r.started_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</option>)}
+                  {recentRuns.map((r) => <option key={r.id} value={r.id}>{r.vehicle_routes?.origin} → {r.vehicle_routes?.destination} · {fmtDate(r.started_at)}</option>)}
                 </select>
               </FleetFormField>
             )}
