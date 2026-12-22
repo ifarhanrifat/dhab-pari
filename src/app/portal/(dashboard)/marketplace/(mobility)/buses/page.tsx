@@ -153,6 +153,13 @@ export default function BusesPage() {
   const [activeTab, setActiveTab] = useState<'departure' | 'return'>('departure')
   const [departureBooked, setDepartureBooked] = useState(false)
   const [returnBooked, setReturnBooked] = useState(false)
+  // Real gap found live, 2026-12-22: booking a round trip is two
+  // separate transactions (departure, then return) with no combined
+  // total shown anywhere -- a rider had no easy way to see what the
+  // whole round trip actually cost. No discount applied here -- this
+  // is a display-only summary of the two already-charged amounts,
+  // not a new fare rule.
+  const [legFares, setLegFares] = useState<{ departure?: number; return?: number }>({})
   const [bookingLegTab, setBookingLegTab] = useState<'departure' | 'return' | null>(null)
   const [ownReturnLegRouteId, setOwnReturnLegRouteId] = useState<string | null>(null)
   // Real bug, 2026-11-27: hardcoded to returnDate, which is always
@@ -219,14 +226,21 @@ export default function BusesPage() {
     const sameCity = (a: string, key: string) => a.trim().toLowerCase() === key
     const dates = tripType === 'roundtrip' && returnDate ? [departDate, returnDate] : [departDate]
     supabase.from('ride_bookings')
-      .select('travel_date, direction, vehicle_routes(origin, destination)')
+      .select('travel_date, direction, total_amount_pkr, vehicle_routes(origin, destination)')
       .eq('portal_user_id', user.id).in('travel_date', dates).in('status', ['announced', 'confirmed'])
       .then(({ data }) => {
-        const rows = (data ?? []) as unknown as { travel_date: string; direction: string; vehicle_routes: { origin: string; destination: string } | null }[]
-        const hasLeg = (fromKey: string, toKey: string, date: string) => rows.some((row) =>
+        const rows = (data ?? []) as unknown as { travel_date: string; direction: string; total_amount_pkr: number; vehicle_routes: { origin: string; destination: string } | null }[]
+        const legRows = (fromKey: string, toKey: string, date: string) => rows.filter((row) =>
           row.travel_date === date && row.vehicle_routes && sameCity(row.vehicle_routes.origin, fromKey) && sameCity(row.vehicle_routes.destination, toKey))
-        if (hasLeg(fromCity, toCity, departDate)) setDepartureBooked(true)
-        if (tripType === 'roundtrip' && returnDate && hasLeg(toCity, fromCity, returnDate)) setReturnBooked(true)
+        const hasLeg = (fromKey: string, toKey: string, date: string) => legRows(fromKey, toKey, date).length > 0
+        if (hasLeg(fromCity, toCity, departDate)) {
+          setDepartureBooked(true)
+          setLegFares((f) => ({ ...f, departure: legRows(fromCity, toCity, departDate).reduce((sum, r) => sum + r.total_amount_pkr, 0) }))
+        }
+        if (tripType === 'roundtrip' && returnDate && hasLeg(toCity, fromCity, returnDate)) {
+          setReturnBooked(true)
+          setLegFares((f) => ({ ...f, return: legRows(toCity, fromCity, returnDate).reduce((sum, r) => sum + r.total_amount_pkr, 0) }))
+        }
       })
   }, [user, searched, fromCity, toCity, departDate, returnDate, tripType])
 
@@ -384,7 +398,7 @@ export default function BusesPage() {
   const resetSearch = () => {
     setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(new Date().toISOString().slice(0, 10)); setReturnDate('')
     setSeatsWanted(1); setServiceClassFilter(null); setSearched(false); setActiveTab('departure')
-    setDepartureBooked(false); setReturnBooked(false)
+    setDepartureBooked(false); setReturnBooked(false); setLegFares({})
   }
 
   const handleLegBooked = () => {
@@ -735,7 +749,7 @@ export default function BusesPage() {
               )
             )}
 
-            <button onClick={() => { setSearched(true); setActiveTab('departure'); setDepartureBooked(false); setReturnBooked(false) }} disabled={!canSearch}
+            <button onClick={() => { setSearched(true); setActiveTab('departure'); setDepartureBooked(false); setReturnBooked(false); setLegFares({}) }} disabled={!canSearch}
               className="w-full h-11 rounded-xl bg-[#166534] text-white font-sans text-[14px] font-bold cursor-pointer disabled:opacity-40 flex items-center justify-center gap-2">
               <Search size={16} /> {t('bus.searchBtn')}
             </button>
@@ -816,6 +830,12 @@ export default function BusesPage() {
               </div>
               {activeTab === 'departure' && !departureBooked && (
                 <p className="font-sans text-[11px] text-[#64748b] -mt-1.5">{t('bus.bookDepartureFirstHint')}</p>
+              )}
+              {departureBooked && returnBooked && legFares.departure != null && legFares.return != null && (
+                <p className="font-sans text-[12px] font-semibold text-[#166534] bg-[#F0FDF4] rounded-lg px-3 py-2 -mt-1.5">
+                  {t('bus.roundTripTotalLabel')} ₨{fmt(legFares.departure + legFares.return)}
+                  <span className="font-normal text-[#4a564e]"> ({t('bus.departureTabLabel')} ₨{fmt(legFares.departure)} + {t('bus.returnTabLabel2')} ₨{fmt(legFares.return)})</span>
+                </p>
               )}
             </>
           )}
