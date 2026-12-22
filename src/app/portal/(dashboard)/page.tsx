@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { HeartHandshake, Droplets, Repeat, ArrowRight, HandCoins, HandHeart, Wallet } from 'lucide-react'
@@ -66,9 +67,24 @@ const CATEGORY_LABEL: Record<string, string> = {
   sports: 'pj.catSports', training: 'pj.catTraining',
 }
 
+// Second fix-list item 2: "Each role opens on its own screen after
+// sign-in." Today every signed-in portal user, transport staff included,
+// lands here (the donor/villager home) and has to find their way into
+// the fleet section themselves. my_fleet_landing_role() covers drivers
+// too (my_managed_fleet() deliberately excludes them), and returns null
+// for the fleet owner -- an owner is typically also a real donor/
+// villager, so their landing stays this page, same as before.
+const FLEET_LANDING_PATH: Record<string, string> = {
+  driver: '/portal/drive',
+  terminal_staff: '/portal/fleet/bookings',
+  accountant: '/portal/fleet/cash',
+  fleet_manager: '/portal/fleet',
+}
+
 export default function PortalDashboardPage() {
   const { t, isUrdu } = useLocale()
   const { user, loading } = usePortalUser()
+  const router = useRouter()
   const [totalDonated, setTotalDonated] = useState(0)
   const [waterOutstanding, setWaterOutstanding] = useState(0)
   const [activeRecurring, setActiveRecurring] = useState(0)
@@ -83,6 +99,14 @@ export default function PortalDashboardPage() {
   // accounts() returns empty), this tile just never checked the same
   // thing before deciding to show itself.
   const [hasCredit, setHasCredit] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    createClient().rpc('my_fleet_landing_role').then(({ data }) => {
+      const dest = FLEET_LANDING_PATH[data as string]
+      if (dest) router.replace(dest)
+    })
+  }, [user, router])
 
   useEffect(() => {
     if (!user) return

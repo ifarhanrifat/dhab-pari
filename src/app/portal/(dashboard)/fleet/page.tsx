@@ -130,6 +130,7 @@ export default function FleetDashboardPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [fleetName, setFleetName] = useState('')
   const [isOwner, setIsOwner] = useState(false)
+  const [role, setRole] = useState<string | null>(null)
   // Real leak found live, 2026-11-30: this dashboard (schedule board, live
   // map, and the quick-link cards below) was built for bus/route fleets
   // and shown unconditionally — a machinery-only fleet saw a route
@@ -177,10 +178,11 @@ export default function FleetDashboardPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string; name: string; is_owner: boolean } | null
+    const f = mine as { fleet_id: string; name: string; is_owner: boolean; role?: string | null } | null
     setFleetId(f?.fleet_id ?? null)
     setFleetName(f?.name ?? '')
     setIsOwner(f?.is_owner ?? false)
+    setRole(f?.role ?? null)
     if (f) {
       const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }] = await Promise.all([
         supabase.rpc('fleet_dashboard_summary'),
@@ -367,6 +369,13 @@ export default function FleetDashboardPage() {
   const totalFleetCount = schedule.length
   const openIssuesCount = docAlerts.length + attentionVehicles.length
   const fmtShort = (n: number) => n >= 1000000 ? `₨${(n / 1000000).toFixed(2)}M` : `₨${fmt(n)}`
+  // 2026-12-23: second fix-list item 2/3 — terminal staff and accountant
+  // used to see this same owner overview (profit tiles, "Fleet P&L",
+  // "post new route"/"add machine") with nothing hidden; fleet manager's
+  // own spec explicitly excludes profit/payouts/bank details, so it isn't
+  // just the two narrower roles that need this gate.
+  const canSeeProfit = isOwner || role === 'accountant'
+  const canManageFleetOps = isOwner || role === 'fleet_manager'
 
   return (
     <div className="flex flex-col gap-3">
@@ -381,15 +390,17 @@ export default function FleetDashboardPage() {
           <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.operationalPositionForLabel')} {todayFormatted}.</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <Link href="/portal/fleet/reports" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] bg-white font-sans text-[11px] font-bold text-[#334155]">
-            <Bus size={12} /> {t('mv.fleetPLHeading')}
-          </Link>
-          {hasRouteVehicles && (
+          {canSeeProfit && (
+            <Link href="/portal/fleet/reports" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] bg-white font-sans text-[11px] font-bold text-[#334155]">
+              <Bus size={12} /> {t('mv.fleetPLHeading')}
+            </Link>
+          )}
+          {canManageFleetOps && hasRouteVehicles && (
             <Link href="/portal/my-vehicle/routes" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
               <Plus size={12} /> {t('mv.postRouteBtn')}
             </Link>
           )}
-          {hasEquipmentVehicles && (
+          {canManageFleetOps && hasEquipmentVehicles && (
             <Link href="/portal/fleet/machinery" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
               <Plus size={12} /> {t('mv.addMachineBtn')}
             </Link>
@@ -420,7 +431,7 @@ export default function FleetDashboardPage() {
       {/* Profit kept, just demoted from the primary 4-stat row to its
           own secondary line — still real data (fleet_dashboard_
           summary, unchanged), just not where the mockup puts it. */}
-      {pl && pl.vehicles.length > 0 && (
+      {canSeeProfit && pl && pl.vehicles.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
           <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_today_profit_pkr)}`} />
           <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_month_profit_pkr)}`} />

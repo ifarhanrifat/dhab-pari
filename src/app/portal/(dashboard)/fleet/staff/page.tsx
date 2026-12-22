@@ -835,9 +835,17 @@ export default function FleetStaffPage() {
                       <td className="font-sans text-[11.5px] font-semibold text-[#1e293b] px-3.5 py-2">{t(`mv.role.${role}`)}</td>
                       {PERMISSION_MODULES.map((module) => {
                         const perm = permissions.find((p) => p.role === role && p.module === module)
+                        // 2026-12-23: second fix-list item 8 — cash settlement
+                        // is the accountant's main job, not an extra the owner
+                        // has to remember to grant; fleet_staff_role_has_permission
+                        // now always allows it server-side regardless of this
+                        // stored flag, so the checkbox here just reflects that
+                        // reality instead of implying a toggle that has no effect.
+                        const isAccountantCashAlwaysOn = role === 'accountant' && module === 'cash'
                         return (
                           <td key={module} className="text-center py-2">
-                            <input type="checkbox" checked={perm?.can_edit ?? false} onChange={(e) => togglePermission(role, module, e.target.checked)} className="cursor-pointer accent-[#166534]" />
+                            <input type="checkbox" checked={isAccountantCashAlwaysOn ? true : (perm?.can_edit ?? false)} disabled={isAccountantCashAlwaysOn}
+                              onChange={(e) => togglePermission(role, module, e.target.checked)} className="cursor-pointer accent-[#166534] disabled:opacity-60" />
                           </td>
                         )
                       })}
@@ -852,6 +860,7 @@ export default function FleetStaffPage() {
                 re-enables it for that role on this fleet. The other 3
                 roles were never restricted, so toggling it for them is
                 a no-op — stated plainly rather than hidden. */}
+            <p className="font-sans text-[10.5px] text-[#64748b] px-3.5">{t('mv.accountantCashAlwaysOnHint')}</p>
             <p className="font-sans text-[10.5px] text-[#64748b] px-3.5">{t('mv.bookingsPermHint')}</p>
             {/* 2026-11-21: real gap found live — every non-driver staff
                 role could edit a route's schedule or close/relaunch it

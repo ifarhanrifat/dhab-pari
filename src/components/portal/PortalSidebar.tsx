@@ -217,6 +217,34 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
   { href: '/portal/fleet/reports', label: 'Reports', tKey: 'mv.fleetPLHeading', icon: BarChart3 },
 ]
 
+// Second fix-list item 2/3: each fleet role now sees only its own slice
+// of the 18-item admin menu instead of the owner's full list. Driver gets
+// none of this at all (their own screen is /portal/drive, a separate nav
+// entry entirely). Expressed as an allow/deny filter over the already-
+// built list rather than a second copy of fleetChildren, so the route/
+// equipment gating above still applies first.
+const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/fleet/invite', '/portal/fleet/cash', '/portal/fleet/reports'])
+const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/terminal-schedule', '/portal/fleet/bookings', '/portal/fleet/cash'])
+const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/cash', '/portal/fleet/expenses', '/portal/fleet/reports', '/portal/fleet/bookings'])
+// 2026-12-23: second fix-list item 2 -- portal_sidebar_badges() buckets
+// notifications by split_part(link, '/', 2), which collapses every
+// /portal/fleet/* link onto the single key "fleet" -- so one aggregate
+// unread count got broadcast onto all ~18 fleet nav items at once ("every
+// fleet link shows the same 90 new"). Mirrors that migration's new
+// "fleet/<subpage>" bucketing so each link only shows its own count.
+const badgeKeyFor = (href: string) => {
+  const segs = href.split('/')
+  return segs[2] === 'fleet' && segs[3] ? `fleet/${segs[3]}` : (segs[2] ?? '')
+}
+const fleetChildrenForRole = (role: string | null, fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean): LeafItem[] => {
+  const all = fleetChildren(fleetName, hasRoute, hasEquipment)
+  if (role === 'driver') return []
+  if (role === 'terminal_staff') return all.filter((item) => TERMINAL_STAFF_ALLOWED_HREFS.has(item.href))
+  if (role === 'accountant') return all.filter((item) => ACCOUNTANT_ALLOWED_HREFS.has(item.href))
+  if (role === 'fleet_manager') return all.filter((item) => !FLEET_MANAGER_HIDDEN_HREFS.has(item.href))
+  return all
+}
+
 interface PortalSidebarProps {
   mobileOpen?: boolean
   onMobileClose?: () => void
@@ -234,6 +262,11 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   const [hasFleet, setHasFleet] = useState(false)
   const [fleetName, setFleetName] = useState('')
   const [fleetRoleLabel, setFleetRoleLabel] = useState('')
+  // 'owner' | 'fleet_manager' | 'terminal_staff' | 'accountant' | 'driver' | null
+  // -- drives which fleetChildren links render at all (second fix-list
+  // item 2/3: drivers/terminal staff/accountant used to see the owner's
+  // full 18-item admin menu).
+  const [fleetRole, setFleetRole] = useState<string | null>(null)
   // Default true for both — an empty/unresolved fleet shows every item
   // rather than flashing a stripped-down nav before the vehicles query
   // below resolves.
@@ -312,6 +345,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       const isOwner = !!(managed.data as { is_owner?: boolean } | null)?.is_owner
       const staffRole = (fleetStaff.data?.[0] as { role?: string } | undefined)?.role
       setFleetRoleLabel(isOwner && (fleetOwner.data?.length ?? 0) > 0 ? 'mv.fleetOwnerRoleLabel' : staffRole ? `mv.role.${staffRole}` : '')
+      setFleetRole(isOwner && (fleetOwner.data?.length ?? 0) > 0 ? 'owner' : staffRole ?? null)
 
       const managedFleetId = (managed.data as { fleet_id?: string } | null)?.fleet_id
       if (inFleet && managedFleetId) {
@@ -396,7 +430,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
+        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -411,7 +445,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // independently visible.
   if (hasFleet && hasOwnVehicle) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || 'My Fleet', tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -473,8 +507,14 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
           </div>
         )}
         <div className="min-w-0">
-          <p className="text-white text-[14px] font-sans font-semibold truncate">{user?.full_name ?? t('action.loading')}</p>
-          <p className="text-white/60 text-[12px] font-sans">{user?.mobile ?? ''}</p>
+          {/* 2026-12-23: second fix-list item 2 -- a name/phone number is
+              always LTR content; under the Urdu row's dir="rtl", the
+              browser's own truncate ellipsis clips from the visual left
+              instead of the right ("f Karachi Counter" missing its own
+              "Staf" prefix). Forcing ltr on just these two lines fixes
+              that without touching the row's own icon/spacing mirroring. */}
+          <p dir="ltr" className="text-white text-[14px] font-sans font-semibold truncate text-left">{user?.full_name ?? t('action.loading')}</p>
+          <p dir="ltr" className="text-white/60 text-[12px] font-sans text-left">{user?.mobile ?? ''}</p>
           {fleetRoleLabel && <p className="text-dp2-gold text-[10.5px] font-sans font-bold mt-0.5">{t(fleetRoleLabel)}</p>}
         </div>
       </Link>
@@ -493,10 +533,10 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               <ArrowLeftCircle size={15} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{t('nav.backToPortalMenu')}</span>
             </Link>
-            {fleetChildren(fleetName, fleetHasRouteVehicles, fleetHasEquipment).map((item, idx) => {
+            {fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
-              const count = badges[item.href.split('/')[2] ?? ''] ?? 0
+              const count = badges[badgeKeyFor(item.href)] ?? 0
               const liveCount = item.href === '/portal/fleet/live-map' ? fleetLiveCounts?.transmitting
                 : item.href === '/portal/fleet/dispatch' ? fleetLiveCounts?.departuresToday
                 : undefined
@@ -512,7 +552,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                       isActive ? 'bg-dp2-gold text-slate-900 font-bold' : 'text-white/80 hover:bg-dp2-primary-dark hover:text-white'
                     }`}>
                     <Icon size={18} className="me-3 shrink-0" />
-                    <span className="min-w-0 truncate">{item.tKey ? t(item.tKey, item.label) : item.label}</span>
+                    <span className="min-w-0 truncate" dir={item.href === '/portal/fleet' ? 'ltr' : undefined}>{item.tKey ? t(item.tKey, item.label) : item.label}</span>
                     {count > 0 ? (
                       <span className="ms-auto shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${count} new`}>
                         {count > 99 ? '99+' : count}
@@ -532,7 +572,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
             const GroupIcon = entry.icon
             const expanded = openGroup === entry.groupKey
             const groupIsActiveCollapsed = !expanded && entry.children.some((c) => c.href === activeHref)
-            const groupBadgeTotal = entry.children.reduce((sum, c) => sum + (badges[c.href.split('/')[2] ?? ''] ?? 0), 0)
+            const groupBadgeTotal = entry.children.reduce((sum, c) => sum + (badges[badgeKeyFor(c.href)] ?? 0), 0)
             return (
               <div key={entry.groupKey}>
                 <button
@@ -545,7 +585,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                   aria-expanded={expanded}
                 >
                   <GroupIcon size={18} className="me-3 shrink-0" />
-                  <span className="min-w-0 truncate">{t(entry.tKey, entry.label)}</span>
+                  <span className="min-w-0 truncate" dir={entry.groupKey === 'fleet' ? 'ltr' : undefined}>{t(entry.tKey, entry.label)}</span>
                   {groupBadgeTotal > 0 && (
                     <span className="ms-auto me-1.5 shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${groupBadgeTotal} new`}>
                       {groupBadgeTotal > 99 ? '99+' : groupBadgeTotal}
@@ -558,7 +598,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                     {entry.children.map((item, idx) => {
                       const Icon = item.icon
                       const isActive = item.href === activeHref
-                      const count = badges[item.href.split('/')[2] ?? ''] ?? 0
+                      const count = badges[badgeKeyFor(item.href)] ?? 0
                       // 2026-11-18: the mockup shows a live-looking count
                       // next to "Live fleet map" and "Schedules &
                       // dispatch" specifically — a real, non-alarm pill
@@ -580,7 +620,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                               isActive ? 'bg-dp2-gold text-slate-900 font-bold' : 'text-white/70 hover:bg-dp2-primary-dark hover:text-white'
                             }`}>
                             <Icon size={16} className="me-3 shrink-0" />
-                            <span className="min-w-0 truncate">{item.tKey ? t(item.tKey, item.label) : item.label}</span>
+                            <span className="min-w-0 truncate" dir={item.href === '/portal/fleet' ? 'ltr' : undefined}>{item.tKey ? t(item.tKey, item.label) : item.label}</span>
                             {count > 0 ? (
                               <span className="ms-auto shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${count} new`}>
                                 {count > 99 ? '99+' : count}
@@ -603,7 +643,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
           const item = entry
           const Icon = item.icon
           const isActive = item.href === activeHref
-          const count = badges[item.href.split('/')[2] ?? ''] ?? 0
+          const count = badges[badgeKeyFor(item.href)] ?? 0
           return (
             <Link key={item.href} href={item.href} onClick={onMobileClose}
               className={`flex items-center px-4 py-3 mx-2 rounded-xl transition-all text-[15px] font-sans ${
