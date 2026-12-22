@@ -61,6 +61,12 @@ export default function FleetReportsPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [fleetName, setFleetName] = useState('')
   const [isOwner, setIsOwner] = useState(false)
+  const [role, setRole] = useState<string | null>(null)
+  // 2026-12-23: reports/P&L were readable by any fleet_staff role (fixed
+  // server-side in migration 1136) — this mirrors that same owner-or-
+  // accountant rule client-side so the page shows a clear message instead
+  // of a raw RPC error for every other role.
+  const canSeeReports = isOwner || role === 'accountant'
   const [reportType, setReportType] = useState<ReportType>('pl')
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(today())
@@ -76,13 +82,14 @@ export default function FleetReportsPage() {
     if (!user) return
     (async () => {
       const { data: mine } = await supabase.rpc('my_managed_fleet')
-      const f = mine as { fleet_id: string; name: string; is_owner: boolean } | null
+      const f = mine as { fleet_id: string; name: string; is_owner: boolean; role: string | null } | null
       setFleetId(f?.fleet_id ?? null)
       setFleetName(f?.name ?? '')
       setIsOwner(f?.is_owner ?? false)
-      if (f) {
+      setRole(f?.role ?? null)
+      if (f && (f.is_owner || f.role === 'accountant')) {
         const [{ data: plData }, { data: exp }, { data: ledger }] = await Promise.all([
-          supabase.rpc('fleet_dashboard_summary'),
+          supabase.rpc('fleet_pl_report', { p_fleet_id: f.fleet_id }),
           supabase.rpc('fleet_expense_transactions', { p_fleet_id: f.fleet_id }),
           supabase.rpc('fleet_commission_ledger_lines', { p_fleet_id: f.fleet_id }),
         ])
@@ -108,9 +115,9 @@ export default function FleetReportsPage() {
   }, [user])
 
   useEffect(() => {
-    if (!fleetId || reportType !== 'bookings') return
+    if (!fleetId || reportType !== 'bookings' || !canSeeReports) return
     supabase.rpc('fleet_booking_summary', { p_fleet_id: fleetId, p_from: from, p_to: to }).then(({ data }) => setBookingSummary((data ?? []) as BookingSummaryRow[]))
-  }, [fleetId, reportType, from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fleetId, reportType, from, to, canSeeReports]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inRange = (iso: string) => iso >= from && iso <= to
   const visibleExpenses = useMemo(() => expenses.filter((e) => inRange(e.expense_date)), [expenses, from, to])
@@ -138,6 +145,7 @@ export default function FleetReportsPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
+  if (!canSeeReports) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.reportsOwnerAccountantOnlyHint')}</p>
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex flex-col gap-3">

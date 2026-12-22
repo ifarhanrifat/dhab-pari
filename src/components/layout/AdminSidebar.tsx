@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   Wheat,
   Sprout,
@@ -280,7 +280,6 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileOpen = false, onMobileClose }: AdminSidebarProps) {
   const pathname = usePathname()
-  const router = useRouter()
   const supabase = createClient()
   const [profile, setProfile] = useState<{
     full_name: string; role: string; secondary_role: string | null; can_collect_payments: boolean
@@ -334,9 +333,11 @@ export function AdminSidebar({ mobileOpen = false, onMobileClose }: AdminSidebar
   }, [supabase, pathname])
 
   const handleLogout = async () => {
+    // Same stale-singleton/router-cache fix as PortalSidebar's handleLogout
+    // and the login pages — hard-navigate so no cached profile data from
+    // this session survives into the next sign-in.
     await supabase.auth.signOut()
-    router.push('/admin/login')
-    router.refresh()
+    window.location.href = '/admin/login'
   }
 
   const isLeafVisible = (item: LeafItem) => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -225,7 +225,6 @@ interface PortalSidebarProps {
 export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSidebarProps) {
   const { user } = usePortalUser()
   const pathname = usePathname()
-  const router = useRouter()
   const supabase = createClient()
   const { t, isUrdu } = useLocale()
   const [badges, setBadges] = useState<Record<string, number>>({})
@@ -358,9 +357,15 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   }, [supabase, user, pathname])
 
   const handleLogout = async () => {
+    // Real bug, 2026-12-22: router.push + router.refresh left the next
+    // sign-in's sidebar showing this session's cached profile fields
+    // (e.g. a previous driver's name next to the new fleet owner's own
+    // phone number) — same stale-singleton/router-cache issue already
+    // fixed for the login pages (see src/app/portal/login/page.tsx) by
+    // hard-navigating instead. Sign-out needs the same hard reload so
+    // nothing from this session survives into the next sign-in.
     await supabase.auth.signOut()
-    router.push('/portal/login')
-    router.refresh()
+    window.location.href = '/portal/login'
   }
 
   const isLeafVisible = (item: LeafItem) =>
