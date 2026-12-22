@@ -1018,7 +1018,13 @@ export default function MyVehicleRoutesPage() {
               </FleetFormField>
             )}
           </FleetFormGrid>
-          {totalSeats != null && (
+          {/* Retest found (2026-12-22): this note describes the
+              non-fleet branch's total/seats division (mk.totalFareLabel
+              below), which doesn't happen for a fleet route -- the
+              fleet branch's own field already takes a per-seat fare
+              directly. Showing it unconditionally contradicted the
+              fleet branch's own per-seat label/placeholder/hint. */}
+          {!isFleetRouteForm && totalSeats != null && (
             <p className="font-sans text-[10.5px] text-[#64748b] -mt-1">{t('mv.yourVehicleSeatsNote').replace('{n}', String(totalSeats))}</p>
           )}
           {!isFleetRouteForm && !form.is_monthly_fixed && routeFairPerSeat != null && (

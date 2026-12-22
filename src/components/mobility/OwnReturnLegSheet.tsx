@@ -190,8 +190,15 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
                     (segmentFraction's 1 - route_fraction_remaining(...)
                     is ~0 there). Same fix as RouteDetailPanel.tsx's
                     board-stop filter, mirrored for this leg's direction:
-                    exclude the lowest stop_order instead of the highest. */}
-                {stops.filter((s) => s.stop_order > Math.min(...stops.map((x) => x.stop_order))).map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
+                    exclude the lowest stop_order instead of the highest.
+                    Second retest pass, same day: also sort descending --
+                    `stops` comes back in forward travel order, but this
+                    leg travels in the opposite direction, so the list
+                    should read in the order the bus actually reaches
+                    each stop on the way back, not the outbound order. */}
+                {stops.filter((s) => s.stop_order > Math.min(...stops.map((x) => x.stop_order)))
+                  .sort((a, b) => b.stop_order - a.stop_order)
+                  .map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
               </select>
 
               {available != null && (
