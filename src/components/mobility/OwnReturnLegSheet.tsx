@@ -181,7 +181,17 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mv.pickBoardStopLabel')}</label>
               <select value={boardStopId ?? ''} onChange={(e) => setBoardStopId(e.target.value || null)} className="input-field">
                 <option value="">{t('mv.pickBoardStopLabel')}</option>
-                {stops.map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
+                {/* Real bug found live, 2026-12-22 (retest): this sheet
+                    books the RETURN leg, which runs from the route's own
+                    forward destination back to its forward origin -- so
+                    boarding at the route's forward-origin stop (lowest
+                    stop_order) means riding zero remaining distance,
+                    which is exactly what made the fare show as Rs 0
+                    (segmentFraction's 1 - route_fraction_remaining(...)
+                    is ~0 there). Same fix as RouteDetailPanel.tsx's
+                    board-stop filter, mirrored for this leg's direction:
+                    exclude the lowest stop_order instead of the highest. */}
+                {stops.filter((s) => s.stop_order > Math.min(...stops.map((x) => x.stop_order))).map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
               </select>
 
               {available != null && (
@@ -212,7 +222,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
                 <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
               )}
 
-              <button onClick={submit} disabled={submitting || !boardStopId || (isSeatNumbered && selectedSeats.length !== seatsWanted) || available === 0}
+              <button onClick={submit} disabled={submitting || !boardStopId || (isSeatNumbered && selectedSeats.length !== seatsWanted) || available === 0 || (route?.fare_mode !== 'terminal_zone' && total <= 0)}
                 className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 {submitting ? t('mp.placingBooking') : t(isGenuineReturn ? 'mv.bookReturnSeatBtn' : 'mv.bookSeatBtn')}
               </button>

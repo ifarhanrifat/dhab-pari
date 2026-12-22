@@ -1009,7 +1009,7 @@ export default function MyVehicleRoutesPage() {
             </FleetFormField>
             {isFleetRouteForm ? (
               <FleetFormField label={t('mv.baseFareLabel')} full>
-                <input type="number" value={form.total_fare_pkr} onChange={(e) => setForm((f) => ({ ...f, total_fare_pkr: e.target.value }))} placeholder={t('mv.totalFarePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                <input type="number" value={form.total_fare_pkr} onChange={(e) => setForm((f) => ({ ...f, total_fare_pkr: e.target.value }))} placeholder={t('mv.baseFarePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                 <p className="font-sans text-[10.5px] text-[#64748b] mt-1">{t('mv.baseFareHint')}</p>
               </FleetFormField>
             ) : !form.is_monthly_fixed && (

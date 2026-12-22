@@ -162,6 +162,7 @@ const ADDA_EXACT: Record<string, string> = {
   "Go online first — you can't post a new trip while offline.": 'پہلے آن لائن ہوں — آف لائن ہوتے ہوئے آپ نیا سفر پوسٹ نہیں کر سکتے۔',
   "Your vehicle's class is not enabled for rides — ask the committee.": 'آپ کی گاڑی کی قسم کو سواری کے لیے اجازت نہیں — کمیٹی سے پوچھیں۔',
   "Your vehicle's class is not enabled for intercity delivery — ask the committee.": 'آپ کی گاڑی کی قسم کو انٹرسٹی ڈیلیوری کے لیے اجازت نہیں — کمیٹی سے پوچھیں۔',
+  'You already have an active route posted — close it before posting a new one.': 'آپ کا پہلے سے ایک فعال روٹ پوسٹ ہے — نیا روٹ پوسٹ کرنے سے پہلے اسے بند کریں۔',
 }
 
 const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> = [
