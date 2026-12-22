@@ -933,8 +933,20 @@ function DriveOperationsPageInner() {
     if (suitcases > 0) parts.push(`${suitcases} ${t('mv.suitcasesLabel')}`)
     if (smallBags > 0) parts.push(`${smallBags} ${t('mv.smallBagsLabel')}`)
     if (handCarry > 0) parts.push(`${handCarry} ${t('mv.handCarryLabel')}`)
+    const luggageNote = parts.length > 0 ? parts.join(', ') : null
     setBusyId(p.id)
-    const { error } = await supabase.rpc('board_manual_ticket', { p_id: p.id, p_luggage_note: parts.length > 0 ? parts.join(', ') : null })
+    // Real gap found live, 2026-12-22: this desk's board action only ever
+    // called board_manual_ticket (walk-up sales only) -- an online
+    // ('app'-source) booking's row rendered with a status pill but no
+    // action at all, since the buttons below were gated to source ===
+    // 'manual'. board_ride_bookings is the matching RPC for an app
+    // booking; it also implicitly posts the commission for a still-
+    // 'announced' seat (same thing confirm_ride_booking does elsewhere),
+    // so one tap here does both steps -- no separate "Confirm" action
+    // needed at this desk.
+    const { error } = p.source === 'app'
+      ? await supabase.rpc('board_ride_bookings', { p_booking_ids: [p.id], p_luggage_note: luggageNote })
+      : await supabase.rpc('board_manual_ticket', { p_id: p.id, p_luggage_note: luggageNote })
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.passengerBoardedToast'))
@@ -954,7 +966,9 @@ function DriveOperationsPageInner() {
 
   const alightPassenger = async (p: Passenger) => {
     setBusyId(p.id)
-    const { error } = await supabase.rpc('mark_manual_ticket_alighted', { p_id: p.id })
+    const { error } = p.source === 'app'
+      ? await supabase.rpc('mark_ride_booking_alighted', { p_booking_id: p.id, p_source: 'ride_booking' })
+      : await supabase.rpc('mark_manual_ticket_alighted', { p_id: p.id })
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.passengerAlightedToast'))
@@ -1058,7 +1072,7 @@ function DriveOperationsPageInner() {
             {noShow ? t('mv.noShowLabel') : alighted ? t('mv.alightedLabel') : boarded ? t('mv.boardedLabel') : t('mv.awaitingBoardingLabel')}
           </FleetStatusPill>
         </div>
-        {p.source === 'manual' && !noShow && (
+        {!noShow && (
           isBoardingThis ? (
             <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-1.5">
               <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8]">{t('mv.luggageHeading')}</p>
@@ -1075,7 +1089,14 @@ function DriveOperationsPageInner() {
               {!boarded && (
                 <>
                   <button onClick={() => openBoardingLuggage(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50"><CheckCircle2 size={11} /> {t('mv.markBoardedBtn')}</button>
-                  <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
+                  {/* No-show for an online ('app'-source) booking has no
+                      matching RPC yet (mark_manual_ticket_no_show only
+                      covers walk-up sales) -- needs its own migration,
+                      not shipped in this pass. Button stays manual-only
+                      until that lands. */}
+                  {p.source === 'manual' && (
+                    <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
+                  )}
                 </>
               )}
               {boarded && !alighted && (

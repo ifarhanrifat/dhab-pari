@@ -415,8 +415,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // rider cancelling their OWN already-confirmed seat.
     const hint = isConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
     if (!window.confirm(hint)) return
+    // Same reason-collection fix as RideTicketSheet's cancelMySeat.
+    const typedReason = window.prompt(t('mp.cancelReasonPrompt'))?.trim()
     setActionId(bookingId)
-    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: bookingId, p_reason: t('mp.riderCancelledReason') })
+    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
     setActionId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mp.bookingCancelledToast'))

@@ -138,8 +138,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const cancelMySeat = async () => {
     const hint = info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
     if (!window.confirm(hint)) return
+    // Real gap found 2026-12-22: cancelling always sent the same
+    // hardcoded reason string regardless of why the rider actually
+    // cancelled -- window.prompt matches the reason-collection pattern
+    // already used elsewhere in this app (RouteGroupPanel's own
+    // reject/revoke flows). A blank/dismissed prompt still cancels,
+    // just with the generic fallback reason.
+    const typedReason = window.prompt(t('mp.cancelReasonPrompt'))?.trim()
     setCancelling(true)
-    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: t('mp.riderCancelledReason') })
+    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
     setCancelling(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mp.bookingCancelledToast'))
