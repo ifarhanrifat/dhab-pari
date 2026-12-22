@@ -1117,7 +1117,43 @@ function DriveOperationsPageInner() {
   // returns, since the button renders null on its own until a route is
   // actually active.
   if (userLoading || loading) return <><DriverShuffleFloatingButton /><div className="text-center py-12"><LoadingDots /></div></>
-  if (routes.length === 0) return <><DriverShuffleFloatingButton /><p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noVehicleAssignedHint')}</p></>
+  // 2026-12-23: second fix-list item 4 — this used to be one bare line
+  // with no menu at all. A driver account can genuinely have no bus yet
+  // (just invited, or unassigned since) — the real fix isn't to invent
+  // a vehicle, it's to tell them clearly what to do next and give them
+  // a way to reach someone, reusing the same Contact Support/Report
+  // Issue tel:/wa.me buttons already built for the Home tab's Quick
+  // Actions below (site.whatsapp / site.whatsappLink, tenant-wide, no
+  // new backend).
+  if (routes.length === 0) return (
+    <>
+      <DriverShuffleFloatingButton />
+      <div className="flex flex-col items-center gap-3 text-center py-12 px-4">
+        <span className="w-14 h-14 rounded-full bg-[#F0FDF4] text-[#166534] flex items-center justify-center"><Bus size={24} /></span>
+        <div>
+          <p className="font-sans text-[14px] font-bold text-[#1e293b]">{t('mv.noVehicleAssignedHint')}</p>
+          <p className="font-sans text-[12.5px] text-[#64748b] mt-1 max-w-xs mx-auto">{t('dr.noVehicleAskOwnerHint')}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 w-full max-w-xs mt-1">
+          {site.whatsappLink && (
+            <a href={`${site.whatsappLink}?text=${encodeURIComponent(t('dr.noVehicleWhatsappMessageTemplate').replace('{name}', user?.full_name ?? ''))}`}
+              target="_blank" rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer" style={{ background: '#FBF2DE' }}>
+              <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#d4a13c', color: '#2a1c05' }}><MessageCircleQuestion size={18} /></span>
+              <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#8a6416' }}>{t('dr.reportIssueLabel')}</span>
+            </a>
+          )}
+          {site.whatsapp && (
+            <a href={`tel:${site.whatsapp.replace(/[^0-9+]/g, '')}`}
+              className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer" style={{ background: '#EFF6FF' }}>
+              <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#2f6fb0', color: '#fff' }}><Phone size={18} /></span>
+              <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#1d4ed8' }}>{t('dr.contactSupportLabel')}</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </>
+  )
 
   const currentRoute = routes.find((r) => r.id === routeId)
 

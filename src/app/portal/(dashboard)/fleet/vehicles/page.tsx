@@ -73,7 +73,12 @@ const emptyBusForm = { category_id: '', model: '', color: '', vehicle_number: ''
 // count gave no indication of which vehicle a driver actually drives
 // or what route it's currently running.
 function driverWhereLabel(d: FleetDriver, t: (k: string) => string): string {
-  if (!d.primary_vehicle_number) return t('mv.noVehicleAssignedHint')
+  // 2026-12-23: second fix-list item 8 — this borrowed the driver's own
+  // first-person "No vehicle is assigned to you yet." sentence as a
+  // dropdown option qualifier ("QA Driver X · No vehicle is assigned to
+  // you yet."), a sentence written for a very different screen. A short
+  // third-person phrase fits an option label instead.
+  if (!d.primary_vehicle_number) return t('mv.driverUnassignedOptionHint')
   return d.primary_route_label ? `${d.primary_vehicle_number} · ${d.primary_route_label}` : `${d.primary_vehicle_number} · ${t('mv.noActiveRouteHint')}`
 }
 
