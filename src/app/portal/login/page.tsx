@@ -85,7 +85,11 @@ function PortalLoginInner() {
 
       if (res.ok) {
         setFailCount(0)
-        void savePasswordCredential(username.trim(), password)
+        // Awaited, not fire-and-forget: window.location.href below tears
+        // down the page immediately, which would otherwise abort this
+        // async call (and any native "save password?" prompt it triggers)
+        // before it had a chance to run.
+        await savePasswordCredential(username.trim(), password)
         // Real bug, found 2026-12-22: router.push + router.refresh only
         // re-renders server components -- the browser's Supabase client
         // (src/lib/supabase/client.ts) is a module-level singleton that
