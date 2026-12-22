@@ -362,6 +362,15 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.returnSeatHint': 'Join just the trip back, even if you were never on the way out — the fare is based on how far you ride.',
     'mv.noReturnSeatsYetHint': 'No return seats open yet for this date.',
     'mv.bookReturnSeatBtn': 'Book one-way return seat', 'mv.returnSeatBookedToast': 'Return seat booked — Rs {amount}',
+    // Round-trip-specific variants, kept separate from the three keys
+    // above on purpose -- those are for an ad-hoc one-off return leg
+    // (shared/results/travel/RouteGroupPanel), where "bookable one-way"
+    // is correct. A rider who deliberately picked round-trip and already
+    // booked the outbound is not booking "one-way" -- these three read
+    // that way instead.
+    'mv.roundTripReturnHeading': 'Return seat for your round trip',
+    'mv.roundTripReturnSeatsOpenNote': '{n} seat(s) open for your return',
+    'mv.bookRoundTripReturnSeatBtn': 'Book return seat',
     // Distinct from the return-seat keys above on purpose: this same
     // OwnReturnLegSheet also books a scheduled two-way route's reverse
     // direction for someone whose own trip simply runs that way (e.g.
@@ -3488,6 +3497,11 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mp.confirmCancelHint': 'Cancel this seat booking?', 'mp.confirmLateCancelHint': "This is within 2 hours of departure — the driver already turned away other riders for this seat, so cancelling now won't be refunded. Cancel anyway?",
     'mp.lateCancelWarning': 'Inside the 2-hour cutoff — cancelling now will not be refunded.', 'mp.riderCancelledReason': 'Cancelled by rider', 'mp.bookingCancelledToast': 'Booking cancelled.',
     'mp.cancelReasonPrompt': 'Why are you cancelling? (optional)',
+    'mp.cancelScopeHeading': 'Cancel return only, or both?',
+    'mp.cancelScopePaidHint': 'Either way, any confirmed payment for the leg(s) you cancel is reversed the same way a normal cancellation is.',
+    'mp.cancelScopeUnpaidHint': 'Neither leg has been paid yet, so there is nothing to refund — this only cancels the booking(s).',
+    'mp.cancelThisLegOnlyBtn': 'This leg only', 'mp.cancelBothLegsBtn': 'Cancel both',
+    'mp.bothLegsCancelledToast': 'Both legs of your round trip were cancelled.',
     'mp.shopsHeading': 'Shops', 'mp.noShopsListed': 'No shops listed yet.',
     'mp.routesHeading': 'Vehicle Routes', 'mp.noRoutesListed': 'No routes listed yet.',
     'mp.shopsPillarTitle': 'Shops & Market', 'mp.shopsPillarHint': 'Order from village shops or from the city',
@@ -6393,6 +6407,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'bus.nowPickReturnToast': 'Departure booked — now pick your return.',
     'bus.bookDepartureFirstHint': 'Book your departure seat to unlock the return tab.',
     'bus.roundTripTotalLabel': 'Round trip total:',
+    'bus.roundTripSummaryHeading': 'Review your round trip', 'bus.confirmRoundTripBtn': 'Confirm and book return seat',
     'bus.ownReturnLegsHeading': "This bus's own way back", 'bus.sameVehicleReturnBadge': 'Same vehicle',
     'bus.allCities': 'All cities', 'bus.empty': 'No saved routes yet.', 'bus.departs': 'Departs', 'bus.seatsShort': 'seats', 'bus.today': 'Runs today', 'bus.twoWay': 'Two-way',
     'bus.filterAll': 'All vehicles', 'bus.filterShared': 'Bus / Hiace / Coaster', 'bus.filterCar': 'Car', 'bus.filterAuto': 'Rickshaw / Auto', 'bus.filterBike': 'Bike',
@@ -6940,6 +6955,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.markArrivedBtn': 'منزل پر پہنچ گئے', 'mv.returnOpensInLabel': 'واپسی {n} منٹ میں شروع ہوگی — یا ابھی شروع کریں', 'mv.returnWaitOverLabel': 'انتظار کا وقت ختم — واپسی شروع کرنے کے لیے تیار',
     'mv.offboardRosterLabel': 'آج کے مسافر — جو واپس نہیں جا رہا اسے ہٹائیں', 'mv.offboardedLabel': 'ہٹا دیا گیا', 'mv.offboardBtn': 'ہٹائیں', 'mv.riderOffboardedToast': 'مسافر واپسی کے سفر سے ہٹا دیا گیا',
     'mv.returnSeatsOpenNote': 'واپسی کے سفر کے لیے {n} سیٹ(یں) خالی — ایک طرفہ بک کریں',
+    'mv.roundTripReturnHeading': 'آپ کے راؤنڈ ٹرپ کی واپسی سیٹ',
+    'mv.roundTripReturnSeatsOpenNote': 'آپ کی واپسی کے لیے {n} سیٹ(یں) خالی ہیں',
+    'mv.bookRoundTripReturnSeatBtn': 'واپسی سیٹ بک کریں',
     'mv.returnSeatHint': 'صرف واپسی کا سفر شامل ہوں، چاہے آپ جاتے وقت ساتھ نہ تھے — کرایہ آپ کے سفر کی دوری کے مطابق ہوگا۔',
     'mv.noReturnSeatsYetHint': 'اس تاریخ کے لیے ابھی واپسی کی کوئی نشست خالی نہیں۔',
     'mv.bookReturnSeatBtn': 'ایک طرفہ واپسی سیٹ بک کریں', 'mv.returnSeatBookedToast': 'واپسی سیٹ بک ہو گئی — روپے {amount}',
@@ -10054,6 +10072,11 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mp.confirmCancelHint': 'کیا یہ سیٹ بکنگ منسوخ کرنی ہے؟', 'mp.confirmLateCancelHint': 'روانگی میں 2 گھنٹے سے کم وقت باقی ہے — ڈرائیور اس سیٹ کے لیے دوسرے مسافروں کو پہلے ہی منع کر چکا ہے، اس لیے اب منسوخ کرنے پر رقم واپس نہیں ہوگی۔ پھر بھی منسوخ کریں؟',
     'mp.lateCancelWarning': '2 گھنٹے کی حد کے اندر — اب منسوخ کرنے پر رقم واپس نہیں ہوگی۔', 'mp.riderCancelledReason': 'مسافر نے منسوخ کی', 'mp.bookingCancelledToast': 'بکنگ منسوخ ہو گئی۔',
     'mp.cancelReasonPrompt': 'آپ کیوں منسوخ کر رہے ہیں؟ (اختیاری)',
+    'mp.cancelScopeHeading': 'صرف واپسی منسوخ کریں یا دونوں؟',
+    'mp.cancelScopePaidHint': 'دونوں صورتوں میں، جو سفر منسوخ کریں گے اس کی تصدیق شدہ ادائیگی، عام منسوخی کی طرح واپس کر دی جائے گی۔',
+    'mp.cancelScopeUnpaidHint': 'ابھی تک کسی سفر کی ادائیگی نہیں ہوئی، اس لیے واپس کرنے کے لیے کچھ نہیں — یہ صرف بکنگ(ز) منسوخ کرے گا۔',
+    'mp.cancelThisLegOnlyBtn': 'صرف یہ سفر', 'mp.cancelBothLegsBtn': 'دونوں منسوخ کریں',
+    'mp.bothLegsCancelledToast': 'آپ کے راؤنڈ ٹرپ کے دونوں سفر منسوخ کر دیے گئے۔',
     'mp.shopsHeading': 'دکانیں', 'mp.noShopsListed': 'ابھی تک کوئی دکان شامل نہیں کی گئی۔',
     'mp.routesHeading': 'گاڑیوں کے روٹس', 'mp.noRoutesListed': 'ابھی تک کوئی روٹ شامل نہیں کیا گیا۔',
     'mp.shopsPillarTitle': 'دکانیں اور بازار', 'mp.shopsPillarHint': 'گاؤں کی دکانوں سے یا شہر سے آرڈر کریں',
@@ -12951,6 +12974,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'bus.nowPickReturnToast': 'جانے کی سیٹ بک ہو گئی — اب اپنی واپسی منتخب کریں۔',
     'bus.bookDepartureFirstHint': 'واپسی ٹیب کھولنے کے لیے پہلے اپنی جانے کی نشست بک کریں۔',
     'bus.roundTripTotalLabel': 'راؤنڈ ٹرپ کل:',
+    'bus.roundTripSummaryHeading': 'اپنا راؤنڈ ٹرپ دیکھیں', 'bus.confirmRoundTripBtn': 'تصدیق کریں اور واپسی سیٹ بک کریں',
     'bus.ownReturnLegsHeading': 'اسی گاڑی کی اپنی واپسی', 'bus.sameVehicleReturnBadge': 'وہی گاڑی',
     'bus.allCities': 'تمام شہر', 'bus.empty': 'ابھی کوئی محفوظ روٹ نہیں۔', 'bus.departs': 'روانگی', 'bus.seatsShort': 'سیٹیں', 'bus.today': 'آج چلے گی', 'bus.twoWay': 'دو طرفہ',
     'bus.filterAll': 'تمام گاڑیاں', 'bus.filterShared': 'بس / ہائس / کوسٹر', 'bus.filterCar': 'کار', 'bus.filterAuto': 'رکشہ / آٹو', 'bus.filterBike': 'بائیک',

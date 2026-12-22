@@ -160,6 +160,12 @@ export default function BusesPage() {
   // is a display-only summary of the two already-charged amounts,
   // not a new fare rule.
   const [legFares, setLegFares] = useState<{ departure?: number; return?: number }>({})
+  // A2/A4 of the 2026-12-22 retest: links the outbound and return legs
+  // of a round trip so My Bookings can render them as one card and
+  // cancelling one can offer to cancel both. Generated fresh whenever
+  // the departure leg's booking sheet opens in round-trip mode; the
+  // return leg (booked afterward, same search session) reuses it.
+  const [roundTripGroupId, setRoundTripGroupId] = useState<string | null>(null)
   const [bookingLegTab, setBookingLegTab] = useState<'departure' | 'return' | null>(null)
   const [ownReturnLegRouteId, setOwnReturnLegRouteId] = useState<string | null>(null)
   // Real bug, 2026-11-27: hardcoded to returnDate, which is always
@@ -398,7 +404,7 @@ export default function BusesPage() {
   const resetSearch = () => {
     setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(new Date().toISOString().slice(0, 10)); setReturnDate('')
     setSeatsWanted(1); setServiceClassFilter(null); setSearched(false); setActiveTab('departure')
-    setDepartureBooked(false); setReturnBooked(false); setLegFares({})
+    setDepartureBooked(false); setReturnBooked(false); setLegFares({}); setRoundTripGroupId(null)
   }
 
   const handleLegBooked = () => {
@@ -412,12 +418,14 @@ export default function BusesPage() {
 
   const openRoute = (r: RouteRow, legTab?: 'departure' | 'return') => {
     setBookingLegTab(legTab ?? null)
+    if (tripType === 'roundtrip' && legTab === 'departure') setRoundTripGroupId(crypto.randomUUID())
     const legDate = legTab === 'return' ? returnDate : legTab === 'departure' ? departDate : ''
     if (r.source_tenant_name) { setBookSeats(legTab ? seatsWanted : 1); setBookDate(legDate); setCrossTenantTarget({ kind: 'route', row: r }) }
     else setOpenRouteId(r.id)
   }
   const openTrip = (o: TripRow, legTab?: 'departure' | 'return') => {
     setBookingLegTab(legTab ?? null)
+    if (tripType === 'roundtrip' && legTab === 'departure') setRoundTripGroupId(crypto.randomUUID())
     if (o.source_tenant_name) { setBookSeats(legTab ? seatsWanted : 1); setCrossTenantTarget({ kind: 'trip', row: o }) }
     else router.push('/portal/marketplace/shared')
   }
@@ -584,7 +592,7 @@ export default function BusesPage() {
     const departed = hasDepartedToday(effDate, r.return_departure_time) || noTimeToday
     return (
       <div key={r.id} role="button" tabIndex={0}
-        onClick={() => { if (departed) return; setOwnReturnLegRouteId(r.id); setOwnReturnLegDate(effDate); setBookingLegTab(legTab ?? 'return') }}
+        onClick={() => { if (departed) return; if (tripType === 'roundtrip' && (legTab ?? 'return') === 'departure') setRoundTripGroupId(crypto.randomUUID()); setOwnReturnLegRouteId(r.id); setOwnReturnLegDate(effDate); setBookingLegTab(legTab ?? 'return') }}
         className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
         {isBestChoice && !departed && bestChoiceRibbon}
         {departed && (
@@ -749,7 +757,7 @@ export default function BusesPage() {
               )
             )}
 
-            <button onClick={() => { setSearched(true); setActiveTab('departure'); setDepartureBooked(false); setReturnBooked(false); setLegFares({}) }} disabled={!canSearch}
+            <button onClick={() => { setSearched(true); setActiveTab('departure'); setDepartureBooked(false); setReturnBooked(false); setLegFares({}); setRoundTripGroupId(null) }} disabled={!canSearch}
               className="w-full h-11 rounded-xl bg-[#166534] text-white font-sans text-[14px] font-bold cursor-pointer disabled:opacity-40 flex items-center justify-center gap-2">
               <Search size={16} /> {t('bus.searchBtn')}
             </button>
@@ -942,11 +950,19 @@ export default function BusesPage() {
           initialDate={bookingLegTab === 'return' ? returnDate : bookingLegTab === 'departure' ? departDate : undefined}
           initialSeats={bookingLegTab ? seatsWanted : undefined}
           onBooked={handleLegBooked}
-          compact={!!bookingLegTab} />
+          compact={!!bookingLegTab}
+          tripGroupId={tripType === 'roundtrip' ? roundTripGroupId : null} />
       )}
       {ownReturnLegRouteId && (
         <OwnReturnLegSheet routeId={ownReturnLegRouteId} travelDate={ownReturnLegDate} seatsWanted={seatsWanted}
           isGenuineReturn={tripType === 'roundtrip' && bookingLegTab === 'return'}
+          isRoundTripReturn={tripType === 'roundtrip' && bookingLegTab === 'return'}
+          availableOverride={availByKey[`${ownReturnLegRouteId}|${ownReturnLegDate}`] ?? null}
+          tripGroupId={tripType === 'roundtrip' ? roundTripGroupId : null}
+          outboundSummary={tripType === 'roundtrip' && bookingLegTab === 'return' && legFares.departure != null ? {
+            routeLabel: `${cityOptions.find((c) => c.key === fromCity)?.label ?? fromCity} → ${cityOptions.find((c) => c.key === toCity)?.label ?? toCity}`,
+            date: departDate, seats: seatsWanted, farePkr: legFares.departure,
+          } : null}
           onClose={() => setOwnReturnLegRouteId(null)} onBooked={handleLegBooked} />
       )}
     </div>

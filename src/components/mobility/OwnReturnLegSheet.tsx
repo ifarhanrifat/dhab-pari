@@ -33,7 +33,7 @@ interface Stop { id: string; label: string; label_ur: string | null; stop_order:
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
-export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineReturn, onClose, onBooked }: {
+export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineReturn, isRoundTripReturn, availableOverride, outboundSummary, tripGroupId, onClose, onBooked }: {
   // True only when this is actually the return half of a round-trip
   // booking the rider deliberately started (tripType === 'roundtrip' and
   // they're on the Return tab). False for a plain one-way search that
@@ -41,7 +41,38 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   // rider this leg isn't a "return" at all, it's their whole trip, and
   // the copy below must read that way (real report, 2026-12-22: a
   // one-way Karachi -> Peshawar search called itself a return booking).
-  routeId: string; travelDate: string; seatsWanted: number; isGenuineReturn: boolean; onClose: () => void; onBooked?: () => void
+  //
+  // outboundSummary: real ask, 2026-12-22 -- a round trip's return leg
+  // used to book the instant the form was filled in, with no chance to
+  // see both legs together before the second charge went through. Only
+  // passed by buses/page.tsx's round-trip flow, which already has the
+  // outbound leg's own details in hand by the time this sheet opens.
+  //
+  // isRoundTripReturn: real bug found live, 2026-12-22 -- buses/page.tsx's
+  // own round-trip flow passes isGenuineReturn=true here too (correctly,
+  // it genuinely is a return leg, not the one-way case above), but this
+  // component's isGenuineReturn=true copy was written for a DIFFERENT
+  // genuine-return case (shared/results/travel/RouteGroupPanel's ad-hoc
+  // "join just the trip back, even if you were never on the way out")
+  // where "bookable one-way" is correct -- for a rider who deliberately
+  // picked round-trip and already booked the outbound, that framing is
+  // backwards. This narrower flag swaps in round-trip-specific copy
+  // without touching isGenuineReturn's existing, still-correct meaning
+  // for every other caller.
+  // Real bug found live, 2026-12-22: this sheet's own
+  // return_seats_available fetch and buses/page.tsx's search-card/seat-
+  // map (route_seats_available, already fetched before the sheet even
+  // opens) are two different queries that can read the live booking
+  // table a moment apart -- "41 free" here, "42" on the card that opened
+  // it. When the caller already has a fresher, same-route-same-date
+  // count in hand, pass it here instead of letting this sheet re-derive
+  // its own from a second RPC; only fall back to the independent fetch
+  // (still needed for trips/page.tsx and FloatingBookingsHub.tsx, which
+  // have no such prefetched number) when this is omitted.
+  routeId: string; travelDate: string; seatsWanted: number; isGenuineReturn: boolean; isRoundTripReturn?: boolean; availableOverride?: number | null
+  outboundSummary?: { routeLabel: string; date: string; seats: number; farePkr: number } | null
+  tripGroupId?: string | null
+  onClose: () => void; onBooked?: () => void
 }) {
   const { t, isUrdu } = useLocale()
   const supabase = createClient()
@@ -58,6 +89,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [ticketView, setTicketView] = useState<RideTicketInfo | null>(null)
+  const [showSummary, setShowSummary] = useState(false)
   const isSeatNumbered = vehicleKind === 'van'
   const isPerOrder = vehicle?.commission_mode === 'per_order'
 
@@ -82,9 +114,10 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   }, [routeId])
 
   useEffect(() => {
+    if (availableOverride != null) { setAvailable(availableOverride); return }
     supabase.rpc('return_seats_available', { p_route_id: routeId, p_travel_date: travelDate }).then(({ data }) => setAvailable(data as number))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, travelDate])
+  }, [routeId, travelDate, availableOverride])
 
   useEffect(() => {
     if (!isSeatNumbered) { setTakenSeats([]); return }
@@ -136,6 +169,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
         p_method: isPerOrder ? 'direct' : null, p_proof_url: null,
         p_seat_number: isSeatNumbered ? selectedSeats[i] : null,
         p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
+        p_trip_group_id: tripGroupId ?? null,
       })
       if (error) { setSubmitting(false); toast.error(friendlyError(error, undefined, isUrdu)); return }
       lastResult = data as BookResult
@@ -143,7 +177,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
     }
     setSubmitting(false)
     if (!lastResult) return
-    toast.success(t(isGenuineReturn ? 'mv.returnSeatBookedToast' : 'mv.seatBookedToast').replace('{amount}', fmt(lastResult.total * seatsWanted)))
+    toast.success(t((isGenuineReturn || isRoundTripReturn) ? 'mv.returnSeatBookedToast' : 'mv.seatBookedToast').replace('{amount}', fmt(lastResult.total * seatsWanted)))
     setTicketView({
       bookingId: lastResult.booking_id, vehicleId: route.vehicle_id, ticketNo: ticketNos.join(' + '),
       origin: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : (isUrdu && route.destination_ur ? route.destination_ur : route.destination),
@@ -156,7 +190,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   }
 
   return (
-    <MobilityBottomSheet title={t('mv.routeDetailsHeading')} onClose={onClose}>
+    <MobilityBottomSheet title={t(isRoundTripReturn ? 'mv.roundTripReturnHeading' : 'mv.routeDetailsHeading')} onClose={onClose}>
       {/* shop-ink-theme dropped here too — same fix as RouteDetailPanel,
           this sheet is the return-leg twin of that same booking flow and
           had the identical coral/square leftover. */}
@@ -173,7 +207,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               🕒 {route.return_departure_time ? route.return_departure_time.slice(0, 5) : t('mk.noFixedTime')} · {travelDate}
             </p>
             <p className="font-heading text-[20px] font-bold text-dp-secondary mt-2">{fmt(fare)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
-            {isGenuineReturn && (
+            {isGenuineReturn && !isRoundTripReturn && (
               <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-2">{t('mv.returnSeatHint')}</p>
             )}
 
@@ -202,7 +236,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               </select>
 
               {available != null && (
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2 ltr-num">{t(isGenuineReturn ? 'mv.returnSeatsOpenNote' : 'mv.seatsOpenNote').replace('{n}', String(available))}</p>
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2 ltr-num">{t(isRoundTripReturn ? 'mv.roundTripReturnSeatsOpenNote' : isGenuineReturn ? 'mv.returnSeatsOpenNote' : 'mv.seatsOpenNote').replace('{n}', String(available))}</p>
               )}
 
               {isSeatNumbered && vehicle && (
@@ -223,15 +257,35 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
                 <p className="font-heading text-[19px] font-bold text-dp-secondary">{fmt(total)}</p>
               </div>
 
+              {isRoundTripReturn && outboundSummary && showSummary && (
+                <div className="bg-dp-secondary-container/30 rounded-lg p-3 mt-3 flex flex-col gap-2">
+                  <p className="font-sans text-[12.5px] font-bold text-dp-on-surface">{t('bus.roundTripSummaryHeading')}</p>
+                  <div className="flex items-center justify-between font-sans text-[12px] text-dp-on-surface-variant">
+                    <span>{outboundSummary.routeLabel} · <bdi className="ltr-num">{outboundSummary.date}</bdi> · {t('rw.seats').replace('{n}', String(outboundSummary.seats))}</span>
+                    <span className="ltr-num shrink-0">₨{fmt(outboundSummary.farePkr)}</span>
+                  </div>
+                  <div className="flex items-center justify-between font-sans text-[12px] text-dp-on-surface-variant">
+                    <span><bdi className="ltr-num">{travelDate}</bdi> · {t('rw.seats').replace('{n}', String(seatsWanted))}</span>
+                    <span className="ltr-num shrink-0">₨{fmt(total)}</span>
+                  </div>
+                  <div className="flex items-center justify-between font-sans text-[13px] font-bold text-dp-on-surface pt-2 border-t border-dp-outline-variant/60">
+                    <span>{t('bus.roundTripTotalLabel')}</span>
+                    <span className="ltr-num">₨{fmt(outboundSummary.farePkr + total)}</span>
+                  </div>
+                </div>
+              )}
+
               {isPerOrder ? (
                 <p className="font-sans text-[12.5px] text-dp-on-surface-variant bg-dp-secondary-container/40 rounded-lg px-3 py-2.5 mt-4">{t('cm.payDirectlyNote')}</p>
               ) : (
                 <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
               )}
 
-              <button onClick={submit} disabled={submitting || !boardStopId || (isSeatNumbered && selectedSeats.length !== seatsWanted) || available === 0 || (route?.fare_mode !== 'terminal_zone' && total <= 0)}
+              <button
+                onClick={isRoundTripReturn && outboundSummary && !showSummary ? () => setShowSummary(true) : submit}
+                disabled={submitting || !boardStopId || (isSeatNumbered && selectedSeats.length !== seatsWanted) || available === 0 || (route?.fare_mode !== 'terminal_zone' && total <= 0)}
                 className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                {submitting ? t('mp.placingBooking') : t(isGenuineReturn ? 'mv.bookReturnSeatBtn' : 'mv.bookSeatBtn')}
+                {submitting ? t('mp.placingBooking') : (isRoundTripReturn && outboundSummary && showSummary) ? t('bus.confirmRoundTripBtn') : t(isRoundTripReturn ? 'mv.bookRoundTripReturnSeatBtn' : isGenuineReturn ? 'mv.bookReturnSeatBtn' : 'mv.bookSeatBtn')}
               </button>
               {available === 0 && <p className="font-sans text-[13px] text-dp-error mt-3">{t(isGenuineReturn ? 'mv.noReturnSeatsYetHint' : 'mv.noSeatsYetHint')}</p>}
             </div>

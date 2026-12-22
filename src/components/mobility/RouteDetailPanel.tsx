@@ -85,7 +85,7 @@ function todayStr() {
   return new Date().toISOString().slice(0, 10)
 }
 
-export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked, compact }: { routeId: string; initialDate?: string; initialSeats?: number; onBooked?: () => void; compact?: boolean }) {
+export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked, compact, tripGroupId }: { routeId: string; initialDate?: string; initialSeats?: number; onBooked?: () => void; compact?: boolean; tripGroupId?: string | null }) {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
@@ -366,6 +366,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId,
       p_seat_numbers: isSeatNumbered ? selectedSeats : null,
       p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
+      p_trip_group_id: tripGroupId ?? null,
     })
     setSubmitting(false)
     if (error) { toast.error(friendlyError(error)); return }

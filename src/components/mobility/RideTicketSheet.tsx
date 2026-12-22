@@ -65,6 +65,12 @@ export interface RideTicketInfo {
   boardedAt?: string | null
   droppedOffAt?: string | null
   neverDeparted?: boolean
+  // Real ask, 2026-12-22: cancelling one leg of a round trip silently
+  // cancelled only that leg with no mention of the other half at all.
+  // When set, this booking is linked to another leg via trip_group_id
+  // -- cancelMySeat offers a scope choice instead of cancelling right
+  // away. Left undefined by any caller that doesn't select the column.
+  tripGroupId?: string | null
 }
 
 interface PaymentInfo {
@@ -92,6 +98,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [showCancelScopeChoice, setShowCancelScopeChoice] = useState(false)
 
   useEffect(() => {
     QRCode.toDataURL(info.ticketNo, { margin: 1, width: 140 }).then(setQr)
@@ -140,7 +147,12 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   // cancelMyBooking already uses — just made reachable from this sheet
   // too, for both the unconfirmed and the already-confirmed-but-not-
   // yet-boarded cases.
-  const cancelMySeat = async () => {
+  const cancelMySeat = async (scope?: 'this_leg' | 'both_legs') => {
+    // Real ask, 2026-12-22: a round-trip leg used to cancel silently
+    // with no mention of the other half or its payment. Asking first,
+    // rather than guessing, since "both" vs "this leg only" changes
+    // what gets reversed.
+    if (info.tripGroupId && !scope) { setShowCancelScopeChoice(true); return }
     const hint = info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
     if (!window.confirm(hint)) return
     // Real gap found 2026-12-22: cancelling always sent the same
@@ -151,10 +163,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     // just with the generic fallback reason.
     const typedReason = window.prompt(t('mp.cancelReasonPrompt'))?.trim()
     setCancelling(true)
-    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
+    const { error } = info.tripGroupId
+      ? await supabase.rpc('cancel_round_trip_leg', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason'), p_scope: scope })
+      : await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
     setCancelling(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(t('mp.bookingCancelledToast'))
+    toast.success(scope === 'both_legs' ? t('mp.bothLegsCancelledToast') : t('mp.bookingCancelledToast'))
+    setShowCancelScopeChoice(false)
     onPaid?.()
     onClose()
   }
@@ -168,7 +183,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
       <div dir={isUrdu ? 'rtl' : 'ltr'} onClick={(e) => e.stopPropagation()}
         className="bg-white w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[94dvh] overflow-y-auto shadow-2xl">
         <div className="relative px-5 pt-7 pb-6 flex flex-col items-center text-center text-white" style={{ backgroundImage: 'linear-gradient(160deg,#0f3d2e,#166534)' }}>
-          <button onClick={onClose} aria-label={t('action.cancel')} className="absolute top-3 end-3 w-8 h-8 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"><X size={16} /></button>
+          <button onClick={onClose} aria-label={t('action.close')} className="absolute top-3 end-3 w-8 h-8 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"><X size={16} /></button>
           <TicketIcon size={26} />
           <p className="font-sans text-[16px] font-extrabold mt-2">{t('mv.ticketHeading')}</p>
           <p className="font-sans text-[11px] text-white/80 mt-1">{t('mv.ticketPresentHint')}</p>
@@ -290,8 +305,20 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && (
-            <button onClick={cancelMySeat} disabled={cancelling}
+          {showCancelScopeChoice && (
+            <div className="bg-red-50 border border-[#fecaca] rounded-xl p-3 flex flex-col gap-2">
+              <p className="font-sans text-[12.5px] font-bold text-[#991b1b]">{t('mp.cancelScopeHeading')}</p>
+              <p className="font-sans text-[11.5px] text-[#991b1b]">{info.paymentConfirmed ? t('mp.cancelScopePaidHint') : t('mp.cancelScopeUnpaidHint')}</p>
+              <div className="flex gap-2">
+                <button onClick={() => cancelMySeat('this_leg')} disabled={cancelling} className="flex-1 py-2 rounded-lg border border-[#fecaca] bg-white font-sans text-[12px] font-bold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('mp.cancelThisLegOnlyBtn')}</button>
+                <button onClick={() => cancelMySeat('both_legs')} disabled={cancelling} className="flex-1 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">{t('mp.cancelBothLegsBtn')}</button>
+              </div>
+              <button onClick={() => setShowCancelScopeChoice(false)} className="font-sans text-[11.5px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>
+            </div>
+          )}
+
+          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !showCancelScopeChoice && (
+            <button onClick={() => cancelMySeat()} disabled={cancelling}
               className="h-[44px] rounded-2xl border border-[#fecaca] text-[#b91c1c] font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {cancelling ? t('action.loading') : t('mp.cancelBookingBtn')}
             </button>
