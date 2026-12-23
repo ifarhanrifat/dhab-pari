@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:closed-by-default": "node scripts/check-closed-by-default.mjs",
+    "test:roles": "node --env-file=.env.local node_modules/.bin/playwright test",
     "postinstall": "node scripts/patch-capacitor-camera.js"
   },
   "dependencies": {
@@ -56,6 +57,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -1,0 +1,11 @@
+{
+  "_comment": "Hard allowlist for the role test kit (job: 'Send it to Claude Code', 2026-12-23). qaSignIn.ts refuses to sign in as any username not listed here, under any role key. Every row was verified live against portal_users/fleet_staff/fleets before being added — no account here was created for this kit.",
+  "accounts": {
+    "driver": { "username": "qadrivercoaster3", "note": "fleet_staff.role=driver, fleet 'QA Peshawar-Karachi Coaches'" },
+    "terminal_staff": { "username": "qastaffpeshawar", "note": "fleet_staff.role=terminal_staff, same fleet, Peshawar counter" },
+    "owner": { "username": "qafleetowner2026", "note": "fleets.owning_portal_user_id for 'QA Peshawar-Karachi Coaches'" },
+    "accountant": { "username": "qalahoreaccountant", "note": "fleet_staff.role=accountant, fleet 'QA Lahore-Multan Express'" },
+    "fleet_manager": { "username": "qastaffrawalpindi", "note": "fleet_staff.role=fleet_manager, 'QA Peshawar-Karachi Coaches' — same account migration 1156's live audit used" },
+    "rider": { "username": "qatestrider", "note": "ordinary portal_users row, no fleet_staff row — books rides like any rider" }
+  }
+}

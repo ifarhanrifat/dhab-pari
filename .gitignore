@@ -13,6 +13,13 @@
 # testing
 /coverage
 
+# role test kit output — screenshots/results per run, not source
+/tests/roles/screenshots
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+
 # Built native-app artifacts (APK) — these are binary build output, not
 # source; upload the real one to wherever the site serves static
 # downloads from, not to this git repo.
