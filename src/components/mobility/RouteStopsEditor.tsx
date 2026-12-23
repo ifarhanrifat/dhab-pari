@@ -51,14 +51,18 @@ interface NearbyVillage { village_id: string; name: string; name_ur: string | nu
 interface Suggestion { key: string; label: string; lat: number; lng: number; villageId: string | null; nameUr: string | null }
 interface Terminal { id: string; city: string; name: string | null; lat: number | null; lng: number | null }
 interface FareZone { from_city: string; to_city: string; fare_pkr: number; is_auto_calculated: boolean }
+interface StopFare { from_stop_id: string; to_stop_id: string; fare_pkr: number }
+interface RefundTier { min_hours_before_departure: number; refund_pct: number }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
 const DEDUPE_KM = 0.6
 
-export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime, durationMin, returnDepartureTime, fareMode, farePerSeatPkr, onFareChanged, onClose }: {
+export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime, durationMin, returnDepartureTime, fareMode, farePerSeatPkr, farePerKmMinPkr, farePerKmMaxPkr, roundTripDiscountPct, onFareChanged, onClose }: {
   routeId: string; vehicleId?: string | null; routePath: { lat: number; lng: number }[] | null; departureTime?: string | null; durationMin?: number | null; returnDepartureTime?: string | null
-  fareMode?: string | null; farePerSeatPkr?: number | null; onFareChanged?: () => void; onClose: () => void
+  fareMode?: string | null; farePerSeatPkr?: number | null
+  farePerKmMinPkr?: number | null; farePerKmMaxPkr?: number | null; roundTripDiscountPct?: number | null
+  onFareChanged?: () => void; onClose: () => void
 }) {
   const { t, isUrdu } = useLocale()
   const supabase = createClient()
@@ -91,6 +95,83 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
   const [overridePair, setOverridePair] = useState<{ from: string; to: string } | null>(null)
   const [overrideInput, setOverrideInput] = useState('')
   const [savingOverride, setSavingOverride] = useState(false)
+
+  // Stop-pair fare policy (job 2, migration 1153): a finer-grained
+  // alternative to the terminal_zone city-pair system above, available
+  // on any non-terminal-zone route (village/Photon stops or a solo
+  // vehicle's own terminals) — saving a per-km range here is what
+  // switches the route into fare_mode = 'stop_pair' server-side.
+  const [perKmMin, setPerKmMin] = useState(String(farePerKmMinPkr ?? ''))
+  const [perKmMax, setPerKmMax] = useState(String(farePerKmMaxPkr ?? ''))
+  const [roundTripDiscount, setRoundTripDiscount] = useState(String(roundTripDiscountPct ?? 0))
+  const [savingPolicy, setSavingPolicy] = useState(false)
+  const [stopFares, setStopFares] = useState<StopFare[]>([])
+  const [stopFaresLoading, setStopFaresLoading] = useState(false)
+  const [newPairFrom, setNewPairFrom] = useState('')
+  const [newPairTo, setNewPairTo] = useState('')
+  const [newPairFareInput, setNewPairFareInput] = useState('')
+  const [editingPairFare, setEditingPairFare] = useState<{ from: string; to: string } | null>(null)
+  const [editPairFareInput, setEditPairFareInput] = useState('')
+  const [savingPairFare, setSavingPairFare] = useState(false)
+  const [refundTiers, setRefundTiers] = useState<RefundTier[]>([])
+  const [refundTiersLoading, setRefundTiersLoading] = useState(false)
+  const [newTierHours, setNewTierHours] = useState('')
+  const [newTierPct, setNewTierPct] = useState('')
+  const [savingTiers, setSavingTiers] = useState(false)
+
+  const loadStopFares = async () => {
+    setStopFaresLoading(true)
+    const { data } = await supabase.from('route_stop_fares').select('from_stop_id, to_stop_id, fare_pkr').eq('route_id', routeId)
+    setStopFares((data ?? []) as StopFare[])
+    setStopFaresLoading(false)
+  }
+  const loadRefundTiers = async () => {
+    setRefundTiersLoading(true)
+    const { data } = await supabase.from('route_refund_tiers').select('min_hours_before_departure, refund_pct').eq('route_id', routeId).order('min_hours_before_departure', { ascending: false })
+    setRefundTiers((data ?? []) as RefundTier[])
+    setRefundTiersLoading(false)
+  }
+
+  const savePolicy = async () => {
+    const min = perKmMin ? Number(perKmMin) : null
+    const max = perKmMax ? Number(perKmMax) : null
+    const discount = Number(roundTripDiscount) || 0
+    setSavingPolicy(true)
+    const { error } = await supabase.rpc('set_route_fare_policy', { p_route_id: routeId, p_fare_per_km_min_pkr: min, p_fare_per_km_max_pkr: max, p_round_trip_discount_pct: discount })
+    setSavingPolicy(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('mv.policySavedToast'))
+    onFareChanged?.()
+  }
+
+  const saveStopFare = async (fromId: string, toId: string, fareInput: string, onDone: () => void) => {
+    const val = Number(fareInput)
+    if (!val || val <= 0) { toast.error(t('mv.enterTotalFareError')); return }
+    setSavingPairFare(true)
+    const { error } = await supabase.rpc('set_route_stop_fare', { p_route_id: routeId, p_from_stop_id: fromId, p_to_stop_id: toId, p_fare_pkr: val })
+    setSavingPairFare(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('action.saved', 'Saved'))
+    onDone()
+    loadStopFares()
+    onFareChanged?.()
+  }
+
+  const addRefundTierRow = () => {
+    const hours = Number(newTierHours); const pct = Number(newTierPct)
+    if (newTierHours === '' || hours < 0 || newTierPct === '' || pct < 0 || pct > 100) { toast.error(t('mv.refundTierInvalidError')); return }
+    setRefundTiers((prev) => [...prev.filter((x) => x.min_hours_before_departure !== hours), { min_hours_before_departure: hours, refund_pct: pct }].sort((a, b) => b.min_hours_before_departure - a.min_hours_before_departure))
+    setNewTierHours(''); setNewTierPct('')
+  }
+  const removeRefundTierRow = (hours: number) => setRefundTiers((prev) => prev.filter((x) => x.min_hours_before_departure !== hours))
+  const saveRefundTiers = async () => {
+    setSavingTiers(true)
+    const { error } = await supabase.rpc('set_route_refund_tiers', { p_route_id: routeId, p_tiers: refundTiers })
+    setSavingTiers(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('mv.scheduleSavedToast'))
+    loadRefundTiers()
+  }
 
   const loadZones = async () => {
     if (!isTerminalZone) return
@@ -157,7 +238,7 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
     setStops(rows)
     setLoading(false)
     if (isTerminalZone) loadZones()
-    else buildSuggestions(rows)
+    else { buildSuggestions(rows); loadStopFares(); loadRefundTiers() }
   }
 
   useEffect(() => { load() }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -278,6 +359,7 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
     }
   }
 
+  const stopLabel = (id: string) => { const s = stops.find((x) => x.id === id); return s ? (isUrdu && s.label_ur ? s.label_ur : s.label) : '?' }
   const etaFor = (p: { lat: number; lng: number }) => routePath ? estimateArrivalTime(routePath, durationMin ?? null, departureTime ?? null, p) : null
   const returnEtaFor = (p: { lat: number; lng: number }) => routePath ? estimateReturnArrivalTime(routePath, durationMin ?? null, returnDepartureTime ?? null, p) : null
 
@@ -513,6 +595,126 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
           <button onClick={() => setShowPicker(true)} className="flex items-center justify-center gap-1.5 w-full border border-[#e5e2d0] rounded-xl py-2.5 font-sans text-[12.5px] font-semibold text-[#166534] cursor-pointer">
             <MapPin size={14} /> {t('mv.addStopManuallyBtn')}
           </button>
+
+          <div className="mt-1 pt-2.5 border-t border-[#e5e2d0] flex flex-col gap-2">
+            <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b]">{t('mv.farePolicyHeading')}</p>
+            <p className="font-sans text-[10.5px] text-[#64748b] -mt-1">{t('mv.farePolicyHint')}</p>
+
+            <div className="flex gap-1.5">
+              <div className="flex-1">
+                <label className="block font-sans text-[10px] font-bold text-[#64748b] mb-1">{t('mv.perKmMinLabel')}</label>
+                <input type="number" value={perKmMin} onChange={(e) => setPerKmMin(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+              </div>
+              <div className="flex-1">
+                <label className="block font-sans text-[10px] font-bold text-[#64748b] mb-1">{t('mv.perKmMaxLabel')}</label>
+                <input type="number" value={perKmMax} onChange={(e) => setPerKmMax(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+              </div>
+              <div className="flex-1">
+                <label className="block font-sans text-[10px] font-bold text-[#64748b] mb-1">{t('mv.roundTripDiscountLabel')}</label>
+                <input type="number" value={roundTripDiscount} onChange={(e) => setRoundTripDiscount(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+              </div>
+            </div>
+            <button onClick={savePolicy} disabled={savingPolicy} className="self-start px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+              {savingPolicy ? t('action.loading') : t('mv.savePolicyBtn')}
+            </button>
+
+            <div className="mt-1 flex flex-col gap-1.5">
+              <p className="font-sans text-[10.5px] font-bold text-[#1e293b]">{t('mv.stopFaresHeading')}</p>
+              <p className="font-sans text-[10px] text-[#64748b] -mt-1">{t('mv.stopFaresHint')}</p>
+              {stops.length < 2 ? (
+                <p className="font-sans text-[11.5px] text-[#94a3b8]">{t('mv.needTwoStopsHint')}</p>
+              ) : (
+                <>
+                  {stopFaresLoading ? (
+                    <p className="font-sans text-[11.5px] text-[#94a3b8]">{t('action.loading')}</p>
+                  ) : stopFares.length === 0 ? (
+                    <p className="font-sans text-[11.5px] text-[#94a3b8]">{t('mv.noStopFaresYet')}</p>
+                  ) : (
+                    <div className="flex flex-col gap-1">
+                      {stopFares.map((sf) => {
+                        const isEditing = editingPairFare?.from === sf.from_stop_id && editingPairFare?.to === sf.to_stop_id
+                        return (
+                          <div key={`${sf.from_stop_id}-${sf.to_stop_id}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
+                            <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate">{stopLabel(sf.from_stop_id)} → {stopLabel(sf.to_stop_id)}</span>
+                            {isEditing ? (
+                              <div className="flex items-center gap-1 shrink-0">
+                                <input type="number" value={editPairFareInput} onChange={(e) => setEditPairFareInput(e.target.value)} className="w-20 px-1.5 py-0.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
+                                <button onClick={() => saveStopFare(sf.from_stop_id, sf.to_stop_id, editPairFareInput, () => setEditingPairFare(null))} disabled={savingPairFare} className="px-2 py-0.5 rounded-lg bg-[#166534] text-white font-sans text-[10.5px] font-bold cursor-pointer disabled:opacity-50">{t('action.save')}</button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="font-sans text-[11.5px] font-bold text-[#1e293b] ltr-num">₨{fmt(sf.fare_pkr)}</span>
+                                <button onClick={() => { setEditingPairFare({ from: sf.from_stop_id, to: sf.to_stop_id }); setEditPairFareInput(String(sf.fare_pkr)) }} className="shrink-0 p-1 text-[#64748b] cursor-pointer"><Pencil size={12} /></button>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <div className="flex items-end gap-1.5">
+                    <div className="flex-1 min-w-0">
+                      <label className="block font-sans text-[9.5px] font-bold text-[#64748b] mb-0.5">{t('mv.fromStopLabel')}</label>
+                      <select value={newPairFrom} onChange={(e) => setNewPairFrom(e.target.value)} className="w-full px-1.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px]">
+                        <option value="">{t('mv.selectStopPlaceholder')}</option>
+                        {stops.map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <label className="block font-sans text-[9.5px] font-bold text-[#64748b] mb-0.5">{t('mv.toStopLabel')}</label>
+                      <select value={newPairTo} onChange={(e) => setNewPairTo(e.target.value)} className="w-full px-1.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px]">
+                        <option value="">{t('mv.selectStopPlaceholder')}</option>
+                        {stops.map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
+                      </select>
+                    </div>
+                    <input type="number" value={newPairFareInput} onChange={(e) => setNewPairFareInput(e.target.value)} placeholder="₨" className="w-16 px-1.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
+                    <button
+                      onClick={() => saveStopFare(newPairFrom, newPairTo, newPairFareInput, () => { setNewPairFrom(''); setNewPairTo(''); setNewPairFareInput('') })}
+                      disabled={savingPairFare || !newPairFrom || !newPairTo || newPairFrom === newPairTo || !newPairFareInput}
+                      className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50">
+                      {t('mv.addStopFareBtn')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="mt-1 flex flex-col gap-1.5">
+              <p className="font-sans text-[10.5px] font-bold text-[#1e293b]">{t('mv.refundScheduleHeading')}</p>
+              <p className="font-sans text-[10px] text-[#64748b] -mt-1">{t('mv.refundScheduleHint')}</p>
+              {refundTiersLoading ? (
+                <p className="font-sans text-[11.5px] text-[#94a3b8]">{t('action.loading')}</p>
+              ) : refundTiers.length === 0 ? (
+                <p className="font-sans text-[11.5px] text-[#94a3b8]">{t('mv.noRefundTiersYet')}</p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {refundTiers.map((tier) => (
+                    <div key={tier.min_hours_before_departure} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
+                      <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] ltr-num">{tier.min_hours_before_departure}+ {t('mv.hoursBeforeLabel')}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-sans text-[11.5px] font-bold text-[#1e293b] ltr-num">{tier.refund_pct}%</span>
+                        <button onClick={() => removeRefundTierRow(tier.min_hours_before_departure)} className="shrink-0 p-1 text-[#b91c1c] cursor-pointer"><X size={12} /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-end gap-1.5">
+                <div className="flex-1">
+                  <label className="block font-sans text-[9.5px] font-bold text-[#64748b] mb-0.5">{t('mv.hoursBeforeLabel')}</label>
+                  <input type="number" value={newTierHours} onChange={(e) => setNewTierHours(e.target.value)} className="w-full px-1.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
+                </div>
+                <div className="flex-1">
+                  <label className="block font-sans text-[9.5px] font-bold text-[#64748b] mb-0.5">{t('mv.refundPctLabel')}</label>
+                  <input type="number" value={newTierPct} onChange={(e) => setNewTierPct(e.target.value)} className="w-full px-1.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
+                </div>
+                <button onClick={addRefundTierRow} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#166534] text-[#166534] font-sans text-[11px] font-bold cursor-pointer">{t('mv.addTierBtn')}</button>
+              </div>
+              <button onClick={saveRefundTiers} disabled={savingTiers} className="self-start px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                {savingTiers ? t('action.loading') : t('mv.saveScheduleBtn')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </MobilityBottomSheet>

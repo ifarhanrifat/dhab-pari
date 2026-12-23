@@ -144,6 +144,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [boardStopId, setBoardStopId] = useState<string | null>(null)
   const [alightStopId, setAlightStopId] = useState<string | null>(null)
   const [segmentFraction, setSegmentFraction] = useState(1)
+  // stop_pair routes (job 2, migration 1153) price per stop-to-stop
+  // pair, set by the owner — not a distance fraction of the whole
+  // route — so the real price comes from route_fare_quote instead of
+  // segmentFraction below. Display-only here either way: the actual
+  // charge locks in server-side at place_ride_booking.
+  const [stopPairQuote, setStopPairQuote] = useState<{ fare_per_seat_pkr: number; discount_pct: number; total_pkr: number } | null>(null)
   const [depositPreview, setDepositPreview] = useState<DepositPreview | null>(null)
   const [applyProofPath, setApplyProofPath] = useState('')
   const [applyMethod, setApplyMethod] = useState('cash')
@@ -287,7 +293,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   }, [route?.id, route?.is_monthly_fixed, isSeatNumbered])
 
   useEffect(() => {
-    if (!route || route.fare_mode === 'flex' || !boardStopId || !alightStopId) { setSegmentFraction(1); return }
+    if (!route || route.fare_mode !== 'stop_pair' || !boardStopId || !alightStopId || !seats) { setStopPairQuote(null); return }
+    supabase.rpc('route_fare_quote', {
+      p_route_id: route.id, p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId, p_seats: seats, p_is_round_trip: !!tripGroupId,
+    }).then(({ data }) => setStopPairQuote(data as { fare_per_seat_pkr: number; discount_pct: number; total_pkr: number } | null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.id, route?.fare_mode, boardStopId, alightStopId, seats, tripGroupId])
+
+  useEffect(() => {
+    if (!route || route.fare_mode === 'flex' || route.fare_mode === 'stop_pair' || !boardStopId || !alightStopId) { setSegmentFraction(1); return }
     const boardStop = stops.find((s) => s.id === boardStopId)
     const alightStop = stops.find((s) => s.id === alightStopId)
     if (!boardStop || !alightStop) { setSegmentFraction(1); return }
@@ -333,6 +347,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // fleet-side bookings) — only this page's own UI for it is gone.
 
   const isFlex = route?.fare_mode === 'flex'
+  const isStopPair = route?.fare_mode === 'stop_pair'
   // Live estimate only — the actual charge locks in server-side
   // (place_ride_booking, migration 437) at whatever the split is the
   // moment this booking is placed. seatsBookedSoFar comes from
@@ -342,7 +357,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const seatsBookedSoFar = isFlex && effectiveSeats && available !== null ? effectiveSeats - available : 0
   const estimatedPerSeatNow = isFlex && route?.total_fare_pkr ? route.total_fare_pkr / Math.max(1, seatsBookedSoFar + seats) : 0
   const minPerSeatIfFull = isFlex && route?.total_fare_pkr && effectiveSeats ? route.total_fare_pkr / effectiveSeats : 0
-  const total = !route ? 0 : isFlex ? Math.round(seats * estimatedPerSeatNow) : Math.round(seats * route.fare_per_seat_pkr * segmentFraction)
+  const total = !route ? 0 : isStopPair ? (stopPairQuote?.total_pkr ?? 0) : isFlex ? Math.round(seats * estimatedPerSeatNow) : Math.round(seats * route.fare_per_seat_pkr * segmentFraction)
   const isPerOrder = vehicle?.commission_mode === 'per_order'
 
   const submit = async () => {
@@ -679,6 +694,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           <p className="font-heading text-[20px] font-bold text-dp-secondary">{fmt(minPerSeatIfFull)}–{fmt(route.total_fare_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mp.flexPerSeatRangeSuffix')}</span></p>
           <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-1.5">{t('mp.flexModeExplain')}</p>
         </div>
+      ) : isStopPair ? (
+        stopPairQuote ? (
+          <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">
+            {fmt(stopPairQuote.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span>
+            {stopPairQuote.discount_pct > 0 && <span className="font-sans font-normal text-[12px] text-dp-secondary"> · {stopPairQuote.discount_pct}% {t('mv.roundTripDiscountAppliedSuffix')}</span>}
+          </p>
+        ) : (
+          <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-1.5">{t('mv.pickStopsForFareHint')}</p>
+        )
       ) : (
         <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">{fmt(route.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
       )}
@@ -1091,6 +1115,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {boardStopId && alightStopId && (
                   isFlex ? (
                     <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1.5">{t('mv.flexStopNoFareChangeHint')}</p>
+                  ) : isStopPair ? (
+                    stopPairQuote && (
+                      <p className="font-sans text-[11.5px] text-dp-secondary mt-1.5">{fmt(stopPairQuote.fare_per_seat_pkr)} {t('mk.perSeat')}</p>
+                    )
                   ) : segmentFraction <= 0 ? (
                     <p className="font-sans text-[11.5px] text-dp-error mt-1.5">{t('mv.invalidStopPairError')}</p>
                   ) : (
@@ -1173,7 +1201,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
                 )}
                 <div className="mt-3"><FarePolicyCard service="seat" defaultOpen={false} /></div>
-                <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!!alightStopId && segmentFraction <= 0) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!isStopPair && !!alightStopId && segmentFraction <= 0) || (isStopPair && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
               </>

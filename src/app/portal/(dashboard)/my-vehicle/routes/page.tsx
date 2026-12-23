@@ -91,6 +91,9 @@ interface Route {
   service_code: string | null
   service_class: string | null
   amenities: string[]
+  fare_per_km_min_pkr: number | null
+  fare_per_km_max_pkr: number | null
+  round_trip_discount_pct: number
 }
 
 const AMENITY_OPTIONS = ['ac', 'wifi', 'meal', 'charging', 'tv', 'toilet', 'water'] as const
@@ -231,7 +234,7 @@ export default function MyVehicleRoutesPage() {
 
   const reload = async (id: string) => {
     const [{ data: rts }, { data: b }] = await Promise.all([
-      supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, fare_mode, fare_per_seat_pkr, total_fare_pkr, is_active, departure_time, return_departure_time, days_of_week, route_path, route_duration_min, is_monthly_fixed, monthly_reference_fee_pkr, is_two_way, return_wait_minutes, seat_override, service_code, return_days_of_week, co_driver_portal_user_id, min_shift_hours, service_class, amenities')
+      supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, fare_mode, fare_per_seat_pkr, total_fare_pkr, is_active, departure_time, return_departure_time, days_of_week, route_path, route_duration_min, is_monthly_fixed, monthly_reference_fee_pkr, is_two_way, return_wait_minutes, seat_override, service_code, return_days_of_week, co_driver_portal_user_id, min_shift_hours, service_class, amenities, fare_per_km_min_pkr, fare_per_km_max_pkr, round_trip_discount_pct')
         .eq('vehicle_id', id).order('created_at', { ascending: false }),
       // 922: real display gap — this used to read ride_bookings directly
       // with no portal_users join at all, so a genuine rider booking
@@ -1393,6 +1396,9 @@ export default function MyVehicleRoutesPage() {
             returnDepartureTime={r?.return_departure_time ?? null}
             fareMode={r?.fare_mode ?? null}
             farePerSeatPkr={r?.fare_per_seat_pkr ?? null}
+            farePerKmMinPkr={r?.fare_per_km_min_pkr ?? null}
+            farePerKmMaxPkr={r?.fare_per_km_max_pkr ?? null}
+            roundTripDiscountPct={r?.round_trip_discount_pct ?? 0}
             onFareChanged={() => { const vid = selectedVehicleId ?? vehicleId; if (vid) reload(vid) }}
             onClose={() => {
               setStopsRouteId(null)
