@@ -120,5 +120,18 @@ export async function POST(req: NextRequest) {
   }
 
   recordSuccess(ip)
-  return NextResponse.json({ ok: true }, { status: 200 })
+
+  // Name + role for the brief post-login confirmation badge. Self-select
+  // via the session's own client (AdminSidebar already relies on the same
+  // RLS policy to read this row) — not gated on anything proxy.ts doesn't
+  // already gate, just read-only display.
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: adminUser } = user
+    ? await supabase.from('admin_users').select('full_name, role, is_active').eq('auth_user_id', user.id).maybeSingle()
+    : { data: null }
+
+  return NextResponse.json(
+    adminUser?.is_active ? { ok: true, full_name: adminUser.full_name, role: adminUser.role } : { ok: true },
+    { status: 200 }
+  )
 }

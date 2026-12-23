@@ -109,5 +109,13 @@ export async function POST(req: NextRequest) {
   }
 
   recordSuccess(ip)
-  return NextResponse.json({ ok: true }, { status: 200 })
+
+  // Name for the brief post-login confirmation badge — role is implicit
+  // (platform admin is the only role this panel grants).
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: pa } = user
+    ? await supabase.from('platform_admins').select('full_name').eq('auth_user_id', user.id).maybeSingle()
+    : { data: null }
+
+  return NextResponse.json({ ok: true, full_name: pa?.full_name ?? null }, { status: 200 })
 }

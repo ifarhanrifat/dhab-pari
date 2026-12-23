@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Eye, EyeOff, HeartHandshake, AlertTriangle } from 'lucide-react'
+import { Eye, EyeOff, HeartHandshake, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { savePasswordCredential } from '@/lib/savePasswordCredential'
@@ -36,6 +36,7 @@ function PortalLoginInner() {
   const [countdown, setCountdown] = useState(0)
   const [failCount, setFailCount] = useState(0)
   const [delayLeft, setDelayLeft] = useState(0)
+  const [loginConfirm, setLoginConfirm] = useState<{ full_name: string; role: string | null } | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const searchParams = useSearchParams()
   // Only ever follow a same-origin relative path — a bare `next` value
@@ -70,6 +71,11 @@ function PortalLoginInner() {
   const isLocked = lockedUntil > Date.now()
   const isThrottled = delayLeft > 0
 
+  // portal_users has no single role column — a fleet owner/driver/
+  // accountant/etc. role (if any) comes from the fleets/fleet_staff
+  // lookup the login route already did; anyone else is just a resident.
+  const roleLabel = (role: string | null) => (role ? t(`mv.role.${role}`, role) : t('uv.residentLabel'))
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (isLocked || isThrottled || loading) return
@@ -90,6 +96,12 @@ function PortalLoginInner() {
         // async call (and any native "save password?" prompt it triggers)
         // before it had a chance to run.
         await savePasswordCredential(username.trim(), password)
+        // Brief "is this the right account" confirmation before the hard
+        // navigation below — real ask, 2026-12-23: shared-device counters
+        // mean more than one portal account can be logging in from the
+        // same phone, so showing who just signed in (and their role, if
+        // any) for a moment before continuing is worth the short delay.
+        setLoginConfirm({ full_name: data.full_name ?? username.trim(), role: data.role ?? null })
         // Real bug, found 2026-12-22: router.push + router.refresh only
         // re-renders server components -- the browser's Supabase client
         // (src/lib/supabase/client.ts) is a module-level singleton that
@@ -101,7 +113,7 @@ function PortalLoginInner() {
         // client-side query kept running as whichever session was
         // cached first. A hard navigation forces the whole page -- and
         // that singleton -- to re-initialize from the now-current cookie.
-        window.location.href = safeNext
+        setTimeout(() => { window.location.href = safeNext }, 900)
         return
       }
       if (res.status === 429 && data.retryAfter) {
@@ -164,12 +176,20 @@ function PortalLoginInner() {
             </div>
           )}
 
-          <button type="submit" disabled={isLocked || isThrottled || loading}
-            className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans font-semibold text-[17px] hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-            {isLocked ? t('p.lockedWait', 'Locked — wait {time}').replace('{time}', `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`)
-              : isThrottled ? t('p.waitSeconds', 'Wait {n}s...').replace('{n}', String(delayLeft))
-              : loading ? t('p.loggingIn', 'Logging in...') : t('p.logIn', 'Log In')}
-          </button>
+          {loginConfirm ? (
+            <button type="button" disabled
+              className="w-full bg-emerald-50 text-emerald-800 border-2 border-emerald-200 py-3 rounded-xl font-sans font-semibold text-[15px] flex items-center justify-center gap-2">
+              <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+              <span className="truncate">{loginConfirm.full_name} · {roleLabel(loginConfirm.role)}</span>
+            </button>
+          ) : (
+            <button type="submit" disabled={isLocked || isThrottled || loading}
+              className="w-full bg-dp2-primary-dark text-white py-3 rounded-xl font-sans font-semibold text-[17px] hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isLocked ? t('p.lockedWait', 'Locked — wait {time}').replace('{time}', `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`)
+                : isThrottled ? t('p.waitSeconds', 'Wait {n}s...').replace('{n}', String(delayLeft))
+                : loading ? t('p.loggingIn', 'Logging in...') : t('p.logIn', 'Log In')}
+            </button>
+          )}
         </form>
 
         <p className="text-center font-sans text-[15px] text-slate-500 mt-6">

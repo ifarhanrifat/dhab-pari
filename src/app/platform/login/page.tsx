@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Eye, EyeOff, Building2, Lock, AlertTriangle } from 'lucide-react'
+import { Eye, EyeOff, Building2, Lock, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { SITE } from '@/lib/constants'
 
 const MIN_DELAY_MS = 1000
@@ -17,6 +17,7 @@ export default function PlatformLoginPage() {
   const [countdown, setCountdown] = useState(0)
   const [failCount, setFailCount] = useState(0)
   const [delayLeft, setDelayLeft] = useState(0)
+  const [loginConfirm, setLoginConfirm] = useState<{ full_name: string } | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -64,12 +65,16 @@ export default function PlatformLoginPage() {
 
       if (res.ok) {
         setFailCount(0)
+        // Brief "is this the right account" confirmation before the hard
+        // navigation below — same ask as admin/login and portal/login's
+        // identical fix, 2026-12-23.
+        setLoginConfirm({ full_name: data.full_name ?? email.trim() })
         // See admin/login and portal/login's identical fix, 2026-12-22:
         // a soft client-side navigation never tells the browser's
         // module-singleton Supabase client (src/lib/supabase/client.ts)
         // to re-read the cookie this login just changed server-side. A
         // hard navigation forces it to re-initialize from the current one.
-        window.location.href = '/platform'
+        setTimeout(() => { window.location.href = '/platform' }, 900)
         return
       }
 
@@ -198,19 +203,28 @@ export default function PlatformLoginPage() {
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={isLocked || isThrottled || loading}
-              className="w-full bg-[#1a1f2e] text-white py-3 rounded-lg font-sans font-semibold text-[16px] hover:bg-[#111522] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLocked
-                ? `Locked — wait ${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`
-                : isThrottled
-                ? `Please wait ${delayLeft}s...`
-                : loading
-                ? 'Signing in...'
-                : 'Sign In'}
-            </button>
+            {loginConfirm ? (
+              <button type="button" disabled
+                className="w-full bg-emerald-50 text-emerald-800 border-2 border-emerald-200 py-3 rounded-lg font-sans font-semibold text-[15px] flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                <span className="truncate">{loginConfirm.full_name} · Platform Admin</span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={isLocked || isThrottled || loading}
+                className="w-full bg-[#1a1f2e] text-white py-3 rounded-lg font-sans font-semibold text-[16px] hover:bg-[#111522] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {isLocked
+                  ? `Locked — wait ${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`
+                  : isThrottled
+                  ? `Please wait ${delayLeft}s...`
+                  : loading
+                  ? 'Signing in...'
+                  : 'Sign In'}
+              </button>
+            )}
           </form>
 
           {failCount >= 2 && !isLocked && (

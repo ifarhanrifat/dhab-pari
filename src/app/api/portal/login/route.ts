@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
   // hasn't proven they own it would just be a second way to leak account
   // existence.
   const admin = createAdminClient()
-  const { data: portalUser } = await admin.from('portal_users').select('mobile, is_active').ilike('username', username.trim()).maybeSingle()
+  const { data: portalUser } = await admin.from('portal_users').select('id, mobile, full_name, is_active').ilike('username', username.trim()).maybeSingle()
   if (!portalUser) {
     recordFailure(ip)
     const newState = getRateLimitState(ip)
@@ -160,5 +160,20 @@ export async function POST(req: NextRequest) {
   }
 
   recordSuccess(ip)
-  return json({ ok: true }, { status: 200 })
+
+  // Role for the brief post-login confirmation badge. portal_users has no
+  // single role column (unlike admin_users) — a portal account's role, if
+  // any, comes from fleet ownership or fleet_staff, so resolve it the same
+  // way the fleet screens do. Owning a fleet outranks a fleet_staff row
+  // (an owner who also drives still reads as "Fleet Owner").
+  const { data: ownedFleet } = await admin.from('fleets').select('id').eq('owning_portal_user_id', portalUser.id).limit(1).maybeSingle()
+  let role: string | null = null
+  if (ownedFleet) {
+    role = 'fleet_owner'
+  } else {
+    const { data: staffRow } = await admin.from('fleet_staff').select('role').eq('portal_user_id', portalUser.id).limit(1).maybeSingle()
+    role = staffRow?.role ?? null
+  }
+
+  return json({ ok: true, full_name: portalUser.full_name, role }, { status: 200 })
 }

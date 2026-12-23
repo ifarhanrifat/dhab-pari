@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff, ShieldAlert, Lock, AlertTriangle } from 'lucide-react'
+import { Eye, EyeOff, ShieldAlert, Lock, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { savePasswordCredential } from '@/lib/savePasswordCredential'
@@ -29,7 +29,15 @@ export default function AdminLoginPage() {
   const [countdown, setCountdown]     = useState(0)    // seconds remaining
   const [failCount, setFailCount]     = useState(0)
   const [delayLeft, setDelayLeft]     = useState(0)    // cooldown between retries
+  const [loginConfirm, setLoginConfirm] = useState<{ full_name: string; role: string | null } | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const roleLabelKey: Record<string, string> = {
+    super_admin: 'us.roleSuperAdmin', admin: 'us.roleAdmin', accountant: 'us.roleAccountant',
+    water_accountant: 'us.roleWaterAccountant', donor_accountant: 'us.roleDonorAccountant',
+    marketplace_accountant: 'us.roleMarketplaceAccountant', publisher: 'us.rolePublisher', viewer: 'us.viewer',
+  }
+  const roleLabel = (role: string | null) => (role ? t(roleLabelKey[role] ?? role, role) : '')
 
   // Countdown for server-side lockout
   useEffect(() => {
@@ -83,6 +91,11 @@ export default function AdminLoginPage() {
         // async call (and any native "save password?" prompt it triggers)
         // before it had a chance to run.
         await savePasswordCredential(email.trim().toLowerCase(), password)
+        // Brief "is this the right account" confirmation before the hard
+        // navigation below — same ask as portal/login's identical fix,
+        // 2026-12-23: shared office computers mean more than one staff
+        // account can be logging in from the same browser.
+        setLoginConfirm({ full_name: data.full_name ?? email.trim(), role: data.role ?? null })
         // Real bug, found 2026-12-22: router.push + router.refresh only
         // re-renders server components -- the browser's Supabase client
         // (src/lib/supabase/client.ts) is a module-level singleton that
@@ -96,7 +109,7 @@ export default function AdminLoginPage() {
         // rendered the dashboard as a stale portal session instead.
         // A hard navigation forces the whole page -- and that singleton
         // -- to re-initialize from the now-current cookie.
-        window.location.href = '/admin'
+        setTimeout(() => { window.location.href = '/admin' }, 900)
         return
       }
 
@@ -252,19 +265,28 @@ export default function AdminLoginPage() {
             )}
 
             {/* Submit */}
-            <button
-              type="submit"
-              disabled={isLocked || isThrottled || loading}
-              className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold text-[16px] hover:bg-dp-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLocked
-                ? t('p.lockedWait', 'Locked — wait {time}').replace('{time}', `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`)
-                : isThrottled
-                ? t('a.pleaseWaitSeconds', 'Please wait {n}s...').replace('{n}', String(delayLeft))
-                : loading
-                ? t('a.signingIn', 'Signing in...')
-                : t('a.signIn', 'Sign In')}
-            </button>
+            {loginConfirm ? (
+              <button type="button" disabled
+                className="w-full bg-emerald-50 text-emerald-800 border-2 border-emerald-200 py-3 rounded-lg font-sans font-semibold text-[15px] flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                <span className="truncate">{loginConfirm.full_name}{loginConfirm.role ? ` · ${roleLabel(loginConfirm.role)}` : ''}</span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={isLocked || isThrottled || loading}
+                className="w-full bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold text-[16px] hover:bg-dp-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {isLocked
+                  ? t('p.lockedWait', 'Locked — wait {time}').replace('{time}', `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}`)
+                  : isThrottled
+                  ? t('a.pleaseWaitSeconds', 'Please wait {n}s...').replace('{n}', String(delayLeft))
+                  : loading
+                  ? t('a.signingIn', 'Signing in...')
+                  : t('a.signIn', 'Sign In')}
+              </button>
+            )}
           </form>
 
           {/* Attempt warning */}
