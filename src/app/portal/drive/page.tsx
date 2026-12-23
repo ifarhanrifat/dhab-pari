@@ -38,7 +38,8 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
-import { formatUrduDateShort, formatTime12 } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -55,7 +56,7 @@ type Direction = 'outbound' | 'return'
 type Tab = 'home' | 'trip' | 'cash' | 'pay'
 
 interface MyRoute {
-  id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean
+  id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; is_two_way: boolean
   days_of_week: number[]; vehicle_id: string; vehicle_number: string | null; vehicle_type: string | null
   fleet_id: string; is_co_driver: boolean; route_duration_min: number | null
 }
@@ -231,6 +232,22 @@ function DriveOperationsPageInner() {
   // otherwise land on whichever one happens to load first.
   const requestedRouteId = useSearchParams().get('route')
   const { t, isUrdu, setLocale } = useLocale()
+  // Design-brief fix (2026-12-23 recheck): route names were showing in
+  // English even on the Urdu interface. vehicle_routes already carries
+  // origin_ur/destination_ur (same bilingual-city convention the
+  // marketplace pages already use) -- just wasn't being selected/read
+  // here yet. jobCalendar's city names come from the my_driver_job_
+  // calendar RPC, which doesn't return these columns, so only the arrow
+  // direction (RouteLabel) is fixed there for now, not the language --
+  // changing that RPC's output is its own call, not a visual tweak.
+  const cityFrom = (r: { origin: string; origin_ur?: string | null }) => (isUrdu && r.origin_ur) ? r.origin_ur : r.origin
+  const cityTo = (r: { destination: string; destination_ur?: string | null }) => (isUrdu && r.destination_ur) ? r.destination_ur : r.destination
+  // Same recheck: "9:05:00" (a plain time column, 24-hour, with seconds)
+  // was rendered as a raw HH:MM slice -- no period word, no 12-hour
+  // conversion. formatUrduTime12 only exists for the Urdu side; English
+  // stays on formatTime12 (already used elsewhere in this file) via a
+  // throwaway Date, since that helper takes a Date, not a time string.
+  const fmtDepartureTime = (hhmmss: string) => isUrdu ? formatUrduTime12(hhmmss) : formatTime12(new Date(`2000-01-01T${hhmmss}`))
   const { user, loading: userLoading } = usePortalUser()
   const site = useSite()
   const supabase = createClient()
@@ -275,7 +292,7 @@ function DriveOperationsPageInner() {
 
   const [showProfile, setShowProfile] = useState(false)
   const [profileSection, setProfileSection] = useState<'trips' | 'documents' | 'about' | null>(null)
-  const [tripHistory, setTripHistory] = useState<{ route_id: string; origin: string; destination: string; started_at: string; ended_at: string | null }[]>([])
+  const [tripHistory, setTripHistory] = useState<{ route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; started_at: string; ended_at: string | null }[]>([])
   const [myDocuments, setMyDocuments] = useState<{ license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null>(null)
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<MyRoute[]>([])
@@ -437,7 +454,7 @@ function DriveOperationsPageInner() {
     const { data: v } = await supabase.from('vehicles').select('id, fleet_id, portal_user_id, vehicle_number, vehicle_type').eq('portal_user_id', user!.id).maybeSingle()
     const { data: coDriverRoutes } = await supabase
       .from('vehicle_routes')
-      .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min, vehicles(fleet_id, vehicle_number, vehicle_type)')
+      .select('id, origin, destination, origin_ur, destination_ur, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min, vehicles(fleet_id, vehicle_number, vehicle_type)')
       .eq('co_driver_portal_user_id', user!.id).eq('is_active', true)
 
     const myRoutes: MyRoute[] = []
@@ -445,20 +462,20 @@ function DriveOperationsPageInner() {
 
     if (v) {
       const { data: r } = await supabase.from('vehicle_routes')
-        .select('id, origin, destination, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min')
+        .select('id, origin, destination, origin_ur, destination_ur, departure_time, is_two_way, days_of_week, vehicle_id, route_duration_min')
         .eq('vehicle_id', (v as { id: string }).id).eq('is_active', true)
-      for (const row of (r ?? []) as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null }[]) {
+      for (const row of (r ?? []) as { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null }[]) {
         myRoutes.push({
           ...row, vehicle_number: (v as { vehicle_number: string | null }).vehicle_number, vehicle_type: (v as { vehicle_type: string | null }).vehicle_type,
           fleet_id: myFleetId!, is_co_driver: false,
         })
       }
     }
-    for (const row of (coDriverRoutes ?? []) as unknown as { id: string; origin: string; destination: string; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null; vehicles: { fleet_id: string; vehicle_number: string | null; vehicle_type: string | null } | null }[]) {
+    for (const row of (coDriverRoutes ?? []) as unknown as { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; is_two_way: boolean; days_of_week: number[]; vehicle_id: string; route_duration_min: number | null; vehicles: { fleet_id: string; vehicle_number: string | null; vehicle_type: string | null } | null }[]) {
       if (myRoutes.find((x) => x.id === row.id)) continue
       myFleetId = myFleetId ?? row.vehicles?.fleet_id ?? null
       myRoutes.push({
-        id: row.id, origin: row.origin, destination: row.destination, departure_time: row.departure_time, is_two_way: row.is_two_way,
+        id: row.id, origin: row.origin, destination: row.destination, origin_ur: row.origin_ur, destination_ur: row.destination_ur, departure_time: row.departure_time, is_two_way: row.is_two_way,
         days_of_week: row.days_of_week, vehicle_id: row.vehicle_id, vehicle_number: row.vehicles?.vehicle_number ?? null, vehicle_type: row.vehicles?.vehicle_type ?? null,
         fleet_id: row.vehicles?.fleet_id ?? '', is_co_driver: true, route_duration_min: row.route_duration_min,
       })
@@ -780,11 +797,11 @@ function DriveOperationsPageInner() {
 
   useEffect(() => {
     if (!showProfile || profileSection !== 'trips' || routes.length === 0) return
-    supabase.from('route_runs').select('route_id, started_at, ended_at, vehicle_routes(origin, destination)')
+    supabase.from('route_runs').select('route_id, started_at, ended_at, vehicle_routes(origin, destination, origin_ur, destination_ur)')
       .in('route_id', routes.map((r) => r.id)).not('ended_at', 'is', null).order('started_at', { ascending: false }).limit(20)
       .then(({ data }) => {
-        setTripHistory(((data ?? []) as unknown as { route_id: string; started_at: string; ended_at: string | null; vehicle_routes: { origin: string; destination: string } | null }[])
-          .map((row) => ({ route_id: row.route_id, origin: row.vehicle_routes?.origin ?? '', destination: row.vehicle_routes?.destination ?? '', started_at: row.started_at, ended_at: row.ended_at })))
+        setTripHistory(((data ?? []) as unknown as { route_id: string; started_at: string; ended_at: string | null; vehicle_routes: { origin: string; destination: string; origin_ur: string | null; destination_ur: string | null } | null }[])
+          .map((row) => ({ route_id: row.route_id, origin: row.vehicle_routes?.origin ?? '', destination: row.vehicle_routes?.destination ?? '', origin_ur: row.vehicle_routes?.origin_ur ?? null, destination_ur: row.vehicle_routes?.destination_ur ?? null, started_at: row.started_at, ended_at: row.ended_at })))
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showProfile, profileSection])
@@ -1211,7 +1228,7 @@ function DriveOperationsPageInner() {
 
   return (
     <div
-      className="tr-shell flex flex-col gap-3 p-3"
+      className="tr-shell flex flex-col gap-3 p-3 lg:max-w-[720px] lg:mx-auto"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
         // Reserve room for the fixed bottom nav below (same spacer-height
@@ -1334,14 +1351,14 @@ function DriveOperationsPageInner() {
                 </span>
                 {sharing ? t('dr.liveSharingOnLabel') : t('dr.liveSharingOffLabel')}
               </span>
-              <button onClick={() => setShowTripPopup(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,.1)' }}>✕</button>
+              <button onClick={() => setShowTripPopup(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,.1)' }}><X size={15}/></button>
             </div>
 
             {/* Trip strip */}
             <div className="flex items-center gap-2 px-3.5 py-2 shrink-0 flex-wrap" style={{ background: '#14523c' }}>
               <span className="flex items-center gap-2 rounded-full pe-3 ps-1 py-1" style={{ background: 'rgba(0,0,0,.18)', border: '1px solid rgba(255,255,255,.12)' }}>
                 <span className="rounded-full px-2 py-0.5 font-sans text-[10px] font-bold ltr-num" style={{ background: '#d4a13c', color: '#2a1c05' }}>{currentRoute?.vehicle_number || currentRoute?.vehicle_type || '—'}</span>
-                <span className="font-sans text-[12px] font-bold text-white truncate">{chalan.origin} → {chalan.destination}</span>
+                <RouteLabel from={currentRoute ? cityFrom(currentRoute) : chalan.origin} to={currentRoute ? cityTo(currentRoute) : chalan.destination} className="font-sans text-[12px] font-bold text-white" />
               </span>
               <span className="font-sans text-[10.5px] text-[#b7cdc0] truncate">{user?.full_name}</span>
               {sharing && geoError && <span className="font-sans text-[10px] text-amber-200 truncate">· {liveShareErrorHint(geoError, t)}</span>}
@@ -1792,10 +1809,10 @@ function DriveOperationsPageInner() {
             type="button"
             onClick={() => setShowEmergency(true)}
             aria-label={t('dr.sosAlertLabel')}
-            className="min-w-[44px] min-h-[44px] px-2.5 rounded-full flex items-center justify-center gap-1 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-full flex items-center justify-center gap-1 cursor-pointer"
             style={{ background: '#c73c3c', color: '#fff' }}
           >
-            <Siren size={16} />
+            <Siren size={16} /><span className="font-sans text-[12px] font-bold ltr-num">SOS</span>
           </button>
           {/* Opens the new in-page My Profile overlay (mockup match)
               instead of navigating away to the generic /portal/account
@@ -1809,6 +1826,55 @@ function DriveOperationsPageInner() {
 
       {tab === 'home' && (
         <>
+          {/* Trip card, moved to the top of Home (recheck, 2026-12-23):
+              this used to be a "My Routes" list far down the page, each
+              row just a small link into the Trip tab -- a driver's
+              actual trip wasn't the first thing Home showed. Same
+              routes/activeRouteIds state, same setRouteId+setTab('trip')
+              navigation (Trip tab still owns the real gating -- chalan
+              loaded, stake check, already-started vs not -- this is
+              still just a bigger, earlier doorway into it, not a second
+              copy of that logic). One full-width button per route: most
+              drivers have exactly one, but a co-driver or two-way route
+              can mean more than one, and each still deserves the same
+              treatment rather than only the first being promoted. */}
+          {routes.length === 0 ? (
+            <FleetPanel>
+              <FleetPanelBody className="p-4 flex flex-col items-center gap-2 text-center">
+                <MapPin size={22} style={{ color: '#94a3b8' }} />
+                <p className="font-sans text-[12px] text-[#94a3b8]">{t('dr.noRouteAssignedHint')}</p>
+              </FleetPanelBody>
+            </FleetPanel>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {routes.map((r) => {
+                const isLive = activeRouteIds.has(r.id)
+                return (
+                  <FleetPanel key={r.id}>
+                    <FleetPanelBody className="p-4 flex flex-col gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
+                        <div className="min-w-0 flex-1">
+                          <RouteLabel from={cityFrom(r)} to={cityTo(r)} className="font-sans text-[13.5px] font-bold text-[#1e293b]" />
+                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? ` · ${fmtDepartureTime(r.departure_time)}` : ''}</p>
+                        </div>
+                        <div className="shrink-0 flex items-center gap-1.5">
+                          {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
+                          {isLive && <FleetStatusPill tone="green">{t('dr.liveSharingOnLabel')}</FleetStatusPill>}
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
+                        className="w-full h-[52px] shrink-0 rounded-xl flex items-center justify-center gap-2 font-sans text-[14px] font-bold text-white cursor-pointer"
+                        style={{ background: 'linear-gradient(180deg,#1c6a4c,#0f3d2e)' }}>
+                        <Play size={16} /> {isLive ? t('dr.openLiveTripBtn') : t('dr.startTripHomeBtn')}
+                      </button>
+                    </FleetPanelBody>
+                  </FleetPanel>
+                )
+              })}
+            </div>
+          )}
+
           {/* Quick Actions, 2026-12-05: a real gap found by comparing
               live against a reference driver-app mockup — that app's
               Dashboard screen has an SOS/Report Issue/Contact Support
@@ -1824,29 +1890,29 @@ function DriveOperationsPageInner() {
               two now. */}
           <FleetPanel>
             <FleetPanelHead title={t('dr.quickActionsHeading')} />
-            <FleetPanelBody className="grid grid-cols-2 gap-2">
+            <FleetPanelBody className="p-4 grid grid-cols-2 gap-3">
               {site.whatsappLink && (
                 <a
                   href={`${site.whatsappLink}?text=${encodeURIComponent(
-                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${routes[0].origin} → ${routes[0].destination}` : '—')
+                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${cityFrom(routes[0])} ${isUrdu ? '←' : '→'} ${cityTo(routes[0])}` : '—')
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
-                  style={{ background: '#FBF2DE' }}
+                  style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}
                 >
-                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#d4a13c', color: '#2a1c05' }}><AlertTriangle size={18} /></span>
-                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#8a6416' }}>{t('dr.reportIssueLabel')}</span>
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><AlertTriangle size={18} /></span>
+                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#16221c' }}>{t('dr.reportIssueLabel')}</span>
                 </a>
               )}
               {site.whatsapp && (
                 <a
                   href={`tel:${site.whatsapp.replace(/[^0-9+]/g, '')}`}
                   className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
-                  style={{ background: '#EFF6FF' }}
+                  style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}
                 >
-                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#2f6fb0', color: '#fff' }}><Phone size={18} /></span>
-                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#1d4ed8' }}>{t('dr.contactSupportLabel')}</span>
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><Phone size={18} /></span>
+                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#16221c' }}>{t('dr.contactSupportLabel')}</span>
                 </a>
               )}
             </FleetPanelBody>
@@ -1862,7 +1928,7 @@ function DriveOperationsPageInner() {
               tabs, Vehicle Check/Safety open the two new overlays below. */}
           <FleetPanel>
             <FleetPanelHead title={t('dr.shortcutsHeading')} />
-            <FleetPanelBody className="grid grid-cols-3 gap-2">
+            <FleetPanelBody className="p-4 grid grid-cols-3 gap-3">
               {([
                 ['dr.liveMapShortcut', Navigation, () => setShowTripPopup(true)],
                 ['dr.passengersShortcut', Users2, () => setTab('trip')],
@@ -1882,7 +1948,7 @@ function DriveOperationsPageInner() {
           <FleetPanel>
             <FleetPanelHead icon={<Clock size={14} />} title={t('dr.attendanceHeading')}
               action={attendance?.checked_in ? <FleetStatusPill tone="green">{t('dr.checkedInStatusLabel')}</FleetStatusPill> : undefined} />
-            <FleetPanelBody className="flex flex-col gap-2">
+            <FleetPanelBody className="p-3.5 flex flex-col gap-2">
               {!attendance?.has_terminal ? (
                 <p className="font-sans text-[12px] text-[#94a3b8]">{t('dr.attendanceNoTerminalHint')}</p>
               ) : (
@@ -1904,59 +1970,6 @@ function DriveOperationsPageInner() {
                 </>
               )}
             </FleetPanelBody>
-          </FleetPanel>
-
-          <FleetPanel>
-            <FleetPanelHead icon={<MapPin size={14} />} title={t('dr.myRoutesHeading')} />
-            {routes.length === 0 ? (
-              <p className="font-sans text-[12px] text-[#94a3b8] text-center py-5">{t('dr.noRouteAssignedHint')}</p>
-            ) : (
-              <div className="flex flex-col divide-y divide-[#f1f5f9]">
-                {/* Real gap found live, 2026-12-04: this card used to be
-                    plain read-only text — origin/destination and a
-                    departure time, nothing tappable. A driver had no cue
-                    here at all that starting the trip is even a thing to
-                    do on this screen, let alone how: the real "روٹ شروع
-                    کریں" button only exists on the Trip tab, discoverable
-                    only by separately tapping that tab first. Each row is
-                    now a button that jumps straight to Trip with this
-                    route already selected — same setRouteId+setTab('trip')
-                    the ?route= deep-link handler above already uses, so
-                    the Trip tab's own gating (chalan loaded, stake check,
-                    already-started vs not) decides what actually shows;
-                    this just makes the destination tappable instead of
-                    inert. */}
-                {routes.map((r) => {
-                  const isLive = activeRouteIds.has(r.id)
-                  return (
-                  <button key={r.id} type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
-                    className="px-3.5 py-2.5 flex items-center gap-2.5 w-full text-start cursor-pointer active:bg-[#f8f7f2]">
-                    {/* Bus-icon badge, 2026-12-05: matches a reference
-                        driver-app mockup's "Current Trip" bus-icon
-                        treatment -- we can't source a real bus
-                        photograph safely (no such asset exists anywhere
-                        in this app's data today, and hot-linking an
-                        unverified stock photo into a production app
-                        isn't something to do silently), so this is a
-                        deliberate brand-consistent illustrated stand-in
-                        instead of a fake/unlicensed image. */}
-                    <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{r.origin} → {r.destination}</p>
-                      <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${r.departure_time.slice(0, 5)}` : ''}</p>
-                    </div>
-                    <div className="shrink-0 flex flex-col items-end gap-1">
-                      <div className="flex items-center gap-1.5">
-                        {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
-                        {isLive && <FleetStatusPill tone="green">{t('dr.liveSharingOnLabel')}</FleetStatusPill>}
-                      </div>
-                      <span className="flex items-center gap-1 font-sans text-[11px] font-bold text-[#166534]"><Play size={12} /> {t('dr.goToTripTabHint')}</span>
-                    </div>
-                  </button>
-                  )
-                })}
-              </div>
-            )}
           </FleetPanel>
 
           {/* 942: "when and where is my next job" — merges my own
@@ -1987,10 +2000,10 @@ function DriveOperationsPageInner() {
                         className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start ${days.length > 1 ? 'cursor-pointer' : ''}`}
                       >
                         <div className="min-w-0">
-                          <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{first.origin} → {first.destination}</p>
+                          <RouteLabel from={first.origin} to={first.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                           <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
                             {shortDate(first.the_date)}
-                            {first.departure_time ? ` · ${first.departure_time.slice(0, 5)}` : ''} · {first.vehicle_number || first.vehicle_type}
+                            {first.departure_time ? <> · <span style={{ direction: 'rtl', unicodeBidi: 'normal', fontFamily: 'inherit' }}>{fmtDepartureTime(first.departure_time)}</span></> : ''} · {first.vehicle_number || first.vehicle_type}
                             {days.length > 1 ? ` · ${t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}` : ''}
                           </p>
                         </div>
@@ -2009,10 +2022,10 @@ function DriveOperationsPageInner() {
                 {overrideJobs.map((j) => (
                   <div key={`${j.route_id}|${j.the_date}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{j.origin} → {j.destination}</p>
+                      <RouteLabel from={j.origin} to={j.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                       <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
                         {shortDate(j.the_date)}
-                        {j.departure_time ? ` · ${j.departure_time.slice(0, 5)}` : ''} · {j.vehicle_number || j.vehicle_type}
+                        {j.departure_time ? <> · <span style={{ direction: 'rtl', unicodeBidi: 'normal', fontFamily: 'inherit' }}>{fmtDepartureTime(j.departure_time)}</span></> : ''} · {j.vehicle_number || j.vehicle_type}
                       </p>
                     </div>
                     <FleetStatusPill tone="amber">{t('dr.coveringForLabel')}</FleetStatusPill>
@@ -2036,7 +2049,7 @@ function DriveOperationsPageInner() {
         <>
           {routes.length > 1 && (
             <select value={routeId} onChange={(e) => setRouteId(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
-              {routes.map((r) => <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {r.origin} → {r.destination}</option>)}
+              {routes.map((r) => <option key={r.id} value={r.id} dir="ltr">{r.vehicle_number || r.vehicle_type} · {cityFrom(r)} {isUrdu ? '←' : '→'} {cityTo(r)}</option>)}
             </select>
           )}
           {/* Segmented control, not two independent buttons -- real gap
@@ -2064,10 +2077,18 @@ function DriveOperationsPageInner() {
                   bg-white/border/rounded box nested them card-in-card-in-
                   card. Matches exactly how the Cash and Pay tabs below
                   already lay out their own stat rows. */}
+              {/* valueClassName's text-[28px]!/font-extrabold! (Tailwind
+                  v4 important-modifier syntax) deliberately override
+                  FleetStat's own hardcoded text-[18px] -- recheck,
+                  2026-12-23: these 3 numbers are the Trip tab's main
+                  figures and read too small next to the sample page's
+                  28px KPIs. Scoped to just these three, not FleetStat's
+                  shared default, since Cash/Pay's own stat rows below
+                  weren't part of that complaint. */}
               <FleetKpiRow cols={3}>
-                <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} />
-                <FleetStat label={t('mv.unconfirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_unconfirmed_count} valueClassName="text-[#92400e]" />
-                <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[#1e293b]" />
+                <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} valueClassName="text-[28px]! font-extrabold! text-[#166534]" />
+                <FleetStat label={t('mv.unconfirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_unconfirmed_count} valueClassName="text-[28px]! font-extrabold! text-[#92400e]" />
+                <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[28px]! font-extrabold! text-[#1e293b]" />
               </FleetKpiRow>
 
               {chalan.run_started_at && !chalan.run_ended_at ? (
@@ -2215,7 +2236,7 @@ function DriveOperationsPageInner() {
         <>
           <FleetPanel>
             <FleetPanelHead icon={<Wallet size={14} />} title={t('dr.myPayHeading')} />
-            <FleetPanelBody className="flex flex-col gap-2">
+            <FleetPanelBody className="p-3.5 flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="font-sans text-[11px] text-[#64748b]">{t('dr.currentSalaryLabel')}</span>
                 <span className="font-sans text-[14px] font-bold text-[#166534] ltr-num">{payroll.current_monthly_salary_pkr != null ? `₨${fmt(payroll.current_monthly_salary_pkr)}` : t('dr.noSalarySetHint')}</span>
@@ -2271,7 +2292,7 @@ function DriveOperationsPageInner() {
 
           <FleetPanel>
             <FleetPanelHead icon={<MessageCircleQuestion size={14} />} title={t('dr.raiseQueryBtn')} />
-            <FleetPanelBody className="flex flex-col gap-2">
+            <FleetPanelBody className="p-3.5 flex flex-col gap-2">
               <textarea value={disputeNote} onChange={(e) => setDisputeNote(e.target.value)} rows={2} placeholder={t('dr.queryPlaceholder')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
               <button onClick={sendDispute} disabled={sendingDispute} className="py-2 rounded-xl border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#166534] cursor-pointer disabled:opacity-50">
                 {sendingDispute ? t('action.loading') : t('dr.raiseQueryBtn')}
@@ -2292,7 +2313,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[380px] overflow-hidden flex flex-col" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3" style={{ background: '#7f1d1d' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.emergencyHeading')}</p>
-              <button onClick={() => setShowEmergency(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+              <button onClick={() => setShowEmergency(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-5 flex flex-col items-center gap-3 text-center">
               <span className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: '#fee2e2', color: '#dc2626' }}><Siren size={36} /></span>
@@ -2320,7 +2341,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><Wrench size={16} /> {t('dr.vehicleCheckHeading')}</p>
-              <button onClick={() => setShowVehicleCheck(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+              <button onClick={() => setShowVehicleCheck(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
@@ -2374,7 +2395,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><AlertTriangle size={16} /> {t('dr.safetyIncidentHeading')}</p>
-              <button onClick={() => setShowSafetyIncident(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+              <button onClick={() => setShowSafetyIncident(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#FBF2DE', border: '1px solid rgba(184,134,47,.3)' }}>
@@ -2411,7 +2432,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#c73c3c' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.endTripConfirmHeading')}</p>
-              <button onClick={() => setShowEndTripConfirm(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+              <button onClick={() => setShowEndTripConfirm(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <p className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripConfirmSubHint')}</p>
@@ -2454,7 +2475,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.myProfileHeading')}</p>
-              <button onClick={() => { setShowProfile(false); setProfileSection(null) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}>✕</button>
+              <button onClick={() => { setShowProfile(false); setProfileSection(null) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-2xl p-3.5 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
@@ -2476,7 +2497,7 @@ function DriveOperationsPageInner() {
                   <div className="px-3.5 pb-2 flex flex-col divide-y divide-[#f1f5f9]">
                     {tripHistory.length === 0 ? <p className="font-sans text-[11.5px] text-[#94a3b8] py-2">{t('dr.noTripHistoryHint')}</p> : tripHistory.map((h, i) => (
                       <div key={i} className="py-2">
-                        <p className="font-sans text-[12px] font-semibold">{h.origin} → {h.destination}</p>
+                        <RouteLabel from={cityFrom(h)} to={cityTo(h)} className="font-sans text-[12px] font-semibold" />
                         <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{formatUrduDateShort(new Date(h.started_at))}</p>
                       </div>
                     ))}
@@ -2564,9 +2585,9 @@ function DriveOperationsPageInner() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 transition-transform active:scale-95 cursor-pointer ${active ? 'text-dp-on-secondary-container' : 'text-white/70'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 transition-transform active:scale-95 cursor-pointer ${active ? 'text-white' : 'text-white/70'}`}
             >
-              <span className={`flex items-center justify-center rounded-full px-3.5 py-1 ${active ? 'bg-dp-secondary-container' : ''}`}>
+              <span className={`flex items-center justify-center rounded-full px-3.5 py-1 ${active ? 'bg-dp-secondary-container text-dp-on-secondary-container' : ''}`}>
                 <Icon size={18} />
               </span>
               <span className="text-[10px] font-sans font-semibold">{label}</span>

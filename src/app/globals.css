@@ -194,31 +194,18 @@
   --color-tr-border: #E5E7EB;
 }
 
-/* Naskh (not the app-wide Nastaliq) for every Transport screen's Urdu
-   text -- an explicit call in the design brief, since Nastaliq's flowing
-   calligraphic strokes read worse at the small, dense UI sizes these
-   screens use than in the donor portal's larger prose/headings.
-   Redefining --font-urdu-ui just inside .tr-shell cascades into every
-   existing html[lang='ur'] .font-sans/.font-heading rule below -- but
-   ONLY for elements that themselves carry .font-sans/.font-heading and
-   therefore re-resolve the variable. A status pill, a BottomSheet2
-   title, or a sonner toast never set their own font-family at all, so
-   they just inherit body's font-family as an already-resolved string
-   (Nastaliq, decided once at <body>, long before this variable's
-   Naskh override is in scope) -- redefining the variable here never
-   gets a chance to run again for them. Setting font-family directly on
-   .tr-shell forces that one fresh re-resolution (to Naskh, now that the
-   variable is overridden) right at the top of this subtree, and ordinary
-   inheritance carries that resolved value down to everything under it
-   that doesn't set its own font-family -- which is exactly the pills/
-   sheet-title gap Claude Duet's first pass caught (step 0 review,
-   2026-12-23). The toast is the one exception: sonner's <Toaster> is
-   mounted at the true app root (layout.tsx), a sibling of this subtree,
-   not a descendant -- this rule can't reach it, see .tr-toast below. */
-.tr-shell {
-  --font-urdu-ui: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-  font-family: var(--font-urdu-ui);
-}
+/* Nastaliq was swapped out for Naskh on Transport screens here at step 0,
+   on the brief's own stated rule ("Noto Naskh/Sans Arabic for Urdu").
+   Reverted, 2026-12-23: the user noticed live that Transport screens now
+   read in a visibly different Urdu face than the rest of the app, which
+   reads as inconsistent, not intentional. Transport screens now use the
+   exact same --font-urdu-ui (Nastaliq) as everywhere else -- no override
+   needed here at all; .tr-shell contributes nothing font-related, the
+   ordinary app-wide inheritance from <body> is already correct. Still
+   genuinely need the .tr-toast rule below to carry its OWN font-family,
+   since sonner's <Toaster> mounts outside .tr-shell's subtree either way
+   -- just pointed at the same literal Nastaliq stack as the :root
+   default (line ~366) instead of Naskh. */
 
 /* Transport screens' own text scale, named instead of Tailwind's
    arbitrary text-[Npx] syntax on purpose. The html[lang='ur']/[lang='en']
@@ -233,16 +220,21 @@
    classes the table can't possibly match sidestep that fight entirely --
    no specificity war, no risk of a future edit to that table re-breaking
    these screens again. Phone-first per the brief; the min-width query
-   below is the desktop step-down (15-16px phone / 14-15px desktop,
-   line-height 1.6-1.8, every rule here is within that range). */
-.tr-text-title { font-size: 17px; line-height: 1.6; }
-.tr-text-body  { font-size: 16px; line-height: 1.75; }
-.tr-text-label { font-size: 15px; line-height: 1.7; }
+   below is the desktop step-down (15-16px phone / 14-15px desktop).
+   Line-heights raised to ~2.0 on the Nastaliq revert above (2026-12-23,
+   direct ask: "give Nastaliq enough line height... so nothing clips") --
+   Nastaliq's descenders sit well below the em box, same reason the
+   th/td and dense-UI-text tables elsewhere in this file already use 1.9
+   rather than a tighter Latin-style ratio. tr-text-title stays closer to
+   1.6, matching those same tables' own heading-vs-body distinction. */
+.tr-text-title { font-size: 17px; line-height: 1.65; }
+.tr-text-body  { font-size: 16px; line-height: 2; }
+.tr-text-label { font-size: 15px; line-height: 1.95; }
 .tr-text-kpi   { font-size: 28px; line-height: 1.15; font-weight: 700; }
 @media (min-width: 768px) {
   .tr-text-title { font-size: 16px; line-height: 1.6; }
-  .tr-text-body  { font-size: 15px; line-height: 1.7; }
-  .tr-text-label { font-size: 14px; line-height: 1.65; }
+  .tr-text-body  { font-size: 15px; line-height: 1.95; }
+  .tr-text-label { font-size: 14px; line-height: 1.9; }
   .tr-text-kpi   { font-size: 32px; }
 }
 
@@ -253,11 +245,12 @@
    comment) that must stay untouched there. A per-call className
    (toast.success(msg, { className: 'tr-toast' })) scopes this instead to
    just the Transport calls that opt in via trToast() (lib/transportToast.ts).
-   Needs its own font-family (not var(--font-urdu-ui)) because the
-   toaster's portal root sits outside .tr-shell's subtree, so that
-   variable's Naskh override never reaches it either. */
+   Needs its own font-family because the toaster's portal root sits
+   outside .tr-shell's subtree -- literal Nastaliq stack, matching the
+   :root default (line ~366) now that Transport screens use the same
+   face as the rest of the app. */
 .dp-toaster-center [data-sonner-toast].tr-toast {
-  font-family: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Source Sans 3', 'Noto Nastaliq Urdu', ui-sans-serif, system-ui, sans-serif !important;
   position: fixed !important;
   top: calc(env(safe-area-inset-top, 0px) + 72px) !important;
   left: 50% !important;
@@ -285,7 +278,7 @@
 }
 html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast,
 html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
-  font-family: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Source Sans 3', 'Noto Nastaliq Urdu', ui-sans-serif, system-ui, sans-serif !important;
 }
 
 /* Two more things Transport screens reuse from the rest of the app that
@@ -326,7 +319,7 @@ html[lang='ur'] .tr-shell .text-\[12\.5px\],
 html[lang='ur'] .tr-shell .text-\[13px\],
 html[lang='ur'] .tr-shell .text-\[13\.5px\],
 html[lang='ur'] .tr-shell .text-\[14px\],
-html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.7 !important; }
+html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.95 !important; }
 
 :root {
   /* --- The Urdu interface font stack -------------------------------------

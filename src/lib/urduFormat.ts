@@ -52,6 +52,20 @@ export function formatTime12(date: Date): string {
   return `${h}:${String(date.getMinutes()).padStart(2, '0')} ${suffix}`
 }
 
+// Design-brief rule: times on an Urdu screen read with the day-period
+// word spelled out ("دوپہر 2:00"), not a bare AM/PM suffix -- for a
+// `time` column (HH:MM[:SS], no date) rather than a full Date, where
+// formatTime12 above doesn't apply. Boundaries match the four periods
+// already used elsewhere in the app (src/lib/i18n/messages.ts's
+// p.period*/br.period* keys): صبح 00-11, دوپہر 12-15, شام 16-18, رات 19-23.
+export function formatUrduTime12(time: string): string {
+  const [hStr, mStr] = time.split(':')
+  let h = Number(hStr)
+  const period = h < 12 ? 'صبح' : h < 16 ? 'دوپہر' : h < 19 ? 'شام' : 'رات'
+  h = h % 12 || 12
+  return `${period} ${h}:${mStr}`
+}
+
 // Design-brief rule: durations read "2 گھنٹے 10 منٹ", never raw minutes
 // or a 21:00:00-style interval string.
 export function formatUrduDuration(totalMinutes: number): string {
