@@ -33,6 +33,15 @@
     "salami_account_by_token": "Public salami page — read-only account lookup by its own share token.",
     "salami_manager_pledges": "Salami pledge-manager link — gated on event_salami_accounts.manage_token, same capability-token pattern as the chanda manager link.",
     "salami_mark_received": "Same manage_token gate as salami_manager_pledges, scoped to one pledge row.",
-    "salami_delete_pledge": "Same manage_token gate as salami_manager_pledges, scoped to one pledge row."
+    "salami_delete_pledge": "Same manage_token gate as salami_manager_pledges, scoped to one pledge row.",
+    "request_tenant_id": "Called directly inside ~70 anon-facing RLS policies (e.g. public_read_projects, account_headers, chanda_campaigns_public_read) to resolve the tenant from the x-tenant-id header. Revoking would throw permission-denied evaluating those policies for every logged-out visitor on the public site. Pure header read, nothing sensitive.",
+    "my_tenant_id": "Called directly inside ~35 anon-facing RLS policies (e.g. agenda_items_public_read_done, chanda_pledges_public_read, projects_public_read_completed). Same RLS-breakage risk as request_tenant_id. Returns a tenant uuid or null for anon — nothing sensitive.",
+    "current_portal_user_id": "Called directly inside anon/PUBLIC-facing RLS policies (chat_folders_self, chat_thread_mutes_self, community_reports_self_read, donors_public_submit, etc). Returns the caller's own portal_users.id or null — nothing sensitive, but revoking would break every one of those policies for a logged-out caller.",
+    "current_committee_admin_id": "Same RLS-breakage risk as current_portal_user_id — called directly in the same chat_folders/chat_broadcast_* policies. Returns the caller's own admin_users.id or null.",
+    "current_admin_role": "Called directly inside anon/PUBLIC-facing RLS policies (public_read_projects, committee_membership_applications read/update). Returns the caller's own role or null for anon — nothing sensitive.",
+    "current_admin_permission": "Called directly inside anon/PUBLIC-facing RLS policies (fleets_owner_read, public_read_villages). Returns a boolean for the caller's own permission, false for anon.",
+    "project_accepts_donations": "Called directly inside donors_public_submit's WITH CHECK (an anon-facing policy). Returns a boolean about one project's own status, nothing sensitive.",
+    "project_privacy_flags": "Called directly inside anon-facing RLS policies gating project-linked accounts/donors/ledger_entries on a project's own is_private/hide_* flags. These flags are what makes a project's financials public in the first place — revoking would break the policy that currently hides them correctly.",
+    "chat_group_visible_to_me": "Called directly inside anon/PUBLIC-facing RLS policies on chat_polls/chat_poll_options/chat_poll_votes. Returns a boolean, no data of its own."
   }
 }
