@@ -172,6 +172,17 @@ export default function FleetRosterPage() {
   const dates = Array.from({ length: rangeDays }, (_, i) => addDays(anchorDate, i))
   const conflicts = roster.filter((r) => r.driver_on_leave)
 
+  // Job 3: "which drivers are free on a date" — computed from data
+  // already fetched for this page (fleet_route_roster + fleet_driver_
+  // leave_list + my_fleet_staff), no extra round trip. Keyed to
+  // anchorDate, the first date of the visible range, since its data is
+  // already loaded.
+  const availability = drivers.map((d) => {
+    const onLeave = leaveList.some((l) => l.fleet_staff_id === d.id && l.leave_date === anchorDate)
+    const busyWith = roster.find((r) => r.the_date === anchorDate && r.driver_fleet_staff_id === d.id)
+    return { driver: d, onLeave, busyWith }
+  })
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
@@ -209,6 +220,31 @@ export default function FleetRosterPage() {
           </div>
         </FleetPanel>
       )}
+
+      {/* Job 3: which drivers are free on anchorDate — the first date
+          of the visible range above, so this stays in sync with it
+          instead of needing its own date picker. */}
+      <FleetPanel>
+        <FleetPanelHead icon={<Users2 size={14} />} title={t('mv.driverAvailabilityHeading')} description={t('mv.panelDesc.driverAvailability').replace('{date}', fmtDateHeading(anchorDate, isUrdu))} />
+        {availability.length === 0 ? (
+          <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noDriversYetHint')}</p>
+        ) : (
+          <div className="flex flex-col divide-y divide-[#f1f5f9]">
+            {availability.map(({ driver, onLeave, busyWith }) => (
+              <div key={driver.id} className="flex items-center justify-between gap-2 px-3.5 py-2">
+                <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{driver.full_name}</p>
+                {onLeave ? (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.onLeaveBadge')}</span>
+                ) : busyWith ? (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1d4ed8] font-sans text-[10.5px] font-bold truncate max-w-[55%]">{busyWith.origin} → {busyWith.destination}</span>
+                ) : (
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold">{t('mv.freeLabel')}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </FleetPanel>
 
       {/* Driver leave — owner only, matching set_staff_home_terminal's
           own gate (staff-HR actions are owner-gated throughout). */}
