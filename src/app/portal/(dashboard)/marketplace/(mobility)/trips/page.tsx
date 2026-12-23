@@ -211,7 +211,7 @@ export default function TripsPage() {
         // for it). Included now; boardedAt/droppedOffAt passed through so
         // that banner logic actually has the data it needs.
         ticket: (!isLive && vr && b.ticket_no && (b.dropped_off_at || ['announced', 'confirmed'].includes(b.status))) ? {
-          bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no,
+          bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no, routeId: b.route_id,
           origin: isUrdu && effOriginUr ? effOriginUr : effOrigin!, destination: isUrdu && effDestinationUr ? effDestinationUr : effDestination!,
           travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
           paymentConfirmed: !!b.seat_accepted_at, isPerOrder: vr.vehicles?.commission_mode === 'per_order',

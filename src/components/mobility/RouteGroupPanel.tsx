@@ -23,7 +23,7 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
 import { useLiveLocation } from '@/hooks/useLiveLocation'
-import { haversineKm } from '@/lib/roadRoute'
+import { computeLiveEtas } from '@/lib/roadRoute'
 import { isStale, minutesSince } from '@/lib/liveStaleness'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -78,36 +78,6 @@ interface Detail {
   pending_seat_booking: PendingOwnBooking | null
   my_booking: MyBookingStatus | null
   today_delay: TodayDelay | null
-}
-
-// Live, moving ETA per stop — not the static schedule guess. Projects
-// forward from the driver's own most recent ping using the chosen
-// road path's real OSRM pace (duration/distance), measuring how far
-// along that same path the driver has actually gotten. A stop whose
-// nearest path point sits behind the driver's own nearest point has
-// already been passed. On the return leg the driver travels the same
-// path in reverse — "the last stop is now its first stop" — so a stop
-// counts as ahead when its own path position is BEHIND the driver's,
-// not ahead of it.
-function computeLiveEtas(path: { lat: number; lng: number }[], durationMin: number | null, driverPos: { lat: number; lng: number } | null, stops: StopRow[], direction: 'outbound' | 'return'): Record<string, { minutesAway: number; passed: boolean } | undefined> {
-  const result: Record<string, { minutesAway: number; passed: boolean } | undefined> = {}
-  if (path.length < 2 || !durationMin || !driverPos) return result
-  const cum: number[] = [0]
-  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + haversineKm(path[i - 1], path[i]))
-  const total = cum[cum.length - 1] || 1
-  const minPerKm = durationMin / total
-  const nearestIdx = (p: { lat: number; lng: number }) => {
-    let best = 0, bestDist = Infinity
-    path.forEach((pt, i) => { const d = haversineKm(pt, p); if (d < bestDist) { bestDist = d; best = i } })
-    return best
-  }
-  const driverIdx = nearestIdx(driverPos)
-  for (const s of stops) {
-    const stopIdx = nearestIdx({ lat: s.lat, lng: s.lng })
-    const remainingKm = direction === 'return' ? cum[driverIdx] - cum[stopIdx] : cum[stopIdx] - cum[driverIdx]
-    result[s.id] = remainingKm < 0 ? { minutesAway: 0, passed: true } : { minutesAway: Math.round(remainingKm * minPerKm), passed: false }
-  }
-  return result
 }
 
 export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: string; onClose: () => void; departureTime?: string | null }) {

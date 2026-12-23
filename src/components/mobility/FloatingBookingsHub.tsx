@@ -659,7 +659,7 @@ export function FloatingBookingsHub() {
           ? { routeGroupId: b.route_id }
           : b.route_id && b.ticket_no && r
           ? { ticketInfo: {
-              bookingId: b.id, vehicleId: r.vehicle_id, ticketNo: b.ticket_no,
+              bookingId: b.id, vehicleId: r.vehicle_id, ticketNo: b.ticket_no, routeId: b.route_id,
               origin: nm(effOrigin!, effOriginUr), destination: nm(effDestination!, effDestinationUr),
               travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
               paymentConfirmed: !!b.seat_accepted_at, isPerOrder: r.vehicles?.commission_mode === 'per_order',

@@ -143,3 +143,34 @@ export function estimateReturnArrivalTime(path: LatLng[], durationMin: number | 
   const hh = Math.floor(totalMin / 60) % 24, mm = Math.round(totalMin % 60)
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
+
+// Live, moving ETA per stop — not the static schedule guess above.
+// Projects forward from the driver's own most recent ping using the
+// chosen road path's real OSRM pace (duration/distance), measuring
+// how far along that same path the driver has actually gotten. A stop
+// whose nearest path point sits behind the driver's own nearest point
+// has already been passed. On the return leg the driver travels the
+// same path in reverse — "the last stop is now its first stop" — so a
+// stop counts as ahead when its own path position is BEHIND the
+// driver's, not ahead of it. Shared by the permanent Route Group panel
+// and the rider's own "track my bus" trip view.
+export function computeLiveEtas<T extends { id: string; lat: number; lng: number }>(path: LatLng[], durationMin: number | null, driverPos: LatLng | null, stops: T[], direction: 'outbound' | 'return'): Record<string, { minutesAway: number; passed: boolean } | undefined> {
+  const result: Record<string, { minutesAway: number; passed: boolean } | undefined> = {}
+  if (path.length < 2 || !durationMin || !driverPos) return result
+  const cum: number[] = [0]
+  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + haversineKm(path[i - 1], path[i]))
+  const total = cum[cum.length - 1] || 1
+  const minPerKm = durationMin / total
+  const nearestIdx = (p: LatLng) => {
+    let best = 0, bestDist = Infinity
+    path.forEach((pt, i) => { const d = haversineKm(pt, p); if (d < bestDist) { bestDist = d; best = i } })
+    return best
+  }
+  const driverIdx = nearestIdx(driverPos)
+  for (const s of stops) {
+    const stopIdx = nearestIdx({ lat: s.lat, lng: s.lng })
+    const remainingKm = direction === 'return' ? cum[driverIdx] - cum[stopIdx] : cum[stopIdx] - cum[driverIdx]
+    result[s.id] = remainingKm < 0 ? { minutesAway: 0, passed: true } : { minutesAway: Math.round(remainingKm * minPerKm), passed: false }
+  }
+  return result
+}

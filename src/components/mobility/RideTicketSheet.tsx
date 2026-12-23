@@ -31,6 +31,7 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
+import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
 
 export interface RideTicketInfo {
   bookingId: string
@@ -71,6 +72,10 @@ export interface RideTicketInfo {
   // -- cancelMySeat offers a scope choice instead of cancelling right
   // away. Left undefined by any caller that doesn't select the column.
   tripGroupId?: string | null
+  // Only populated where the caller's own query already has it
+  // (trips/page.tsx) — gates the "Track bus" button below, which opens
+  // TrackBusSheet; left undefined elsewhere just hides that button.
+  routeId?: string | null
 }
 
 interface PaymentInfo {
@@ -99,6 +104,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const [submitted, setSubmitted] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showCancelScopeChoice, setShowCancelScopeChoice] = useState(false)
+  const [showTrack, setShowTrack] = useState(false)
 
   useEffect(() => {
     QRCode.toDataURL(info.ticketNo, { margin: 1, width: 140 }).then(setQr)
@@ -179,6 +185,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/55 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div dir={isUrdu ? 'rtl' : 'ltr'} onClick={(e) => e.stopPropagation()}
         className="bg-white w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[94dvh] overflow-y-auto shadow-2xl">
@@ -244,6 +251,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <FleetStatusPill tone={info.boardedAt || info.paymentConfirmed || submitted ? 'green' : 'amber'} className="self-center uppercase tracking-[0.05em]">
               {info.boardedAt ? t('mv.youAreOnBoard') : info.paymentConfirmed ? t('mv.seatConfirmedInGroupNote') : submitted ? t('rw.paymentProofSentHint') : t('mv.seatPendingDriverNote')}
             </FleetStatusPill>
+          )}
+
+          {info.routeId && info.paymentConfirmed && !info.droppedOffAt && (
+            <button type="button" onClick={() => setShowTrack(true)}
+              className="h-[40px] rounded-xl border border-[#166534] text-[#166534] font-sans text-[12.5px] font-bold cursor-pointer">
+              {t('mv.trackBusBtn')}
+            </button>
           )}
 
           <div className="rounded-2xl border border-[#e5e2d0] p-3.5 grid grid-cols-2 gap-2.5 text-[12.5px]">
@@ -328,5 +342,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
         </div>
       </div>
     </div>
+    {showTrack && <TrackBusSheet bookingId={info.bookingId} onClose={() => setShowTrack(false)} />}
+    </>
   )
 }
