@@ -199,10 +199,84 @@
    calligraphic strokes read worse at the small, dense UI sizes these
    screens use than in the donor portal's larger prose/headings.
    Redefining --font-urdu-ui just inside .tr-shell cascades into every
-   existing html[lang='ur'] .font-sans/.font-heading rule below with no
-   new selectors needed -- every other screen keeps Nastaliq untouched. */
+   existing html[lang='ur'] .font-sans/.font-heading rule below -- but
+   ONLY for elements that themselves carry .font-sans/.font-heading and
+   therefore re-resolve the variable. A status pill, a BottomSheet2
+   title, or a sonner toast never set their own font-family at all, so
+   they just inherit body's font-family as an already-resolved string
+   (Nastaliq, decided once at <body>, long before this variable's
+   Naskh override is in scope) -- redefining the variable here never
+   gets a chance to run again for them. Setting font-family directly on
+   .tr-shell forces that one fresh re-resolution (to Naskh, now that the
+   variable is overridden) right at the top of this subtree, and ordinary
+   inheritance carries that resolved value down to everything under it
+   that doesn't set its own font-family -- which is exactly the pills/
+   sheet-title gap Claude Duet's first pass caught (step 0 review,
+   2026-12-23). The toast is the one exception: sonner's <Toaster> is
+   mounted at the true app root (layout.tsx), a sibling of this subtree,
+   not a descendant -- this rule can't reach it, see .tr-toast below. */
 .tr-shell {
   --font-urdu-ui: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-urdu-ui);
+}
+
+/* Transport screens' own text scale, named instead of Tailwind's
+   arbitrary text-[Npx] syntax on purpose. The html[lang='ur']/[lang='en']
+   .text-\[Npx\] tables further down this file exist to shrink the
+   OLDER admin/portal screens (real complaint: too big next to a
+   reference app) and key off the literal class name text-[Npx] --
+   any element wearing that exact class gets caught, regardless of which
+   component it belongs to. These newer Transport screens were sized for
+   the opposite complaint (Claude Duet's step 0 review: Urdu body/labels
+   rendering 11-13px) and have nothing to do with that older tuning pass,
+   but arbitrary brackets would still get silently reshrunk by it. Named
+   classes the table can't possibly match sidestep that fight entirely --
+   no specificity war, no risk of a future edit to that table re-breaking
+   these screens again. Phone-first per the brief; the min-width query
+   below is the desktop step-down (15-16px phone / 14-15px desktop,
+   line-height 1.6-1.8, every rule here is within that range). */
+.tr-text-title { font-size: 17px; line-height: 1.6; }
+.tr-text-body  { font-size: 16px; line-height: 1.75; }
+.tr-text-label { font-size: 15px; line-height: 1.7; }
+.tr-text-kpi   { font-size: 28px; line-height: 1.15; font-weight: 700; }
+@media (min-width: 768px) {
+  .tr-text-title { font-size: 16px; line-height: 1.6; }
+  .tr-text-body  { font-size: 15px; line-height: 1.7; }
+  .tr-text-label { font-size: 14px; line-height: 1.65; }
+  .tr-text-kpi   { font-size: 32px; }
+}
+
+/* Transport screens' toast -- same brief, same step 0 review: sonner's
+   <Toaster> is one shared global instance (layout.tsx) styled by
+   .dp-toaster-center for "big and dead-center", a DIFFERENT and
+   deliberate earlier ask for the rest of the app (see that class's own
+   comment) that must stay untouched there. A per-call className
+   (toast.success(msg, { className: 'tr-toast' })) scopes this instead to
+   just the Transport calls that opt in via trToast() (lib/transportToast.ts).
+   Needs its own font-family (not var(--font-urdu-ui)) because the
+   toaster's portal root sits outside .tr-shell's subtree, so that
+   variable's Naskh override never reaches it either. */
+.dp-toaster-center [data-sonner-toast].tr-toast {
+  font-family: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif !important;
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 72px) !important;
+  left: 50% !important;
+  bottom: auto !important;
+  margin-top: 0 !important;
+  margin-left: calc(min(92vw, 420px) / -2) !important;
+}
+/* Sonner's default close button straddles the toast's own top corner
+   (transform: translate(±35%, -35%), see node_modules/sonner's own
+   stylesheet) -- intentional for a small corner toast, but it reads as
+   "hanging off the border" on this wider, top-anchored one. Pulled back
+   inside the box instead. */
+.dp-toaster-center [data-sonner-toast].tr-toast [data-close-button] {
+  top: 10px !important;
+  transform: none !important;
+}
+html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast,
+html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
+  font-family: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif !important;
 }
 
 :root {

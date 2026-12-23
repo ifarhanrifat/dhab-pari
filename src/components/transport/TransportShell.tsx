@@ -22,10 +22,12 @@
 
 import { createContext, useContext, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { LogOut, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { SITE } from '@/lib/constants'
 
 export interface TransportNavItem {
   href: string
@@ -67,7 +69,7 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
         key={item.href}
         href={item.href}
         onClick={onClick}
-        className="flex items-center gap-3 px-4 py-3 rounded-xl text-[14.5px] font-sans transition-colors"
+        className="flex items-center gap-3 px-4 py-3 min-h-[48px] rounded-xl tr-text-label font-sans transition-colors"
         style={active ? { background: 'var(--color-tr-accent)', color: '#fff', fontWeight: 700 } : { color: 'var(--color-tr-text-muted)' }}
       >
         <Icon size={20} strokeWidth={2} className="shrink-0" />
@@ -81,24 +83,39 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
     )
   }
 
+  // Logo + name block, shared by the desktop sidebar and the phone
+  // drawer — Claude Duet's step 0 review wanted real branding at the
+  // top, not just the logged-in user's own name. The app's icon asset
+  // doubles as a plain square logo here rather than fetching a tenant's
+  // configurable logoUrl (DocumentHeader's pattern) — that needs an
+  // async branding-settings read this shared shell has no reason to own;
+  // real per-tenant logos can replace this once a real screen needs one.
+  const brandBlock = (
+    <div className="flex items-center gap-2.5 px-4 pb-3">
+      <Image src="/icons/icon-192.png" alt="" width={28} height={28} className="rounded-md shrink-0" />
+      <span className="font-sans tr-text-body font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{SITE.nameUrdu}</span>
+    </div>
+  )
+
   return (
     <div className="tr-shell min-h-screen" dir={dir} style={{ background: 'var(--color-tr-page-bg)' }}>
       {/* Desktop sidebar — logical start/end so it sits on the reading
           side in both languages, not pinned physically left like the
           donor portal's own sidebar. */}
       <aside
-        className="hidden md:flex flex-col h-screen py-5 fixed top-0 start-0 w-[220px] bg-white border-e z-30"
+        className="hidden md:flex flex-col py-5 fixed inset-y-0 start-0 w-[220px] bg-white border-e z-30"
         style={{ borderColor: 'var(--color-tr-border)' }}
       >
+        {brandBlock}
         <div className="px-4 pb-4 mb-2 border-b" style={{ borderColor: 'var(--color-tr-border)' }}>
-          <p className="font-sans text-[14px] font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{userName ?? '—'}</p>
-          <p className="font-sans text-[12px] truncate" style={{ color: 'var(--color-tr-text-muted)' }}>{roleLabel}</p>
+          <p className="font-sans tr-text-label font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{userName ?? '—'}</p>
+          <p className="font-sans tr-text-label truncate" style={{ color: 'var(--color-tr-text-muted)' }}>{roleLabel}</p>
         </div>
         <nav className="flex-1 space-y-1 px-2 overflow-y-auto">{navItems.map((item) => navRow(item))}</nav>
         <div className="px-2 pt-2">
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[14px] font-sans font-semibold cursor-pointer text-red-600 hover:bg-red-50"
+            className="w-full flex items-center justify-center gap-2 py-2.5 min-h-[48px] rounded-xl tr-text-label font-sans font-semibold cursor-pointer text-red-600 hover:bg-red-50"
           >
             <LogOut size={18} /> {t('nav.logout')}
           </button>
@@ -110,15 +127,23 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
         <div className="fixed inset-0 bg-black/50 z-[200] md:hidden" onClick={() => setDrawerOpen(false)} />
       )}
       <aside
-        className="fixed top-0 start-0 h-screen w-[260px] bg-white z-[201] md:hidden flex flex-col py-5 transition-transform duration-200 ease-in-out"
+        className="fixed inset-y-0 start-0 w-[260px] bg-white z-[201] md:hidden flex flex-col py-5 transition-transform duration-200 ease-in-out"
         style={{ transform: drawerOpen ? 'translateX(0)' : (isUrdu ? 'translateX(100%)' : 'translateX(-100%)'), paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)' }}
       >
-        <div className="px-4 pb-4 mb-2 flex items-start justify-between gap-2 border-b" style={{ borderColor: 'var(--color-tr-border)' }}>
-          <div className="min-w-0">
-            <p className="font-sans text-[14px] font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{userName ?? '—'}</p>
-            <p className="font-sans text-[12px] truncate" style={{ color: 'var(--color-tr-text-muted)' }}>{roleLabel}</p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            {brandBlock}
+            <div className="px-4 pb-4 mb-2 border-b" style={{ borderColor: 'var(--color-tr-border)' }}>
+              <p className="font-sans tr-text-label font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{userName ?? '—'}</p>
+              <p className="font-sans tr-text-label truncate" style={{ color: 'var(--color-tr-text-muted)' }}>{roleLabel}</p>
+            </div>
           </div>
-          <button onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="shrink-0 cursor-pointer" style={{ color: 'var(--color-tr-text-muted)' }}>
+          <button
+            onClick={() => setDrawerOpen(false)}
+            aria-label="مینو بند کریں"
+            className="shrink-0 min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
+            style={{ color: 'var(--color-tr-text-muted)' }}
+          >
             <X size={22} />
           </button>
         </div>
@@ -126,7 +151,7 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
         <div className="px-2 pt-2">
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[14px] font-sans font-semibold cursor-pointer text-red-600 hover:bg-red-50"
+            className="w-full flex items-center justify-center gap-2 py-2.5 min-h-[48px] rounded-xl tr-text-label font-sans font-semibold cursor-pointer text-red-600 hover:bg-red-50"
           >
             <LogOut size={18} /> {t('nav.logout')}
           </button>
@@ -147,9 +172,9 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
           const Icon = item.icon
           const active = isActive(item.href)
           return (
-            <Link key={item.href} href={item.href} className="flex flex-col items-center gap-0.5 py-2.5 min-h-[48px] justify-center relative">
+            <Link key={item.href} href={item.href} className="flex flex-col items-center gap-0.5 py-2 min-h-[48px] justify-center relative px-1 min-w-0">
               <Icon size={20} strokeWidth={2} color={active ? 'var(--color-tr-accent)' : 'var(--color-tr-text-muted)'} />
-              <span className="font-sans text-[10.5px] leading-tight" style={{ color: active ? 'var(--color-tr-accent)' : 'var(--color-tr-text-muted)', fontWeight: active ? 700 : 500 }}>
+              <span className="font-sans tr-text-label w-full text-center truncate" style={{ color: active ? 'var(--color-tr-accent)' : 'var(--color-tr-text-muted)', fontWeight: active ? 700 : 500 }}>
                 {item.label}
               </span>
               {!!item.badge && item.badge > 0 && (

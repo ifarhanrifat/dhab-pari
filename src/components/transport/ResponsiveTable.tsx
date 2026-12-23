@@ -8,6 +8,7 @@
 // mismatch.
 
 import type { ReactNode } from 'react'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 export interface ResponsiveTableColumn<T> {
   key: string
@@ -31,7 +32,7 @@ export function ResponsiveTable<T>({ columns, rows, rowKey, emptyMessage }: Resp
   if (rows.length === 0) {
     return (
       <div className="p-5 text-center bg-white rounded-xl border" style={{ borderColor: 'var(--color-tr-border)' }}>
-        <p className="font-sans text-[13px]" style={{ color: 'var(--color-tr-text-muted)' }}>{emptyMessage}</p>
+        <p className="font-sans tr-text-body" style={{ color: 'var(--color-tr-text-muted)' }}>{emptyMessage}</p>
       </div>
     )
   }
@@ -46,7 +47,7 @@ export function ResponsiveTable<T>({ columns, rows, rowKey, emptyMessage }: Resp
           <thead>
             <tr style={{ borderBottom: '1px solid var(--color-tr-border)' }}>
               {columns.map((col) => (
-                <th key={col.key} className={`text-start px-4 py-3 font-sans text-[12px] font-bold ${col.className ?? ''}`} style={{ color: 'var(--color-tr-text-muted)' }}>
+                <th key={col.key} className={`text-start px-4 py-3 font-sans tr-text-label font-bold ${col.className ?? ''}`} style={{ color: 'var(--color-tr-text-muted)' }}>
                   {col.label}
                 </th>
               ))}
@@ -56,7 +57,7 @@ export function ResponsiveTable<T>({ columns, rows, rowKey, emptyMessage }: Resp
             {rows.map((row) => (
               <tr key={rowKey(row)} style={{ borderBottom: '1px solid var(--color-tr-border)' }}>
                 {columns.map((col) => (
-                  <td key={col.key} className={`px-4 py-3 font-sans text-[13.5px] ${col.className ?? ''}`} style={{ color: 'var(--color-tr-text)' }}>
+                  <td key={col.key} className={`px-4 py-3 font-sans tr-text-body ${col.className ?? ''}`} style={{ color: 'var(--color-tr-text)' }}>
                     {col.render(row)}
                   </td>
                 ))}
@@ -70,18 +71,37 @@ export function ResponsiveTable<T>({ columns, rows, rowKey, emptyMessage }: Resp
       <div className="md:hidden space-y-2">
         {rows.map((row) => (
           <div key={rowKey(row)} className="bg-white rounded-xl border p-3.5" style={{ borderColor: 'var(--color-tr-border)' }}>
-            <div className="font-sans text-[14.5px] font-bold mb-2" style={{ color: 'var(--color-tr-text)' }}>{titleCol.render(row)}</div>
-            <div className="space-y-1.5">
-              {restCols.map((col) => (
-                <div key={col.key} className="flex items-center justify-between gap-3">
-                  <span className="font-sans text-[12px] shrink-0" style={{ color: 'var(--color-tr-text-muted)' }}>{col.label}</span>
-                  <span className="font-sans text-[13px] text-end" style={{ color: 'var(--color-tr-text)' }}>{col.render(row)}</span>
-                </div>
-              ))}
-            </div>
+            <div className="font-sans tr-text-body font-bold mb-2" style={{ color: 'var(--color-tr-text)' }}>{titleCol.render(row)}</div>
+            {restCols.length > 0 && (
+              <div className="space-y-1.5">
+                {restCols.map((col) => (
+                  <div key={col.key} className="flex items-center justify-between gap-3 min-h-[32px]">
+                    {col.label && <span className="font-sans tr-text-label shrink-0" style={{ color: 'var(--color-tr-text-muted)' }}>{col.label}</span>}
+                    <span className="font-sans tr-text-label text-end flex-1" style={{ color: 'var(--color-tr-text)' }}>{col.render(row)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>
     </>
+  )
+}
+
+// Matches the stacked-card shape above (title line + a couple of
+// secondary rows) for the same reason as KpiCardSkeleton — a loading
+// state should already look like the real thing, not a generic filler.
+export function ResponsiveTableSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="bg-white rounded-xl border p-3.5" style={{ borderColor: 'var(--color-tr-border)' }}>
+          <Skeleton className="h-4 w-32 mb-2.5" />
+          <Skeleton className="h-3 w-full mb-1.5" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+      ))}
+    </div>
   )
 }

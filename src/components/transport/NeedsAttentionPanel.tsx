@@ -49,7 +49,7 @@ export function NeedsAttentionPanel({ items }: { items: NeedsAttentionItem[] }) 
             <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: TONE_BG[tone], color: TONE_FG[tone] }}>
               <Icon size={16} strokeWidth={2} />
             </span>
-            <span className="min-w-0 truncate font-sans text-[13.5px] flex-1" style={{ color: 'var(--color-tr-text)' }}>{item.text}</span>
+            <span className="min-w-0 truncate font-sans tr-text-body flex-1" style={{ color: 'var(--color-tr-text)' }}>{item.text}</span>
             <ChevronIcon size={18} className="shrink-0" style={{ color: 'var(--color-tr-text-muted)' }} />
           </Link>
         )

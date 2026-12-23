@@ -8,11 +8,19 @@ interface ConfirmDialogProps {
   title: string
   message: string
   confirmLabel?: string
+  // Optional override for the dismiss button — defaults to the shared
+  // action.cancel translation so every existing caller is unaffected.
+  // Claude Duet's step 0 review of the Transport preview caught both
+  // buttons reading "منسوخ کریں" (cancel) since the confirm button's own
+  // label happened to be the same word for a different action ("cancel
+  // the booking") — distinct wording avoids that collision without
+  // touching the shared default text used everywhere else.
+  cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const { t, isUrdu } = useLocale()
   if (!open) return null
 
@@ -31,7 +39,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', o
             onClick={onCancel}
             className="flex-1 px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[14px] font-semibold text-dp-on-surface-variant hover:bg-dp-surface-container transition-all cursor-pointer"
           >
-            {t('action.cancel')}
+            {cancelLabel ?? t('action.cancel')}
           </button>
           <button
             onClick={onConfirm}
