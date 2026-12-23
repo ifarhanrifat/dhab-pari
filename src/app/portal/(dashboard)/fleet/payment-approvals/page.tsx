@@ -9,16 +9,33 @@
 // accept/reject RPCs below, not just by this page existing), with a
 // countdown to the 2-hour (capped at 3-hours-before-departure) hold
 // that releases the seat automatically if nobody acts in time.
+//
+// Job 8, 2026-12-24: re-skinned onto the shared Transport design
+// system (src/components/transport/*, already reviewed and proven on
+// /admin/transport-preview and the fleet departures board) — KPI row,
+// a needs-attention panel for claims nearest expiry and unconfirmed
+// driver handovers, and the claims list as a real ResponsiveTable
+// instead of ad-hoc cards. today's-collections and pending-handovers
+// come from fleet_collection_channels/fleet_pending_driver_handovers,
+// both already used by the Cash tab — no new RPC needed. There's no
+// existing "payment history with resolved status" ledger RPC, so the
+// recent-payments table below is exactly what fleet_pending_payment_
+// claims already returns (every currently-pending claim); a true
+// approved/rejected history is a follow-up RPC, not something this
+// pass invents.
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ShieldCheck, Image as ImageIcon } from 'lucide-react'
+import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
+import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
+import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
 
 interface Claim {
   kind: 'ride_booking' | 'monthly_subscription'
@@ -26,6 +43,7 @@ interface Claim {
   payment_method: string | null; amount_pkr: number | null; proof_url: string | null
   payment_hold_expires_at: string | null; origin: string; destination: string; travel_date: string | null; seats: number
 }
+interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
 
 function fmt(n: number | null) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
@@ -47,6 +65,8 @@ export default function FleetPaymentApprovalsPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [canReview, setCanReview] = useState(false)
   const [claims, setClaims] = useState<Claim[]>([])
+  const [todaysCollections, setTodaysCollections] = useState(0)
+  const [pendingHandovers, setPendingHandovers] = useState<PendingHandover[]>([])
   const [actingId, setActingId] = useState<string | null>(null)
 
   const load = async () => {
@@ -55,9 +75,15 @@ export default function FleetPaymentApprovalsPage() {
     setFleetId(f?.fleet_id ?? null)
     setCanReview(!!f?.is_owner || !!f?.can_edit_cash)
     if (f?.fleet_id && (f.is_owner || f.can_edit_cash)) {
-      const { data, error } = await supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id })
+      const [{ data: claimsData, error }, { data: chData }, { data: handoverData }] = await Promise.all([
+        supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
+      ])
       if (error) { toast.error(friendlyError(error, undefined, isUrdu)); setLoading(false); return }
-      setClaims((data ?? []) as Claim[])
+      setClaims((claimsData ?? []) as Claim[])
+      setTodaysCollections((chData as { total_pkr: number } | null)?.total_pkr ?? 0)
+      setPendingHandovers((handoverData ?? []) as PendingHandover[])
     }
     setLoading(false)
   }
@@ -81,70 +107,136 @@ export default function FleetPaymentApprovalsPage() {
     load()
   }
 
-  if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
+  if (userLoading) return <div className="text-center py-12"><LoadingDots /></div>
 
-  if (!fleetId) return <p className="text-center py-12 font-sans text-[13px] text-[#64748b]">{t('mv.notFleetOwnerHint')}</p>
+  if (!userLoading && !loading && !fleetId) return <p className="text-center py-12 font-sans text-[13px] text-[#64748b]">{t('mv.notFleetOwnerHint')}</p>
 
-  if (!canReview) {
+  const header = (
+    <div className="flex items-center gap-2">
+      <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+      <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
+    </div>
+  )
+
+  if (!loading && !canReview) {
     return (
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-          <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
-        </div>
+      <div className="tr-shell flex flex-col gap-3">
+        {header}
         <p className="font-sans text-[13px] text-[#64748b] text-center py-8">{t('pa.ownerAccountantOnlyHint')}</p>
       </div>
     )
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
-      </div>
-      <p className="font-sans text-[11.5px] text-[#64748b]">{t('pa.pageHint')}</p>
+  // Needs-attention: claims under hold, soonest-expiring first, then
+  // unconfirmed driver handovers — same triage shape as the admin
+  // Transport overview's own panel, scoped to this fleet.
+  const sortedClaims = [...claims].sort((a, b) => {
+    const ea = a.payment_hold_expires_at ? new Date(a.payment_hold_expires_at).getTime() : Infinity
+    const eb = b.payment_hold_expires_at ? new Date(b.payment_hold_expires_at).getTime() : Infinity
+    return ea - eb
+  })
+  const needsAttention: NeedsAttentionItem[] = [
+    ...sortedClaims.filter((c) => c.payment_hold_expires_at).map((c) => {
+      const countdown = holdCountdown(c.payment_hold_expires_at)
+      return {
+        id: `claim-${c.id}`,
+        icon: Clock,
+        text: t('pa.naClaimText').replace('{name}', c.passenger_name).replace('{amount}', fmt(c.amount_pkr)).replace('{t}', countdown ?? '—'),
+        href: '#recent-payments',
+        tone: (countdown === 'expiring' ? 'error' : 'warning') as 'error' | 'warning',
+      }
+    }),
+    ...pendingHandovers.map((h) => ({
+      id: `handover-${h.id}`,
+      icon: HandCoins,
+      text: t('pa.naHandoverText').replace('{amount}', fmt(h.amount_pkr)).replace('{driver}', h.driver_name ?? h.vehicle_number ?? '—'),
+      href: '/portal/fleet/cash',
+      tone: 'warning' as const,
+    })),
+  ]
 
-      {claims.length === 0 ? (
-        <p className="font-sans text-[12px] text-[#94a3b8] text-center py-10">{t('pa.noClaimsHint')}</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {claims.map((c) => {
-            const countdown = holdCountdown(c.payment_hold_expires_at)
-            return (
-              <div key={c.id} className="bg-white border border-[#e5e2d0] rounded-2xl p-3.5 flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-sans text-[13px] font-semibold text-[#1e293b] truncate">{c.passenger_name}</span>
-                  {countdown && (
-                    <span className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold ltr-num" style={{ background: countdown === 'expiring' ? '#fef2f2' : '#fbf2de', color: countdown === 'expiring' ? '#b91c1c' : '#b8862f' }}>
-                      {t('pa.holdExpiresInLabel').replace('{t}', countdown)}
-                    </span>
-                  )}
-                </div>
-                <p className="font-sans text-[12px] text-[#64748b] ltr-num">
-                  {c.origin} → {c.destination}{c.travel_date ? ` · ${c.travel_date}` : ''} · {t('rw.seats').replace('{n}', String(c.seats))}
-                </p>
-                <div className="flex items-center justify-between">
-                  <span className="font-sans text-[13px] font-bold text-dp-secondary ltr-num">₨{fmt(c.amount_pkr)}</span>
-                  <span className="font-sans text-[11px] font-semibold text-[#64748b]">{t(`pp.method.${c.payment_method}`) || c.payment_method}</span>
-                </div>
-                {c.proof_url && (
-                  <a href={c.proof_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-sans text-[11.5px] font-semibold text-dp-primary underline">
-                    <ImageIcon size={13} /> {t('pa.viewProofLink')}
-                  </a>
-                )}
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <button onClick={() => act(c, false)} disabled={actingId === c.id} className="py-2 rounded-full font-sans text-[12.5px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fef2f2', color: '#b91c1c' }}>
-                    {t('pa.rejectBtn')}
-                  </button>
-                  <button onClick={() => act(c, true)} disabled={actingId === c.id} className="py-2 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
-                    {actingId === c.id ? t('action.loading') : t('pa.approveBtn')}
-                  </button>
-                </div>
-              </div>
-            )
-          })}
+  const columns: ResponsiveTableColumn<Claim>[] = [
+    {
+      key: 'passenger',
+      label: t('pa.passengerColumnLabel'),
+      isTitle: true,
+      render: (c) => (
+        <div className="min-w-0">
+          <span className="truncate">{c.passenger_name}</span>
+          <div className="tr-text-label mt-0.5 truncate" style={{ color: 'var(--color-tr-text-muted)' }}>
+            {c.origin} → {c.destination}{c.travel_date ? ` · ${c.travel_date}` : ''}
+          </div>
         </div>
+      ),
+    },
+    { key: 'amount', label: t('pa.amountColumnLabel'), render: (c) => <span className="ltr-num font-bold text-dp-secondary">₨{fmt(c.amount_pkr)}</span> },
+    { key: 'method', label: t('pa.methodColumnLabel'), render: (c) => <span>{t(`pp.method.${c.payment_method}`) || c.payment_method}</span> },
+    {
+      key: 'status',
+      label: t('pa.statusColumnLabel'),
+      render: (c) => {
+        const countdown = holdCountdown(c.payment_hold_expires_at)
+        const expiring = countdown === 'expiring'
+        return (
+          <span className={expiring ? 'status-pill status-pill-error' : 'status-pill status-pill-warning'}>
+            {expiring ? t('pa.statusExpiringLabel') : t('pa.statusPendingLabel')}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'action',
+      label: t('pa.actionColumnLabel'),
+      render: (c) => (
+        <div className="flex items-center gap-1.5">
+          {c.proof_url && (
+            <a href={c.proof_url} target="_blank" rel="noreferrer" aria-label={t('pa.viewProofLink')} className="shrink-0 p-2 rounded-lg border" style={{ borderColor: 'var(--color-tr-border)', color: 'var(--color-tr-text-muted)' }}>
+              <ImageIcon size={14} />
+            </a>
+          )}
+          <button onClick={() => act(c, false)} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fef2f2', color: '#b91c1c' }}>
+            {t('pa.rejectBtn')}
+          </button>
+          <button onClick={() => act(c, true)} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+            {actingId === c.id ? t('action.loading') : t('pa.approveBtn')}
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <div className="tr-shell flex flex-col gap-4">
+      {header}
+      <p className="font-sans tr-text-label" style={{ color: 'var(--color-tr-text-muted)' }}>{t('pa.pageHint')}</p>
+
+      {loading ? (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton />
+          </div>
+          <ResponsiveTableSkeleton rows={3} />
+        </>
+      ) : (
+        <>
+          <section className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <KpiCard label={t('pa.kpiWaitingLabel')} value={String(claims.length)} icon={ShieldCheck} tone={claims.length > 0 ? 'warning' : 'default'} />
+            <KpiCard label={t('pa.kpiCollectionsLabel')} value={`₨${fmt(todaysCollections)}`} icon={Wallet} tone="accent" />
+            <KpiCard label={t('pa.kpiHandoversLabel')} value={String(pendingHandovers.length)} icon={HandCoins} tone={pendingHandovers.length > 0 ? 'warning' : 'default'} />
+          </section>
+
+          {needsAttention.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.needsAttentionHeading')}</h2>
+              <NeedsAttentionPanel items={needsAttention} />
+            </section>
+          )}
+
+          <section id="recent-payments" className="space-y-2">
+            <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.recentPaymentsHeading')}</h2>
+            <ResponsiveTable columns={columns} rows={sortedClaims} rowKey={(c) => c.id} emptyMessage={t('pa.noClaimsHint')} />
+          </section>
+        </>
       )}
     </div>
   )

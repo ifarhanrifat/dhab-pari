@@ -248,6 +248,7 @@ const menuItems: MenuEntry[] = [
     groupKey: 'transport', label: 'Transport', tKey: 'nav.groupTransport', icon: Bus,
     children: [
       { href: '/admin/marketplace-overview', label: 'Overview & Fleet Map', tKey: 'nav.marketplaceOverview', icon: LayoutDashboard, system: 'donors_projects' },
+      { href: '/admin/transport', label: 'Transport Overview', tKey: 'nav.transportOverview', icon: Bus, system: 'donors_projects' },
       { href: '/admin/vehicles', label: 'Fleets & Buses', tKey: 'nav.vehicles', icon: Bus, system: 'donors_projects' },
       { href: '/admin/vehicle-registrations', label: 'Vehicle Registrations', tKey: 'nav.vehicleRegistrations', icon: UserPlus, system: 'donors_projects' },
       { href: '/admin/fare-policies', label: 'Fare Policies', tKey: 'nav.farePolicies', icon: Receipt, system: 'donors_projects' },

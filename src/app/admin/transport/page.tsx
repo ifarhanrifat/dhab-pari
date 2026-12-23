@@ -1,0 +1,221 @@
+'use client'
+
+// Job 8, 2026-12-24: the real admin Transport overview — same shared
+// design system proven on /admin/transport-preview with sample data
+// (TransportShell, KpiCard, NeedsAttentionPanel, ResponsiveTable), now
+// wired to real data. Deliberately outside admin/(dashboard) so it
+// renders TransportShell full-bleed instead of nested inside
+// AdminSidebar's own chrome — same reasoning as transport-preview's own
+// comment.
+//
+// Every number here comes from an existing RPC or a table this admin's
+// RLS already lets them read directly (admin_routes_not_started_today,
+// admin_vehicle_documents, admin_recent_route_runs, and direct reads on
+// fleets/vehicles/vehicle_routes/ride_bookings) — no new RPC written.
+// One real gap found while building this: "unassigned drivers" (a
+// genuine needs-attention category on the original preview's sample
+// data) needs route_day_assignments, and that table's RLS only lets an
+// admin read a row they personally manage as a vehicle keeper — there's
+// no current_admin_permission('manage_parties') branch on it the way
+// route_run_substitutions_read has. Reading it admin-wide would need a
+// new RLS policy (a database change), so it's left out of this pass
+// and reported rather than worked around.
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Home, Bus, Ticket, AlertTriangle, Route, ShieldAlert, FileWarning } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { TransportShell } from '@/components/transport/TransportShell'
+import { TransportTopBar } from '@/components/transport/TransportTopBar'
+import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
+import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
+import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
+
+interface FleetRow { id: string; name: string }
+interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null }
+interface RouteRow { id: string; vehicle_id: string; is_active: boolean }
+interface BookingRow { id: string; route_id: string }
+interface StaleRoute { route_id: string; origin: string; destination: string; departure_time: string; owner_name: string }
+interface DocAlert { vehicle_id: string; document_type: string; expiry_date: string; status: 'expired' | 'expiring_soon' | 'valid' }
+interface RouteRun { id: string; route_id: string; started_at: string; ended_at: string | null }
+interface FleetTableRow { id: string; name: string; vehicleCount: number; activeRouteCount: number; bookingsToday: number; openIssues: number }
+
+function prettyRole(role: string) {
+  return role.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+}
+function todayKarachi() {
+  return new Date().toLocaleString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 10)
+}
+function fmtTimeEn(t: string | null) {
+  if (!t) return '—'
+  const [h, m] = t.split(':')
+  const hour = Number(h)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:${m} ${ampm}`
+}
+
+export default function AdminTransportOverviewPage() {
+  const { t, isUrdu } = useLocale()
+  const router = useRouter()
+  const supabase = createClient()
+
+  const [loading, setLoading] = useState(true)
+  const [authorized, setAuthorized] = useState<boolean | null>(null)
+  const [adminName, setAdminName] = useState('')
+  const [adminRole, setAdminRole] = useState('')
+
+  const [fleets, setFleets] = useState<FleetRow[]>([])
+  const [vehicles, setVehicles] = useState<VehicleRow[]>([])
+  const [routes, setRoutes] = useState<RouteRow[]>([])
+  const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [staleRoutes, setStaleRoutes] = useState<StaleRoute[]>([])
+  const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
+  const [runningNow, setRunningNow] = useState<RouteRun[]>([])
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const load = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { data: admin } = await supabase.from('admin_users').select('full_name, role').eq('auth_user_id', user.id).maybeSingle()
+      setAdminName(admin?.full_name ?? '')
+      setAdminRole(admin?.role ?? '')
+    }
+
+    const { data: canView } = await supabase.rpc('current_admin_permission', { perm: 'manage_parties' })
+    setAuthorized(!!canView)
+    if (!canView) { setLoading(false); return }
+
+    const today = todayKarachi()
+    const [
+      { data: fleetsData }, { data: vehiclesData }, { data: routesData }, { data: bookingsData },
+      { data: staleData }, { data: docsData }, { data: runsData },
+    ] = await Promise.all([
+      supabase.from('fleets').select('id, name').order('name'),
+      supabase.from('vehicles').select('id, fleet_id, vehicle_type, vehicle_number'),
+      supabase.from('vehicle_routes').select('id, vehicle_id, is_active'),
+      supabase.from('ride_bookings').select('id, route_id').eq('travel_date', today).in('status', ['announced', 'confirmed']),
+      supabase.rpc('admin_routes_not_started_today'),
+      supabase.rpc('admin_vehicle_documents'),
+      supabase.rpc('admin_recent_route_runs', { p_from: today, p_to: today }),
+    ])
+
+    setFleets((fleetsData ?? []) as FleetRow[])
+    setVehicles((vehiclesData ?? []) as VehicleRow[])
+    setRoutes((routesData ?? []) as RouteRow[])
+    setBookings((bookingsData ?? []) as BookingRow[])
+    setStaleRoutes((staleData ?? []) as StaleRoute[])
+    setDocAlerts(((docsData ?? []) as DocAlert[]).filter((d) => d.status !== 'valid'))
+    setRunningNow(((runsData ?? []) as RouteRun[]).filter((r) => !r.ended_at))
+    setLoading(false)
+  }
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    router.push('/admin/login')
+  }
+
+  const navItems = [{ href: '/admin/transport', label: t('ato.navLabel'), icon: Home }]
+
+  if (loading || authorized === null) {
+    return (
+      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+        <TransportTopBar title={t('ato.pageHeading')} />
+        <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton />
+          </div>
+          <ResponsiveTableSkeleton rows={3} />
+        </main>
+      </TransportShell>
+    )
+  }
+
+  if (!authorized) {
+    return (
+      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+        <TransportTopBar title={t('ato.pageHeading')} />
+        <main className="p-4 md:p-6 max-w-[1100px] mx-auto" dir={isUrdu ? 'rtl' : 'ltr'}>
+          <p className="font-sans tr-text-body text-center py-10" style={{ color: 'var(--color-tr-text-muted)' }}>{t('ato.notAuthorizedHint')}</p>
+        </main>
+      </TransportShell>
+    )
+  }
+
+  const vehicleIdToFleetId = new Map(vehicles.map((v) => [v.id, v.fleet_id]))
+  const routeIdToVehicleId = new Map(routes.map((r) => [r.id, r.vehicle_id]))
+  const activeRoutesCount = routes.filter((r) => r.is_active).length
+
+  const needsAttention: NeedsAttentionItem[] = [
+    ...docAlerts.map((d) => {
+      const v = vehicles.find((x) => x.id === d.vehicle_id)
+      const label = v?.vehicle_number || v?.vehicle_type || '—'
+      const expired = d.status === 'expired'
+      return {
+        id: `doc-${d.vehicle_id}-${d.document_type}`,
+        icon: FileWarning,
+        text: (expired ? t('ato.docExpiredText') : t('ato.docExpiringText')).replace('{vehicle}', label).replace('{doc}', d.document_type),
+        href: '/admin/vehicles',
+        tone: (expired ? 'error' : 'warning') as 'error' | 'warning',
+      }
+    }),
+    ...staleRoutes.map((s) => ({
+      id: `stale-${s.route_id}`,
+      icon: ShieldAlert,
+      text: t('ato.staleRouteText').replace('{origin}', s.origin).replace('{destination}', s.destination).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)),
+      href: '/admin/trip-history',
+      tone: 'warning' as const,
+    })),
+  ]
+
+  const fleetRows: FleetTableRow[] = fleets.map((f) => {
+    const fleetVehicleIds = new Set(vehicles.filter((v) => v.fleet_id === f.id).map((v) => v.id))
+    const activeRouteCount = routes.filter((r) => r.is_active && fleetVehicleIds.has(r.vehicle_id)).length
+    const bookingsToday = bookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? '')).length
+    const openIssues = docAlerts.filter((d) => fleetVehicleIds.has(d.vehicle_id)).length
+    return { id: f.id, name: f.name, vehicleCount: fleetVehicleIds.size, activeRouteCount, bookingsToday, openIssues }
+  })
+
+  const fleetColumns: ResponsiveTableColumn<FleetTableRow>[] = [
+    { key: 'name', label: t('ato.fleetColumnLabel'), isTitle: true, render: (r) => <span className="font-bold truncate">{r.name}</span> },
+    { key: 'vehicles', label: t('ato.vehiclesColumnLabel'), render: (r) => <span className="ltr-num">{r.vehicleCount}</span> },
+    { key: 'routes', label: t('ato.activeRoutesColumnLabel'), render: (r) => <span className="ltr-num">{r.activeRouteCount}</span> },
+    { key: 'bookings', label: t('ato.bookingsColumnLabel'), render: (r) => <span className="ltr-num">{r.bookingsToday}</span> },
+    {
+      key: 'issues',
+      label: t('ato.issuesColumnLabel'),
+      render: (r) => <span className={r.openIssues > 0 ? 'status-pill status-pill-warning' : 'status-pill status-pill-success'}>{r.openIssues}</span>,
+    },
+  ]
+
+  return (
+    <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+      <TransportTopBar title={t('ato.pageHeading')} />
+      <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <KpiCard label={t('ato.kpiRoutesFleetsLabel')} value={`${activeRoutesCount} / ${fleets.length}`} icon={Route} tone="accent" />
+          <KpiCard label={t('ato.kpiRunningNowLabel')} value={String(runningNow.length)} icon={Bus} />
+          <KpiCard label={t('ato.kpiBookingsTodayLabel')} value={String(bookings.length)} icon={Ticket} />
+          <KpiCard label={t('ato.kpiOpenIssuesLabel')} value={String(staleRoutes.length + docAlerts.length)} icon={AlertTriangle} tone={staleRoutes.length + docAlerts.length > 0 ? 'warning' : 'default'} />
+        </section>
+
+        {needsAttention.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('ato.needsAttentionHeading')}</h2>
+            <NeedsAttentionPanel items={needsAttention} />
+          </section>
+        )}
+
+        <section className="space-y-2">
+          <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('ato.fleetsTableHeading')}</h2>
+          <ResponsiveTable columns={fleetColumns} rows={fleetRows} rowKey={(r) => r.id} emptyMessage={t('ato.noFleetsHint')} />
+        </section>
+      </main>
+    </TransportShell>
+  )
+}
