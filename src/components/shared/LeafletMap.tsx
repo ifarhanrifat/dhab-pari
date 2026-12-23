@@ -230,19 +230,22 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
         ...circlesRef.current.flatMap((c) => [c.getBounds().getNorthEast(), c.getBounds().getSouthWest()].map((p) => [p.lat, p.lng] as [number, number])),
         ...polygonsRef.current.flatMap((p) => [p.getBounds().getNorthEast(), p.getBounds().getSouthWest()].map((pt) => [pt.lat, pt.lng] as [number, number])),
       ]
-      if (boundsPoints.length === 1) map.setView(boundsPoints[0], zoom)
-      else if (boundsPoints.length > 1) map.fitBounds(boundsPoints, {
-        paddingTopLeft: [30 + (extraPadding?.left ?? 0), 30 + (extraPadding?.top ?? 0)],
-        paddingBottomRight: [30 + (extraPadding?.right ?? 0), 30 + (extraPadding?.bottom ?? 0)],
-        // Real bug found live, 2026-10-29: "the drivers map is too much
-        // zoomed i think this is why its showing no map on it" — two
-        // points very close together (a driver right next to the
-        // pickup pin) could make fitBounds zoom in past the point
-        // where any tiles are even loaded at that zoom level for a
-        // rural area, which reads as a blank map. Capped at a
-        // street-block level that always has tiles.
-        maxZoom: 16,
-      })
+      const fitAll = () => {
+        if (boundsPoints.length === 1) map.setView(boundsPoints[0], zoom)
+        else if (boundsPoints.length > 1) map.fitBounds(boundsPoints, {
+          paddingTopLeft: [30 + (extraPadding?.left ?? 0), 30 + (extraPadding?.top ?? 0)],
+          paddingBottomRight: [30 + (extraPadding?.right ?? 0), 30 + (extraPadding?.bottom ?? 0)],
+          // Real bug found live, 2026-10-29: "the drivers map is too much
+          // zoomed i think this is why its showing no map on it" — two
+          // points very close together (a driver right next to the
+          // pickup pin) could make fitBounds zoom in past the point
+          // where any tiles are even loaded at that zoom level for a
+          // rural area, which reads as a blank map. Capped at a
+          // street-block level that always has tiles.
+          maxZoom: 16,
+        })
+      }
+      fitAll()
 
       // A full-bleed map container's real pixel size can settle a frame
       // or two after Leaflet's own init measurement (a flex/grid layout
@@ -251,8 +254,16 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
       // manual interaction. A bottom sheet's own slide-in transition
       // (250ms) can still be running at the old 100ms mark, so this now
       // checks again once that's definitely settled too.
-      setTimeout(() => map.invalidateSize(), 100)
-      setTimeout(() => map.invalidateSize(), 350)
+      //
+      // Recheck, 2026-12-23: the driver live-trip map (opened inside a
+      // bottom-sheet popup that's still animating in) could fitBounds
+      // against the container's pre-transition size and land tightly
+      // zoomed on one end of a long route instead of the whole thing.
+      // invalidateSize() alone only fixes the tile grid for the new
+      // size — it doesn't recompute the zoom/center fitBounds already
+      // picked — so fitAll() runs again right after each resize check.
+      setTimeout(() => { map.invalidateSize(); fitAll() }, 100)
+      setTimeout(() => { map.invalidateSize(); fitAll() }, 350)
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps

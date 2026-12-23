@@ -1594,9 +1594,17 @@ function DriveOperationsPageInner() {
                                 key={s.id}
                                 type="button"
                                 onClick={() => { if (s.pinIndex != null) tripMapRef.current?.focusPin(s.pinIndex, 14) }}
-                                className="shrink-0 rounded-xl px-3 py-2 min-w-[110px] text-start cursor-pointer"
+                                className="shrink-0 rounded-xl px-3 py-2 w-[118px] text-start cursor-pointer"
                                 style={{ background: '#fff', border: s.isNext ? '1.5px solid #d4a13c' : '1px solid transparent' }}
                               >
+                                {/* Recheck, 2026-12-23: long stop names
+                                    (e.g. "GT Road Terminal · Peshawar") got
+                                    cut mid-word instead of ellipsizing —
+                                    `truncate` never clipped because the
+                                    button had only a min-width, so it just
+                                    grew to fit the text. A fixed width
+                                    above makes the ellipsis actually
+                                    apply. */}
                                 <p className="font-sans text-[11px] font-bold truncate" style={{ color: s.done ? '#94a3b8' : '#16221c', textDecorationLine: s.done ? 'line-through' : 'none' }}>{s.label}</p>
                                 <p className="font-sans text-[10px] font-bold flex items-center gap-1" style={{ color: s.done ? '#94a3b8' : s.isNext ? '#b8862f' : '#166534' }}>
                                   {s.done ? <><CheckCircle2 size={11} /> {t('dr.stopPassedHint')}</> : s.dist != null ? <span className="ltr-num" dir="auto">{fmtEtaDuration(etaMinutesFor(s.dist, speedKph, scheduledSpeedKph ?? 12), t)}</span> : '—'}

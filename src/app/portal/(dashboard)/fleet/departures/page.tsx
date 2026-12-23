@@ -13,7 +13,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Building2, Ticket, CalendarX2, User, Users } from 'lucide-react'
+import { ChevronLeft, Building2, Ticket, CalendarX2, User, Users, Bell } from 'lucide-react'
 import { FleetPanel } from '@/components/portal/FleetPanel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
@@ -98,12 +98,22 @@ export default function FleetDeparturesBoardPage() {
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
 
   const header = (
-    <div className="flex items-center gap-2">
-      <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-      <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2">
-        <Building2 size={17} />
-        {board?.counter_id ? (board.counter_name ? `${board.counter_city} · ${board.counter_name}` : board.counter_city) : t('mv.departuresBoardHeading')}
-      </h1>
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2 min-w-0">
+          <Building2 size={17} className="shrink-0" />
+          <span className="truncate">{board?.counter_id ? (board.counter_name ? `${board.counter_city} · ${board.counter_name}` : board.counter_city) : t('mv.departuresBoardHeading')}</span>
+        </h1>
+      </div>
+      {/* Recheck, 2026-12-23, item 1: this board's own green top bar
+          (MobilityHeader) now drops out at lg+ since it had nothing in
+          it but this same bell -- carried into this page's own header
+          row instead, at the same breakpoint, so desktop keeps a way
+          to reach notifications. */}
+      <Link href="/portal/marketplace/notifications" aria-label={t('g.notifications')} className="hidden lg:flex shrink-0 w-9 h-9 rounded-full bg-[#166534] text-white items-center justify-center">
+        <Bell size={15} />
+      </Link>
     </div>
   )
 

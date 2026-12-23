@@ -28,7 +28,16 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSite } from '@/components/layout/SiteProvider'
 import { usePortalMobileNavToggle } from '@/components/portal/PortalMobileNavContext'
 
-export function MobilityHeader() {
+// Recheck, 2026-12-23: on the departures board specifically, this bar's
+// own left side already hides at md+ (the sidebar carries the brand
+// name there), leaving a green bar with nothing in it but the bell —
+// dead chrome taking up a full row above a page that already has its
+// own header row. `hideAtLg` (opt-in, off by default so every other
+// page that still relies on this bar for its bell/language toggle at
+// desktop is unaffected) drops the whole bar at the 1024px point the
+// recheck named; the caller is then responsible for giving the bell a
+// home in its own page header at that width.
+export function MobilityHeader({ hideAtLg = false }: { hideAtLg?: boolean } = {}) {
   const { t, isUrdu, setLocale } = useLocale()
   const site = useSite()
   const openMobileNav = usePortalMobileNavToggle()
@@ -47,7 +56,7 @@ export function MobilityHeader() {
     // became the very first element on the page — with no safe-area
     // inset of its own it sat up under the phone's status bar
     // (signal/battery/clock) on an edge-to-edge device.
-    <header dir="ltr" className="bg-[#005A36] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_4px_10px_rgba(0,0,0,.15)] sticky top-0 z-20" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}>
+    <header dir="ltr" className={`bg-[#005A36] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_4px_10px_rgba(0,0,0,.15)] sticky top-0 z-20 ${hideAtLg ? 'lg:hidden' : ''}`} style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}>
       {/* Logo/title hidden md+ (recheck, 2026-12-23: "sidebar and a second
           green top bar" -- PortalSidebar's own profile block already
           shows the same brand name permanently at that breakpoint, so this
