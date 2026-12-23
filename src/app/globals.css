@@ -265,19 +265,68 @@
   margin-top: 0 !important;
   margin-left: calc(min(92vw, 420px) / -2) !important;
 }
-/* Sonner's default close button straddles the toast's own top corner
-   (transform: translate(±35%, -35%), see node_modules/sonner's own
-   stylesheet) -- intentional for a small corner toast, but it reads as
-   "hanging off the border" on this wider, top-anchored one. Pulled back
-   inside the box instead. */
+/* Sonner's default close button straddles the toast's own top corner --
+   left: var(--toast-close-button-start) resolves to a literal left: 0
+   (html's dir is always 'ltr' on this app, see layout.tsx's own comment
+   on that attribute, regardless of Urdu/English locale), THEN
+   translate(-35%, -35%) on top of that, so the button sits exactly
+   flush against the edge with no inset at all. Claude Duet's recheck
+   caught that the first pass here only neutralized top/transform and
+   missed the real cause: left was still 0. Explicit left/top insets
+   instead, with a 44px tap area (the icon itself stays visually small --
+   it's centered inside, this just pads the hit area around it). */
 .dp-toaster-center [data-sonner-toast].tr-toast [data-close-button] {
-  top: 10px !important;
+  top: 8px !important;
+  left: 8px !important;
+  right: auto !important;
+  width: 44px !important;
+  height: 44px !important;
   transform: none !important;
 }
 html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast,
 html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
   font-family: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif !important;
 }
+
+/* Two more things Transport screens reuse from the rest of the app that
+   the html[lang='ur'] .text-\[Npx\] downscale tables above also catch,
+   same root cause as .tr-text-* -- scoped to .tr-shell instead of
+   renaming classes, since both are SHARED components used by other,
+   non-Transport screens too (status pills: admin vehicles/bookings;
+   ConfirmDialog: all over the admin panel) that must keep their current
+   size everywhere else. The html[lang='ur'] prefix matches the global
+   table's own specificity so this reliably wins regardless of source
+   order, without needing to touch either shared component's own markup.
+   status-pill: ~11px -> >=13px. ConfirmDialog's text-[18px] title and
+   text-[14px] message/buttons -> >=15px, matching tr-text-body.
+
+   Extended, 2026-12-23, for /portal/drive (the driver's real trip-ops
+   screen, step 1 of the design brief): that page already existed as a
+   large, carefully-tuned production screen (cash accounting, live GPS,
+   stop-closing) built against its own reference mockup, with its own
+   dense text-[Npx] sizing never audited against this brief's 15-16px
+   Urdu rule. Rewriting its hundreds of individual className strings
+   would be a much bigger, riskier change than "visual tokens only" --
+   this single table instead catches every arbitrary size below the
+   brief's floor and brings it up to it, site-wide across any screen
+   wrapped in .tr-shell, with zero JSX touched. A handful of
+   deliberately-tiny badges/captions get bumped along with everything
+   else; that's an acceptable, far smaller risk than leaving the actual
+   complaint (text too small to read) unaddressed. */
+html[lang='ur'] .tr-shell .status-pill { font-size: 13px !important; }
+html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 17px !important; line-height: 1.6 !important; }
+html[lang='ur'] .tr-shell .text-\[9px\],
+html[lang='ur'] .tr-shell .text-\[9\.5px\],
+html[lang='ur'] .tr-shell .text-\[10px\],
+html[lang='ur'] .tr-shell .text-\[10\.5px\],
+html[lang='ur'] .tr-shell .text-\[11px\],
+html[lang='ur'] .tr-shell .text-\[11\.5px\],
+html[lang='ur'] .tr-shell .text-\[12px\],
+html[lang='ur'] .tr-shell .text-\[12\.5px\],
+html[lang='ur'] .tr-shell .text-\[13px\],
+html[lang='ur'] .tr-shell .text-\[13\.5px\],
+html[lang='ur'] .tr-shell .text-\[14px\],
+html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.7 !important; }
 
 :root {
   /* --- The Urdu interface font stack -------------------------------------

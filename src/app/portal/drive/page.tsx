@@ -38,7 +38,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
-import { formatUrduDateShort } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatTime12 } from '@/lib/urduFormat'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -1211,7 +1211,7 @@ function DriveOperationsPageInner() {
 
   return (
     <div
-      className="flex flex-col gap-3 p-3"
+      className="tr-shell flex flex-col gap-3 p-3"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
         // Reserve room for the fixed bottom nav below (same spacer-height
@@ -1782,13 +1782,29 @@ function DriveOperationsPageInner() {
           site's own BottomNav.tsx already uses, not a one-off hex. */}
       <div className="flex items-center justify-between gap-2 bg-dp-primary rounded-2xl px-3.5 py-3">
         <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> {t('dr.appTitle')}</h1>
-        {/* Opens the new in-page My Profile overlay (mockup match)
-            instead of navigating away to the generic /portal/account
-            catch-all -- that page is a 25-item list built for every
-            OTHER portal role, not this driver-specific one. */}
-        <button type="button" onClick={() => { setShowProfile(true); setProfileSection(null) }} aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
-          <UserCog size={17} />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* SOS as a persistent top-bar button (design brief, step 1) --
+              same setShowEmergency trigger the Quick Actions tile used to
+              call; moved here so it's reachable from every tab, not just
+              Home, and removed from the tile grid below so there's one
+              SOS entry point, not two. */}
+          <button
+            type="button"
+            onClick={() => setShowEmergency(true)}
+            aria-label={t('dr.sosAlertLabel')}
+            className="min-w-[44px] min-h-[44px] px-2.5 rounded-full flex items-center justify-center gap-1 cursor-pointer"
+            style={{ background: '#c73c3c', color: '#fff' }}
+          >
+            <Siren size={16} />
+          </button>
+          {/* Opens the new in-page My Profile overlay (mockup match)
+              instead of navigating away to the generic /portal/account
+              catch-all -- that page is a 25-item list built for every
+              OTHER portal role, not this driver-specific one. */}
+          <button type="button" onClick={() => { setShowProfile(true); setProfileSection(null) }} aria-label={t('dr.accountLinkAlt')} className="shrink-0 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
+            <UserCog size={17} />
+          </button>
+        </div>
       </div>
 
       {tab === 'home' && (
@@ -1798,26 +1814,17 @@ function DriveOperationsPageInner() {
               Dashboard screen has an SOS/Report Issue/Contact Support
               row and ours had none at all, no safety-net for a driver
               mid-route beyond the floating WhatsApp button (easy to
-              miss, chat-only). SOS dials Rescue 1122 directly (same
-              number Home2's own emergency-contacts list already uses)
-              behind a confirm so a stray tap mid-drive can't place the
-              call; Report Issue opens a prefilled WhatsApp message to
-              the tenant's own support number (same wa.me pattern as
-              FloatingWhatsAppButton, no new backend); Contact Support
-              is a direct phone call to that same number, a channel the
-              floating chat button doesn't cover. */}
+              miss, chat-only). Report Issue opens a prefilled WhatsApp
+              message to the tenant's own support number (same wa.me
+              pattern as FloatingWhatsAppButton, no new backend); Contact
+              Support is a direct phone call to that same number, a
+              channel the floating chat button doesn't cover. SOS itself
+              moved to the top bar (design brief, step 1) -- same
+              setShowEmergency trigger, just one entry point instead of
+              two now. */}
           <FleetPanel>
             <FleetPanelHead title={t('dr.quickActionsHeading')} />
-            <FleetPanelBody className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setShowEmergency(true)}
-                className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
-                style={{ background: '#FEF2F2' }}
-              >
-                <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#c73c3c', color: '#fff' }}><Siren size={18} /></span>
-                <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#b91c1c' }}>{t('dr.sosAlertLabel')}</span>
-              </button>
+            <FleetPanelBody className="grid grid-cols-2 gap-2">
               {site.whatsappLink && (
                 <a
                   href={`${site.whatsappLink}?text=${encodeURIComponent(
@@ -1882,7 +1889,7 @@ function DriveOperationsPageInner() {
                 <>
                   <p className="font-sans text-[12px] text-[#1e293b]">
                     {attendance.checked_in
-                      ? t('dr.attendanceCheckedInHint').replace('{terminal}', attendance.counter_name ? `${attendance.counter_name} · ${attendance.counter_city}` : attendance.counter_city ?? '').replace('{time}', attendance.since ? new Date(attendance.since).toLocaleTimeString() : '')
+                      ? t('dr.attendanceCheckedInHint').replace('{terminal}', attendance.counter_name ? `${attendance.counter_name} · ${attendance.counter_city}` : attendance.counter_city ?? '').replace('{time}', attendance.since ? formatTime12(new Date(attendance.since)) : '')
                       : t('dr.attendanceNotCheckedInHint')}
                   </p>
                   {attendance.checked_in ? (

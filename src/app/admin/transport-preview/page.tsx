@@ -119,7 +119,7 @@ export default function TransportPreviewPage() {
         right={
           <button
             onClick={() => window.location.reload()}
-            className="shrink-0 px-3 min-h-[44px] rounded-lg text-[12px] font-sans font-semibold cursor-pointer"
+            className="shrink-0 px-3 min-h-[44px] rounded-lg font-sans tr-text-label font-semibold cursor-pointer"
             style={{ background: '#fee2e2', color: '#b91c1c' }}
           >
             SOS نمونہ
@@ -195,8 +195,8 @@ export default function TransportPreviewPage() {
             <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>سکیلیٹن</h2>
             <button
               onClick={() => setShowSkeletons((v) => !v)}
-              className="font-sans tr-text-label underline cursor-pointer min-h-[48px] px-1 inline-flex items-center"
-              style={{ color: 'var(--color-tr-accent)' }}
+              className="font-sans tr-text-label font-semibold cursor-pointer min-h-[44px] px-4 rounded-lg border inline-flex items-center"
+              style={{ color: 'var(--color-tr-accent)', borderColor: 'var(--color-tr-border)' }}
             >
               {showSkeletons ? 'چھپائیں' : 'دکھائیں'}
             </button>

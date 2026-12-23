@@ -242,9 +242,11 @@ export default async function RootLayout({
           position="top-center"
           richColors
           closeButton
+          containerAriaLabel="اطلاعات"
           className="dp-toaster-center"
           toastOptions={{
             duration: 3500,
+            closeButtonAriaLabel: 'بند کریں',
             classNames: {
               toast: 'dp-toast',
               title: 'dp-toast-title',
