@@ -40,6 +40,7 @@ import {
   ClipboardList,
   Fuel,
   Wallet,
+  ShieldCheck,
   BarChart3,
   UserPlus,
   Radio,
@@ -257,6 +258,11 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
   // Finance & control.
   { href: '/portal/fleet/expenses', label: 'Expenses', tKey: 'mv.fleetExpensesHeading', icon: Fuel, sectionTKey: 'mv.navSectionFinanceControl' },
   { href: '/portal/fleet/cash', label: 'Cash & Accounts', tKey: 'mv.fleetCashHeading', icon: Wallet },
+  // Fix-list, 2026-12-23, item 6: owner/accountant approval queue for
+  // bank/Easypaisa transfer claims — deliberately not surfaced on the
+  // fleet overview page itself, per "leave the fleet owner overview as
+  // it is"; this is its only entry point.
+  { href: '/portal/fleet/payment-approvals', label: 'Payment Approvals', tKey: 'pa.navLabel', icon: ShieldCheck },
   { href: '/portal/fleet/reports', label: 'Reports', tKey: 'mv.fleetPLHeading', icon: BarChart3 },
   // Recheck, 2026-12-23: the floating WhatsApp bubble (FloatingWhats
   // AppButton.tsx) is now hidden on every /portal/fleet/* page -- staff

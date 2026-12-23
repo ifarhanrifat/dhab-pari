@@ -107,6 +107,10 @@ interface OnboardRow {
   alight_stop_id: string | null; alight_label: string | null; alight_lat: number | null; alight_lng: number | null
   alight_request_lat: number | null; alight_request_lng: number | null; alight_requested_at: string | null
   is_mid_route_catch: boolean; boarded_at: string
+  // Fix-list, 2026-12-23, item 6: pay_at_boarding fares are collected
+  // in person — these three let the driver mark one paid into their
+  // own handover, instead of the fare silently going unrecorded.
+  announced_method: string | null; fare_collected_at: string | null; total_amount_pkr: number | null
 }
 interface ChatMessage {
   id: string; sender_role: 'driver' | 'rider'; sender_name: string; is_me: boolean; body: string; created_at: string
@@ -667,6 +671,15 @@ function DriveOperationsPageInner() {
     if (!rid) { setOnboardRoster([]); return }
     const { data } = await supabase.rpc('route_onboard_roster', { p_route_id: rid })
     setOnboardRoster((data ?? []) as OnboardRow[])
+  }
+  const [collectingFareId, setCollectingFareId] = useState<string | null>(null)
+  const markFareCollected = async (bookingId: string) => {
+    setCollectingFareId(bookingId)
+    const { error } = await supabase.rpc('mark_fare_collected_at_boarding', { p_booking_id: bookingId })
+    setCollectingFareId(null)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('dr.fareCollectedToast'))
+    if (routeId) loadOnboardRoster(routeId)
   }
   useEffect(() => {
     if (!routeId) { setOnboardRoster([]); return }
@@ -1799,7 +1812,13 @@ function DriveOperationsPageInner() {
                               <p className="font-sans text-[12.5px] font-semibold truncate" style={{ color: '#16221c' }}>{r.name}</p>
                               <p className="font-sans text-[10.5px] truncate" style={{ color: '#7a857d' }}>{r.alight_request_lat != null ? t('dr.freeGpsAlightBadge') : (r.alight_label ?? '—')} · <span className="ltr-num">{r.seats}</span></p>
                             </div>
-                            <span className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold" style={{ background: soon ? '#fbf2de' : '#e3f2ea', color: soon ? '#b8862f' : '#14523c' }}>{soon ? t('dr.riderStateSoon') : t('dr.riderStateOn')}</span>
+                            {r.announced_method === 'pay_at_boarding' && !r.fare_collected_at ? (
+                              <button onClick={() => markFareCollected(r.id)} disabled={collectingFareId === r.id} className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold cursor-pointer disabled:opacity-50 ltr-num" style={{ background: '#fbf2de', color: '#b8862f' }}>
+                                {collectingFareId === r.id ? t('action.loading') : `${t('dr.markFareCollectedBtn')} ₨${Math.round(r.total_amount_pkr ?? 0)}`}
+                              </button>
+                            ) : (
+                              <span className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold" style={{ background: soon ? '#fbf2de' : '#e3f2ea', color: soon ? '#b8862f' : '#14523c' }}>{soon ? t('dr.riderStateSoon') : t('dr.riderStateOn')}</span>
+                            )}
                           </div>
                         )
                       })}

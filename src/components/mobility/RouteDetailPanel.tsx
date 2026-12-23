@@ -55,7 +55,7 @@ interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: num
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
 interface DepositPreview { monthly_fee_pkr: number; deposit_pkr: number; days_remaining: number; days_total: number }
 interface AttendanceRow { run_date: string; present: boolean; marked_at: string }
-interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string }
+interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string; announced_proof_url: string | null }
 
 // Approximate only — interpolated proportionally along the driver's
 // own chosen road path using its real OSRM duration, not a live ETA.
@@ -199,7 +199,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // moves off 'announced'/'confirmed' for a route booking (that
     // dimension only tracks payment, not the physical trip), so
     // dropped_off_at is the real "this trip is over" signal.
-    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction')
+    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction, announced_proof_url')
       .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
     setMyBookings((data ?? []) as MyBooking[])
   }
@@ -362,8 +362,14 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // back out if the bus had already departed. Booking and paying are
     // now two separate, deliberate steps; paying happens afterward, from
     // the same waiting sheet, once the rider has actually decided to.
+    // Fix-list, 2026-12-23, item 6: an ordinary advance ticket is
+    // always a pay-at-boarding fare (no platform escrow, regardless of
+    // commission_mode) — 'pay_at_boarding' confirms the seat right
+    // away instead of sitting as 'announced' waiting on a tap nobody
+    // had a real reason to withhold, and lets the driver/terminal mark
+    // the fare collected once it's actually in hand.
     const { data: placed, error } = await supabase.rpc('place_ride_booking', {
-      p_route_id: route.id, p_travel_date: travelDate, p_seats: seats, p_method: isPerOrder ? 'direct' : null, p_proof_url: null,
+      p_route_id: route.id, p_travel_date: travelDate, p_seats: seats, p_method: 'pay_at_boarding', p_proof_url: null,
       p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId,
       p_seat_numbers: isSeatNumbered ? selectedSeats : null,
       p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
@@ -743,7 +749,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
               </div>
               {b.status === 'announced' && (
                 <p className={`font-sans text-[11px] font-bold mt-1 ${b.seat_accepted_at ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {b.seat_accepted_at ? t('mv.seatConfirmedInGroupNote') : t('mv.seatPendingDriverNote')}
+                  {b.seat_accepted_at ? t('mv.seatConfirmedInGroupNote') : (b.announced_proof_url ? t('mv.seatPendingApprovalNote') : t('mv.seatPendingDriverNote'))}
                 </p>
               )}
               {b.ticket_no && (
