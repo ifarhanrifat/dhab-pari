@@ -23,7 +23,7 @@
 // exact per direct instruction ("exactly like the provided html file").
 
 import Link from 'next/link'
-import { Bell, Menu } from 'lucide-react'
+import { Bell, Bus, Globe, Menu } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSite } from '@/components/layout/SiteProvider'
 import { usePortalMobileNavToggle } from '@/components/portal/PortalMobileNavContext'
@@ -48,15 +48,23 @@ export function MobilityHeader() {
     // inset of its own it sat up under the phone's status bar
     // (signal/battery/clock) on an edge-to-edge device.
     <header dir="ltr" className="bg-[#005A36] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_4px_10px_rgba(0,0,0,.15)] sticky top-0 z-20" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}>
-      <div className="flex items-center gap-2.5 min-w-0">
+      {/* Logo/title hidden md+ (recheck, 2026-12-23: "sidebar and a second
+          green top bar" -- PortalSidebar's own profile block already
+          shows the same brand name permanently at that breakpoint, so this
+          was a second, redundant copy stacked above it). The language
+          toggle and notification bell on the right stay at every width --
+          neither one exists anywhere in the sidebar, so hiding the whole
+          header would have been a real loss of function on desktop, not
+          just a visual trim. */}
+      <div className="flex items-center gap-2.5 min-w-0 md:hidden">
         {/* Only the sidebar's own trigger -- hidden on md+ where the
             sidebar already shows permanently, same breakpoint it uses. */}
         {openMobileNav && (
-          <button onClick={openMobileNav} className="md:hidden shrink-0 w-8 h-8 rounded-full bg-[#166534] flex items-center justify-center" aria-label="Toggle menu">
+          <button onClick={openMobileNav} className="md:hidden shrink-0 w-8 h-8 rounded-full bg-[#166534] flex items-center justify-center" aria-label={t('g.toggleMenu')}>
             <Menu size={16} />
           </button>
         )}
-        <div className="shrink-0 w-[38px] h-[38px] rounded-full bg-[#D4AF37] flex items-center justify-center text-[17px] shadow-[0_0_0_2px_rgba(212,175,55,.5)]">🚐</div>
+        <div className="shrink-0 w-[38px] h-[38px] rounded-full bg-[#D4AF37] flex items-center justify-center shadow-[0_0_0_2px_rgba(212,175,55,.5)]"><Bus size={18} color="#2a1c05" /></div>
         {/* Real bug, live: the title here was a hardcoded translation
             string ("Dhab Pari Portal" / "ڈھاب پری پورٹل") -- wrong
             spelling even for this one tenant (real name is "ڈھاب پڑی",
@@ -71,8 +79,12 @@ export function MobilityHeader() {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <button onClick={() => setLocale(isUrdu ? 'en' : 'ur')} className="shrink-0 bg-[#166534] text-[#fbbf24] border border-[#D4AF37]/40 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer">
-          🌐 {isUrdu ? 'English' : 'اردو'}
+        {/* md+: the sidebar's own profile block already carries a
+            LanguageToggle permanently -- this one stays mobile-only,
+            same reasoning as the logo/title above. The bell has no
+            sidebar equivalent, so it stays at every width. */}
+        <button onClick={() => setLocale(isUrdu ? 'en' : 'ur')} className="md:hidden shrink-0 flex items-center gap-1 bg-[#166534] text-[#fbbf24] border border-[#D4AF37]/40 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer">
+          <Globe size={11} /> {isUrdu ? 'English' : 'اردو'}
         </button>
         <Link href="/portal/marketplace/notifications" className="shrink-0 w-8 h-8 rounded-full bg-[#166534] flex items-center justify-center" aria-label={t('g.notifications')}>
           <Bell size={15} />

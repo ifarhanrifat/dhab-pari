@@ -151,8 +151,33 @@ function projectOntoRoute(path: { lat: number; lng: number }[], point: { lat: nu
   }
   return { distanceAlongKm: cum[bestIdx], offRouteKm: bestDist, totalKm: cum[path.length - 1] }
 }
-function etaMinutesFor(kmAhead: number, speedKph: number | null) {
-  return Math.max(0, Math.round(kmAhead / Math.max(12, speedKph ?? 0) * 60))
+// Recheck, 2026-12-23, item B8 (logic, not just display): a near-zero
+// live GPS speed reading (stuck in traffic, a red light, briefly
+// stationary) used to divide the FULL remaining distance by that
+// instant's speed with only a flat 12 km/h floor -- real complaint, "ETA
+// divides 1,437 km by 4 km/h," i.e. this exact floor (1437/12*60 ~= 7185
+// min, the reported "7183 منٹ"). A momentary slow reading shouldn't
+// imply the whole rest of the trip crawls at walking pace. minSpeedKph
+// now defaults to the ROUTE's own scheduled average pace (its stored
+// route_duration_min against the route's real road-path length, both
+// already available where this is called) when that's known and faster
+// than the old flat floor, falling back to 12 only when it isn't.
+function etaMinutesFor(kmAhead: number, speedKph: number | null, minSpeedKph = 12) {
+  return Math.max(0, Math.round(kmAhead / Math.max(minSpeedKph, speedKph ?? 0) * 60))
+}
+// Recheck, 2026-12-23, item B7: a raw minute count ("7183 منٹ") is
+// unreadable at this magnitude -- hours+minutes, and days once it's
+// past 24h, same spirit as urduFormat.ts's formatUrduDuration but with
+// Latin digits (this app's own convention for every other number here)
+// instead of that helper's Urdu-digit output.
+function fmtEtaDuration(totalMinutes: number, t: (key: string, fallback?: string) => string): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  if (m < 60) return `${m} ${t('dr.minUnit')}`
+  const days = Math.floor(m / 1440)
+  const hours = Math.floor((m % 1440) / 60)
+  const mins = m % 60
+  if (days > 0) return `${days} ${t('dr.daysUnit')} ${hours} ${t('dr.hoursUnit')}`
+  return mins > 0 ? `${hours} ${t('dr.hoursUnit')} ${mins} ${t('dr.minUnit')}` : `${hours} ${t('dr.hoursUnit')}`
 }
 
 // Fix-list, 2026-12-22: "stop list has an unnamed stop" -- a route_stops
@@ -195,6 +220,15 @@ function avatarBackground(seed: string) {
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
   return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length]
 }
+
+// Recheck, 2026-12-23, item B10: the stop pins on the live-trip map used
+// the 📍 emoji, which renders inconsistently (a different glyph shape,
+// sometimes monochrome, sometimes not) across devices/fonts -- a real
+// SVG reads the same everywhere. Lucide's own MapPin path data, inlined
+// as a plain string (Leaflet's divIcon takes raw HTML, not a React
+// tree) since this is the one marker LeafletMap.tsx itself doesn't need
+// to know how to draw -- everywhere else on the map keeps its emoji.
+const STOP_PIN_ICON_HTML = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>'
 
 function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
@@ -1237,7 +1271,7 @@ function DriveOperationsPageInner() {
 
   return (
     <div
-      className="tr-shell flex flex-col gap-3 p-3 lg:max-w-[720px] lg:mx-auto"
+      className="tr-shell flex flex-col gap-3 p-3 lg:w-full lg:max-w-[720px] lg:mx-auto"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
         // Reserve room for the fixed bottom nav below. Recheck, 2026-12-23:
@@ -1284,7 +1318,7 @@ function DriveOperationsPageInner() {
         const stopPinIndexById = new Map(stopsWithCoords.map((s, i) => [s.id, i]))
         const mapPins: LeafletPin[] = [
           ...stopsWithCoords.map((s): LeafletPin => ({
-            lat: s.lat!, lng: s.lng!, emoji: '📍', color: '#d4a13c',
+            lat: s.lat!, lng: s.lng!, iconHtml: STOP_PIN_ICON_HTML, color: '#d4a13c',
             popupHtml: `<b>${stopDisplayLabel(s, t)}</b>`,
           })),
           ...catchRequests.filter((r) => !r.seat_accepted_at && r.catch_lat != null && r.catch_lng != null).map((r): LeafletPin => ({
@@ -1307,6 +1341,26 @@ function DriveOperationsPageInner() {
         const vehiclePinIndex = mapPins.findIndex((p) => p.isVehicle)
         const driverKmNow = (myLivePos && routePath && routePath.length >= 2) ? projectOntoRoute(routePath, myLivePos).distanceAlongKm : null
         const kmAheadOf = (lat: number, lng: number) => (driverKmNow != null && routePath ? Math.max(0, projectOntoRoute(routePath, { lat, lng }).distanceAlongKm - driverKmNow) : null)
+        // Item B8's real fallback floor for etaMinutesFor -- the route's
+        // own scheduled average pace (its stored route_duration_min
+        // against its real road-path length), used instead of a flat
+        // 12 km/h guess whenever it's known and faster. A brief red-
+        // light/traffic-jam speed reading no longer implies the WHOLE
+        // rest of the trip crawls at that instant's pace.
+        const scheduledSpeedKph = (currentRoute?.route_duration_min && routePath && routePath.length >= 2)
+          ? projectOntoRoute(routePath, routePath[routePath.length - 1]).totalKm / (currentRoute.route_duration_min / 60)
+          : null
+        // Recheck, 2026-12-23, item B4: chalan is populated by
+        // route_departure_chalan as soon as a route is selected, before
+        // any trip has actually started -- so this whole popup used to
+        // show "سفر ختم کریں" and a live pill even with nothing running.
+        // run_started_at is the real signal a trip is underway.
+        const tripActive = !!chalan.run_started_at && !chalan.run_ended_at
+        const toggleSharing = async () => {
+          const on = !sharing
+          const { error } = await supabase.rpc('set_route_location_sharing', { p_route_id: routeId, p_on: on })
+          if (!error) setSharing(on)
+        }
         // 2026-11-21: real ask — "move the stops onto the same belt we
         // already use for vehicle drivers in the old app" (the
         // horizontal stop-pill strip RouteGroupPanel.tsx's own
@@ -1317,11 +1371,19 @@ function DriveOperationsPageInner() {
         // redundant floating map card this view also had is gone.
         const stopBeltRows = sequencedStops.filter((s) => s.lat != null && s.lng != null).map((s) => {
           const label = stopDisplayLabel(s, t)
+          const dist = kmAheadOf(s.lat!, s.lng!)
+          // Recheck, 2026-12-23, item B9: a stop the driver has already
+          // physically driven past but never formally closed at the stop
+          // desk showed "0 منٹ" (etaMinutesFor floors at 0 once dist<=0)
+          // instead of reading as passed -- dist<=0 means the vehicle's
+          // own GPS projection is already AT OR BEYOND this stop on the
+          // route, which is exactly "passed" regardless of whether the
+          // stop desk paperwork caught up yet.
+          const done = !!masterChallan?.stop_challans.find((sc) => sc.stop_id === s.id) || (dist != null && dist <= 0)
           return {
-            id: s.id, label,
-            done: !!masterChallan?.stop_challans.find((sc) => sc.stop_id === s.id),
+            id: s.id, label, done,
             isNext: chalan.next_stops[0]?.label === label,
-            dist: kmAheadOf(s.lat!, s.lng!),
+            dist,
             pinIndex: stopPinIndexById.get(s.id) ?? null,
           }
         })
@@ -1358,12 +1420,22 @@ function DriveOperationsPageInner() {
                 <Bus size={15} color="#2a1c05" />
               </div>
               <p className="font-sans text-[13px] font-bold text-white truncate flex-1 min-w-0">{t('dr.openLiveTripBtn')}</p>
-              <span className="inline-flex items-center gap-1.5 shrink-0 rounded-full px-2.5 py-1 font-sans text-[10px] font-bold" style={{ background: 'rgba(42,138,99,.22)', border: '1px solid rgba(123,214,170,.35)', color: '#b9f0d2' }}>
-                <span className="relative inline-flex w-[7px] h-[7px] rounded-full shrink-0" style={{ background: '#54e39b' }}>
-                  {sharing && <span className="absolute -inset-1 rounded-full animate-ping" style={{ border: '2px solid #54e39b' }} />}
-                </span>
-                {sharing ? t('dr.liveSharingOnLabel') : t('dr.liveSharingOffLabel')}
-              </span>
+              {/* Recheck, 2026-12-23, items B4 + B12: this popup also
+                  opens from the Home tab's "Live map"/"Ride now"
+                  shortcuts before any trip has started -- with no run
+                  active there is no sharing state to show, so no live
+                  pill at all. Once a trip IS active, this pill is now
+                  the single "لائیو" control (tappable, toggles sharing
+                  itself) -- the separate full-width green bar further
+                  down that duplicated the exact same label is gone. */}
+              {tripActive && (
+                <button type="button" onClick={toggleSharing} className="inline-flex items-center gap-1.5 shrink-0 rounded-full px-2.5 py-1 font-sans text-[10px] font-bold cursor-pointer" style={{ background: 'rgba(42,138,99,.22)', border: '1px solid rgba(123,214,170,.35)', color: '#b9f0d2' }}>
+                  <span className="relative inline-flex w-[7px] h-[7px] rounded-full shrink-0" style={{ background: '#54e39b' }}>
+                    {sharing && <span className="absolute -inset-1 rounded-full animate-ping" style={{ border: '2px solid #54e39b' }} />}
+                  </span>
+                  {sharing ? t('dr.liveSharingOnLabel') : t('dr.liveSharingOffLabel')}
+                </button>
+              )}
               <button onClick={() => setShowTripPopup(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,.1)' }}><X size={15}/></button>
             </div>
 
@@ -1407,7 +1479,7 @@ function DriveOperationsPageInner() {
                   <>
                   {stops.some((s) => s.lat != null) ? (
                     <div className={`relative rounded-xl overflow-hidden ${mapExpanded ? 'flex-1 min-h-0' : ''}`} style={{ border: '1px solid #e2ded0', background: '#e7eadf' }}>
-                      <LeafletMap ref={tripMapRef} pins={mapPins} route={routePath ?? undefined} height={mapExpanded ? '100%' : 300} />
+                      <LeafletMap ref={tripMapRef} pins={mapPins} route={routePath ?? undefined} height={mapExpanded ? '100%' : 300} hideDefaultZoomControl />
 
                       {/* Full-map toggle sits first in the top-start
                           corner; the speed HUD (compact view only)
@@ -1433,8 +1505,17 @@ function DriveOperationsPageInner() {
                               can still be momentarily null between two
                               fixes even while sharing is live, so gate on
                               the position, not the derived speed. */}
+                          {/* Recheck, 2026-12-23, item B10: "پورا نقشہ"
+                              overlapped this box -- its own text grew
+                              with the new sizing scale above, so the old
+                              top:54 gap under the button no longer
+                              cleared it. Bumped with real margin, same
+                              reasoning as every other spacing fix this
+                              session (don't re-tune to a tight pixel
+                              match that reopens the moment anything
+                              above it grows again). */}
                           {myLivePos && (
-                          <div className="absolute z-[5] rounded-xl px-3.5 py-2.5 text-center min-w-[84px]" style={{ top: 54, insetInlineStart: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)', backdropFilter: 'blur(6px)' }}>
+                          <div className="absolute z-[5] rounded-xl px-3.5 py-2.5 text-center min-w-[84px]" style={{ top: 62, insetInlineStart: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)', backdropFilter: 'blur(6px)' }}>
                             <p className="font-sans text-[30px] font-bold text-white leading-none ltr-num">{speedKph ?? 0}</p>
                             <p className="font-sans text-[9.5px] mt-0.5" style={{ color: '#b7cdc0' }}>{t('dr.kphUnit')}</p>
                             <div className="mt-1.5 mx-auto rounded-full overflow-hidden" style={{ width: 60, height: 4, background: 'rgba(255,255,255,.16)' }}>
@@ -1463,7 +1544,7 @@ function DriveOperationsPageInner() {
 
                       {/* Legend — full-map mode only */}
                       {mapExpanded && (
-                        <div className="absolute z-[5] rounded-xl p-2.5 flex flex-col gap-1" style={{ bottom: 70, insetInlineEnd: 10, background: 'rgba(11,46,34,.85)' }}>
+                        <div className="absolute z-[5] rounded-xl p-2.5 flex flex-col gap-1" style={{ bottom: 150, insetInlineEnd: 10, background: 'rgba(11,46,34,.85)' }}>
                           {[
                             { color: '#1c6a4c', label: t('dr.legendBusLabel'), shape: 'circle' },
                             { color: '#54e39b', label: t('dr.legendRouteLabel'), shape: 'line' },
@@ -1491,7 +1572,7 @@ function DriveOperationsPageInner() {
                       {mapExpanded && (() => {
                         const remainingKm = routePath && routePath.length >= 2 && driverKmNow != null ? Math.max(0, projectOntoRoute(routePath, routePath[routePath.length - 1]).distanceAlongKm - driverKmNow) : null
                         return (
-                          <div className="absolute z-[5] flex items-center gap-1.5 rounded-xl px-3 py-2" style={{ top: 54, insetInlineEnd: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)' }}>
+                          <div className="absolute z-[5] flex items-center gap-1.5 rounded-xl px-3 py-2" style={{ top: 62, insetInlineEnd: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)' }}>
                             <RouteIcon size={13} style={{ color: '#b7cdc0' }} />
                             <p className="font-sans text-[12px] font-bold text-white ltr-num">{remainingKm != null ? `≈${remainingKm.toFixed(0)} ${t('dr.kmUnit')}` : '—'}</p>
                           </div>
@@ -1506,7 +1587,7 @@ function DriveOperationsPageInner() {
                           "next stop" lives instead of a card repeating
                           what this already shows. */}
                       {stopBeltRows.length > 0 && (
-                        <div className="absolute inset-x-0 bottom-0 pt-7 pb-2 px-2 z-[4]" style={{ background: 'linear-gradient(to top, rgba(10,30,22,.5), transparent)' }}>
+                        <div className="absolute inset-x-0 bottom-0 pt-7 pb-2 px-4 z-[4]" style={{ background: 'linear-gradient(to top, rgba(10,30,22,.5), transparent)' }}>
                           <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
                             {stopBeltRows.map((s) => (
                               <button
@@ -1517,8 +1598,8 @@ function DriveOperationsPageInner() {
                                 style={{ background: '#fff', border: s.isNext ? '1.5px solid #d4a13c' : '1px solid transparent' }}
                               >
                                 <p className="font-sans text-[11px] font-bold truncate" style={{ color: s.done ? '#94a3b8' : '#16221c', textDecorationLine: s.done ? 'line-through' : 'none' }}>{s.label}</p>
-                                <p className="font-sans text-[10px] font-bold ltr-num" style={{ color: s.done ? '#94a3b8' : s.isNext ? '#b8862f' : '#166534' }}>
-                                  {s.done ? t('dr.stopPassedHint') : s.dist != null ? `${etaMinutesFor(s.dist, speedKph)} ${t('dr.minUnit')}` : '—'}
+                                <p className="font-sans text-[10px] font-bold flex items-center gap-1" style={{ color: s.done ? '#94a3b8' : s.isNext ? '#b8862f' : '#166534' }}>
+                                  {s.done ? <><CheckCircle2 size={11} /> {t('dr.stopPassedHint')}</> : s.dist != null ? <span className="ltr-num" dir="auto">{fmtEtaDuration(etaMinutesFor(s.dist, speedKph, scheduledSpeedKph ?? 12), t)}</span> : '—'}
                                 </p>
                               </button>
                             ))}
@@ -1534,20 +1615,25 @@ function DriveOperationsPageInner() {
                   <>
                   {/* KPI strip -- fix-list, 2026-12-22: hide this whole
                       strip (not just each value) once there's no GPS fix
-                      at all, instead of rendering 3 cards full of "—". */}
+                      at all, instead of rendering 3 cards full of "—".
+                      Recheck, 2026-12-23, item B11: Speed was shown
+                      here AND in the map's own speed HUD above -- down
+                      to 2 cards, the HUD already covers it. Every
+                      stripe is the one brand green now instead of a
+                      green/yellow/blue traffic-light set that implied a
+                      status these are just plain metrics, not alerts. */}
                   {myLivePos && (() => {
                     const remainingKm = routePath && routePath.length >= 2 && driverKmNow != null ? Math.max(0, projectOntoRoute(routePath, routePath[routePath.length - 1]).distanceAlongKm - driverKmNow) : null
                     return (
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {[
-                          { icon: <Gauge size={13} />, label: t('dr.currentSpeedLabel'), value: speedKph ?? 0, unit: t('dr.kphUnit'), bar: '#2a8a63' },
-                          { icon: <Clock size={13} />, label: t('dr.etaToDestLabel'), value: remainingKm != null ? etaMinutesFor(remainingKm, speedKph) : '—', unit: t('dr.minUnit'), bar: '#d4a13c' },
-                          { icon: <RouteIcon size={13} />, label: t('dr.remainingDistLabel'), value: remainingKm != null ? remainingKm.toFixed(1) : '—', unit: t('dr.kmUnit'), bar: '#2f6fb0' },
+                          { icon: <Clock size={13} />, label: t('dr.etaToDestLabel'), value: remainingKm != null ? fmtEtaDuration(etaMinutesFor(remainingKm, speedKph, scheduledSpeedKph ?? 12), t) : '—', unit: '' },
+                          { icon: <RouteIcon size={13} />, label: t('dr.remainingDistLabel'), value: remainingKm != null ? remainingKm.toFixed(1) : '—', unit: t('dr.kmUnit') },
                         ].map((kpi, i) => (
                           <div key={i} className="relative rounded-xl p-2.5 overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
-                            <span className="absolute inset-y-0 start-0" style={{ width: 4, background: kpi.bar }} />
+                            <span className="absolute inset-y-0 start-0" style={{ width: 4, background: '#166534' }} />
                             <p className="flex items-center gap-1.5 font-sans text-[10px]" style={{ color: '#7a857d' }}>{kpi.icon}{kpi.label}</p>
-                            <p className="font-sans text-[18px] font-bold mt-0.5 ltr-num" style={{ color: '#16221c' }}>{kpi.value}<span className="font-sans text-[10.5px] font-semibold ms-1" style={{ color: '#7a857d' }}>{kpi.unit}</span></p>
+                            <p className="font-sans text-[18px] font-bold mt-0.5 ltr-num" style={{ color: '#16221c' }}>{kpi.value}{kpi.unit && <span className="font-sans text-[10.5px] font-semibold ms-1" style={{ color: '#7a857d' }}>{kpi.unit}</span>}</p>
                           </div>
                         ))}
                       </div>
@@ -1714,21 +1800,20 @@ function DriveOperationsPageInner() {
                   </div>
 
                   <div className="rounded-2xl p-3 flex flex-col gap-2" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
-                    <button
-                      onClick={async () => {
-                        const on = !sharing
-                        const { error } = await supabase.rpc('set_route_location_sharing', { p_route_id: routeId, p_on: on })
-                        if (!error) setSharing(on)
-                      }}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer"
-                      style={{ background: 'linear-gradient(180deg,#2a8a63,#1c6a4c)', color: '#fff' }}
-                    >
-                      <Radio size={14} className={sharing ? 'animate-pulse' : ''} /> {sharing ? t('dr.liveSharingOnLabel') : t('dr.liveSharingOffLabel')}
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button onClick={() => { setShowTripPopup(false); setTab('trip') }} className="py-2.5 rounded-full font-sans text-[12.5px] font-semibold cursor-pointer" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#4a564e' }}>{t('dr.openStopDeskBtn')}</button>
-                      <button onClick={() => setShowEndTripConfirm(true)} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
-                    </div>
+                    {/* Recheck, 2026-12-23, item B12: this full-width bar
+                        used to repeat the exact same سفر شروع/لائیو
+                        toggle the topbar pill above now owns -- gone,
+                        the pill is the one control for it. */}
+                    {tripActive ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button onClick={() => { setShowTripPopup(false); setTab('trip') }} className="py-2.5 rounded-full font-sans text-[12.5px] font-semibold cursor-pointer" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#4a564e' }}>{t('dr.openStopDeskBtn')}</button>
+                        <button onClick={() => setShowEndTripConfirm(true)} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
+                      </div>
+                    ) : (
+                      <button onClick={startRoute} disabled={startingRoute || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                        <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
+                      </button>
+                    )}
                   </div>
                   </>
                   )}
@@ -1765,20 +1850,26 @@ function DriveOperationsPageInner() {
                     : { alignSelf: 'flex-start', background: '#fff', border: '1px solid #e2ded0', color: '#16221c', borderStartEndRadius: 16, borderEndStartRadius: 5, boxShadow: '0 1px 3px rgba(0,0,0,.05)' }}>
                     {!m.is_me && <p className="font-sans text-[9.5px] font-bold mb-0.5" style={{ color: '#14523c' }}>{m.sender_name}</p>}
                     <p className="font-sans text-[12.5px] leading-snug">{m.body}</p>
-                    <p className="font-sans text-[8.5px] mt-1 text-end ltr-num" style={{ color: m.is_me ? 'rgba(255,255,255,.65)' : '#9ca8a0' }}>
-                      {new Date(m.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                    <p className="font-sans text-[8.5px] mt-1 text-end" style={{ color: m.is_me ? 'rgba(255,255,255,.65)' : '#9ca8a0' }} dir="auto">
+                      {fmtDepartureTime(new Date(m.created_at).toTimeString().slice(0, 8))}
                     </p>
                   </div>
                 ))}
               </div>
-              <div className="flex gap-2 overflow-x-auto px-3 pt-2" style={{ scrollbarWidth: 'none' }}>
+              <div className="flex gap-2 overflow-x-auto px-4 pt-2" style={{ scrollbarWidth: 'none' }}>
                 {QUICK_CHIPS.map((c) => (
                   <button key={c} onClick={() => sendChat(c)} disabled={chatSending} className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-sans text-[11px] cursor-pointer disabled:opacity-50" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#4a564e' }}>{c}</button>
                 ))}
               </div>
               <div className="flex items-center gap-2 p-2.5">
                 <input value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') sendChat() }} placeholder={t('dr.chatPlaceholder')} className="flex-1 px-3.5 py-2.5 rounded-full font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #cfc9b6', color: '#16221c' }} />
-                <button onClick={() => sendChat()} disabled={chatSending || !chatInput.trim()} className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0" style={{ backgroundImage: 'linear-gradient(145deg,#2a8a63,#14523c)', color: '#fff' }}><Send size={16} /></button>
+                {/* Recheck, 2026-12-23, item B13: a dark-green gradient
+                    at low opacity read as "disabled" even with text
+                    typed in -- now plain muted grey until there's
+                    something to send, full brand green the moment
+                    there is, so the one state that's actually tappable
+                    is the one that looks it. */}
+                <button onClick={() => sendChat()} disabled={chatSending || !chatInput.trim()} className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer disabled:cursor-default shrink-0 transition-colors" style={chatInput.trim() ? { backgroundImage: 'linear-gradient(145deg,#2a8a63,#14523c)', color: '#fff' } : { background: '#e5e2d0', color: '#9ca8a0' }}><Send size={16} /></button>
               </div>
               </>
               )}
@@ -1869,7 +1960,7 @@ function DriveOperationsPageInner() {
                         <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
                         <div className="min-w-0 flex-1">
                           <RouteLabel from={cityFrom(r)} to={cityTo(r)} className="font-sans text-[13.5px] font-bold text-[#1e293b]" />
-                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num" dir="auto">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(r.departure_time)}</span></> : null}</p>
+                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num" dir="auto">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(r.departure_time)}</span></> : null}</p>
                         </div>
                         <div className="shrink-0 flex items-center gap-1.5">
                           {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
@@ -2016,8 +2107,8 @@ function DriveOperationsPageInner() {
                           <RouteLabel from={first.origin} to={first.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                           <p className="font-sans text-[10.5px] text-[#94a3b8]">
                             <span dir="auto">{shortDate(first.the_date)}</span>
-                            {first.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(first.departure_time)}</span></> : null} <span>·</span> <span className="ltr-num" dir="auto">{first.vehicle_number || first.vehicle_type}</span>
-                            {days.length > 1 ? <> <span>·</span> <span dir="auto">{t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}</span></> : null}
+                            {first.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(first.departure_time)}</span></> : null}<span className="mx-1.5 opacity-60">·</span><span className="ltr-num" dir="auto">{first.vehicle_number || first.vehicle_type}</span>
+                            {days.length > 1 ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}</span></> : null}
                           </p>
                         </div>
                         {days.length > 1 && (isOpen ? <ChevronUp size={15} style={{ color: '#94a3b8' }} /> : <ChevronDown size={15} style={{ color: '#94a3b8' }} />)}
@@ -2038,7 +2129,7 @@ function DriveOperationsPageInner() {
                       <RouteLabel from={j.origin} to={j.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                       <p className="font-sans text-[10.5px] text-[#94a3b8]">
                         <span dir="auto">{shortDate(j.the_date)}</span>
-                        {j.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(j.departure_time)}</span></> : null} <span>·</span> <span className="ltr-num" dir="auto">{j.vehicle_number || j.vehicle_type}</span>
+                        {j.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(j.departure_time)}</span></> : null}<span className="mx-1.5 opacity-60">·</span><span className="ltr-num" dir="auto">{j.vehicle_number || j.vehicle_type}</span>
                       </p>
                     </div>
                     <FleetStatusPill tone="amber">{t('dr.coveringForLabel')}</FleetStatusPill>

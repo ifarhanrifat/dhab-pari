@@ -302,12 +302,36 @@ html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
    still (correctly) use the app-wide shrink table below. Reverted to
    just the two sizes the original narrow fix actually needed --
    ConfirmDialog's text-[18px] title and text-[14px] message/buttons,
-   and the shared .status-pill -- so headings/figures stay legible
-   while regular body/caption text on /portal/drive now matches its
-   siblings elsewhere in the app instead of standing out. */
+   and the shared .status-pill.
+
+   Re-extended, 2026-12-23 second recheck: the flat-15px version was too
+   uniform, but going back to just 2 rules left every OTHER arbitrary
+   size on /portal/drive (and now /portal/fleet/departures, which also
+   picked up .tr-shell) falling through to the app-wide shrink table
+   below -- which was tuned against a much denser admin screen and reads
+   as genuinely too small here ("11-12px actual" was the real complaint,
+   not a one-off). This time it's a tiered ladder instead of one flat
+   value, matching the recheck's own named scale -- small captions floor
+   at 13px, the tile-label/secondary-text range goes to 14px, and the
+   main reading-text range joins the existing text-[14px] rule at 15px --
+   so the page keeps real size contrast between a caption and a body
+   line instead of collapsing back to one size. */
 html[lang='ur'] .tr-shell .status-pill { font-size: 13px !important; }
 html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 17px !important; line-height: 1.6 !important; }
 html[lang='ur'] .tr-shell .text-\[14px\] { font-size: 15px !important; line-height: 1.95 !important; }
+html[lang='ur'] .tr-shell .text-\[8px\],
+html[lang='ur'] .tr-shell .text-\[8\.5px\],
+html[lang='ur'] .tr-shell .text-\[9px\],
+html[lang='ur'] .tr-shell .text-\[9\.5px\],
+html[lang='ur'] .tr-shell .text-\[10px\],
+html[lang='ur'] .tr-shell .text-\[10\.5px\] { font-size: 13px !important; line-height: 1.9 !important; }
+html[lang='ur'] .tr-shell .text-\[11px\],
+html[lang='ur'] .tr-shell .text-\[11\.5px\],
+html[lang='ur'] .tr-shell .text-\[12px\],
+html[lang='ur'] .tr-shell .text-\[12\.5px\] { font-size: 14px !important; line-height: 1.9 !important; }
+html[lang='ur'] .tr-shell .text-\[13px\],
+html[lang='ur'] .tr-shell .text-\[13\.5px\],
+html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.95 !important; }
 
 :root {
   /* --- The Urdu interface font stack -------------------------------------

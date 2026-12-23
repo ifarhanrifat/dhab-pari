@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { useSite } from '@/components/layout/SiteProvider'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import {
   LayoutDashboard, HeartHandshake, Droplets, Repeat, MessageSquare,
@@ -53,6 +54,7 @@ import {
   LayoutGrid,
   Package,
   Tags,
+  MessageCircleQuestion,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -69,6 +71,10 @@ interface LeafItem {
   // leaf carries the children's already-summed count instead of letting
   // the normal badges[badgeKeyFor(href)] lookup silently return 0.
   badgeOverride?: number
+  // Recheck, 2026-12-23: the fleet Help/WhatsApp link below is for every
+  // role regardless of the allow/deny lists just below -- a terminal
+  // clerk needs a way to reach support exactly as much as the owner does.
+  alwaysVisible?: boolean
   // 2026-11-18: from the sidebar audit — the mockup groups its 14 fleet
   // nav items into 4 labeled clusters (Workspace/Network & fleet/People
   // & commerce/Finance & control); dhab-pari's fleet section was one
@@ -212,7 +218,7 @@ const menuItems: MenuEntry[] = [
 // equipment, everything else as a route/passenger vehicle); a fleet with
 // no vehicles yet at all sees both clusters, since either "Add a bus" or
 // "Add a machine" is still how it gets its first vehicle.
-const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean): LeafItem[] => [
+const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean, whatsappLink: string): LeafItem[] => [
   // Workspace — matches the mockup's own first cluster exactly
   // (Overview / Live fleet map / Schedules & dispatch).
   { href: '/portal/fleet', label: fleetName || 'Overview', tKey: 'portal.myFleetNamed', icon: LayoutDashboard, sectionTKey: 'mv.navSectionWorkspace' },
@@ -252,6 +258,14 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
   { href: '/portal/fleet/expenses', label: 'Expenses', tKey: 'mv.fleetExpensesHeading', icon: Fuel, sectionTKey: 'mv.navSectionFinanceControl' },
   { href: '/portal/fleet/cash', label: 'Cash & Accounts', tKey: 'mv.fleetCashHeading', icon: Wallet },
   { href: '/portal/fleet/reports', label: 'Reports', tKey: 'mv.fleetPLHeading', icon: BarChart3 },
+  // Recheck, 2026-12-23: the floating WhatsApp bubble (FloatingWhats
+  // AppButton.tsx) is now hidden on every /portal/fleet/* page -- staff
+  // found it redundant clutter sitting over their own screens, same
+  // complaint /portal/drive's Quick Actions already solved by putting
+  // the same wa.me link behind a "Report Issue" tile instead of a
+  // floating circle. This is that same link's fleet-side home, open in
+  // a new tab exactly like the bubble was, so nothing it did is lost.
+  ...(whatsappLink ? [{ href: whatsappLink, label: 'Help', tKey: 'mv.fleetHelpHeading', icon: MessageCircleQuestion, alwaysVisible: true }] as LeafItem[] : []),
 ]
 
 // Second fix-list item 2/3: each fleet role now sees only its own slice
@@ -273,12 +287,12 @@ const badgeKeyFor = (href: string) => {
   const segs = href.split('/')
   return segs[2] === 'fleet' && segs[3] ? `fleet/${segs[3]}` : (segs[2] ?? '')
 }
-const fleetChildrenForRole = (role: string | null, fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean): LeafItem[] => {
-  const all = fleetChildren(fleetName, hasRoute, hasEquipment)
+const fleetChildrenForRole = (role: string | null, fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean, whatsappLink: string): LeafItem[] => {
+  const all = fleetChildren(fleetName, hasRoute, hasEquipment, whatsappLink)
   if (role === 'driver') return []
-  if (role === 'terminal_staff') return all.filter((item) => TERMINAL_STAFF_ALLOWED_HREFS.has(item.href))
-  if (role === 'accountant') return all.filter((item) => ACCOUNTANT_ALLOWED_HREFS.has(item.href))
-  if (role === 'fleet_manager') return all.filter((item) => !FLEET_MANAGER_HIDDEN_HREFS.has(item.href))
+  if (role === 'terminal_staff') return all.filter((item) => item.alwaysVisible || TERMINAL_STAFF_ALLOWED_HREFS.has(item.href))
+  if (role === 'accountant') return all.filter((item) => item.alwaysVisible || ACCOUNTANT_ALLOWED_HREFS.has(item.href))
+  if (role === 'fleet_manager') return all.filter((item) => item.alwaysVisible || !FLEET_MANAGER_HIDDEN_HREFS.has(item.href))
   return all
 }
 
@@ -292,6 +306,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   const pathname = usePathname()
   const supabase = createClient()
   const { t, isUrdu } = useLocale()
+  const site = useSite()
   const [badges, setBadges] = useState<Record<string, number>>({})
   const [hasShop, setHasShop] = useState(false)
   const [hasVehicle, setHasVehicle] = useState(false)
@@ -467,7 +482,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
+        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -482,7 +497,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // independently visible.
   if (hasFleet && hasOwnVehicle) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -597,7 +612,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               <ArrowLeftCircle size={15} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{t('nav.backToPortalMenu')}</span>
             </Link>
-            {fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment).map((item, idx) => {
+            {fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
               const count = badges[badgeKeyFor(item.href)] ?? 0
@@ -612,8 +627,9 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                     </p>
                   )}
                   <Link href={item.href} onClick={onMobileClose}
+                    {...(item.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     className={`flex items-center px-4 py-3 mx-2 rounded-xl transition-all text-[15px] font-sans ${
-                      isActive ? 'bg-dp2-gold text-slate-900 font-bold' : 'text-white/80 hover:bg-dp2-primary-dark hover:text-white'
+                      isActive ? 'bg-[#166534] text-white font-bold' : 'text-white/80 hover:bg-dp2-primary-dark hover:text-white'
                     }`}>
                     <Icon size={18} className="me-3 shrink-0" />
                     <span className="min-w-0 truncate" dir={item.href === '/portal/fleet' ? 'ltr' : undefined}>{item.tKey ? t(item.tKey, item.label) : item.label}</span>
@@ -734,10 +750,12 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         </a>
       </div>
 
-      {/* Logout */}
-      <div className="px-4 pt-4 mt-auto border-t border-white/10 shrink-0">
-        <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 py-2 bg-red-600 text-white rounded-xl text-[15px] font-sans font-semibold hover:opacity-90 transition-opacity cursor-pointer">
-          <LogOut size={16} /> {t('nav.logout')}
+      {/* Logout -- a plain row like every other nav item, not a full-width
+          red slab (recheck, 2026-12-23: read as an alarming "something's
+          wrong" button rather than an ordinary menu action). */}
+      <div className="px-2 pt-2 mt-auto border-t border-white/10 shrink-0">
+        <button onClick={handleLogout} className="w-full flex items-center px-2 py-2.5 rounded-xl text-red-300 hover:bg-dp2-primary-dark hover:text-red-200 transition-all text-[14.5px] font-sans font-semibold cursor-pointer">
+          <LogOut size={17} className="me-3 shrink-0" /> {t('nav.logout')}
         </button>
       </div>
     </>
@@ -780,7 +798,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       >
         <div className="px-4 mb-6 flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">{profileBlock}</div>
-          <button onClick={onMobileClose} className="text-white/80 hover:text-white p-1 cursor-pointer shrink-0" aria-label="Close menu"><X size={22} /></button>
+          <button onClick={onMobileClose} className="text-white/80 hover:text-white p-1 cursor-pointer shrink-0" aria-label={t('g.closeMenu')}><X size={22} /></button>
         </div>
         {renderSidebarNav(collapseForMobile(visibleMenuItems))}
       </aside>

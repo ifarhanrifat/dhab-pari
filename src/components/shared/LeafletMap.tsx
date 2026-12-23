@@ -27,7 +27,14 @@ import 'leaflet/dist/leaflet.css'
 // content on purpose: Leaflet manages this DOM itself outside React's
 // tree, and a plain <a href="..."> inside it navigates via the browser
 // natively — no click-handler wiring back into React needed at all.
-export interface MapPin { lat: number; lng: number; label?: string; popupHtml?: string; color?: string; emoji?: string; isVehicle?: boolean; openPopup?: boolean }
+// iconHtml is additive too, same deal as emoji -- when set, it replaces
+// the emoji glyph inside the exact same teardrop/vehicle wrapper (any
+// raw SVG/HTML string works; callers that still just pass emoji are
+// completely unaffected). Added for the driver live-trip map's stop
+// pins (recheck, 2026-12-23: "pins are the 📍 emoji, use a Lucide
+// map-pin" -- an emoji glyph renders inconsistently across devices/
+// fonts; a real SVG icon doesn't).
+export interface MapPin { lat: number; lng: number; label?: string; popupHtml?: string; color?: string; emoji?: string; iconHtml?: string; isVehicle?: boolean; openPopup?: boolean }
 
 export interface LeafletMapHandle {
   // Pan/zoom to a pin by its index in the same `pins` array the caller
@@ -87,6 +94,13 @@ interface Props {
   // actual recorded GPS trail, each its own color/dash so they stay
   // visually distinct when they diverge.
   extraRoutes?: { path: { lat: number; lng: number }[]; color?: string; weight?: number; dashArray?: string }[]
+  // Recheck, 2026-12-23: the driver live-trip map already draws its own
+  // floating +/- zoom buttons (it needs the LeafletMapHandle's zoomIn/
+  // zoomOut either way, for its own focusPin behavior) -- Leaflet's own
+  // built-in zoom control was stacking a second, redundant +/- "bar" on
+  // top of those. Opt-in and off by default so every other caller here
+  // (most of which have no zoom UI of their own) keeps Leaflet's control.
+  hideDefaultZoomControl?: boolean
 }
 
 // Leaflet's default marker icon references image paths relative to its
@@ -96,10 +110,10 @@ interface Props {
 // Matches .design_ref/app_source.jsx's pin(e, c) exactly: a teardrop
 // (classic Google-Maps-style map pin) for a fixed point, anchored at
 // its bottom tip so it "points at" the real coordinate.
-function teardropIcon(L: typeof import('leaflet'), emoji: string, color?: string) {
+function teardropIcon(L: typeof import('leaflet'), emoji: string, color?: string, iconHtml?: string) {
   return L.divIcon({
     className: '',
-    html: `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color ?? '#166534'};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:13px;line-height:1">${emoji}</span></div>`,
+    html: `<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color ?? '#166534'};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:13px;line-height:1">${iconHtml ?? emoji}</span></div>`,
     iconSize: [30, 30], iconAnchor: [15, 30],
   })
 }
@@ -131,7 +145,7 @@ function coloredIcon(L: typeof import('leaflet'), color?: string) {
   })
 }
 
-const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pins, height = 220, zoom = 12, className = '', extraPadding, center, onMapClick, route, circles, polygons, extraRoutes }, ref) {
+const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pins, height = 220, zoom = 12, className = '', extraPadding, center, onMapClick, route, circles, polygons, extraRoutes, hideDefaultZoomControl }, ref) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<LeafletMapType | null>(null)
   const markersRef = useRef<Marker[]>([])
@@ -162,7 +176,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
     import('leaflet').then((L) => {
       if (cancelled || !containerRef.current) return
       if (!mapRef.current) {
-        mapRef.current = L.map(containerRef.current, { attributionControl: true })
+        mapRef.current = L.map(containerRef.current, { attributionControl: true, zoomControl: !hideDefaultZoomControl })
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
           maxZoom: 19, attribution: 'Tiles © Esri',
         }).addTo(mapRef.current)
@@ -203,7 +217,7 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
 
       if (pins.length === 0 && !route?.length && !circles?.length && !polygons?.length && !extraRoutes?.length) { map.setView(center ?? [30.3753, 69.3451], center ? zoom : 5); return } // Pakistan-wide fallback, or a given center
       pins.forEach((p) => {
-        const marker = L.marker([p.lat, p.lng], { icon: p.emoji ? (p.isVehicle ? vehicleIcon(L, p.emoji) : teardropIcon(L, p.emoji, p.color)) : coloredIcon(L, p.color) }).addTo(map)
+        const marker = L.marker([p.lat, p.lng], { icon: (p.emoji || p.iconHtml) ? (p.isVehicle ? vehicleIcon(L, p.emoji ?? '') : teardropIcon(L, p.emoji ?? '', p.color, p.iconHtml)) : coloredIcon(L, p.color) }).addTo(map)
         if (p.popupHtml) marker.bindPopup(p.popupHtml, { minWidth: 180 })
         else if (p.label) marker.bindPopup(p.label)
         if (p.openPopup) marker.openPopup()
@@ -245,6 +259,24 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
   }, [JSON.stringify(pins), JSON.stringify(route), JSON.stringify(circles), JSON.stringify(polygons), JSON.stringify(extraRoutes)])
 
   useEffect(() => () => { mapRef.current?.remove(); mapRef.current = null }, [])
+
+  // Recheck, 2026-12-23: "the expanded map leaves a big empty grey
+  // area" -- the driver live-trip map's own compact/full-map toggle
+  // changes the CONTAINER's CSS height (300px -> flex-1, filling the
+  // sheet) without changing any of pins/route/circles/polygons/
+  // extraRoutes, so the effect above (correctly) never re-runs and never
+  // calls invalidateSize() for the new size -- Leaflet keeps the old,
+  // smaller tile grid and the rest of the now-taller box stays empty
+  // grey. A ResizeObserver catches a container resize from ANY cause
+  // (this toggle, a bottom sheet animating open, a window resize),
+  // independent of the data-driven effect above, which every existing
+  // caller benefits from for free.
+  useEffect(() => {
+    if (!containerRef.current || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => mapRef.current?.invalidateSize())
+    ro.observe(containerRef.current)
+    return () => ro.disconnect()
+  }, [])
 
   // Real ask, 2026-10-21: "almost on all pages where map is displaying
   // its displaying over all the popups" — Leaflet's own internal panes

@@ -33,7 +33,11 @@ export function FloatingWhatsAppButton() {
   // bottom-right content that padding never accounted for. Same reason
   // the 3 routes below (each with their own bottom nav) are already
   // excluded.
-  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive') || pathname?.startsWith('/portal/my-shop')) return null
+  // Recheck, 2026-12-23: "staff pages" (fleet owner/manager/terminal
+  // staff/accountant) found this floating circle redundant clutter over
+  // their own screens too -- same reasoning as /portal/drive above, and
+  // the fleet sidebar already has its own equivalent contact path.
+  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive') || pathname?.startsWith('/portal/my-shop') || pathname?.startsWith('/portal/fleet')) return null
   // Real overlap found live, 2026-12-23: FloatingBookingsHub only
   // renders once it actually has an active booking/job to show, so it
   // can appear on ANY /portal/(dashboard) page (fleet/*, my-shop/*,
