@@ -16,6 +16,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { BookingLifecycleSheet } from '@/components/mobility/BookingLifecycleSheet'
@@ -78,7 +79,7 @@ const STATUS_KEY: Record<string, string> = { free: 'mv.machineFreeLabel', in_pro
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
 export default function FleetMachineryPage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
 
@@ -346,7 +347,9 @@ export default function FleetMachineryPage() {
                     className="w-full text-left font-sans text-[11.5px] text-[#64748b] mt-1.5 flex items-center gap-1 cursor-pointer hover:text-[#166534]">
                     <Clock3 size={11} />
                     {a.current_booking.site_address} · {a.current_booking.customer_name}
-                    {a.current_booking.estimated_free_at && ` · ${t('mv.freeAroundLabel')} ${new Date(a.current_booking.estimated_free_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`}
+                    {/* Recheck, 2026-12-23, item 7.8: raw English AM/PM
+                        via the browser locale even on the Urdu interface. */}
+                    {a.current_booking.estimated_free_at && ` · ${t('mv.freeAroundLabel')} ${isUrdu ? formatUrduTime12(new Date(a.current_booking.estimated_free_at).toTimeString().slice(0, 8)) : formatTime12(new Date(a.current_booking.estimated_free_at))}`}
                   </button>
                 )}
                 {!a.current_booking && a.next_scheduled && (

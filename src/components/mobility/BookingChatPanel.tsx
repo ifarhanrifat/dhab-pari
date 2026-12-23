@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
 
 export type BookingChatRefType = 'hourly_booking' | 'equipment_booking' | 'rental_booking' | 'shadi_vehicle_request'
 
@@ -122,7 +123,14 @@ export function BookingChatPanel({ refType, refId, otherPartyName, onClose }: {
                       border: mine ? 'none' : '1px solid #e5e2d0',
                     }}>
                       <p className="text-[13px]"><bdi>{m.body}</bdi></p>
-                      <p className="text-[9.5px] mt-0.5 opacity-70">{new Date(m.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</p>
+                      {/* Recheck, 2026-12-23, item 7.8: raw English
+                          AM/PM via the browser locale even on the Urdu
+                          interface — same bug already fixed in the
+                          driver live-trip chat. No ltr-num: formatUrduTime12
+                          mixes an Urdu period word with Latin digits, so
+                          dir="auto" alone keeps both halves reading
+                          correctly. */}
+                      <p className="text-[9.5px] mt-0.5 opacity-70" dir="auto">{isUrdu ? formatUrduTime12(new Date(m.created_at).toTimeString().slice(0, 8)) : formatTime12(new Date(m.created_at))}</p>
                     </div>
                   </div>
                 )

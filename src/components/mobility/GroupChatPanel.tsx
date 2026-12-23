@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
 
 export type GroupChatRefType = 'trip' | 'adda'
 interface Message { id: string; sender_role: 'driver' | 'rider'; sender_name: string; is_me: boolean; body: string; created_at: string }
@@ -94,7 +95,15 @@ export function GroupChatPanel({ refType, refId, title, onClose }: { refType: Gr
                       border: m.is_me ? 'none' : '1px solid #e5e2d0',
                     }}>
                       <p className="text-[13px]"><bdi>{m.body}</bdi></p>
-                      <p className="text-[9.5px] mt-0.5 opacity-70">{new Date(m.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</p>
+                      {/* Recheck, 2026-12-23, item 7.8: always rendered
+                          in raw English AM/PM via the browser locale,
+                          even on the Urdu interface — same bug already
+                          fixed in the driver live-trip chat. No ltr-num
+                          here: formatUrduTime12 mixes an Urdu period
+                          word with Latin digits, so dir="auto" alone
+                          (not a forced ltr run) keeps both halves
+                          reading the right way round. */}
+                      <p className="text-[9.5px] mt-0.5 opacity-70" dir="auto">{isUrdu ? formatUrduTime12(new Date(m.created_at).toTimeString().slice(0, 8)) : formatTime12(new Date(m.created_at))}</p>
                     </div>
                   </div>
                 )
