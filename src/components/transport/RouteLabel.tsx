@@ -1,23 +1,33 @@
 // A route's "A to B" label -- booking tables here, and the driver's own
-// trip card/stop timeline coming in step 1, all need this. Claude Duet's
-// step 0 review caught the obvious-looking fix (just typing "کراچی →
-// پشاور" into the string) pointing the wrong way: a bare '→' glyph
-// embedded inside an RTL Urdu run gets reordered by the browser's own
-// bidi algorithm along with the text around it, so it visually flips.
-// Keeping origin/destination as separate values and placing a real
-// direction-aware icon between them sidesteps bidi entirely -- the
-// three children render in plain DOM order, and in a dir="rtl"
-// ancestor a flex row lays its first child on the right, which is
-// already the correct "start" side for an Urdu reading order.
-
+// trip card/stop timeline, all need this. Claude Duet's step 0 review
+// caught the obvious-looking fix (just typing "کراچی → پشاور" into the
+// string) pointing the wrong way: a bare '→' glyph embedded inside an
+// RTL Urdu run gets reordered by the browser's own bidi algorithm along
+// with the text around it, so it visually flips. Keeping origin/
+// destination as separate values and placing a real direction-aware
+// icon between them sidesteps bidi entirely.
+//
+// Driver home recheck (2026-12-23) caught the first version of this
+// fix pointing the wrong way too, just for a different reason: it chose
+// the arrow off isUrdu (the UI locale toggle), not off whether `from`/
+// `to` are actually Urdu-script text. This app's <html> dir is always
+// "ltr" (layout.tsx) -- there's no real RTL ancestor anywhere flipping
+// flex order -- so a left-pointing arrow between two plain English
+// names (origin_ur/destination_ur not set yet on most routes) reads as
+// "Peshawar comes before Karachi", backwards. Detecting Urdu script in
+// the actual strings, rather than trusting the locale, means this
+// keeps working once those columns get filled in later with no further
+// code change, and doesn't regress existing Urdu-string callers either.
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { useLocale } from '@/lib/i18n/LocaleProvider'
+
+const URDU_SCRIPT = /[؀-ۿݐ-ݿ]/
+const isUrduScript = (s: string) => URDU_SCRIPT.test(s)
 
 export function RouteLabel({ from, to, className = '' }: { from: string; to: string; className?: string }) {
-  const { isUrdu } = useLocale()
-  const Arrow = isUrdu ? ArrowLeft : ArrowRight
+  const rtl = isUrduScript(from) && isUrduScript(to)
+  const Arrow = rtl ? ArrowLeft : ArrowRight
   return (
-    <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
+    <span dir={rtl ? 'rtl' : 'ltr'} className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
       <span className="truncate">{from}</span>
       <Arrow size={14} strokeWidth={2.25} className="shrink-0" style={{ color: 'var(--color-tr-text-muted)' }} />
       <span className="truncate">{to}</span>

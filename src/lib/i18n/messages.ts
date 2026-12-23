@@ -7187,7 +7187,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.driverUnassignedOptionHint': 'ابھی کوئی گاڑی نہیں',
     'mv.routesAssignedSuffix': 'روٹس', 'mv.addDriverFirstHint': 'یہاں دیکھنے کے لیے پہلے سٹاف صفحہ سے ایک ڈرائیور شامل کریں۔', 'mv.noCoDriverOption': 'کوئی ساتھی ڈرائیور نہیں',
     'mv.chalanHeading': 'روانگی چالان', 'mv.chalanDepartedLabel': 'آج روانہ ہو چکی', 'mv.chalanNotDepartedLabel': 'ابھی روانہ نہیں ہوئی',
-    'mv.confirmedLabel': 'تصدیق شدہ', 'mv.unconfirmedLabel': 'غیر تصدیق شدہ', 'mv.cashLabel': 'وصول شدہ نقدی',
+    'mv.confirmedLabel': 'تصدیق شدہ', 'mv.unconfirmedLabel': 'غیر تصدیق شدہ', 'mv.cashLabel': 'وصول نقدی',
     'mv.onboardNowHeading': 'ابھی سوار', 'mv.nextStopLabel': 'اگلا اسٹاپ', 'mv.sourceManualLabel': 'کاؤنٹر', 'mv.sourceOnlineLabel': 'آن لائن',
     'mv.noShowTransferBtn': 'غیر حاضر: اگلی گاڑی', 'mv.removeBookingBtn': 'ہٹائیں', 'mv.confirmTransferBtn': 'نشست منتقل کریں',
     'mv.confirmNoShowCancelHint': 'کیا اس غیر حاضر مسافر کی نشست مستقل طور پر منسوخ کرنی ہے بجائے منتقل کرنے کے؟ یہ واپس نہیں ہو سکتا۔',

@@ -13,12 +13,13 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Building2, Ticket } from 'lucide-react'
+import { ChevronLeft, Building2, Ticket, CalendarX2 } from 'lucide-react'
 import { FleetPanel } from '@/components/portal/FleetPanel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface Departure {
   vehicle_id: string; vehicle_type: string; vehicle_number: string | null; total_seats: number | null
@@ -69,7 +70,7 @@ export default function FleetDeparturesBoardPage() {
 
   const header = (
     <div className="flex items-center gap-2">
-      <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+      <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
       <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2">
         <Building2 size={17} />
         {board?.counter_id ? (board.counter_name ? `${board.counter_city} · ${board.counter_name}` : board.counter_city) : t('mv.departuresBoardHeading')}
@@ -79,23 +80,25 @@ export default function FleetDeparturesBoardPage() {
 
   if (!board?.counter_id) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="tr-shell flex flex-col gap-3">
         {header}
-        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
-          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-8">{t('mv.noCounterAssignedToYouHint')}</p>
+        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
+          <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
+          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-2">{t('mv.noCounterAssignedToYouHint')}</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="tr-shell flex flex-col gap-3">
       {header}
       <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t('mv.departuresBoardHint')}</p>
 
       {board.departures.length === 0 ? (
-        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
-          <p className="font-sans text-[12.5px] text-[#94a3b8] text-center py-8">{t('mv.noDeparturesTodayHint')}</p>
+        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
+          <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
+          <p className="font-sans text-[12.5px] text-[#94a3b8] text-center py-2">{t('mv.noDeparturesTodayHint')}</p>
         </div>
       ) : (
         <FleetPanel>
@@ -115,10 +118,12 @@ export default function FleetDeparturesBoardPage() {
                 <div key={d.route_id} className="px-3.5 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate ltr-num">
-                        {d.vehicle_number || d.vehicle_type} · {d.origin} → {d.destination}
+                      <p className="font-sans text-[13px] font-bold text-[#1e293b] flex items-center gap-1 min-w-0">
+                        <span className="ltr-num shrink-0" dir="auto">{d.vehicle_number || d.vehicle_type}</span>
+                        <span>·</span>
+                        <RouteLabel from={d.origin} to={d.destination} className="min-w-0" />
                       </p>
-                      {time && <p className="font-sans text-[12px] text-[#64748b] mt-0.5 ltr-num">{time}</p>}
+                      {time && <p className="font-sans text-[12px] text-[#64748b] mt-0.5 ltr-num" dir="auto">{time}</p>}
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
                       <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
@@ -135,7 +140,7 @@ export default function FleetDeparturesBoardPage() {
                       {d.boarded_count > 0 && ` · ${t('mv.boardedCountLabel')} ${d.boarded_count}`}
                     </span>
                     <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+                      className="min-h-[44px] flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                       <Ticket size={12} /> {t('mv.sellBoardBtn')}
                     </Link>
                   </div>

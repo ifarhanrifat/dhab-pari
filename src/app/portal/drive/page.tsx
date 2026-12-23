@@ -242,6 +242,15 @@ function DriveOperationsPageInner() {
   // changing that RPC's output is its own call, not a visual tweak.
   const cityFrom = (r: { origin: string; origin_ur?: string | null }) => (isUrdu && r.origin_ur) ? r.origin_ur : r.origin
   const cityTo = (r: { destination: string; destination_ur?: string | null }) => (isUrdu && r.destination_ur) ? r.destination_ur : r.destination
+  // Same recheck: picking the arrow off isUrdu (the locale toggle) reads
+  // backwards for routes whose origin_ur/destination_ur aren't set yet
+  // -- English names have no real RTL context (this app's dir is always
+  // "ltr"), so "←" between two English names just looks reversed. Only
+  // flip to "←"/rtl when both names being shown really are Urdu script
+  // (matches RouteLabel's own isUrduScript check, for the plain-text
+  // spots -- a <select><option> and a WhatsApp message body -- that
+  // can't use that component directly).
+  const routeIsRtl = (r: { origin_ur?: string | null; destination_ur?: string | null }) => Boolean(isUrdu && r.origin_ur && r.destination_ur)
   // Same recheck: "9:05:00" (a plain time column, 24-hour, with seconds)
   // was rendered as a raw HH:MM slice -- no period word, no 12-hour
   // conversion. formatUrduTime12 only exists for the Urdu side; English
@@ -1231,10 +1240,14 @@ function DriveOperationsPageInner() {
       className="tr-shell flex flex-col gap-3 p-3 lg:max-w-[720px] lg:mx-auto"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
-        // Reserve room for the fixed bottom nav below (same spacer-height
-        // formula BottomNav.tsx's own host layout uses), so the last
-        // FleetPanel in any tab never sits hidden behind it.
-        paddingBottom: 'calc(3.5rem + max(0.75rem, env(safe-area-inset-bottom)))',
+        // Reserve room for the fixed bottom nav below. Recheck, 2026-12-23:
+        // the job calendar (Home's last panel) was sitting under the bar --
+        // this used to copy the shared BottomNav.tsx's 3.5rem spacer, but
+        // this page's own custom nav (bigger icon pill, its own gaps) runs
+        // taller than that one, so the borrowed constant undershot. Bumped
+        // with real margin (bar height + 16px) rather than a precise
+        // pixel match, so the next taller label/icon doesn't reopen this.
+        paddingBottom: 'calc(5rem + max(0.75rem, env(safe-area-inset-bottom)))',
       }}
     >
       <DriverShuffleFloatingButton />
@@ -1351,7 +1364,7 @@ function DriveOperationsPageInner() {
                 </span>
                 {sharing ? t('dr.liveSharingOnLabel') : t('dr.liveSharingOffLabel')}
               </span>
-              <button onClick={() => setShowTripPopup(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,.1)' }}><X size={15}/></button>
+              <button onClick={() => setShowTripPopup(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,.1)' }}><X size={15}/></button>
             </div>
 
             {/* Trip strip */}
@@ -1856,7 +1869,7 @@ function DriveOperationsPageInner() {
                         <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
                         <div className="min-w-0 flex-1">
                           <RouteLabel from={cityFrom(r)} to={cityTo(r)} className="font-sans text-[13.5px] font-bold text-[#1e293b]" />
-                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? ` · ${fmtDepartureTime(r.departure_time)}` : ''}</p>
+                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num" dir="auto">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(r.departure_time)}</span></> : null}</p>
                         </div>
                         <div className="shrink-0 flex items-center gap-1.5">
                           {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
@@ -1894,7 +1907,7 @@ function DriveOperationsPageInner() {
               {site.whatsappLink && (
                 <a
                   href={`${site.whatsappLink}?text=${encodeURIComponent(
-                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${cityFrom(routes[0])} ${isUrdu ? '←' : '→'} ${cityTo(routes[0])}` : '—')
+                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${cityFrom(routes[0])} ${routeIsRtl(routes[0]) ? '←' : '→'} ${cityTo(routes[0])}` : '—')
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -2001,10 +2014,10 @@ function DriveOperationsPageInner() {
                       >
                         <div className="min-w-0">
                           <RouteLabel from={first.origin} to={first.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
-                          <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
-                            {shortDate(first.the_date)}
-                            {first.departure_time ? <> · <span style={{ direction: 'rtl', unicodeBidi: 'normal', fontFamily: 'inherit' }}>{fmtDepartureTime(first.departure_time)}</span></> : ''} · {first.vehicle_number || first.vehicle_type}
-                            {days.length > 1 ? ` · ${t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}` : ''}
+                          <p className="font-sans text-[10.5px] text-[#94a3b8]">
+                            <span dir="auto">{shortDate(first.the_date)}</span>
+                            {first.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(first.departure_time)}</span></> : null} <span>·</span> <span className="ltr-num" dir="auto">{first.vehicle_number || first.vehicle_type}</span>
+                            {days.length > 1 ? <> <span>·</span> <span dir="auto">{t('dr.jobCalendarMoreDays').replace('{n}', String(days.length - 1)).replace('{date}', shortDate(days[days.length - 1].the_date))}</span></> : null}
                           </p>
                         </div>
                         {days.length > 1 && (isOpen ? <ChevronUp size={15} style={{ color: '#94a3b8' }} /> : <ChevronDown size={15} style={{ color: '#94a3b8' }} />)}
@@ -2012,7 +2025,7 @@ function DriveOperationsPageInner() {
                       {isOpen && days.length > 1 && (
                         <div className="pb-1.5 flex flex-col">
                           {days.slice(1).map((j) => (
-                            <p key={j.the_date} className="px-3.5 py-1.5 font-sans text-[11px] text-[#7a857d] ltr-num" style={{ paddingInlineStart: '2.25rem' }}>{shortDate(j.the_date)}</p>
+                            <p key={j.the_date} className="px-3.5 py-1.5 font-sans text-[11px] text-[#7a857d]" dir="auto" style={{ paddingInlineStart: '2.25rem' }}>{shortDate(j.the_date)}</p>
                           ))}
                         </div>
                       )}
@@ -2023,9 +2036,9 @@ function DriveOperationsPageInner() {
                   <div key={`${j.route_id}|${j.the_date}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <RouteLabel from={j.origin} to={j.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
-                      <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">
-                        {shortDate(j.the_date)}
-                        {j.departure_time ? <> · <span style={{ direction: 'rtl', unicodeBidi: 'normal', fontFamily: 'inherit' }}>{fmtDepartureTime(j.departure_time)}</span></> : ''} · {j.vehicle_number || j.vehicle_type}
+                      <p className="font-sans text-[10.5px] text-[#94a3b8]">
+                        <span dir="auto">{shortDate(j.the_date)}</span>
+                        {j.departure_time ? <> <span>·</span> <span dir="auto">{fmtDepartureTime(j.departure_time)}</span></> : null} <span>·</span> <span className="ltr-num" dir="auto">{j.vehicle_number || j.vehicle_type}</span>
                       </p>
                     </div>
                     <FleetStatusPill tone="amber">{t('dr.coveringForLabel')}</FleetStatusPill>
@@ -2049,7 +2062,7 @@ function DriveOperationsPageInner() {
         <>
           {routes.length > 1 && (
             <select value={routeId} onChange={(e) => setRouteId(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
-              {routes.map((r) => <option key={r.id} value={r.id} dir="ltr">{r.vehicle_number || r.vehicle_type} · {cityFrom(r)} {isUrdu ? '←' : '→'} {cityTo(r)}</option>)}
+              {routes.map((r) => <option key={r.id} value={r.id} dir={routeIsRtl(r) ? 'rtl' : 'ltr'}>{r.vehicle_number || r.vehicle_type} · {cityFrom(r)} {routeIsRtl(r) ? '←' : '→'} {cityTo(r)}</option>)}
             </select>
           )}
           {/* Segmented control, not two independent buttons -- real gap
@@ -2313,7 +2326,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[380px] overflow-hidden flex flex-col" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3" style={{ background: '#7f1d1d' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.emergencyHeading')}</p>
-              <button onClick={() => setShowEmergency(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+              <button onClick={() => setShowEmergency(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-5 flex flex-col items-center gap-3 text-center">
               <span className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: '#fee2e2', color: '#dc2626' }}><Siren size={36} /></span>
@@ -2341,7 +2354,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><Wrench size={16} /> {t('dr.vehicleCheckHeading')}</p>
-              <button onClick={() => setShowVehicleCheck(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+              <button onClick={() => setShowVehicleCheck(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
@@ -2395,7 +2408,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white flex items-center gap-2"><AlertTriangle size={16} /> {t('dr.safetyIncidentHeading')}</p>
-              <button onClick={() => setShowSafetyIncident(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+              <button onClick={() => setShowSafetyIncident(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: '#FBF2DE', border: '1px solid rgba(184,134,47,.3)' }}>
@@ -2432,7 +2445,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#c73c3c' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.endTripConfirmHeading')}</p>
-              <button onClick={() => setShowEndTripConfirm(false)} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+              <button onClick={() => setShowEndTripConfirm(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <p className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>{t('dr.endTripConfirmSubHint')}</p>
@@ -2475,7 +2488,7 @@ function DriveOperationsPageInner() {
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#0f3d2e' }}>
               <p className="font-sans text-[14px] font-bold text-white">{t('dr.myProfileHeading')}</p>
-              <button onClick={() => { setShowProfile(false); setProfileSection(null) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+              <button onClick={() => { setShowProfile(false); setProfileSection(null) }} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
             </div>
             <div className="p-3.5 flex flex-col gap-3">
               <div className="rounded-2xl p-3.5 flex items-center gap-3" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
@@ -2570,7 +2583,7 @@ function DriveOperationsPageInner() {
           content div's paddingBottom above reserves room so nothing
           sits hidden behind this. */}
       <nav
-        className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 pt-2 bg-dp-primary shadow-lg"
+        className="fixed bottom-0 left-0 w-full lg:left-1/2 lg:w-full lg:max-w-[720px] lg:-translate-x-1/2 z-50 flex justify-around items-center px-2 pt-2 bg-dp-primary shadow-lg"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >
         {([

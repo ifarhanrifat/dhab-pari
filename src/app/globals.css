@@ -293,33 +293,21 @@ html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
    status-pill: ~11px -> >=13px. ConfirmDialog's text-[18px] title and
    text-[14px] message/buttons -> >=15px, matching tr-text-body.
 
-   Extended, 2026-12-23, for /portal/drive (the driver's real trip-ops
-   screen, step 1 of the design brief): that page already existed as a
-   large, carefully-tuned production screen (cash accounting, live GPS,
-   stop-closing) built against its own reference mockup, with its own
-   dense text-[Npx] sizing never audited against this brief's 15-16px
-   Urdu rule. Rewriting its hundreds of individual className strings
-   would be a much bigger, riskier change than "visual tokens only" --
-   this single table instead catches every arbitrary size below the
-   brief's floor and brings it up to it, site-wide across any screen
-   wrapped in .tr-shell, with zero JSX touched. A handful of
-   deliberately-tiny badges/captions get bumped along with everything
-   else; that's an acceptable, far smaller risk than leaving the actual
-   complaint (text too small to read) unaddressed. */
+   Extended, 2026-12-23, for /portal/drive, then narrowed back the same
+   day: blanket-bumping every arbitrary size below 15px (9px through
+   14.5px) to a flat 15px fixed the step-0 "too small to read" complaint
+   but created the opposite one on a real device -- with no small text
+   left anywhere on the page for contrast, the whole screen read as
+   uniformly oversized next to every other portal/fleet screen, which
+   still (correctly) use the app-wide shrink table below. Reverted to
+   just the two sizes the original narrow fix actually needed --
+   ConfirmDialog's text-[18px] title and text-[14px] message/buttons,
+   and the shared .status-pill -- so headings/figures stay legible
+   while regular body/caption text on /portal/drive now matches its
+   siblings elsewhere in the app instead of standing out. */
 html[lang='ur'] .tr-shell .status-pill { font-size: 13px !important; }
 html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 17px !important; line-height: 1.6 !important; }
-html[lang='ur'] .tr-shell .text-\[9px\],
-html[lang='ur'] .tr-shell .text-\[9\.5px\],
-html[lang='ur'] .tr-shell .text-\[10px\],
-html[lang='ur'] .tr-shell .text-\[10\.5px\],
-html[lang='ur'] .tr-shell .text-\[11px\],
-html[lang='ur'] .tr-shell .text-\[11\.5px\],
-html[lang='ur'] .tr-shell .text-\[12px\],
-html[lang='ur'] .tr-shell .text-\[12\.5px\],
-html[lang='ur'] .tr-shell .text-\[13px\],
-html[lang='ur'] .tr-shell .text-\[13\.5px\],
-html[lang='ur'] .tr-shell .text-\[14px\],
-html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.95 !important; }
+html[lang='ur'] .tr-shell .text-\[14px\] { font-size: 15px !important; line-height: 1.95 !important; }
 
 :root {
   /* --- The Urdu interface font stack -------------------------------------
