@@ -63,6 +63,12 @@ interface LeafItem {
   // just its own href. Falls back to href when unset.
   activeMatch?: string
   requiresConsumer?: boolean; requiresShopKeeper?: boolean; requiresVehicleKeeper?: boolean; requiresManagedFunds?: boolean; requiresCommitteeLink?: boolean
+  // 2026-12-23: set only by collapseForMobile() below, when a group's own
+  // children are rolled up into one synthetic leaf -- badges[] has no
+  // entry for a hub href that was never a real nav item, so the collapsed
+  // leaf carries the children's already-summed count instead of letting
+  // the normal badges[badgeKeyFor(href)] lookup silently return 0.
+  badgeOverride?: number
   // 2026-11-18: from the sidebar audit — the mockup groups its 14 fleet
   // nav items into 4 labeled clusters (Workspace/Network & fleet/People
   // & commerce/Finance & control); dhab-pari's fleet section was one
@@ -483,6 +489,28 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
 
   const flatVisibleItems = visibleMenuItems.flatMap((entry) => (isGroup(entry) ? entry.children : [entry]))
 
+  // Real complaint from live testing, 2026-12-23: the Marketplace/My Shop
+  // groups above were turned into full 6-item accordions on 2026-12-22
+  // purely so a DESKTOP user (no bottom nav there, it's md:hidden) had
+  // somewhere to reach Sharing/Machinery/Bookings/Chat/Account. Reusing
+  // this same sidebarContent JSX for the phone drawer too meant those
+  // identical 6 links also started showing up there -- right on top of
+  // (visible, dimmed, through the overlay) the bottom nav bar that
+  // already carries those exact destinations on phones
+  // (MobilityBottomNav/ShopBottomNav). The phone drawer collapses both
+  // groups back to one link to their hub page, same as every other
+  // standalone item here; the permanent desktop sidebar keeps the full
+  // accordion since it has no bottom bar of its own to fall back on.
+  const collapseForMobile = (items: MenuEntry[]): MenuEntry[] =>
+    items.map((entry) => {
+      if (isGroup(entry) && (entry.groupKey === 'marketplace' || entry.groupKey === 'my-shop')) {
+        const hubHref = entry.groupKey === 'marketplace' ? '/portal/marketplace' : '/portal/my-shop'
+        const badgeOverride = entry.children.reduce((sum, c) => sum + (badges[badgeKeyFor(c.href)] ?? 0), 0)
+        return { href: hubHref, label: entry.label, tKey: entry.tKey, icon: entry.icon, badgeOverride } as LeafItem
+      }
+      return entry
+    })
+
   // Longest-match so exactly one item highlights — same fix as AdminSidebar,
   // where plain startsWith() lit a parent and its child simultaneously. No
   // portal route collides today; this keeps it that way when one is added.
@@ -554,7 +582,12 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       </div>
     </div>
   )
-  const sidebarContent = (
+  // Takes the nav items as a parameter (rather than closing over
+  // visibleMenuItems directly) so the phone drawer can pass
+  // collapseForMobile(visibleMenuItems) and the desktop sidebar can pass
+  // visibleMenuItems itself -- same JSX either way, just a different
+  // Marketplace/My Shop shape per caller.
+  const renderSidebarNav = (items: MenuEntry[]) => (
     <>
       <nav className="flex-1 space-y-1 overflow-y-auto" dir={rowDir}>
         {isInFleetShell ? (
@@ -598,7 +631,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               )
             })}
           </>
-        ) : visibleMenuItems.map((entry) => {
+        ) : items.map((entry) => {
           if (isGroup(entry)) {
             const GroupIcon = entry.icon
             const expanded = openGroup === entry.groupKey
@@ -674,7 +707,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
           const item = entry
           const Icon = item.icon
           const isActive = item.href === activeHref
-          const count = badges[badgeKeyFor(item.href)] ?? 0
+          const count = item.badgeOverride ?? (badges[badgeKeyFor(item.href)] ?? 0)
           return (
             <Link key={item.href} href={item.href} onClick={onMobileClose}
               className={`flex items-center px-4 py-3 mx-2 rounded-xl transition-all text-[15px] font-sans ${
@@ -715,7 +748,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       <aside className="hidden md:flex flex-col h-screen py-6 bg-dp2-primary border-e border-dp2-card-border w-[210px] z-50 print:hidden"
         style={{ position: "fixed", top: 0, left: 0, right: "auto" }}>
         <div className="px-4 mb-6">{profileBlock}</div>
-        {sidebarContent}
+        {renderSidebarNav(visibleMenuItems)}
       </aside>
 
       {/* z-[10000]/[10001] — the app's own nav has to beat anything any
@@ -749,7 +782,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
           <div className="flex-1 min-w-0">{profileBlock}</div>
           <button onClick={onMobileClose} className="text-white/80 hover:text-white p-1 cursor-pointer shrink-0" aria-label="Close menu"><X size={22} /></button>
         </div>
-        {sidebarContent}
+        {renderSidebarNav(collapseForMobile(visibleMenuItems))}
       </aside>
     </>
   )
