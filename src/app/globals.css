@@ -172,6 +172,37 @@
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
   --radius-full: 9999px;
+
+  /* --- Transport design system, 2026-12-23 design brief ---
+     A deliberately smaller token set for the driver/terminal/fleet-
+     owner/accountant/admin-Transport screens being re-skinned one at a
+     time this pass: "brand colour as the only accent" instead of the
+     full MD3 dp-* semantic palette above. tr-accent is an alias for
+     dp2-primary (#005A36), not a new hex -- that's already the one
+     brand green used as the sole accent everywhere else in the app.
+     Spacing (4/8/12/16/24/32) and radius (12 card / 8 input) aren't new
+     tokens either: Tailwind's own default scale already lands exactly on
+     those numbers (p-1..p-8 = 4-32px, rounded-lg = 8px, rounded-xl =
+     12px) -- each screen just needs to stick to that subset instead of
+     arbitrary values. Status-colour pills reuse the .status-pill-*
+     classes already added this session (admin vehicles/bookings work),
+     not a second copy. Icons: Lucide, outline, size={20}, no emoji. */
+  --color-tr-accent: var(--color-dp2-primary);
+  --color-tr-page-bg: #F7F7F8;
+  --color-tr-text: #111827;
+  --color-tr-text-muted: #6B7280;
+  --color-tr-border: #E5E7EB;
+}
+
+/* Naskh (not the app-wide Nastaliq) for every Transport screen's Urdu
+   text -- an explicit call in the design brief, since Nastaliq's flowing
+   calligraphic strokes read worse at the small, dense UI sizes these
+   screens use than in the donor portal's larger prose/headings.
+   Redefining --font-urdu-ui just inside .tr-shell cascades into every
+   existing html[lang='ur'] .font-sans/.font-heading rule below with no
+   new selectors needed -- every other screen keeps Nastaliq untouched. */
+.tr-shell {
+  --font-urdu-ui: var(--font-noto-naskh), 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
