@@ -26,7 +26,7 @@ import { useSearchParams } from 'next/navigation'
 import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
-  Crosshair, Send, Gauge, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
+  Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X,
   Wrench, Car, FileText, Info, ShieldCheck,
 } from 'lucide-react'
