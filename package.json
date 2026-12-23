@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check:closed-by-default": "node scripts/check-closed-by-default.mjs",
     "postinstall": "node scripts/patch-capacitor-camera.js"
   },
   "dependencies": {
