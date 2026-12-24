@@ -22,20 +22,46 @@ export interface FareVehicleRates {
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
-export function FarePolicyCard({ service, audience = 'rider', vehicle, defaultOpen = true }: {
+interface RefundTier { min_hours_before_departure: number; refund_pct: number }
+
+export function FarePolicyCard({ service, audience = 'rider', vehicle, routeId, defaultOpen = true }: {
   service: FareService | 'seat' | 'ride'
   audience?: 'rider' | 'driver'
   vehicle?: FareVehicleRates
+  // Dec 24 review, 2.4: "owner refund tiers shown" — a route can set
+  // its own graduated refund_pct-by-lateness schedule (route_refund_
+  // tiers, read by cancel_ride_booking); fp.seat used to just describe
+  // the flat 2-hour/0-or-100% fallback that applies ONLY when a route
+  // has no tiers of its own, regardless of what the route actually
+  // does. Optional so every other FarePolicyCard caller is unaffected.
+  routeId?: string | null
   defaultOpen?: boolean
 }) {
   const { t, isUrdu } = useLocale()
   const [open, setOpen] = useState(defaultOpen)
   const policy = useFarePolicy(service === 'seat' || service === 'ride' ? null : service)
+  const [refundTiers, setRefundTiers] = useState<RefundTier[] | null>(null)
   const r = (key: string, vars: Record<string, string | number> = {}) =>
     Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), t(key))
 
+  useEffect(() => {
+    if (service !== 'seat' || !routeId) { setRefundTiers(null); return }
+    let live = true
+    createClient().from('route_refund_tiers').select('min_hours_before_departure, refund_pct').eq('route_id', routeId)
+      .order('min_hours_before_departure', { ascending: false })
+      .then(({ data }) => { if (live) setRefundTiers((data as RefundTier[] | null) ?? []) })
+    return () => { live = false }
+  }, [service, routeId])
+
   const lines: string[] = []
-  if (service === 'seat') lines.push(t('fp.seat'))
+  if (service === 'seat') {
+    lines.push(t('fp.seat'))
+    if (refundTiers && refundTiers.length > 0) {
+      for (const tier of refundTiers) lines.push(r('fp.seat.refundTier', { hours: fmt(tier.min_hours_before_departure), pct: fmt(tier.refund_pct) }))
+    } else {
+      lines.push(t('fp.seat.refundFlatFallback'))
+    }
+  }
   else if (service === 'ride') lines.push(t('fp.ride'))
   else if (policy) {
     if (service === 'hourly') {

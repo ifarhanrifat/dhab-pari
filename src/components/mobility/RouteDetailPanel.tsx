@@ -1240,7 +1240,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                      is the same warning in the right tense for a form. */
                   <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
                 )}
-                <div className="mt-3"><FarePolicyCard service="seat" defaultOpen={false} /></div>
+                <div className="mt-3"><FarePolicyCard service="seat" routeId={route.id} defaultOpen={false} /></div>
                 <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
