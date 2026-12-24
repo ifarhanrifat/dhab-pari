@@ -9,7 +9,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Bus, Plus, Milestone, Settings2, Snowflake, Search, Layers } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -105,6 +105,8 @@ export default function FleetVehiclesPage() {
   // panel has a search box + vehicle-type filter; this page had neither.
   const [searchQuery, setSearchQuery] = useState('')
   const [kindFilter, setKindFilter] = useState('')
+  const [pendingReassign, setPendingReassign] = useState<{ vehicle: FleetVehicle; fromDriverName: string; toDriverId: string; toDriverName: string } | null>(null)
+  const [reassigning, setReassigning] = useState(false)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -112,7 +114,11 @@ export default function FleetVehiclesPage() {
     setFleetId(f?.fleet_id ?? null)
     setIsOwner(!!f?.is_owner)
     setStaffRole(f?.role ?? null)
-    if (f) {
+    // 1.1, 2026-12-24: terminal staff could still open this page by
+    // link and see every fleet vehicle, driver and document -- only
+    // the write buttons (add/reassign/settings) were ever hidden.
+    // Skip the data entirely for this role.
+    if (f && f.role !== 'terminal_staff') {
       const [{ data: v }, { data: cats }, { data: drv }, { data: sched }, { data: maint }, { data: docRows }] = await Promise.all([
         supabase.rpc('my_fleet_vehicles'),
         supabase.from('vehicle_categories').select('id, name').eq('is_active', true).in('name', ['Bus', 'Coaster']),
@@ -168,8 +174,21 @@ export default function FleetVehiclesPage() {
     load()
   }
 
+  // 1.3, 2026-12-24: this dropdown reassigned the instant a new name was
+  // picked -- a confirm step first, spelling out the change. The RPC
+  // itself already writes to the fleet's own audit log (893), so no
+  // backend change was needed for this part.
+  const confirmReassign = async () => {
+    if (!pendingReassign) return
+    setReassigning(true)
+    await reassignDriver(pendingReassign.vehicle.id, pendingReassign.toDriverId)
+    setReassigning(false)
+    setPendingReassign(null)
+  }
+
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
+  if (staffRole === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoVehiclesAccessHint')} backLabel={t('mv.backToBoardBtn')} />
 
   // S1 fix, 2026-12-24: zero role gating existed on this page — a
   // terminal_staff could trigger "Add a bus," reassign any vehicle's
@@ -258,7 +277,12 @@ export default function FleetVehiclesPage() {
               </div>
               {drivers.length > 0 && (
                 canAdminister ? (
-                  <select value={drivers.find((d) => d.portal_user_id === v.portal_user_id)?.id ?? ''} onChange={(e) => reassignDriver(v.id, e.target.value)}
+                  <select value={drivers.find((d) => d.portal_user_id === v.portal_user_id)?.id ?? ''} onChange={(e) => {
+                      const toDriver = drivers.find((d) => d.id === e.target.value)
+                      if (!toDriver) return
+                      const fromDriverName = drivers.find((d) => d.portal_user_id === v.portal_user_id)?.full_name ?? t('mv.noDriverYetOption')
+                      setPendingReassign({ vehicle: v, fromDriverName, toDriverId: toDriver.id, toDriverName: toDriver.full_name })
+                    }}
                     className="mt-2 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
                     <option value="">{t('mv.noDriverYetOption')}</option>
                     {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name} · {driverWhereLabel(d, t)}</option>)}
@@ -296,6 +320,23 @@ export default function FleetVehiclesPage() {
       {settingsVehicle && (
         <MobilityBottomSheet title={`${t('mv.vehicleSettingsBtn')} · ${settingsVehicle.owner_name}`} onClose={() => setSettingsVehicle(null)}>
           <VehicleCatalogForm vehicleId={settingsVehicle.id} showHeading={false} />
+        </MobilityBottomSheet>
+      )}
+
+      {pendingReassign && (
+        <MobilityBottomSheet title={t('mv.confirmReassignTitle')} onClose={() => setPendingReassign(null)}>
+          <p className="font-sans text-[13px] text-[#1e293b] mb-4">
+            {t('mv.confirmReassignMessage')
+              .replace('{vehicle}', pendingReassign.vehicle.vehicle_number || pendingReassign.vehicle.vehicle_type)
+              .replace('{from}', pendingReassign.fromDriverName)
+              .replace('{to}', pendingReassign.toDriverName)}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => setPendingReassign(null)} disabled={reassigning}
+              className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#64748b] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+            <button onClick={confirmReassign} disabled={reassigning}
+              className="flex-1 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{reassigning ? t('action.loading') : t('mv.confirmReassignBtn')}</button>
+          </div>
         </MobilityBottomSheet>
       )}
 

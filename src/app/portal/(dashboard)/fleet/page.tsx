@@ -28,7 +28,7 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatMinutesDuration } from '@/lib/urduFormat'
 
@@ -191,7 +191,13 @@ export default function FleetDashboardPage() {
     setFleetName(f?.name ?? '')
     setIsOwner(f?.is_owner ?? false)
     setRole(f?.role ?? null)
-    if (f) {
+    // 1.1, 2026-12-24: terminal staff could still open this owner
+    // overview by link and see the full dashboard (schedule, stats,
+    // doc alerts, map) with just the profit tiles and ops buttons
+    // hidden -- it also links on to staff, counters, drivers and fare
+    // requests. Skip the data entirely for this role, same pattern
+    // Expenses/Staff/Reports/Payment-approvals already use.
+    if (f && f.role !== 'terminal_staff') {
       const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }] = await Promise.all([
         supabase.rpc('fleet_dashboard_summary'),
         supabase.rpc('fleet_departure_stats', { p_fleet_id: f.fleet_id }),
@@ -355,6 +361,8 @@ export default function FleetDashboardPage() {
       </div>
     )
   }
+
+  if (role === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoOverviewAccessHint')} backLabel={t('mv.backToBoardBtn')} />
 
   const filterDef = FILTER_CHIPS.find((f) => f.key === filter)
   const filtered = filter === 'all' ? schedule

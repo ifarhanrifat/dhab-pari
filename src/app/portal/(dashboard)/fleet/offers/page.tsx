@@ -19,7 +19,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { FleetPanel, FleetPanelHead, FleetStat, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 
 const AMENITIES = ['ac', 'wifi', 'meal', 'charging', 'tv', 'toilet', 'water'] as const
 
@@ -36,15 +36,20 @@ export default function FleetOffersPage() {
 
   const [loading, setLoading] = useState(true)
   const [fleetId, setFleetId] = useState<string | null>(null)
+  const [staffRole, setStaffRole] = useState<string | null>(null)
   const [routes, setRoutes] = useState<RouteOffer[]>([])
 
   useEffect(() => {
     if (!user) return
     (async () => {
       const { data: mine } = await supabase.rpc('my_managed_fleet')
-      const f = mine as { fleet_id: string } | null
+      const f = mine as { fleet_id: string; role?: string | null } | null
       setFleetId(f?.fleet_id ?? null)
-      if (f) {
+      setStaffRole(f?.role ?? null)
+      // 1.1, 2026-12-24: terminal staff could still open this page by
+      // link and see every route's fare/amenities. Skip the data
+      // entirely for this role.
+      if (f && f.role !== 'terminal_staff') {
         const { data } = await supabase
           .from('vehicle_routes')
           .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id)')
@@ -58,6 +63,7 @@ export default function FleetOffersPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
+  if (staffRole === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoOffersAccessHint')} backLabel={t('mv.backToBoardBtn')} />
 
   const activeRoutes = routes.filter((r) => r.is_active)
   const withClass = activeRoutes.filter((r) => r.service_class)

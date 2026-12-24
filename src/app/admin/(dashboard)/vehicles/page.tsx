@@ -17,12 +17,13 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
-import { Bus, PlusCircle, X, Pencil, Trash2, MapPin, CheckCircle2, XCircle, Clock, Percent, Signpost, ChevronRight, LogOut, SkipForward, Timer, Ban, Star, Search, Plus } from 'lucide-react'
+import { Bus, PlusCircle, X, Pencil, Trash2, Archive, MapPin, CheckCircle2, XCircle, Clock, Percent, Signpost, ChevronRight, LogOut, SkipForward, Timer, Ban, Star, Search, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 const LeafletPinPicker = dynamic(() => import('@/components/shared/LeafletPinPicker'), { ssr: false })
 const LeafletSinglePinPicker = dynamic(() => import('@/components/shared/LeafletSinglePinPicker'), { ssr: false })
@@ -577,12 +578,23 @@ function AdminVehiclesInner() {
   // gap was just that reaching the toggle meant opening the full edit
   // form. One click here does the same thing the checkbox in that form
   // already did.
-  const toggleVehicleActive = async (v: Vehicle) => {
-    if (v.is_active && !confirm(t('mk.confirmBlockVehicle'))) return
-    const { error } = await supabase.from('vehicles').update({ is_active: !v.is_active }).eq('id', v.id)
+  //
+  // 1.3, 2026-12-24: this used to write straight to the table from the
+  // client with no audit trail (and only confirmed before blocking, not
+  // unblocking). Routed through admin_toggle_vehicle_active, which logs
+  // who/when/what to the platform audit_log and the vehicle's own
+  // fleet_audit_log -- the confirm step now covers both directions.
+  const [confirmToggle, setConfirmToggle] = useState<Vehicle | null>(null)
+  const [toggling, setToggling] = useState(false)
+  const runToggleVehicleActive = async () => {
+    if (!confirmToggle) return
+    setToggling(true)
+    const { data, error } = await supabase.rpc('admin_toggle_vehicle_active', { p_vehicle_id: confirmToggle.id })
+    setToggling(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(v.is_active ? t('mk.vehicleBlockedToast') : t('mk.vehicleUnblockedToast'))
-    setSelected((s) => (s && s.id === v.id ? { ...s, is_active: !v.is_active } : s))
+    toast.success(data ? t('mk.vehicleUnblockedToast') : t('mk.vehicleBlockedToast'))
+    setSelected((s) => (s && s.id === confirmToggle.id ? { ...s, is_active: data as boolean } : s))
+    setConfirmToggle(null)
     load()
   }
 
@@ -762,12 +774,23 @@ function AdminVehiclesInner() {
     if (selected && editingVehicle) setSelected({ ...selected, ...payload })
   }
 
-  const deleteVehicle = async (v: Vehicle) => {
-    if (!confirm(t('mk.confirmDeleteVehicle'))) return
-    const { error } = await supabase.from('vehicles').delete().eq('id', v.id)
+  // 1.3, 2026-12-24: this used to hard-delete the row straight from the
+  // client -- no audit trail, and irreversible (its own comment already
+  // flagged it as a temporary dev-only cleanup tool, never meant to
+  // survive real vehicles going live). admin_archive_vehicle keeps the
+  // row (and everything it references) and just marks it archived +
+  // blocked, logged the same way as the block/unblock toggle above.
+  const [confirmArchive, setConfirmArchive] = useState<Vehicle | null>(null)
+  const [archiving, setArchiving] = useState(false)
+  const archiveVehicle = async () => {
+    if (!confirmArchive) return
+    setArchiving(true)
+    const { error } = await supabase.rpc('admin_archive_vehicle', { p_vehicle_id: confirmArchive.id })
+    setArchiving(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mk.vehicleDeleted'))
-    if (selected?.id === v.id) setSelected(null)
+    if (selected?.id === confirmArchive.id) setSelected(null)
+    setConfirmArchive(null)
     load()
   }
 
@@ -1125,8 +1148,8 @@ function AdminVehiclesInner() {
                   })()}
                   <span
                     role="button" tabIndex={0}
-                    onClick={(e) => { e.stopPropagation(); toggleVehicleActive(v) }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); toggleVehicleActive(v) } }}
+                    onClick={(e) => { e.stopPropagation(); setConfirmToggle(v) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setConfirmToggle(v) } }}
                     className={`ms-auto text-[10.5px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${v.is_active ? 'border border-dp-error text-dp-error hover:bg-red-50' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
                     {v.is_active ? t('mk.blockVehicleBtn') : t('mk.unblockVehicleBtn')}
                   </span>
@@ -1155,14 +1178,11 @@ function AdminVehiclesInner() {
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => toggleVehicleActive(selected)} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer ${selected.is_active ? 'border border-dp-error text-dp-error hover:bg-red-50' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
+              <button onClick={() => setConfirmToggle(selected)} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-sans text-[11px] font-semibold cursor-pointer ${selected.is_active ? 'border border-dp-error text-dp-error hover:bg-red-50' : 'bg-dp-secondary text-white hover:bg-dp-primary'}`}>
                 {selected.is_active ? <><Ban size={14} /> {t('mk.blockVehicleBtn')}</> : <><CheckCircle2 size={14} /> {t('mk.unblockVehicleBtn')}</>}
               </button>
               <button onClick={() => openEditVehicle(selected)} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-surface-container"><Pencil size={14} /> {t('mk.editVehicleBtn')}</button>
-              {/* Temporary — for cleaning up test vehicles during development.
-                  Remove this button once real vehicles are live (deleting a
-                  real vehicle should go through blocking, not a hard delete). */}
-              <button onClick={() => deleteVehicle(selected)} title={t('mk.deleteVehicleTempNote')} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-red-50 hover:text-dp-error hover:border-dp-error"><Trash2 size={14} /> {t('mk.deleteVehicleBtn')}</button>
+              <button onClick={() => setConfirmArchive(selected)} title={t('mk.deleteVehicleTempNote')} className="flex items-center gap-1.5 px-3 py-2 border border-dp-outline-variant text-dp-on-surface-variant rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-red-50 hover:text-dp-error hover:border-dp-error"><Archive size={14} /> {t('mk.deleteVehicleBtn')}</button>
               <button onClick={openNewRoute} className="flex items-center gap-2 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all"><PlusCircle size={16} /> {t('mk.newRouteBtn')}</button>
             </div>
           </div>
@@ -1715,6 +1735,24 @@ function AdminVehiclesInner() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmToggle}
+        title={confirmToggle?.is_active ? t('mk.confirmBlockVehicleTitle') : t('mk.confirmUnblockVehicleTitle')}
+        message={(confirmToggle?.is_active ? t('mk.confirmBlockVehicle') : t('mk.confirmUnblockVehicle')).replace('{vehicle}', confirmToggle?.vehicle_number || confirmToggle?.vehicle_type || '')}
+        confirmLabel={toggling ? t('action.loading') : (confirmToggle?.is_active ? t('mk.blockVehicleBtn') : t('mk.unblockVehicleBtn'))}
+        onConfirm={runToggleVehicleActive}
+        onCancel={() => setConfirmToggle(null)}
+      />
+
+      <ConfirmDialog
+        open={!!confirmArchive}
+        title={t('mk.confirmArchiveVehicleTitle')}
+        message={t('mk.confirmDeleteVehicle').replace('{vehicle}', confirmArchive?.vehicle_number || confirmArchive?.vehicle_type || '')}
+        confirmLabel={archiving ? t('action.loading') : t('mk.deleteVehicleBtn')}
+        onConfirm={archiveVehicle}
+        onCancel={() => setConfirmArchive(null)}
+      />
     </div>
   )
 }

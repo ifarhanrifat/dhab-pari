@@ -25,6 +25,7 @@ import { ManualTicketDocument, type ManualTicketData } from '@/components/mobili
 import { TerminalStopPicker, type PickableStop } from '@/components/mobility/TerminalStopPicker'
 import { PickupPinMapPicker } from '@/components/mobility/PickupPinMapPicker'
 import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCalendarPicker'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
@@ -70,6 +71,9 @@ interface FoundBooking {
   // Item 8, 2026-12-24: so a reprint can show the same discount a fresh
   // ticket would — only manual (counter) bookings ever carry a discount.
   discount_pct: number | null; discount_value: number | null
+  // 1.4, 2026-12-24: so a cancelled booking shows its own history — why,
+  // and what refund it carried — right where staff search finds it again.
+  cancellation_reason: string | null; refund_pct: number | null; refund_amount_pkr: number | null; cancelled_at: string | null
 }
 // 2026-11-17: booking wizard Phase A — the reference computes a real
 // suggested fare per passenger type (Adult/Child/Infant-own-seat all
@@ -242,6 +246,15 @@ export default function FleetBookingsPage() {
   // (reschedule only ever moves a date on the SAME bus). Reuses this
   // page's own `allRoutes` fleet route list as the picker.
   const [reassigning, setReassigning] = useState<FoundBooking | null>(null)
+  // 1.4, 2026-12-24: cancel used to be one click on the browser's own
+  // confirm() box, with a hardcoded reason and no visibility into what
+  // refund (if any) the owner's refund tiers actually gave. Now a real
+  // dialog: fetches the same refund quote cancelling will use, requires
+  // a typed reason, and only then cancels with that reason.
+  const [cancelling, setCancelling] = useState<FoundBooking | null>(null)
+  const [cancelQuote, setCancelQuote] = useState<{ refund_pct: number; refund_amount_pkr: number; total_amount_pkr: number } | null>(null)
+  const [cancelQuoteLoading, setCancelQuoteLoading] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
   const [reassignRouteId, setReassignRouteId] = useState('')
   const [reassignDate, setReassignDate] = useState('')
 
@@ -749,15 +762,30 @@ export default function FleetBookingsPage() {
     window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`
   }
 
-  const cancelFound = async (b: FoundBooking) => {
-    if (!confirm(t('mv.confirmCancelBookingHint'))) return
+  const openCancelDialog = async (b: FoundBooking) => {
+    setCancelling(b)
+    setCancelReason('')
+    setCancelQuote(null)
+    setCancelQuoteLoading(true)
+    const rpc = b.source === 'manual' ? 'manual_booking_cancellation_quote' : 'ride_booking_cancellation_quote'
+    const params = b.source === 'manual' ? { p_id: b.id } : { p_booking_id: b.id }
+    const { data, error } = await supabase.rpc(rpc, params)
+    setCancelQuoteLoading(false)
+    if (error) { toast.error(friendlyError(error)); setCancelling(null); return }
+    setCancelQuote(data as { refund_pct: number; refund_amount_pkr: number; total_amount_pkr: number })
+  }
+
+  const confirmCancelDialog = async () => {
+    if (!cancelling || !cancelReason.trim()) return
+    const b = cancelling
     setBusyId(b.id)
     const rpc = b.source === 'manual' ? 'cancel_manual_booking' : 'cancel_ride_booking'
-    const params = b.source === 'manual' ? { p_id: b.id } : { p_booking_id: b.id, p_reason: t('mv.staffCancelledReason') }
+    const params = b.source === 'manual' ? { p_id: b.id, p_reason: cancelReason.trim() } : { p_booking_id: b.id, p_reason: cancelReason.trim() }
     const { error } = await supabase.rpc(rpc, params)
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.bookingCancelledToast'))
+    setCancelling(null)
     runSearch()
     // Item 10, 2026-12-24: cancelling frees a seat on this route/date,
     // but the seat picker's own "taken" set only ever refreshed on
@@ -1005,7 +1033,12 @@ export default function FleetBookingsPage() {
                 {t('mv.bookedAtLabel')}: <span className="font-bold text-[#1e293b]">{myCounter.city}{myCounter.name ? ` · ${myCounter.name}` : ''}</span>
               </p>
             )}
-            {counters.length > 0 && (
+            {/* 1.2, 2026-12-24: terminal staff saw this dropdown too, with
+                every fleet counter and "no counter" listed -- the "Booked
+                at" line above already shows their own, fixed; they just
+                weren't stopped from picking a different one. Owner/
+                manager/accountant keep the override. */}
+            {counters.length > 0 && staffContext?.role !== 'terminal_staff' && (
               <select value={counterId} onChange={(e) => setCounterId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2">
                 <option value="">{t('mv.noCounterOption')}</option>
                 {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
@@ -1422,6 +1455,15 @@ export default function FleetBookingsPage() {
                     <Printer size={13} /> {t('mv.reprintTicketBtn')}
                   </button>
                 )}
+                {/* 1.4, 2026-12-24: "appears in the booking's history" --
+                    a cancelled booking found again here used to show
+                    nothing about why, or what refund it got. */}
+                {isCancelled && b.cancellation_reason && (
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] mt-1.5">
+                    {b.cancellation_reason}
+                    {b.refund_pct !== null && <> · {t('mv.refundGivenLabel')}: <span className="ltr-num">{Math.round(b.refund_pct)}%</span> (₨<span className="ltr-num">{fmt(b.refund_amount_pkr ?? 0)}</span>)</>}
+                  </p>
+                )}
                 {isCancelled || isNoShow || isDroppedOff ? null : isLocked ? (
                   <p className="font-sans text-[11px] text-[#94a3b8] mt-2">{t('mv.cannotManageThisBookingHint')}</p>
                 ) : rescheduling?.id === b.id ? (
@@ -1495,7 +1537,7 @@ export default function FleetBookingsPage() {
                         </button>
                       )}
                       <button onClick={() => { setRescheduling(b); setRescheduleDate(b.travel_date); setRescheduleSeats(b.seat_numbers ?? []) }} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">{t('mv.rescheduleBtn')}</button>
-                      <button onClick={() => cancelFound(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+                      <button onClick={() => openCancelDialog(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
                     </div>
                     {/* 1161-item-3: "available until boarding" -- same
                         !b.boarded_at guard the Board button above uses.
@@ -1583,6 +1625,29 @@ export default function FleetBookingsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {cancelling && (
+        <MobilityBottomSheet title={t('mv.confirmCancelBookingTitle')} onClose={() => setCancelling(null)}>
+          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · {cancelling.origin} → {cancelling.destination} · <span className="ltr-num">{cancelling.travel_date}</span></p>
+          {cancelQuoteLoading ? (
+            <div className="py-4"><LoadingDots /></div>
+          ) : cancelQuote && (
+            <p className="font-sans text-[12.5px] text-[#1e293b] mb-3 p-2.5 rounded-lg bg-[#f8fafc] border border-[#e5e2d0]">
+              {cancelQuote.refund_pct >= 100 ? t('mv.fullRefundHint') : cancelQuote.refund_pct <= 0 ? t('mv.noRefundHint') : t('mv.partialRefundHint').replace('{pct}', String(Math.round(cancelQuote.refund_pct)))}
+              {' '}<span className="font-bold ltr-num">₨{fmt(cancelQuote.refund_amount_pkr)}</span>
+            </p>
+          )}
+          <label className="block font-sans text-[11.5px] font-semibold text-[#64748b] mb-1">{t('mv.cancellationReasonLabel')}</label>
+          <textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={2} placeholder={t('mv.cancellationReasonPlaceholder')}
+            className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px] mb-3" />
+          <div className="flex gap-2">
+            <button onClick={() => setCancelling(null)} disabled={busyId === cancelling.id}
+              className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#64748b] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+            <button onClick={confirmCancelDialog} disabled={busyId === cancelling.id || !cancelReason.trim() || cancelQuoteLoading}
+              className="flex-1 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{busyId === cancelling.id ? t('action.loading') : t('mv.confirmCancelBookingBtn')}</button>
+          </div>
+        </MobilityBottomSheet>
       )}
     </div>
   )

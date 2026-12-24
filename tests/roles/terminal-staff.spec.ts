@@ -70,4 +70,38 @@ test.describe('terminal staff (qastaffpeshawar)', () => {
     expect(body, 'another terminal\'s route (Multan→Lahore) must not be visible').not.toContain('Multan')
     expect(body, 'another terminal\'s route (Rawalpindi→Karachi) must not be visible').not.toContain('Rawalpindi')
   })
+
+  // 1.1, 2026-12-24: terminal_staff could still open the owner overview,
+  // bus management and offers pages by link and see the full dashboard
+  // (schedule, stats, doc alerts, map, every route's fare) -- only the
+  // write buttons were ever hidden. One case per blocked link.
+  test('cannot open fleet overview', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await expectBlockedWithHint(
+      page,
+      '/portal/fleet',
+      ["Terminal staff don't have access to the fleet overview.", 'ٹرمینل سٹاف کو فلیٹ کے مجموعی جائزے تک رسائی نہیں ہے۔'],
+      'terminal_staff__overview-blocked'
+    )
+  })
+
+  test('cannot open bus management', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await expectBlockedWithHint(
+      page,
+      '/portal/fleet/vehicles',
+      ["Terminal staff don't have access to bus management.", 'ٹرمینل سٹاف کو بس مینجمنٹ تک رسائی نہیں ہے۔'],
+      'terminal_staff__vehicles-blocked'
+    )
+  })
+
+  test('cannot open offers & services', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await expectBlockedWithHint(
+      page,
+      '/portal/fleet/offers',
+      ["Terminal staff don't have access to offers & services.", 'ٹرمینل سٹاف کو آفرز اور سروسز تک رسائی نہیں ہے۔'],
+      'terminal_staff__offers-blocked'
+    )
+  })
 })
