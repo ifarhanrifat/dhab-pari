@@ -20,10 +20,24 @@
 // route_run_substitutions_read has. Reading it admin-wide would need a
 // new RLS policy (a database change), so it's left out of this pass
 // and reported rather than worked around.
+//
+// 2.8, Dec 24 review: this page's own "today's bookings" KPI/column
+// only ever read ride_bookings, silently dropping manual_ride_bookings
+// (counter/walk-up bookings) — so it undercounted against the fleet's
+// own dashboard, whose fleet_departure_stats() RPC sums both tables.
+// Fixed by reading manual_ride_bookings directly too (same RLS grant
+// that already lets admin read ride_bookings) and combining them the
+// same way fleet_departure_stats/fleet_collection_channels do. Added a
+// Cash column using the exact same two-table sum as the fleet
+// dashboard's own fleet_collection_channels() "gross today" figure,
+// and widened the per-fleet Issues column to also count stale routes
+// (it previously only counted doc alerts, while the page's own top
+// KPI tile already combined both — an inconsistency within this same
+// page, not just against the fleet side).
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Home, Bus, Ticket, AlertTriangle, Route, ShieldAlert, FileWarning } from 'lucide-react'
+import { Home, Bus, Ticket, AlertTriangle, Route, ShieldAlert, FileWarning, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { TransportShell } from '@/components/transport/TransportShell'
@@ -35,11 +49,11 @@ import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } 
 interface FleetRow { id: string; name: string }
 interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null }
 interface RouteRow { id: string; vehicle_id: string; is_active: boolean }
-interface BookingRow { id: string; route_id: string }
+interface BookingRow { id: string; route_id: string; total_amount_pkr: number }
 interface StaleRoute { route_id: string; vehicle_id: string; origin: string; destination: string; departure_time: string; owner_name: string }
 interface DocAlert { vehicle_id: string; document_type: string; expiry_date: string; status: 'expired' | 'expiring_soon' | 'valid' }
 interface RouteRun { id: string; route_id: string; started_at: string; ended_at: string | null }
-interface FleetTableRow { id: string; name: string; vehicleCount: number; activeRouteCount: number; bookingsToday: number; openIssues: number }
+interface FleetTableRow { id: string; name: string; vehicleCount: number; activeRouteCount: number; bookingsToday: number; cashToday: number; openIssues: number }
 
 function prettyRole(role: string) {
   return role.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
@@ -47,6 +61,7 @@ function prettyRole(role: string) {
 function todayKarachi() {
   return new Date().toLocaleString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 10)
 }
+function fmtPkr(n: number) { return Math.round(n).toLocaleString('en-US') }
 function fmtTimeEn(t: string | null) {
   if (!t) return '—'
   const [h, m] = t.split(':')
@@ -70,6 +85,7 @@ export default function AdminTransportOverviewPage() {
   const [vehicles, setVehicles] = useState<VehicleRow[]>([])
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [manualBookings, setManualBookings] = useState<BookingRow[]>([])
   const [staleRoutes, setStaleRoutes] = useState<StaleRoute[]>([])
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
   const [runningNow, setRunningNow] = useState<RouteRun[]>([])
@@ -93,13 +109,18 @@ export default function AdminTransportOverviewPage() {
 
     const today = todayKarachi()
     const [
-      { data: fleetsData }, { data: vehiclesData }, { data: routesData }, { data: bookingsData },
+      { data: fleetsData }, { data: vehiclesData }, { data: routesData }, { data: bookingsData }, { data: manualBookingsData },
       { data: staleData }, { data: docsData }, { data: runsData },
     ] = await Promise.all([
       supabase.from('fleets').select('id, name').order('name'),
       supabase.from('vehicles').select('id, fleet_id, vehicle_type, vehicle_number'),
       supabase.from('vehicle_routes').select('id, vehicle_id, is_active'),
-      supabase.from('ride_bookings').select('id, route_id').eq('travel_date', today).in('status', ['announced', 'confirmed']),
+      // Matches fleet_departure_stats/fleet_collection_channels' own
+      // row set exactly — same two tables, same travel_date/status
+      // filters — so this page's counts can't drift from what a fleet
+      // owner sees on their own dashboard for the same day.
+      supabase.from('ride_bookings').select('id, route_id, total_amount_pkr').eq('travel_date', today).in('status', ['announced', 'confirmed']),
+      supabase.from('manual_ride_bookings').select('id, route_id, total_amount_pkr').eq('travel_date', today).eq('status', 'confirmed'),
       supabase.rpc('admin_routes_not_started_today'),
       supabase.rpc('admin_vehicle_documents'),
       supabase.rpc('admin_recent_route_runs', { p_from: today, p_to: today }),
@@ -109,6 +130,7 @@ export default function AdminTransportOverviewPage() {
     setVehicles((vehiclesData ?? []) as VehicleRow[])
     setRoutes((routesData ?? []) as RouteRow[])
     setBookings((bookingsData ?? []) as BookingRow[])
+    setManualBookings((manualBookingsData ?? []) as BookingRow[])
     setStaleRoutes((staleData ?? []) as StaleRoute[])
     setDocAlerts(((docsData ?? []) as DocAlert[]).filter((d) => d.status !== 'valid'))
     setRunningNow(((runsData ?? []) as RouteRun[]).filter((r) => !r.ended_at))
@@ -127,8 +149,8 @@ export default function AdminTransportOverviewPage() {
       <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
         <TransportTopBar title={t('ato.pageHeading')} />
         <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton />
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton /><KpiCardSkeleton />
           </div>
           <ResponsiveTableSkeleton rows={3} />
         </main>
@@ -180,9 +202,13 @@ export default function AdminTransportOverviewPage() {
   const fleetRows: FleetTableRow[] = fleets.map((f) => {
     const fleetVehicleIds = new Set(vehicles.filter((v) => v.fleet_id === f.id).map((v) => v.id))
     const activeRouteCount = routes.filter((r) => r.is_active && fleetVehicleIds.has(r.vehicle_id)).length
-    const bookingsToday = bookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? '')).length
+    const fleetBookings = bookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
+    const fleetManualBookings = manualBookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
+    const bookingsToday = fleetBookings.length + fleetManualBookings.length
+    const cashToday = [...fleetBookings, ...fleetManualBookings].reduce((sum, b) => sum + Number(b.total_amount_pkr || 0), 0)
     const openIssues = docAlerts.filter((d) => fleetVehicleIds.has(d.vehicle_id)).length
-    return { id: f.id, name: f.name, vehicleCount: fleetVehicleIds.size, activeRouteCount, bookingsToday, openIssues }
+      + staleRoutes.filter((s) => fleetVehicleIds.has(s.vehicle_id)).length
+    return { id: f.id, name: f.name, vehicleCount: fleetVehicleIds.size, activeRouteCount, bookingsToday, cashToday, openIssues }
   })
 
   const fleetColumns: ResponsiveTableColumn<FleetTableRow>[] = [
@@ -190,6 +216,7 @@ export default function AdminTransportOverviewPage() {
     { key: 'vehicles', label: t('ato.vehiclesColumnLabel'), render: (r) => <span className="ltr-num">{r.vehicleCount}</span> },
     { key: 'routes', label: t('ato.activeRoutesColumnLabel'), render: (r) => <span className="ltr-num">{r.activeRouteCount}</span> },
     { key: 'bookings', label: t('ato.bookingsColumnLabel'), render: (r) => <span className="ltr-num">{r.bookingsToday}</span> },
+    { key: 'cash', label: t('ato.cashColumnLabel'), render: (r) => <span className="ltr-num">₨{fmtPkr(r.cashToday)}</span> },
     {
       key: 'issues',
       label: t('ato.issuesColumnLabel'),
@@ -201,10 +228,11 @@ export default function AdminTransportOverviewPage() {
     <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
       <TransportTopBar title={t('ato.pageHeading')} />
       <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <KpiCard label={t('ato.kpiRoutesFleetsLabel')} value={`${activeRoutesCount} / ${fleets.length}`} icon={Route} tone="accent" />
           <KpiCard label={t('ato.kpiRunningNowLabel')} value={String(runningNow.length)} icon={Bus} />
-          <KpiCard label={t('ato.kpiBookingsTodayLabel')} value={String(bookings.length)} icon={Ticket} />
+          <KpiCard label={t('ato.kpiBookingsTodayLabel')} value={String(bookings.length + manualBookings.length)} icon={Ticket} />
+          <KpiCard label={t('ato.kpiCashTodayLabel')} value={`₨${fmtPkr([...bookings, ...manualBookings].reduce((sum, b) => sum + Number(b.total_amount_pkr || 0), 0))}`} icon={Wallet} />
           <KpiCard label={t('ato.kpiOpenIssuesLabel')} value={String(staleRoutes.length + docAlerts.length)} icon={AlertTriangle} tone={staleRoutes.length + docAlerts.length > 0 ? 'warning' : 'default'} />
         </section>
 

@@ -39,6 +39,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 type Direction = 'outbound' | 'return'
 
@@ -119,6 +120,16 @@ export default function FleetChalanPage() {
   const [stops, setStops] = useState<StopRow[]>([])
   const [loadingChalan, setLoadingChalan] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // 2.8/chalan-cancel, Dec 24 review: this desk's own two cancel
+  // actions (remove an unconfirmed booking, cancel a no-show) still
+  // used the browser's own confirm() with a hardcoded reason -- the
+  // same gap 1.4 fixed on fleet/bookings. Same dialog here: real
+  // refund quote, typed reason, pre-filled with this action's old
+  // hardcoded reason so a quick cancel still takes one click to send.
+  const [cancelling, setCancelling] = useState<Passenger | null>(null)
+  const [cancelQuote, setCancelQuote] = useState<{ refund_pct: number; refund_amount_pkr: number; total_amount_pkr: number } | null>(null)
+  const [cancelQuoteLoading, setCancelQuoteLoading] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
   const [transferring, setTransferring] = useState<Passenger | null>(null)
   const [transferDate, setTransferDate] = useState('')
   const [transferSeats, setTransferSeats] = useState<number[]>([])
@@ -239,27 +250,30 @@ export default function FleetChalanPage() {
 
   useEffect(() => { if (routeId) reload(routeId, travelDate, direction) }, [routeId, travelDate, direction]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const removeUnconfirmed = async (p: Passenger) => {
-    if (!confirm(t('mv.confirmCancelBookingHint'))) return
-    setBusyId(p.id)
-    const rpc = p.source === 'manual' ? 'cancel_manual_booking' : 'cancel_ride_booking'
-    const params = p.source === 'manual' ? { p_id: p.id } : { p_booking_id: p.id, p_reason: t('mv.staffCancelledReason') }
-    const { error } = await supabase.rpc(rpc, params)
-    setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('mv.bookingCancelledToast'))
-    reload(routeId, travelDate, direction)
+  const openCancelDialog = async (p: Passenger) => {
+    setCancelling(p)
+    setCancelReason(p.is_confirmed ? t('mv.noShowReason') : t('mv.staffCancelledReason'))
+    setCancelQuote(null)
+    setCancelQuoteLoading(true)
+    const rpc = p.source === 'manual' ? 'manual_booking_cancellation_quote' : 'ride_booking_cancellation_quote'
+    const params = p.source === 'manual' ? { p_id: p.id } : { p_booking_id: p.id }
+    const { data, error } = await supabase.rpc(rpc, params)
+    setCancelQuoteLoading(false)
+    if (error) { toast.error(friendlyError(error)); setCancelling(null); return }
+    setCancelQuote(data as { refund_pct: number; refund_amount_pkr: number; total_amount_pkr: number })
   }
 
-  const cancelConfirmed = async (p: Passenger) => {
-    if (!confirm(t('mv.confirmNoShowCancelHint'))) return
+  const confirmCancelDialog = async () => {
+    if (!cancelling || !cancelReason.trim()) return
+    const p = cancelling
     setBusyId(p.id)
     const rpc = p.source === 'manual' ? 'cancel_manual_booking' : 'cancel_ride_booking'
-    const params = p.source === 'manual' ? { p_id: p.id } : { p_booking_id: p.id, p_reason: t('mv.noShowReason') }
+    const params = p.source === 'manual' ? { p_id: p.id, p_reason: cancelReason.trim() } : { p_booking_id: p.id, p_reason: cancelReason.trim() }
     const { error } = await supabase.rpc(rpc, params)
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.bookingCancelledToast'))
+    setCancelling(null)
     reload(routeId, travelDate, direction)
   }
 
@@ -451,10 +465,10 @@ export default function FleetChalanPage() {
           {p.is_confirmed ? (
             <>
               <button onClick={() => openTransfer(p)} disabled={busyId === p.id} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer disabled:opacity-50"><RotateCcw size={11} /> {t('mv.noShowTransferBtn')}</button>
-              <button onClick={() => cancelConfirmed(p)} disabled={busyId === p.id} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><X size={11} /> {t('action.cancel')}</button>
+              <button onClick={() => openCancelDialog(p)} disabled={busyId === p.id} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><X size={11} /> {t('action.cancel')}</button>
             </>
           ) : (
-            <button onClick={() => removeUnconfirmed(p)} disabled={busyId === p.id} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><X size={11} /> {t('mv.removeBookingBtn')}</button>
+            <button onClick={() => openCancelDialog(p)} disabled={busyId === p.id} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><X size={11} /> {t('mv.removeBookingBtn')}</button>
           )}
         </div>
       )}
@@ -796,6 +810,29 @@ export default function FleetChalanPage() {
       )}
 
       <Link href="/portal/fleet" className="font-sans text-[12px] font-semibold text-[#166534] text-center underline underline-offset-2 mt-2">{t('mv.backToDashboardBtn')}</Link>
+
+      {cancelling && (
+        <MobilityBottomSheet title={t('mv.confirmCancelBookingTitle')} onClose={() => setCancelling(null)}>
+          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · <span className="ltr-num">{cancelling.seats} {t('mv.seatsLabel')}</span></p>
+          {cancelQuoteLoading ? (
+            <div className="py-4"><LoadingDots /></div>
+          ) : cancelQuote && (
+            <p className="font-sans text-[12.5px] text-[#1e293b] mb-3 p-2.5 rounded-lg bg-[#f8fafc] border border-[#e5e2d0]">
+              {cancelQuote.refund_pct >= 100 ? t('mv.fullRefundHint') : cancelQuote.refund_pct <= 0 ? t('mv.noRefundHint') : t('mv.partialRefundHint').replace('{pct}', String(Math.round(cancelQuote.refund_pct)))}
+              {' '}<span className="font-bold ltr-num">₨{fmt(cancelQuote.refund_amount_pkr)}</span>
+            </p>
+          )}
+          <label className="block font-sans text-[11.5px] font-semibold text-[#64748b] mb-1">{t('mv.cancellationReasonLabel')}</label>
+          <textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={2} placeholder={t('mv.cancellationReasonPlaceholder')}
+            className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px] mb-3" />
+          <div className="flex gap-2">
+            <button onClick={() => setCancelling(null)} disabled={busyId === cancelling.id}
+              className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#64748b] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+            <button onClick={confirmCancelDialog} disabled={busyId === cancelling.id || !cancelReason.trim() || cancelQuoteLoading}
+              className="flex-1 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{busyId === cancelling.id ? t('action.loading') : t('mv.confirmCancelBookingBtn')}</button>
+          </div>
+        </MobilityBottomSheet>
+      )}
     </div>
   )
 }
