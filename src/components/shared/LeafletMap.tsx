@@ -215,7 +215,11 @@ const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap({ pin
         polygonsRef.current.push(polygon)
       })
 
-      if (pins.length === 0 && !route?.length && !circles?.length && !polygons?.length && !extraRoutes?.length) { map.setView(center ?? [30.3753, 69.3451], center ? zoom : 5); return } // Pakistan-wide fallback, or a given center
+      // P24, 2026-12-24: zoom 5 at Pakistan's own geographic centre still
+      // framed Iran and India either side of it -- this fallback's own
+      // stated intent is "Pakistan-wide", not "the wider region", so one
+      // zoom level tighter keeps that intent while actually fitting it.
+      if (pins.length === 0 && !route?.length && !circles?.length && !polygons?.length && !extraRoutes?.length) { map.setView(center ?? [30.3753, 69.3451], center ? zoom : 6); return } // Pakistan-wide fallback, or a given center
       pins.forEach((p) => {
         const marker = L.marker([p.lat, p.lng], { icon: (p.emoji || p.iconHtml) ? (p.isVehicle ? vehicleIcon(L, p.emoji ?? '') : teardropIcon(L, p.emoji ?? '', p.color, p.iconHtml)) : coloredIcon(L, p.color) }).addTo(map)
         if (p.popupHtml) marker.bindPopup(p.popupHtml, { minWidth: 180 })

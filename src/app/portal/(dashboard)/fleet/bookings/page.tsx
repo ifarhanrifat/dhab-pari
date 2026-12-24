@@ -849,7 +849,11 @@ export default function FleetBookingsPage() {
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
 
   return (
-    <div className="flex flex-col gap-3">
+    // P8, 2026-12-24: the fixed phone-only "new booking" FAB below had no
+    // reserved space of its own -- whatever content scrolled to the
+    // bottom of the page (in practice, the "Find a booking" search row)
+    // sat right underneath it, covered.
+    <div className={`flex flex-col gap-3 ${!routeId ? 'pb-16 md:pb-0' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Ticket size={19} /> {t('mv.fleetBookingsHeading')}</h1>
         {/* Item 14, 2026-12-24: same pattern departures/page.tsx already

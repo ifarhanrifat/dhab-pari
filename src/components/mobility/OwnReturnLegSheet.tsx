@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
@@ -204,7 +205,11 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
             </h1>
             {vehicle && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">{vehicle.owner_name} · {vehicle.vehicle_type}</p>}
             <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
-              🕒 {route.return_departure_time ? route.return_departure_time.slice(0, 5) : t('mk.noFixedTime')} · {travelDate}
+              {/* P27, 2026-12-24: raw "HH:MM" + a decorative clock emoji
+                  -- the time now matches every other dual-locale time
+                  display in the app; travelDate stays English (standing
+                  rule), untouched. */}
+              {route.return_departure_time ? (isUrdu ? formatUrduTime12(route.return_departure_time.slice(0, 5)) : formatTime12(new Date(`2000-01-01T${route.return_departure_time.slice(0, 5)}`))) : t('mk.noFixedTime')} · {travelDate}
             </p>
             <p className="font-heading text-[20px] font-bold text-dp-secondary mt-2">{fmt(fare)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
             {isGenuineReturn && !isRoundTripReturn && (

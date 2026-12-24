@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { formatUrduDateShort } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -84,6 +84,15 @@ function fmt(n: number) {
 }
 function todayStr() {
   return new Date().toISOString().slice(0, 10)
+}
+// P27, 2026-12-24: a raw "14:00:00" (departure_time's own DB format, or
+// an estimateArrivalTime "HH:MM") with a clock emoji in front of it,
+// regardless of locale -- "دوپہر 2:00" / "2:00 PM" via the same
+// isUrdu-branched helpers every other time display in this app uses.
+// Dates stay in English everywhere (standing rule) -- only the time
+// part is touched here.
+function fmtHHMM(hhmm: string, isUrdu: boolean): string {
+  return isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`))
 }
 
 export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked, compact, tripGroupId }: { routeId: string; initialDate?: string; initialSeats?: number; onBooked?: () => void; compact?: boolean; tripGroupId?: string | null }) {
@@ -668,8 +677,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       </h1>
       {vehicle && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1"><Bus size={13} /> {vehicle.owner_name} · {vehicle.vehicle_type}</p>}
       <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
-        🕒 {route.departure_time ? route.departure_time.slice(0, 5) : t('mk.noFixedTime')}
-        {route.return_departure_time && ` · ↩️ ${route.return_departure_time.slice(0, 5)}`}
+        {route.departure_time ? fmtHHMM(route.departure_time.slice(0, 5), isUrdu) : t('mk.noFixedTime')}
+        {route.return_departure_time && ` · ↩️ ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
         {' · '}
         {route.days_of_week.length === 7 ? t('mk.everyDay') : route.days_of_week.map((d) => t(DAY_KEYS[d])).join('، ')}
       </p>
@@ -725,7 +734,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         // popup (name + scheduled ETA) just like the live view.
         const stopPins: LeafletMapPin[] = stops.map((s, i) => {
           const name = isUrdu && s.label_ur ? s.label_ur : s.label
-          const etaLine = [etas[s.id] ? `🕒 ${etas[s.id]}` : null, returnEtas[s.id] ? `↩️ ${returnEtas[s.id]}` : null].filter(Boolean).join(' · ')
+          const etaLine = [etas[s.id] ? fmtHHMM(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtHHMM(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')
           return { lat: s.lat, lng: s.lng, emoji: '📍', color: '#f59e0b', popupHtml: `<div style="font-family:sans-serif;min-width:140px"><b>${i + 1}. ${name}</b>${etaLine ? `<br/><span style="color:#166534;font-weight:600">${etaLine}</span>` : ''}</div>` }
         })
         const pins: LeafletMapPin[] = [
@@ -745,7 +754,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     className="shrink-0 bg-white border border-dp-outline-variant rounded-xl px-2.5 py-1.5 min-w-[130px] text-start cursor-pointer">
                     <p className="font-sans text-[12px] font-semibold text-dp-on-surface truncate">{i + 1}. {isUrdu && s.label_ur ? s.label_ur : s.label}</p>
                     <p className="font-sans text-[10.5px] text-dp-on-surface-variant ltr-num">
-                      {[etas[s.id] ? `🕒 ${etas[s.id]}` : null, returnEtas[s.id] ? `↩️ ${returnEtas[s.id]}` : null].filter(Boolean).join(' · ')}
+                      {[etas[s.id] ? fmtHHMM(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtHHMM(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </button>
                 ))}

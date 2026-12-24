@@ -132,12 +132,24 @@ export default function FleetDeparturesBoardPage() {
   )
 
   if (!board?.counter_id) {
+    // P10, 2026-12-24: an owner/manager/accountant reaching this board
+    // without a "my counter" context used to get the exact same hint as
+    // an unassigned terminal_staff member -- "ask your fleet owner",
+    // nonsensical when the viewer IS the owner. This board itself has no
+    // way to switch terminals (my_terminal_departures_board only ever
+    // resolves the caller's own assignment), so rather than fake a
+    // picker here, point non-staff roles at the real per-terminal
+    // schedule page that already exists.
+    const isStaffRole = role === 'terminal_staff'
     return (
       <div className="tr-shell flex flex-col gap-3">
         {header}
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
           <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
-          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-2">{t('mv.noCounterAssignedToYouHint')}</p>
+          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-2">{t(isStaffRole ? 'mv.noCounterAssignedToYouHint' : 'mv.ownerNoCounterHint')}</p>
+          {!isStaffRole && (
+            <Link href="/portal/fleet/terminal-schedule" className="px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12px] font-bold">{t('mv.viewTerminalScheduleBtn')}</Link>
+          )}
         </div>
       </div>
     )

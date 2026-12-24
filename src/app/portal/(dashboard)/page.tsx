@@ -72,8 +72,9 @@ const CATEGORY_LABEL: Record<string, string> = {
 // lands here (the donor/villager home) and has to find their way into
 // the fleet section themselves. my_fleet_landing_role() covers drivers
 // too (my_managed_fleet() deliberately excludes them), and returns null
-// for the fleet owner -- an owner is typically also a real donor/
-// villager, so their landing stays this page, same as before.
+// for the fleet owner -- P9, 2026-12-24: owners now redirect too (via
+// a direct my_managed_fleet() check below), since in practice they run
+// a fleet day to day and found landing on the donor home confusing.
 const FLEET_LANDING_PATH: Record<string, string> = {
   driver: '/portal/drive',
   terminal_staff: '/portal/fleet/departures',
@@ -102,9 +103,18 @@ export default function PortalDashboardPage() {
 
   useEffect(() => {
     if (!user) return
+    // P9, 2026-12-24: my_fleet_landing_role() deliberately returns NULL
+    // for an owner (see the comment above) on the premise that they're
+    // "typically also a real donor" and belong on this page -- real
+    // owners found that landing confusing with a fleet to run day to
+    // day, so they now redirect too, via the same my_managed_fleet()
+    // the function's own comment named as the owner-detection RPC.
     createClient().rpc('my_fleet_landing_role').then(({ data }) => {
       const dest = FLEET_LANDING_PATH[data as string]
-      if (dest) router.replace(dest)
+      if (dest) { router.replace(dest); return }
+      createClient().rpc('my_managed_fleet').then(({ data: fleet }) => {
+        if (fleet) router.replace('/portal/fleet')
+      })
     })
   }, [user, router])
 

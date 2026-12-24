@@ -170,7 +170,10 @@ export default function FleetReportsPage() {
       <div className="grid grid-cols-3 gap-2">
         <FleetStat label={t('mv.grossRevenueLabel')} value={`₨${fmt((pl?.vehicles ?? []).reduce((s, v) => s + Number(v.month_earnings_pkr), 0))}`} />
         <FleetStat label={t('mv.operatingCostsLabel')} value={`₨${fmt((pl?.vehicles ?? []).reduce((s, v) => s + Number(v.month_expenses_pkr), 0))}`} />
-        <FleetStat label={t('mv.tripContributionLabel')} value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName="text-[#166534]" />
+        {/* P17, 2026-12-24: "Trip contribution" and "Wallet" below were
+            unexplained jargon -- a title tooltip, same minimal fix on
+            both, no layout change. */}
+        <FleetStat label={t('mv.tripContributionLabel')} value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName="text-[#166534]" foot={t('mv.tripContributionExplainer')} />
       </div>
 
       {/* 2026-11-17: SAFAR's reference shows a "report catalogue" —
@@ -264,7 +267,7 @@ export default function FleetReportsPage() {
                     <th className="px-3.5 py-2 text-start">{t('mv.vehicleColumnLabel')}</th>
                     <th className="px-3.5 py-2 text-end">{t('mv.todayLabel')}</th>
                     <th className="px-3.5 py-2 text-end">{t('mv.monthLabel')}</th>
-                    <th className="px-3.5 py-2 text-end">{t('mv.walletLabel')}</th>
+                    <th className="px-3.5 py-2 text-end" title={t('mv.walletColumnExplainer')}>{t('mv.walletLabel')}</th>
                   </tr>
                 </thead>
                 <tbody className="font-sans text-[12.5px]">
@@ -284,6 +287,10 @@ export default function FleetReportsPage() {
         )}
 
         {reportType === 'bookings' && (() => {
+          // P17, 2026-12-24: a day with no bookings at all used to get
+          // its own all-zero row -- 24 of them in a typical month,
+          // drowning the days that actually had activity.
+          const nonZeroDays = bookingSummary.filter((r) => r.manual_count || r.online_confirmed_count || r.online_unconfirmed_count)
           const totals = bookingSummary.reduce((s, r) => ({
             manual: s.manual + r.manual_count, manualAmt: s.manualAmt + Number(r.manual_amount_pkr),
             onlineConfirmed: s.onlineConfirmed + r.online_confirmed_count, onlineConfirmedAmt: s.onlineConfirmedAmt + Number(r.online_confirmed_amount_pkr),
@@ -297,7 +304,7 @@ export default function FleetReportsPage() {
                 <FleetStat label={t('mv.confirmedLabel')} value={totals.onlineConfirmed} foot={`₨${fmt(totals.onlineConfirmedAmt)}`} />
                 <FleetStat label={t('mv.unconfirmedLabel')} value={totals.onlineUnconfirmed} valueClassName="text-[#92400e]" foot={`₨${fmt(totals.onlineUnconfirmedAmt)}`} />
               </div>
-              {bookingSummary.length === 0 ? (
+              {nonZeroDays.length === 0 ? (
                 <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noBookingsFoundHint')}</p>
               ) : (
                 <div className="overflow-x-auto">
@@ -311,7 +318,7 @@ export default function FleetReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="font-sans text-[12.5px]">
-                      {bookingSummary.map((r) => (
+                      {nonZeroDays.map((r) => (
                         <tr key={r.travel_date} className="border-t border-[#f1f5f9]">
                           <td className="px-3.5 py-2.5 ltr-num text-[#94a3b8]">{fmtDate(r.travel_date)}</td>
                           <td className="px-3.5 py-2.5 text-end ltr-num">{r.manual_count}</td>

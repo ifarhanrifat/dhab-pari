@@ -263,7 +263,10 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
   // fleet overview page itself, per "leave the fleet owner overview as
   // it is"; this is its only entry point.
   { href: '/portal/fleet/payment-approvals', label: 'Payment Approvals', tKey: 'pa.navLabel', icon: ShieldCheck },
-  { href: '/portal/fleet/reports', label: 'Reports', tKey: 'mv.fleetPLHeading', icon: BarChart3 },
+  // P17, 2026-12-24: this used to point at mv.fleetPLHeading ("Fleet
+  // profit & loss") -- the page itself is titled "Reports" and covers
+  // P&L, bookings, expenses and commission, not just P&L.
+  { href: '/portal/fleet/reports', label: 'Reports', tKey: 'mv.fleetReportsHeading', icon: BarChart3 },
   // Recheck, 2026-12-23: the floating WhatsApp bubble (FloatingWhats
   // AppButton.tsx) is now hidden on every /portal/fleet/* page -- staff
   // found it redundant clutter sitting over their own screens, same
@@ -503,7 +506,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
+        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -518,7 +521,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // independently visible.
   if (hasFleet && hasOwnVehicle) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -633,7 +636,12 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               <ArrowLeftCircle size={15} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{t('nav.backToPortalMenu')}</span>
             </Link>
-            {fleetChildrenForRole(fleetRole, fleetName, fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink).map((item, idx) => {
+            {/* P25, 2026-12-24: fleetChildren's own "Overview" fallback
+                (used whenever fleetName hasn't loaded yet) was a raw
+                English literal -- resolved to the same translated
+                mv.myFleetFallbackLabel the group label above already
+                uses, before it ever reaches fleetChildren. */}
+            {fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
               const count = badges[badgeKeyFor(item.href)] ?? 0
