@@ -80,17 +80,18 @@ export default function FleetCashPage() {
     setCanEditCash(f?.can_edit_cash ?? false)
     setRole(f?.role ?? null)
     if (f?.can_edit_cash) {
-      // 1160: fetched unconditionally -- fleet_vehicle_cash_positions and
-      // fleet_payment_info now reject anyone but owner/accountant
-      // server-side anyway, so a terminal_staff account just gets a
-      // harmless {data: null, error} back here; isFullView below only
-      // decides what to render, not what's safe to ask for.
+      // 1160: fleet_vehicle_cash_positions and fleet_payment_info now
+      // reject anyone but owner/accountant server-side -- skip calling
+      // them at all for anyone else instead of letting a terminal_staff
+      // account trigger (harmless but noisy) 400s on every load.
+      const isFullView = f.is_owner || f.role === 'accountant'
+      const skip = Promise.resolve({ data: null, error: null })
       const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
-        supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }),
+        isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
-        supabase.rpc('fleet_payment_info', { p_fleet_id: f.fleet_id }),
+        isFullView ? supabase.rpc('fleet_payment_info', { p_fleet_id: f.fleet_id }) : skip,
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
