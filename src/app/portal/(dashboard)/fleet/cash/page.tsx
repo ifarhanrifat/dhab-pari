@@ -214,7 +214,10 @@ export default function FleetCashPage() {
         </Link>
       </div>
 
-      <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t('mv.panelDesc.cash')}</p>
+      {/* P5, 2026-12-24: a terminal_staff member (own-counter view) used
+          to get the same "every counter/driver" subtitle as the owner's
+          fleet-wide view, which doesn't describe what they're looking at. */}
+      <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t(isFullView ? 'mv.panelDesc.cash' : 'mv.panelDesc.cashOwnCounter')}</p>
 
       {/* Real gap named directly, 2026-11-22: a rider paying for their
           seat had nowhere to see WHERE to actually send the money, or

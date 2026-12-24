@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, UserPlus, Users2, ShieldCheck, History, Search, Wallet, Clock, Repeat2, Copy, Check, Send, X } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -170,7 +170,7 @@ export default function FleetStaffPage() {
   // whole new vehicle through its own admin-reviewed registration,
   // not a one-click add).
   const inviteStaff = async () => {
-    if (!fleetId || !phone.trim()) { toast.error(t('mv.enterDriverPhoneError')); return }
+    if (!fleetId || !phone.trim()) { toast.error(t('mv.enterStaffPhoneError')); return }
     if (inviteRole === 'terminal_staff' && !inviteCounterId) { toast.error(t('mv.terminalStaffNeedsCounterHint')); return }
     setAdding(true)
     const { data, error } = await supabase.rpc('invite_fleet_staff', {
@@ -409,7 +409,7 @@ export default function FleetStaffPage() {
       </div>
 
       {!isOwner ? (
-        <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.ownerOnlySectionHint')}</p>
+        <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.ownerOnlySectionHint')} backLabel={t('mv.backToBoardBtn')} />
       ) : (
         <>
           <div className="flex gap-1.5 bg-white border border-[#e5e2d0] rounded-xl p-1">
@@ -432,7 +432,9 @@ export default function FleetStaffPage() {
             <FleetPanelHead icon={<UserPlus size={14} />} title={t('mv.inviteStaffHeading')} description={t('mv.panelDesc.inviteStaff')} />
             <FleetPanelBody>
               <div className="flex flex-col gap-2">
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('mv.driverPhonePlaceholder')}
+                {/* P21, 2026-12-24: this invites any role, not just
+                    drivers -- the placeholder said "driver" regardless. */}
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('mv.staffPhonePlaceholder')}
                   className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                 <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                   {INVITE_ROLES.map((r) => <option key={r} value={r}>{t(`mv.role.${r}`)}</option>)}
@@ -707,7 +709,7 @@ export default function FleetStaffPage() {
                     <input type="number" value={commissionDraft[s.id] ?? (s.commission_amount_pkr != null ? String(s.commission_amount_pkr) : '')}
                       onChange={(e) => setCommissionDraft((d) => ({ ...d, [s.id]: e.target.value }))}
                       placeholder={t('mv.commissionPerSeatPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
-                    <button onClick={() => saveCommission(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.setSalaryBtn')}</button>
+                    <button onClick={() => saveCommission(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.setCommissionBtn')}</button>
                   </div>
                   {s.commission_amount_pkr != null && (
                     <p className="font-sans text-[10.5px] text-[#166534] mt-1">{t('mv.commissionThisMonthLabel')}: ₨{s.commission_this_month_pkr.toLocaleString()}</p>
@@ -729,7 +731,12 @@ export default function FleetStaffPage() {
             <FleetPanelHead icon={<Repeat2 size={14} />} title={t('mv.dutyComplianceHeading')}
               action={<button onClick={toggleRoster} className="px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] text-[#166534] font-semibold cursor-pointer">{showRoster ? t('action.showLess') : t('mv.openDriverRosterBtn')}</button>} />
             <FleetPanelBody>
-              <p className="font-sans text-[11px] text-[#64748b] leading-relaxed bg-[#f8f6ee] rounded-lg p-2.5">{t('mv.dutyRuleExplainer')}</p>
+              {/* P23, 2026-12-24: this explainer read like a developer's
+                  own spec note for a feature that doesn't exist yet
+                  (shift start/end, handover time, rest between trips)
+                  rather than real user-facing copy -- removed per
+                  Rizwan's call; the real duty-hours feature is deferred
+                  to its own later review. */}
               {showRoster && (
                 roster.length === 0 ? (
                   <p className="font-sans text-[12px] text-[#94a3b8] text-center py-4">{t('mv.rosterEmptyHint')}</p>

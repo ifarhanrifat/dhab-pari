@@ -157,7 +157,8 @@ export default function FleetChalanPage() {
       setIsOwner(!!f?.is_owner)
       if (f) {
         const { data: counterData } = await supabase.rpc('my_counter')
-        setMyCounterId((counterData as { id: string } | null)?.id ?? null)
+        const myCounter = (counterData as { id: string } | null)?.id ?? null
+        setMyCounterId(myCounter)
 
         // 2026-11-20: 926 — accountants are blocked from booking writes
         // (create/cancel/board/no-show/alight/close-stop) by default;
@@ -168,15 +169,31 @@ export default function FleetChalanPage() {
         setIsAccountantBlocked(staffCtx?.role === 'accountant' && !staffCtx?.bookings_unlocked)
 
         const { data: sched } = await supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: f.fleet_id })
-        const rows = (sched ?? []) as { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; is_active: boolean }[]
+        const rows = (sched ?? []) as { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; is_active: boolean; departure_time: string | null }[]
         const active = rows.filter((r) => r.is_active)
-        const opts: RouteOption[] = []
+        const opts: (RouteOption & { departure_time: string | null })[] = []
         for (const r of active) {
           const { data: vr } = await supabase.from('vehicle_routes').select('days_of_week, is_two_way').eq('id', r.route_id).single()
-          opts.push({ route_id: r.route_id, origin: r.origin, destination: r.destination, owner_name: r.owner_name, vehicle_type: r.vehicle_type, vehicle_number: r.vehicle_number, vehicle_id: r.vehicle_id, days_of_week: vr?.days_of_week ?? [], is_two_way: !!vr?.is_two_way })
+          opts.push({ route_id: r.route_id, origin: r.origin, destination: r.destination, owner_name: r.owner_name, vehicle_type: r.vehicle_type, vehicle_number: r.vehicle_number, vehicle_id: r.vehicle_id, days_of_week: vr?.days_of_week ?? [], is_two_way: !!vr?.is_two_way, departure_time: r.departure_time })
         }
         setRoutes(opts)
-        if (opts.length > 0) setRouteId(opts[0].route_id)
+        // P1b, 2026-12-24: this used to always default to whichever route
+        // happened to come back first -- a terminal_staff member landed
+        // on a bus that doesn't even stop at their own counter more
+        // often than not. Prefers a route that actually serves their
+        // counter, soonest-departing first; an owner/accountant (no
+        // counter) just gets the soonest-departing route overall.
+        if (opts.length > 0) {
+          const byDeparture = (a: { departure_time: string | null }, b: { departure_time: string | null }) =>
+            (a.departure_time ?? '99:99').localeCompare(b.departure_time ?? '99:99')
+          let candidates = opts
+          if (myCounter) {
+            const { data: myStops } = await supabase.from('route_stops').select('route_id').eq('counter_id', myCounter).in('route_id', opts.map((o) => o.route_id))
+            const myRouteIds = new Set((myStops ?? []).map((s: { route_id: string }) => s.route_id))
+            if (myRouteIds.size > 0) candidates = opts.filter((o) => myRouteIds.has(o.route_id))
+          }
+          setRouteId([...candidates].sort(byDeparture)[0].route_id)
+        }
 
         const { data: ctrs } = await supabase.from('fleet_counters').select('id, name, city').eq('fleet_id', f.fleet_id)
         setCounters((ctrs ?? []) as { id: string; name: string | null; city: string }[])
@@ -539,7 +556,13 @@ export default function FleetChalanPage() {
               <FleetStat label={t('mv.bookedKpiLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count + chalan.total_unconfirmed_count} />
               <FleetStat label={t('mv.onboardKpiLabel')} icon={<Bus size={12} />} value={totalOnboardNow()} valueClassName="text-[#166534]" />
               <FleetStat label={t('mv.noShowKpiLabel')} icon={<UserX size={12} />} value={masterChallan.stop_challans.reduce((a, sc) => a + sc.no_show_count, 0)} valueClassName="text-[#b91c1c]" />
-              <FleetStat label={t('mv.netResultLabel')} icon={<Wallet size={12} />} value={`₨${fmt(masterChallan.net_result_pkr)}`} valueClassName={masterChallan.net_result_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+              {/* P1c, 2026-12-24: the fleet's net financial result used to
+                  render here for every role with page access, not just
+                  the owner -- the handover-recording form right below
+                  already treated this as owner-only money. */}
+              {isOwner && (
+                <FleetStat label={t('mv.netResultLabel')} icon={<Wallet size={12} />} value={`₨${fmt(masterChallan.net_result_pkr)}`} valueClassName={masterChallan.net_result_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+              )}
             </FleetKpiRow>
           )}
 
@@ -612,9 +635,21 @@ export default function FleetChalanPage() {
                     <p className="font-sans text-[11.5px] text-[#166534] font-semibold text-center py-2 bg-[#F0FDF4] rounded-lg">{t('mv.stopAlreadyClosedHint')}</p>
                   ) : (
                     <div className="flex flex-col gap-2 pt-2 border-t border-[#f1f5f9]">
+                      {/* P1d, 2026-12-24: these started at '0', not '' --
+                          a placeholder never shows once a value is
+                          already there, so staff saw two bare "0" boxes
+                          with no indication which was which. Persistent
+                          labels fix that regardless of the input's
+                          current value. */}
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="number" min="0" value={advanceInput} onChange={(e) => setAdvanceInput(e.target.value)} placeholder={t('mv.driverAdvanceLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-                        <input type="number" min="0" value={otherCashInput} onChange={(e) => setOtherCashInput(e.target.value)} placeholder={t('mv.otherCashPaymentLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                        <div>
+                          <p className="font-sans text-[10px] text-[#64748b] mb-0.5">{t('mv.driverAdvanceLabel')}</p>
+                          <input type="number" min="0" value={advanceInput} onChange={(e) => setAdvanceInput(e.target.value)} className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                        </div>
+                        <div>
+                          <p className="font-sans text-[10px] text-[#64748b] mb-0.5">{t('mv.otherCashPaymentLabel')}</p>
+                          <input type="number" min="0" value={otherCashInput} onChange={(e) => setOtherCashInput(e.target.value)} className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                        </div>
                       </div>
                       <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                       <button onClick={closeStop} disabled={closing} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
@@ -722,12 +757,18 @@ export default function FleetChalanPage() {
                     ))}
                   </div>
                 )}
-                <FleetKpiRow className="mt-1">
-                  <FleetStat label={t('mv.driverAdvancesLabel')} value={`₨${fmt(masterChallan.driver_advances_pkr)}`} valueClassName="text-[#1e293b]" />
-                  <FleetStat label={t('mv.driverHandoversLabel')} value={`₨${fmt(masterChallan.driver_handovers_pkr)}`} valueClassName="text-[#1e293b]" />
-                  <FleetStat label={t('mv.driverCashFloatLabel')} value={`₨${fmt(masterChallan.driver_cash_float_pkr)}`} valueClassName={masterChallan.driver_cash_float_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'} />
-                  <FleetStat label={t('mv.netResultLabel')} value={`₨${fmt(masterChallan.net_result_pkr)}`} valueClassName={masterChallan.net_result_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
-                </FleetKpiRow>
+                {/* P1c, 2026-12-24: same owner-only money the handover
+                    form below already gates -- driver advances/handovers/
+                    cash-float/net-result are fleet finances, not
+                    something a terminal_staff stop desk needs to see. */}
+                {isOwner && (
+                  <FleetKpiRow className="mt-1">
+                    <FleetStat label={t('mv.driverAdvancesLabel')} value={`₨${fmt(masterChallan.driver_advances_pkr)}`} valueClassName="text-[#1e293b]" />
+                    <FleetStat label={t('mv.driverHandoversLabel')} value={`₨${fmt(masterChallan.driver_handovers_pkr)}`} valueClassName="text-[#1e293b]" />
+                    <FleetStat label={t('mv.driverCashFloatLabel')} value={`₨${fmt(masterChallan.driver_cash_float_pkr)}`} valueClassName={masterChallan.driver_cash_float_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'} />
+                    <FleetStat label={t('mv.netResultLabel')} value={`₨${fmt(masterChallan.net_result_pkr)}`} valueClassName={masterChallan.net_result_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+                  </FleetKpiRow>
+                )}
                 {isOwner && (
                   showHandoverForm ? (
                     <div className="flex flex-col gap-2 mt-1 pt-2 border-t border-[#f1f5f9]">

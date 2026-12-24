@@ -30,6 +30,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
 import type { MapPin } from '@/components/shared/LeafletMap'
+import { formatMinutesDuration } from '@/lib/urduFormat'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -88,8 +89,13 @@ function minutesAgo(iso: string | null): number | null {
   if (!iso) return null
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
 }
+// P29a, 2026-12-24: getHours() reads the device/server's own local time —
+// a server-rendered request in UTC (or any browser outside Pakistan) said
+// "صبح بخیر" at 1 PM Karachi time. Same Asia/Karachi reference every
+// other time comparison in this file already uses (minutesUntilDeparture
+// above).
 function greetingKey(): string {
-  const h = new Date().getHours()
+  const h = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' })).getHours()
   return h < 12 ? 'mv.goodMorningGreeting' : h < 17 ? 'mv.goodAfternoonGreeting' : 'mv.goodEveningGreeting'
 }
 function firstName(fullName: string): string { return fullName.split(' ')[0] }
@@ -387,7 +393,10 @@ export default function FleetDashboardPage() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
-            {t(greetingKey())}{user?.full_name ? `, ${firstName(user.full_name)}` : ''} 👋
+            {/* P29b, 2026-12-24: an ASCII comma printed even in Urdu mode,
+                and the emoji had no way to be suppressed -- dropped
+                entirely per the fix list's ask. */}
+            {t(greetingKey())}{user?.full_name ? `${isUrdu ? '،' : ','} ${firstName(user.full_name)}` : ''}
           </h1>
           <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.operationalPositionForLabel')} {todayFormatted}.</p>
         </div>
@@ -477,7 +486,7 @@ export default function FleetDashboardPage() {
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-0.5">
                     <span className="px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num bg-[#FEF2F2] text-[#b91c1c]">
-                      {s.delay_minutes != null ? t('mv.delayedRouteAlertLabel').replace('{n}', String(s.delay_minutes)) : t(STATE_STYLE.waiting_at_destination.label)}
+                      {s.delay_minutes != null ? t('mv.delayedRouteAlertLabel').replace('{dur}', formatMinutesDuration(s.delay_minutes, t)) : t(STATE_STYLE.waiting_at_destination.label)}
                     </span>
                     {pctFull != null && <span className="font-sans text-[9.5px] text-[#94a3b8] ltr-num">{t('mv.pctFullLabel').replace('{n}', String(pctFull))}</span>}
                   </div>
@@ -646,17 +655,26 @@ export default function FleetDashboardPage() {
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
                       <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
+                      {/* P2, 2026-12-24: raw minutes ("370 منٹ") used to
+                          print straight through, even past an hour -- now
+                          hours+minutes like the board's own delay display. */}
                       {s.delay_minutes != null && (
                         <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
-                          {t('mv.delayedBadge').replace('{n}', String(s.delay_minutes))}{s.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
+                          {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(s.delay_minutes, t))}{s.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#f1f5f9]">
                     <span className="font-sans text-[11px] text-[#64748b] ltr-num">
-                      {fmtTime(s.departure_time)}{s.is_two_way && s.return_departure_time ? ` → ${fmtTime(s.return_departure_time)}` : ''}
-                      {s.return_wait_minutes ? ` · ${t('mv.scheduleWaitLabel')} ${s.return_wait_minutes}${t('mv.minutesSuffix')}` : ''}
+                      {/* P2, 2026-12-24: "2:00 PM → 3:00 PM" used to read
+                          as one continuous trip's start/end -- these are
+                          two separate legs (outbound departs, return
+                          departs after its own wait at the far end), so
+                          they're labeled instead of arrow-joined. */}
+                      {t('mv.departureShortLabel')} {fmtTime(s.departure_time)}
+                      {s.is_two_way && s.return_departure_time ? ` · ${t('mv.returnShortLabel')} ${fmtTime(s.return_departure_time)}` : ''}
+                      {s.return_wait_minutes ? ` · ${t('mv.scheduleWaitLabel')} ${formatMinutesDuration(s.return_wait_minutes, t)}` : ''}
                     </span>
                     <span className="font-sans text-[11px] font-semibold" style={{ color: s.covered_by_substitute ? '#b45309' : '#1e293b' }}>
                       {s.current_driver_name}{s.covered_by_substitute ? ` (${t('mv.scheduleSubstituteLabel')})` : ''}

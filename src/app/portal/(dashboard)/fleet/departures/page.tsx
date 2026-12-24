@@ -225,7 +225,9 @@ export default function FleetDeparturesBoardPage() {
                         <User size={11} className="shrink-0" /> <span className="truncate">{d.current_driver_name ?? '—'}</span>
                       </span>
                       <span className="font-sans text-[11px] text-[#64748b] shrink-0 flex items-center gap-1">
-                        <Users size={11} /> <span className="ltr-num" dir="auto">{seatsSold}/{d.total_seats ?? '—'}</span>
+                        {/* P3, 2026-12-24: a bare "0/32" gave no hint
+                            which number was which. */}
+                        <Users size={11} /> <span className="ltr-num" dir="auto">{seatsSold} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</span>
                       </span>
                     </div>
                     <div className="flex items-center justify-between mt-1 pt-2 border-t border-[#f1f5f9]">
@@ -278,7 +280,7 @@ export default function FleetDeparturesBoardPage() {
                         )}
                         {timeLeft == null && !showDelay && '—'}
                       </td>
-                      <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.seats_booked_count}/{d.total_seats ?? '—'}</td>
+                      <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.seats_booked_count} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">{d.current_driver_name ?? '—'}</td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>

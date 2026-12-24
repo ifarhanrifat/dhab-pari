@@ -8,7 +8,8 @@
 // Drivers, Vehicles, Bookings, Chalan, Expenses, Cash, Reports, Routes.
 
 import type { ReactNode } from 'react'
-import { Search } from 'lucide-react'
+import Link from 'next/link'
+import { Search, ShieldAlert } from 'lucide-react'
 
 type Tone = 'default' | 'danger' | 'warning'
 
@@ -140,5 +141,23 @@ export function FleetStatusPill({ tone, children, className = '' }: { tone: keyo
       style={{ background: PILL[tone].bg, color: PILL[tone].fg }}>
       <i className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />{children}
     </span>
+  )
+}
+
+/** P7, 2026-12-24: one shared "you can't see this" card — heading, a
+ * reason, and a back-to-the-board button — replacing the separate
+ * plain-text-only no-access copy that Expenses, Reports, Staff and
+ * Payment Approvals had each written on their own (no heading, no way
+ * back except the browser). */
+export function FleetNoAccess({ heading, reason, backHref = '/portal/fleet/departures', backLabel }: {
+  heading: ReactNode; reason: ReactNode; backHref?: string; backLabel: ReactNode
+}) {
+  return (
+    <div className="bg-white border border-[#e5e2d0] rounded-2xl flex flex-col items-center text-center gap-2 py-10 px-4">
+      <span className="w-10 h-10 rounded-full bg-[#FEF2F2] text-[#b91c1c] flex items-center justify-center"><ShieldAlert size={18} /></span>
+      <p className="font-sans text-[14px] font-bold text-[#1e293b]">{heading}</p>
+      <p className="font-sans text-[12.5px] text-[#64748b] max-w-[320px]">{reason}</p>
+      <Link href={backHref} className="mt-2 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12px] font-bold">{backLabel}</Link>
+    </div>
   )
 }

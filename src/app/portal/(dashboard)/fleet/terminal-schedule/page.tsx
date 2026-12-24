@@ -43,6 +43,9 @@ export default function FleetTerminalSchedulePage() {
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<ScheduleRow[]>([])
   const [searchQuery, setSearchQuery] = useState('')
+  // P4a, 2026-12-24: terminals used to sort plain A-Z (Peshawar — this
+  // staff's own terminal — turning up 6th). Own terminal pinned first.
+  const [myTerminalKey, setMyTerminalKey] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -50,8 +53,13 @@ export default function FleetTerminalSchedulePage() {
       const { data: mine } = await supabase.rpc('my_managed_fleet')
       const f = mine as { fleet_id: string } | null
       if (f) {
-        const { data } = await supabase.rpc('fleet_terminal_schedule', { p_fleet_id: f.fleet_id })
+        const [{ data }, { data: counterData }] = await Promise.all([
+          supabase.rpc('fleet_terminal_schedule', { p_fleet_id: f.fleet_id }),
+          supabase.rpc('my_counter'),
+        ])
         setRows((data ?? []) as ScheduleRow[])
+        const myCounter = counterData as { city: string; name: string | null } | null
+        setMyTerminalKey(myCounter ? `${myCounter.city}|${myCounter.name ?? ''}` : null)
       }
       setLoading(false)
     }
@@ -66,7 +74,11 @@ export default function FleetTerminalSchedulePage() {
     || r.terminal_city.toLowerCase().includes(q) || (r.terminal_name ?? '').toLowerCase().includes(q)
     || r.origin.toLowerCase().includes(q) || r.destination.toLowerCase().includes(q))
 
-  const terminalKeys = Array.from(new Set(filtered.map((r) => `${r.terminal_city}|${r.terminal_name ?? ''}`))).sort()
+  const terminalKeys = Array.from(new Set(filtered.map((r) => `${r.terminal_city}|${r.terminal_name ?? ''}`))).sort((a, b) => {
+    if (a === myTerminalKey) return -1
+    if (b === myTerminalKey) return 1
+    return a.localeCompare(b)
+  })
 
   return (
     <div className="flex flex-col gap-3">

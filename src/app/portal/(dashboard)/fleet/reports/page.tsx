@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Printer, BarChart3, SlidersHorizontal, Ticket } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { printNodeInPopup } from '@/lib/receiptExport'
@@ -145,7 +145,7 @@ export default function FleetReportsPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
-  if (!canSeeReports) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.reportsOwnerAccountantOnlyHint')}</p>
+  if (!canSeeReports) return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.reportsOwnerAccountantOnlyHint')} backLabel={t('mv.backToBoardBtn')} />
 
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex flex-col gap-3">

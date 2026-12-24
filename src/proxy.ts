@@ -322,8 +322,16 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
 
   if (pathname.startsWith('/portal')) {
     if (!user) {
+      // P26, 2026-12-24: this used to drop straight to a bare
+      // /portal/login with no memory of where the visitor was headed --
+      // a brand-new fleet-staff invite (dhabpari.com/portal/fleet/join,
+      // which lives behind this same gate) lost that destination
+      // entirely, so the login page below had no way to tell a fleet
+      // visitor apart from a donor one. Preserved as `next`, same param
+      // login/page.tsx already reads for its own post-login redirect.
       const url = request.nextUrl.clone()
       url.pathname = '/portal/login'
+      url.searchParams.set('next', pathname)
       return NextResponse.redirect(url)
     }
     if (!readCachedPortalOk(request, user.id)) {
@@ -331,6 +339,7 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
       if (!portalProfile) {
         const url = request.nextUrl.clone()
         url.pathname = '/portal/login'
+        url.searchParams.set('next', pathname)
         return NextResponse.redirect(url)
       }
       writeCachedPortalOk(supabaseResponse, user.id)

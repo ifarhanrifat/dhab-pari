@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { Fuel, FileImage, Plus, History } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { formatUrduDateShort } from '@/lib/urduFormat'
@@ -110,7 +110,7 @@ export default function FleetExpensesPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
-  if (isTerminalStaff) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.terminalStaffNoExpenseAccessHint')}</p>
+  if (isTerminalStaff) return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoExpenseAccessHint')} backLabel={t('mv.backToBoardBtn')} />
 
   return (
     <div className="flex flex-col gap-3">

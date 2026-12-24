@@ -47,6 +47,12 @@ function PortalLoginInner() {
   // Pledge on /projects/[id]) — both are just "starts with a single /".
   const next = searchParams.get('next')
   const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/portal'
+  // P26, 2026-12-24: a bus-staff invite landing here (via the proxy's
+  // auth gate, which now preserves `next` -- see src/proxy.ts) used to
+  // read "Donor & Consumer Portal", a donor/civic-page title that means
+  // nothing to them. Fleet staff only; donor/civic visitors (no `next`,
+  // or any other `next`) keep the exact title they've always had.
+  const isFleetBound = safeNext.startsWith('/portal/fleet')
 
   useEffect(() => {
     if (lockedUntil === 0) return
@@ -139,7 +145,7 @@ function PortalLoginInner() {
         <div className="w-14 h-14 rounded-full flex items-center justify-center text-white mb-4" style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
           <HeartHandshake size={26} />
         </div>
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t('p.portalTitle')}</h1>
+        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isFleetBound ? 'p.fleetPortalTitle' : 'p.portalTitle')}</h1>
         <p className="font-sans text-[15px] text-slate-500 mt-1">{committeeLabel}</p>
       </div>
 

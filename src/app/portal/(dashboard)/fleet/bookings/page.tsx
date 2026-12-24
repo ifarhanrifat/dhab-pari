@@ -550,7 +550,12 @@ export default function FleetBookingsPage() {
     !!staffContext?.is_owner || !staffContext?.counter_id || staffContext.counter_id === rowCounterId
 
   const recordBooking = async () => {
-    if (!routeId || !passengerName.trim() || !amount) { toast.error(t('mv.fillManualBookingError')); return }
+    // P6c, 2026-12-24: one generic "name and fare" message fired for all
+    // three cases, including a missing route -- it never actually said
+    // that out loud.
+    if (!routeId) { toast.error(t('mv.fillManualBookingErrorRoute')); return }
+    if (!passengerName.trim()) { toast.error(t('mv.fillManualBookingErrorName')); return }
+    if (!amount) { toast.error(t('mv.fillManualBookingErrorFare')); return }
     if (seating?.isVanKind && selectedSeats.length !== seats) { toast.error(t('mv.pickASeatError')); return }
     if (pickupMode === 'map' && (pickupLat == null || pickupLng == null)) { toast.error(t('mv.pickPickupPinError')); return }
     if (isReturn) {
@@ -1091,21 +1096,34 @@ export default function FleetBookingsPage() {
                 seat picker right alongside them, so "Add passenger
                 details" (moved below, auto-opening for 2+ seats) is the
                 natural next step once seats are actually chosen. */}
+            {/* P6a/P6d, 2026-12-24: the seat count and payment-method
+                boxes had no label at all, and the payment dropdown's
+                JazzCash option was hardcoded English even in Urdu mode. */}
             <div className="flex gap-2 mb-2">
-              <input type="number" min={1} max={seating?.totalSeats} value={seats} onChange={(e) => setSeats(Math.max(1, Number(e.target.value)))}
-                className="w-20 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-              <select value={method} onChange={(e) => setMethod(e.target.value)} className="flex-1 px-2 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]">
-                <option value="cash">{t('mv.paymentCash')}</option>
-                <option value="jazzcash">JazzCash</option>
-              </select>
+              <div className="w-20">
+                <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.seatsLabel')}</label>
+                <input type="number" min={1} max={seating?.totalSeats} value={seats} onChange={(e) => setSeats(Math.max(1, Number(e.target.value)))}
+                  className="w-20 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+              </div>
+              <div className="flex-1">
+                <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.paymentMethodLabel')}</label>
+                <select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full px-2 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]">
+                  <option value="cash">{t('mv.paymentCash')}</option>
+                  <option value="jazzcash">{t('pp.method.jazzcash')}</option>
+                </select>
+              </div>
             </div>
             {/* Item 6, 2026-12-24: this used to be placeholder-only --
                 an untouched field submitted as a ₨0 fare. Now prefilled
                 for real (see the netSuggestedFare effect above); a
                 staffer can still change it, but a real difference now
-                needs a reason, shown just below. */}
+                needs a reason, shown just below.
+                P6b, 2026-12-24: that same change had swapped this field's
+                placeholder to a generic "amount" key -- restored to the
+                fare-specific label, with a real <label> on top of it too. */}
+            <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.fareCollectedLabel')}</label>
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={t('mv.expenseAmountPlaceholder')}
+              placeholder={t('mv.fareCollectedLabel')}
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
             {fareIsOverridden && (
               <input value={fareOverrideReason} onChange={(e) => setFareOverrideReason(e.target.value)} placeholder={t('mv.fareOverrideReasonPlaceholder')}

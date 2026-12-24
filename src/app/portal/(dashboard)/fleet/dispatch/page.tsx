@@ -228,19 +228,11 @@ export default function FleetDispatchPage() {
         )}
       </FleetPanel>
 
-      {/* 2026-11-18: the mockup's 3 explainer cards — Driver duty rule
-          reuses the exact real text already shipped on the Staff page
-          (no new content needed); Dispatch checklist is read-only and
-          backed by real data, not fabricated checkboxes; Return trip
-          link points at the EXISTING two-way/return-leg setup in the
-          real route editor rather than a fake "linked return" modal. */}
-      <FleetPanel>
-        <FleetPanelHead icon={<Repeat2 size={14} />} title={t('mv.dutyComplianceHeading')} />
-        <FleetPanelBody>
-          <p className="font-sans text-[11px] text-[#64748b] leading-relaxed">{t('mv.dutyRuleExplainer')}</p>
-          <Link href="/portal/fleet/staff" className="font-sans text-[11px] font-semibold text-[#166534] mt-2 inline-block">{t('mv.fleetStaffHeading')} →</Link>
-        </FleetPanelBody>
-      </FleetPanel>
+      {/* P23, 2026-12-24: this panel only ever held the duty-rule
+          developer-note text (see staff/page.tsx) and a link back to
+          the Staff page -- removed along with the note per Rizwan's
+          call rather than leaving an empty card; dispatch checklist and
+          return-trip cards below are unaffected (real data, kept). */}
 
       <FleetPanel>
         <FleetPanelHead title={t('mv.dispatchChecklistHeading')} description={t('mv.panelDesc.dispatchChecklist')} />

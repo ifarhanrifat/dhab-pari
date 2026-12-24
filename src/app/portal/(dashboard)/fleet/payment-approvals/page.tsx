@@ -36,6 +36,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
+import { FleetNoAccess } from '@/components/portal/FleetPanel'
 
 interface Claim {
   kind: 'ride_booking' | 'monthly_subscription'
@@ -141,7 +142,7 @@ export default function FleetPaymentApprovalsPage() {
     return (
       <div className="tr-shell flex flex-col gap-3">
         {header}
-        <p className="font-sans text-[13px] text-[#64748b] text-center py-8">{t('pa.ownerAccountantOnlyHint')}</p>
+        <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('pa.ownerAccountantOnlyHint')} backLabel={t('mv.backToBoardBtn')} />
       </div>
     )
   }

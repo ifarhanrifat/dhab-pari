@@ -285,7 +285,10 @@ const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/flee
 // it's now gated to owner/fleet_manager only and shows terminal_staff a
 // no-access message with nothing useful on it; their real landing page
 // is /portal/fleet/departures, already in this set.
-const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet/terminal-schedule', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash'])
+// P1a, 2026-12-24: terminal staff use the chalan (stop-desk handover)
+// screen every shift -- it was simply missing from this allow-list, so
+// the only nav item left to reach it was the owner-only menu.
+const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet/terminal-schedule', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash', '/portal/fleet/chalan'])
 const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/cash', '/portal/fleet/expenses', '/portal/fleet/reports', '/portal/fleet/bookings'])
 // 2026-12-23: second fix-list item 2 -- portal_sidebar_badges() buckets
 // notifications by split_part(link, '/', 2), which collapses every
