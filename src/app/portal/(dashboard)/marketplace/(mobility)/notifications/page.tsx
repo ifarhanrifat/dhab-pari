@@ -22,12 +22,17 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 
 interface Notification { id: string; title: string; title_ur: string | null; body: string | null; body_ur: string | null; link: string | null; is_read: boolean; created_at: string }
 
+// P14, 2026-12-24: "22گھ"/"1د" -- a bare number glued to a one-letter
+// Urdu abbreviation read as a typo, not a unit. Spelled-out unit word
+// (same dr.*Unit keys formatMinutesDuration-style helpers already use
+// elsewhere) plus one shared "{time} ago" template.
 function timeAgo(iso: string, t: (k: string, f?: string) => string) {
   const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
   if (secs < 60) return t('g.justNow', 'just now')
-  if (secs < 3600) return `${Math.floor(secs / 60)}${t('g.minutesShort', 'm')}`
-  if (secs < 86400) return `${Math.floor(secs / 3600)}${t('g.hoursShort', 'h')}`
-  return `${Math.floor(secs / 86400)}${t('g.daysShort', 'd')}`
+  const unit = secs < 3600 ? `${Math.floor(secs / 60)} ${t('dr.minUnit')}`
+    : secs < 86400 ? `${Math.floor(secs / 3600)} ${t('dr.hoursUnit')}`
+    : `${Math.floor(secs / 86400)} ${t('dr.daysUnit')}`
+  return t('g.timeAgoSuffix').replace('{time}', unit)
 }
 
 export default function MarketplaceNotificationsPage() {
