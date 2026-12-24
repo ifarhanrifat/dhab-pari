@@ -55,4 +55,19 @@ test.describe('terminal staff (qastaffpeshawar)', () => {
       'terminal_staff__expenses-blocked'
     )
   })
+
+  // 1160-item-0: at phone width, the bookings page's trip picker must be
+  // scoped to GT Road Terminal's own 3 Peshawar→Karachi routes (not the
+  // fleet's Multan→Lahore or Rawalpindi→Karachi routes), and the new
+  // phone-only "نئی بکنگ" button must be present.
+  test('phone width: new-booking button and own-counter-only trip list', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectPageLoadsCleanly(page, '/portal/fleet/bookings', 'terminal_staff__bookings-phone-width')
+    const body = await page.textContent('body')
+    expect(body, 'phone-only new-booking button should be present').toContain('نئی بکنگ')
+    expect(body, "own counter's Peshawar→Karachi route should be visible").toContain('Peshawar')
+    expect(body, 'another terminal\'s route (Multan→Lahore) must not be visible').not.toContain('Multan')
+    expect(body, 'another terminal\'s route (Rawalpindi→Karachi) must not be visible').not.toContain('Rawalpindi')
+  })
 })
