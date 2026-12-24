@@ -438,14 +438,21 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // InGroupNote), exactly as before.
     toast.success(t('mp.bookingPlacedToast'))
     const boardStop = boardStopId ? stops.find((s) => s.id === boardStopId) : null
-    const bookedData = placed as { booking_id: string; ticket_no: string }
+    const bookedData = placed as { booking_id: string; ticket_no: string; status: string }
     setTicketView({
       bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, ticketNo: bookedData.ticket_no,
       origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
       destination: isUrdu && route.destination_ur ? route.destination_ur : route.destination,
       travelDate, departureTime: route.departure_time, seats, seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: total,
       boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
-      paymentConfirmed: false, isPerOrder, passengerName: passengerName.trim() || null,
+      // 2.1, Dec 24 review: this used to be hardcoded false regardless
+      // of the booking's real outcome -- submit() always books
+      // pay_at_boarding, which place_ride_booking confirms immediately
+      // (seat_accepted_at set server-side), so this sheet showed
+      // "awaiting driver confirmation" with a locked QR for a seat
+      // "My Bookings" correctly showed as already confirmed, for the
+      // exact same booking.
+      paymentConfirmed: bookedData.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
     })
     setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile('')
     loadMyBookings()

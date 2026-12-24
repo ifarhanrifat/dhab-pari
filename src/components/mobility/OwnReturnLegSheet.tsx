@@ -161,13 +161,19 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
     // real original purpose: one rider grabbing one freed seat) — a
     // multi-seat pick here just calls it once per seat, same as
     // multiple independent riders would.
-    type BookResult = { booking_id: string; ticket_no: string; total: number }
+    type BookResult = { booking_id: string; ticket_no: string; total: number; status: string }
     let lastResult: BookResult | null = null
     const ticketNos: string[] = []
     for (let i = 0; i < seatsWanted; i++) {
+      // 2.1, Dec 24 review: an ordinary advance return seat is the same
+      // no-escrow, pay-at-boarding fare place_ride_booking already uses
+      // (Dec 23, item 6) -- book_standalone_return_seat now confirms it
+      // instantly too, so this always passes 'pay_at_boarding', not the
+      // old isPerOrder-vs-null distinction (which never meant anything
+      // here -- the RPC never branched on it for status).
       const { data, error } = await supabase.rpc('book_standalone_return_seat', {
         p_route_id: route.id, p_travel_date: travelDate, p_board_stop_id: boardStopId,
-        p_method: isPerOrder ? 'direct' : null, p_proof_url: null,
+        p_method: 'pay_at_boarding', p_proof_url: null,
         p_seat_number: isSeatNumbered ? selectedSeats[i] : null,
         p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
         p_trip_group_id: tripGroupId ?? null,
@@ -185,7 +191,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
       destination: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
       travelDate, departureTime: route.return_departure_time, seats: seatsWanted,
       seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: lastResult.total * seatsWanted,
-      paymentConfirmed: false, isPerOrder, passengerName: passengerName.trim() || null,
+      paymentConfirmed: lastResult.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
     })
     onBooked?.()
   }

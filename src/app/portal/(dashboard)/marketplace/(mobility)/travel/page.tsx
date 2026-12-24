@@ -320,7 +320,7 @@ export default function MobilityHomePage() {
   const bookRideHome = async (r: GoHomeResult) => {
     setBookingId(r.id)
     const { data, error } = r.kind === 'route'
-      ? await supabase.rpc('book_standalone_return_seat', { p_route_id: r.id, p_travel_date: r.travel_date, p_method: 'cash' })
+      ? await supabase.rpc('book_standalone_return_seat', { p_route_id: r.id, p_travel_date: r.travel_date, p_method: 'pay_at_boarding' })
       : r.kind === 'trip'
       ? await supabase.rpc('book_trip_return_only_seat', { p_trip_offer_id: r.id })
       : await supabase.rpc('book_rental_return_seat', { p_offer_id: r.id })

@@ -34,6 +34,29 @@ interface BookingRow {
   status: string; travel_date: string; seats: number; total_amount_pkr: number; payment_method: string | null
   origin: string; destination: string; owner_name: string
 }
+// Dec 24 review, order 2 (2.1): this tab showed raw DB codes
+// ('no_show', 'pay_at_boarding') straight to admin staff instead of a
+// translated label -- these two map the real status/announced_method
+// values (both tables' CHECK constraints, confirmed live) to i18n keys.
+function bookingStatusKey(status: string): string {
+  switch (status) {
+    case 'confirmed': return 'th.bookingStatusConfirmed'
+    case 'cancelled': return 'th.bookingStatusCancelled'
+    case 'rejected': return 'th.bookingStatusRejected'
+    case 'no_show': return 'th.bookingStatusNoShow'
+    default: return 'th.bookingStatusPending' // 'announced'
+  }
+}
+function paymentMethodKey(method: string): string {
+  switch (method) {
+    case 'pay_at_boarding': return 'th.paymentMethodPayAtBoarding'
+    case 'bank': return 'th.paymentMethodBank'
+    case 'easypaisa': return 'th.paymentMethodEasypaisa'
+    case 'jazzcash': return 'th.paymentMethodJazzcash'
+    case 'direct': return 'th.paymentMethodDirect'
+    default: return 'th.paymentMethodCash'
+  }
+}
 interface Passenger { id: string; source: 'manual' | 'app'; passenger_name: string; seats: number; amount: number; boarded_at: string | null; dropped_off_at: string | null }
 interface Luggage { id: string; sender_name: string; receiver_name: string; fare_pkr: number; status: string; loaded_at: string | null; delivered_at: string | null }
 interface DriverEntry { owner_name: string; reason: string; created_at: string | null; ended_at?: string | null }
@@ -292,7 +315,7 @@ export default function AdminTripHistoryPage() {
               <option value="">{t('th.bookingStatusAll')}</option>
               <option value="confirmed">{t('th.bookingStatusConfirmed')}</option>
               <option value="cancelled">{t('th.bookingStatusCancelled')}</option>
-              <option value="pending">{t('th.bookingStatusPending')}</option>
+              <option value="announced">{t('th.bookingStatusPending')}</option>
               <option value="no_show">{t('th.bookingStatusNoShow')}</option>
             </select>
             <button onClick={searchBookings} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary whitespace-nowrap">{t('th.searchBtn')}</button>
@@ -312,16 +335,16 @@ export default function AdminTripHistoryPage() {
                     </p>
                     <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{b.origin} → {b.destination} · {b.owner_name}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">
-                      {b.travel_date} · {b.seats} {t('mk.seatsLabel')} · <span className="ltr-num">{formatPkr(b.total_amount_pkr)}</span>{b.payment_method ? ` · ${b.payment_method}` : ''}
+                      {b.travel_date} · {b.seats} {t('mk.seatsLabel')} · <span className="ltr-num">{formatPkr(b.total_amount_pkr)}</span>{b.payment_method ? ` · ${t(paymentMethodKey(b.payment_method))}` : ''}
                       {b.ticket_no ? <span className="ltr-num"> · #{b.ticket_no}</span> : null}
                     </p>
                   </div>
                   <div className="shrink-0 flex items-center gap-2">
                     <span className={`status-pill ${
                       b.status === 'confirmed' ? 'status-pill-success'
-                        : b.status === 'cancelled' ? 'status-pill-error'
+                        : (b.status === 'cancelled' || b.status === 'rejected' || b.status === 'no_show') ? 'status-pill-error'
                         : 'status-pill-neutral'}`}>
-                      {b.status}
+                      {t(bookingStatusKey(b.status))}
                     </span>
                     {b.status !== 'cancelled' && (
                       <button onClick={() => cancelBooking(b)} disabled={cancelingId === b.id} className="text-[11px] font-bold text-red-600 cursor-pointer disabled:opacity-50 flex items-center gap-1">
