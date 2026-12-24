@@ -39,7 +39,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityServiceTile } from '@/components/mobility/MobilityServiceTile'
 import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/LocationPickerSheet'
-import { TravelResultsPanel } from '@/app/portal/(dashboard)/marketplace/(mobility)/results/page'
+import { TravelResultsPanel } from '@/components/mobility/TravelResultsPanel'
 import type { MapPin as LeafletPin } from '@/components/shared/LeafletMap'
 import { SITE } from '@/lib/constants'
 
