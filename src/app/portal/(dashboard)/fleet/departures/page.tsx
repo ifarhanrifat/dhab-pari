@@ -211,7 +211,7 @@ export default function FleetDeparturesBoardPage() {
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                         {showDelay && (
                           <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
-                            {t('mv.delayedBadge').replace('{n}', String(d.delay_minutes))}{d.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
+                            {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(d.delay_minutes!, t))}{d.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
                           </span>
                         )}
                       </div>
@@ -236,10 +236,14 @@ export default function FleetDeparturesBoardPage() {
                         {timeLeft != null && timeLeft > 0 && <span>{t('mv.departsInLabel').replace('{n}', formatMinutesDuration(timeLeft, t))}</span>}
                         {d.boarded_count > 0 && <span>{timeLeft != null && timeLeft > 0 ? ' · ' : ''}{t('mv.boardedCountLabel')} <span className="ltr-num" dir="auto">{d.boarded_count}</span></span>}
                       </span>
-                      <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
-                        className="min-h-[44px] flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
-                        <Ticket size={12} /> {t('mv.sellBoardBtn')}
-                      </Link>
+                      {/* 2.5, Dec 24 review: a not_run departure is over
+                          -- nothing left to sell or board. */}
+                      {d.state !== 'not_run' && (
+                        <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
+                          className="min-h-[44px] flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+                          <Ticket size={12} /> {t('mv.sellBoardBtn')}
+                        </Link>
+                      )}
                     </div>
                   </div>
                 )
@@ -276,7 +280,7 @@ export default function FleetDeparturesBoardPage() {
                         {timeLeft != null && timeLeft > 0 && <span className="ltr-num" dir="auto">{formatMinutesDuration(timeLeft, t)}</span>}
                         {showDelay && (
                           <span className="ms-1.5 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold ltr-num">
-                            {t('mv.delayedBadge').replace('{n}', String(d.delay_minutes))}
+                            {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(d.delay_minutes!, t))}
                           </span>
                         )}
                         {timeLeft == null && !showDelay && '—'}
@@ -287,10 +291,12 @@ export default function FleetDeparturesBoardPage() {
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
-                          className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
-                          <Ticket size={12} /> {t('mv.sellBoardBtn')}
-                        </Link>
+                        {d.state !== 'not_run' && (
+                          <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
+                            className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+                            <Ticket size={12} /> {t('mv.sellBoardBtn')}
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   )

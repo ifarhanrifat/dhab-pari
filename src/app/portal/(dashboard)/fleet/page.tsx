@@ -42,6 +42,7 @@ interface ScheduleCard {
   is_two_way: boolean; days_of_week: number[]; return_days_of_week: number[] | null; runs_today: boolean; state: string
   current_driver_name: string; covered_by_substitute: boolean
   delay_minutes: number | null; delay_note: string | null; delay_auto_detected: boolean; total_seats: number | null
+  not_run_reason: string | null
   // 941: today's driver-readiness signal (checked in at their home
   // terminal yet?) — the real gap: this "Today's Schedule" card's own
   // state only ever changes once a run has already started, so there
@@ -170,6 +171,9 @@ export default function FleetDashboardPage() {
   const [delayMinutesInput, setDelayMinutesInput] = useState('')
   const [delayNoteInput, setDelayNoteInput] = useState('')
   const [savingDelay, setSavingDelay] = useState(false)
+  const [notRunRouteId, setNotRunRouteId] = useState<string | null>(null)
+  const [notRunReasonInput, setNotRunReasonInput] = useState('')
+  const [savingNotRun, setSavingNotRun] = useState(false)
 
   const loadSchedule = async (fid: string, date: string) => {
     const { data: sched } = await supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: fid, p_date: date })
@@ -339,6 +343,30 @@ export default function FleetDashboardPage() {
     setSavingDelay(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.delayClearedToast'))
+    if (fleetId) loadSchedule(fleetId, scheduleDate)
+  }
+
+  // 2.5, Dec 24 review: lets a fleet manager/owner report "this one
+  // isn't coming" immediately, instead of waiting for
+  // run_ghost_departure_sweep's 6h stale ceiling to promote it on its
+  // own -- same permission gate as the delay editor above.
+  const openNotRun = (s: ScheduleCard) => { setNotRunRouteId(s.route_id); setNotRunReasonInput('') }
+  const saveNotRun = async (s: ScheduleCard) => {
+    if (!notRunReasonInput.trim()) { toast.error(t('mv.markNotRunReasonRequiredHint')); return }
+    setSavingNotRun(true)
+    const { error } = await supabase.rpc('mark_route_not_run', { p_route_id: s.route_id, p_travel_date: scheduleDate, p_reason: notRunReasonInput.trim() })
+    setSavingNotRun(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.notRunMarkedToast'))
+    setNotRunRouteId(null)
+    if (fleetId) loadSchedule(fleetId, scheduleDate)
+  }
+  const clearNotRun = async (s: ScheduleCard) => {
+    setSavingNotRun(true)
+    const { error } = await supabase.rpc('clear_route_not_run', { p_route_id: s.route_id, p_travel_date: scheduleDate })
+    setSavingNotRun(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.notRunClearedToast'))
     if (fleetId) loadSchedule(fleetId, scheduleDate)
   }
 
@@ -779,6 +807,36 @@ export default function FleetDashboardPage() {
                         ) : (
                           <button onClick={() => openDelay(s)} className="text-[11px] font-sans font-semibold text-[#b91c1c] cursor-pointer">
                             {t('mv.markDelayedBtn')}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  )}
+                  {canManageFleetOps && !editing && s.is_active && s.runs_today
+                    && (s.state === 'not_started' || s.state === 'ghost_delayed' || s.state === 'not_run') && (
+                    notRunRouteId === s.route_id ? (
+                      <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-1.5">
+                        <input value={notRunReasonInput} onChange={(e) => setNotRunReasonInput(e.target.value)} placeholder={t('mv.markNotRunReasonPlaceholder')}
+                          className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
+                        <div className="flex gap-2">
+                          <button onClick={() => saveNotRun(s)} disabled={savingNotRun || !notRunReasonInput.trim()} className="flex-1 py-1.5 rounded-lg bg-[#1f2937] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                            {savingNotRun ? t('action.saving') : t('mv.markNotRunBtn')}
+                          </button>
+                          <button onClick={() => setNotRunRouteId(null)} className="flex-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-1">
+                        {s.state === 'not_run' ? (
+                          <>
+                            {s.not_run_reason && <p className="font-sans text-[11px] text-[#64748b]">{s.not_run_reason}</p>}
+                            <button onClick={() => clearNotRun(s)} disabled={savingNotRun} className="self-start text-[11px] font-sans font-semibold text-[#166534] cursor-pointer disabled:opacity-50">
+                              {t('mv.clearNotRunBtn')}
+                            </button>
+                          </>
+                        ) : (
+                          <button onClick={() => openNotRun(s)} className="self-start text-[11px] font-sans font-semibold text-[#1f2937] cursor-pointer">
+                            {t('mv.markNotRunBtn')}
                           </button>
                         )}
                       </div>

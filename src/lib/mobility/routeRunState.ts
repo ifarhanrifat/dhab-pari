@@ -7,7 +7,7 @@
 // the road" while the overview (built straight off this same enum)
 // correctly showed 0. One shared table now backs all three.
 export type RouteRunState =
-  | 'not_scheduled_today' | 'not_started' | 'ghost_delayed'
+  | 'not_scheduled_today' | 'not_started' | 'ghost_delayed' | 'not_run'
   | 'outbound_in_progress' | 'waiting_at_destination' | 'return_in_progress'
   | 'completed_today' | 'closed'
 
@@ -15,6 +15,12 @@ export const ROUTE_RUN_STATE_STYLE: Record<string, { label: string; bg: string; 
   not_scheduled_today: { label: 'mv.scheduleNotScheduledToday', bg: '#F1F5F9', fg: '#94a3b8' },
   not_started: { label: 'mv.scheduleNotStarted', bg: '#F1F5F9', fg: '#64748b' },
   ghost_delayed: { label: 'mv.scheduleGhostDelayed', bg: '#FEF2F2', fg: '#b91c1c' },
+  // 2.5, Dec 24 review: the terminal "this departure is over" state --
+  // run_ghost_departure_sweep promotes a route here once it's past
+  // ghost_departure_stale_ceiling_minutes with no driver activity,
+  // instead of freezing ghost_delayed's delay_minutes forever; an
+  // owner/manager can also set it directly via mark_route_not_run.
+  not_run: { label: 'mv.scheduleNotRun', bg: '#1f2937', fg: '#f9fafb' },
   outbound_in_progress: { label: 'mv.scheduleOutboundInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
   waiting_at_destination: { label: 'mv.scheduleWaitingAtDestination', bg: '#FFFBEB', fg: '#b45309' },
   return_in_progress: { label: 'mv.scheduleReturnInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },

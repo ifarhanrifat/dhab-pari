@@ -36,7 +36,7 @@ interface FleetRow { id: string; name: string }
 interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null }
 interface RouteRow { id: string; vehicle_id: string; is_active: boolean }
 interface BookingRow { id: string; route_id: string }
-interface StaleRoute { route_id: string; origin: string; destination: string; departure_time: string; owner_name: string }
+interface StaleRoute { route_id: string; vehicle_id: string; origin: string; destination: string; departure_time: string; owner_name: string }
 interface DocAlert { vehicle_id: string; document_type: string; expiry_date: string; status: 'expired' | 'expiring_soon' | 'valid' }
 interface RouteRun { id: string; route_id: string; started_at: string; ended_at: string | null }
 interface FleetTableRow { id: string; name: string; vehicleCount: number; activeRouteCount: number; bookingsToday: number; openIssues: number }
@@ -160,7 +160,7 @@ export default function AdminTransportOverviewPage() {
         id: `doc-${d.vehicle_id}-${d.document_type}`,
         icon: FileWarning,
         text: (expired ? t('ato.docExpiredText') : t('ato.docExpiringText')).replace('{vehicle}', label).replace('{doc}', d.document_type),
-        href: '/admin/vehicles',
+        href: `/admin/vehicles?vehicle=${d.vehicle_id}`,
         tone: (expired ? 'error' : 'warning') as 'error' | 'warning',
       }
     }),
@@ -168,7 +168,11 @@ export default function AdminTransportOverviewPage() {
       id: `stale-${s.route_id}`,
       icon: ShieldAlert,
       text: t('ato.staleRouteText').replace('{origin}', s.origin).replace('{destination}', s.destination).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)),
-      href: '/admin/trip-history',
+      // 2.5, Dec 24 review: a route that never ran has no run row, so
+      // /admin/trip-history (a past-runs list, no filter support
+      // anyway) was the wrong destination -- the per-vehicle panel can
+      // actually show and act on this route.
+      href: `/admin/vehicles?vehicle=${s.vehicle_id}`,
       tone: 'warning' as const,
     })),
   ]

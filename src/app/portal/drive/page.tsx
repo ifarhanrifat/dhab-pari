@@ -382,6 +382,7 @@ function DriveOperationsPageInner() {
   // fine; this was purely a missing frontend action, not a backend gate.
   const [startingRoute, setStartingRoute] = useState(false)
   const [startStakeInfo, setStartStakeInfo] = useState<{ applies: boolean; stake_pkr: number; balance_pkr: number; can_afford: boolean } | null>(null)
+  const [routeLateness, setRouteLateness] = useState<{ state: string; delay_minutes: number | null; not_run_reason: string | null } | null>(null)
 
   // Trip-scoped chat (938) — a new, route+date-scoped chat, separate
   // from the village-carpool system's route_chat_messages (deliberately
@@ -982,6 +983,20 @@ function DriveOperationsPageInner() {
     supabase.rpc('vehicle_ride_stake_info', { p_vehicle_id: vehicleId }).then(({ data: s }) => setStartStakeInfo(s ?? null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, routes, chalan?.run_started_at, chalan?.run_ended_at])
+
+  // 2.5, Dec 24 review: "the 2 PM trip still offered start trip at 7:30
+  // PM" -- this screen never showed how late a not-yet-started trip
+  // already was, or that it had been marked not run. Reuses
+  // fleet_vehicle_schedule (the same source dispatch/overview/
+  // departures already read) rather than a second lateness query.
+  useEffect(() => {
+    if (!fleetId || !routeId || (chalan?.run_started_at && !chalan?.run_ended_at)) { setRouteLateness(null); return }
+    supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: fleetId }).then(({ data }) => {
+      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null }[] | null)?.find((r) => r.route_id === routeId)
+      setRouteLateness(row ? { state: row.state, delay_minutes: row.delay_minutes, not_run_reason: row.not_run_reason } : null)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fleetId, routeId, chalan?.run_started_at, chalan?.run_ended_at])
 
   // ─── Attendance ─────────────────────────────────────────────────────
   const doCheckIn = () => {
@@ -2220,12 +2235,21 @@ function DriveOperationsPageInner() {
                 </button>
               ) : (
                 <div className="flex flex-col gap-1.5">
+                  {routeLateness?.state === 'not_run' ? (
+                    <p className="font-sans text-[10.5px] rounded-lg px-2 py-1.5 bg-[#1f2937] text-white font-semibold">
+                      {t('mv.scheduleNotRun')}{routeLateness.not_run_reason ? ` — ${routeLateness.not_run_reason}` : ''}
+                    </p>
+                  ) : routeLateness?.delay_minutes != null && (
+                    <p className="font-sans text-[10.5px] rounded-lg px-2 py-1 bg-rose-50 text-rose-700 font-semibold">
+                      {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(routeLateness.delay_minutes, t))}
+                    </p>
+                  )}
                   {startStakeInfo?.applies && (
                     <p className={`font-sans text-[10.5px] rounded-lg px-2 py-1 ${startStakeInfo.can_afford ? 'bg-white border border-[#e5e2d0] text-[#64748b]' : 'bg-rose-50 text-rose-700 font-semibold'}`}>
                       {t('mv.startingStakeNote').replace('{stake}', String(startStakeInfo.stake_pkr)).replace('{balance}', String(Math.round(startStakeInfo.balance_pkr)))}
                     </p>
                   )}
-                  <button onClick={startRoute} disabled={startingRoute || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                  <button onClick={startRoute} disabled={startingRoute || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
                     className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
                     <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
                   </button>
