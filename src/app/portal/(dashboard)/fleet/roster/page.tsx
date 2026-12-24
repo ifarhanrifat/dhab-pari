@@ -39,7 +39,14 @@ interface RosterRow {
   vehicle_number: string | null; vehicle_type: string; the_date: string
   driver_fleet_staff_id: string | null; driver_name: string | null; via: string
   is_override: boolean; override_note: string | null; driver_on_leave: boolean
+  duty_hours: number
 }
+// 2.7, Dec 24 review: "offer a second driver for trips over 12 hours"
+// -- a soft nudge, not a hard rule (there's no relief-driver field to
+// assign one into), since one driver legitimately *can* cover a long
+// duty; this just makes the long-haul cases visible in the one place
+// an owner is already reassigning a driver.
+const LONG_DUTY_HOURS = 12
 interface LeaveRow { fleet_staff_id: string; driver_name: string; leave_date: string; reason: string | null }
 interface DriverOption { id: string; full_name: string }
 
@@ -310,9 +317,11 @@ export default function FleetRosterPage() {
                       </span>
                       {r.driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                       {r.is_override && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.rosterOverrideBadge')}</span>}
+                      {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold ltr-num">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
                     </div>
                     {reassignKey === key ? (
                       <div className="flex flex-col gap-1.5 mt-2 pt-2 border-t border-[#f1f5f9]">
+                        {r.duty_hours > LONG_DUTY_HOURS && <p className="font-sans text-[11px] text-[#b45309] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2 py-1.5">{t('mv.rosterSecondDriverHint').replace('{hours}', String(r.duty_hours))}</p>}
                         <select value={reassignDriver} onChange={(e) => setReassignDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                           <option value="">{t('mv.rosterMarkNeedsCoverOption')}</option>
                           {drivers.map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}</option>)}
