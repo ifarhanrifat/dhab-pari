@@ -269,7 +269,13 @@ export default function FleetCashPage() {
           panel the Dashboard's own "Details" link already promised
           landing here — a real dead-end link until now. Both reuse
           fleet_collection_channels (902), already fetched elsewhere. */}
-      {channels && channels.total_pkr > 0 && (
+      {/* 2026-12-24: these two "cash in hand" tiles are all-time running
+          balances, unrelated to channels.total_pkr (today's flow) — used
+          to be gated on today's total being non-zero, which hid a real
+          non-zero balance on any day with no fresh bookings yet. Shown
+          whenever channels has loaded at all, regardless of today's
+          total. */}
+      {channels && (
         <div className="grid grid-cols-2 gap-2">
           <FleetStat label={t('mv.grossTodayLabel')} value={`₨${fmt(channels.total_pkr)}`} />
           <FleetStat label={t('mv.channelOnlineLabel')} value={`₨${fmt(channels.online_pkr)}`} />
