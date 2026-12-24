@@ -67,6 +67,9 @@ interface FoundBooking {
   // picker, and a label to show without a second round trip.
   board_stop_id: string | null; board_stop_label: string | null
   alight_stop_id: string | null; alight_stop_label: string | null
+  // Item 8, 2026-12-24: so a reprint can show the same discount a fresh
+  // ticket would — only manual (counter) bookings ever carry a discount.
+  discount_pct: number | null; discount_value: number | null
 }
 // 2026-11-17: booking wizard Phase A — the reference computes a real
 // suggested fare per passenger type (Adult/Child/Infant-own-seat all
@@ -207,6 +210,13 @@ export default function FleetBookingsPage() {
   // own filter options (All/Confirmed/Unconfirmed/Cancelled) map to
   // dhab-pari's real statuses as all/confirmed/pending/cancelled.
   const [statusFilter, setStatusFilter] = useState('all')
+  // Item 7, 2026-12-24: real gap — this list had no trip scope at all,
+  // so staff checking one departure's bookings saw every other bus's
+  // bookings for the day mixed in. Defaults to scoping to the route
+  // currently selected in the booking form above (which is how staff
+  // normally land here with a specific trip in mind); "All routes"
+  // stays available for a genuine cross-fleet name/mobile search.
+  const [tripOnly, setTripOnly] = useState(true)
   const [found, setFound] = useState<FoundBooking[]>([])
   const [searching, setSearching] = useState(false)
   const [rescheduling, setRescheduling] = useState<FoundBooking | null>(null)
@@ -430,13 +440,16 @@ export default function FleetBookingsPage() {
   const runSearch = async () => {
     if (!fleetId) return
     setSearching(true)
-    const { data, error } = await supabase.rpc('fleet_search_bookings', { p_fleet_id: fleetId, p_query: searchQuery || null, p_travel_date: searchDate || null, p_status: statusFilter })
+    const { data, error } = await supabase.rpc('fleet_search_bookings', {
+      p_fleet_id: fleetId, p_query: searchQuery || null, p_travel_date: searchDate || null, p_status: statusFilter,
+      p_route_id: tripOnly && routeId ? routeId : null,
+    })
     setSearching(false)
     if (error) { toast.error(friendlyError(error)); return }
     setFound((data ?? []) as FoundBooking[])
   }
 
-  useEffect(() => { if (fleetId) runSearch() }, [fleetId, searchDate, statusFilter]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fleetId) runSearch() }, [fleetId, searchDate, statusFilter, tripOnly, routeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real bug fixed, 2026-11-12: rescheduling used to carry the booking's
   // old seat numbers straight onto the new date with no visibility into
@@ -649,6 +662,24 @@ export default function FleetBookingsPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.boardedToast'))
     runSearch()
+  }
+
+  // Item 7, 2026-12-24: real gap — once the ticket popup from the
+  // booking form was closed, there was no way to see it again. Rebuilds
+  // the same ManualTicketData a fresh sale would, from fleet_search_
+  // bookings' own row -- best-effort on the fields it doesn't carry
+  // (pickup pin, return leg), since those aren't what "reprint this
+  // ticket" is actually asking to recover.
+  const reprintTicket = (b: FoundBooking) => {
+    const route = allRoutes.find((r) => r.id === b.route_id)
+    setPrintedTicket({
+      ticketNo: b.ticket_no ?? '', passengerName: b.passenger_name, passengerMobile: b.passenger_mobile,
+      emergencyContactPhone: b.emergency_contact_phone, origin: b.origin, destination: b.destination,
+      travelDate: b.travel_date, departureTime: route?.departure_time ?? null, seats: b.seats, seatNumbers: b.seat_numbers,
+      amountPkr: b.amount_pkr, ownerName: b.owner_name, vehicleNumber: b.vehicle_number, serviceCode: b.service_code,
+      boardStopLabel: b.board_stop_label, paymentMethod: b.payment_method ?? 'cash',
+      discountPct: b.discount_pct ?? undefined, discountValue: b.discount_value ?? undefined, returnLeg: null,
+    })
   }
 
   // 2026-11-17: booking wizard Phase A — the reference's ticket has
@@ -1282,6 +1313,13 @@ export default function FleetBookingsPage() {
             <option value="pending">{t('mv.statusFilterPendingOption')}</option>
             <option value="cancelled">{t('mv.statusFilterCancelledOption')}</option>
           </select>
+          {routeId && (
+            <select value={tripOnly ? 'trip' : 'all'} onChange={(e) => setTripOnly(e.target.value === 'trip')}
+              className="px-2 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]">
+              <option value="trip">{t('mv.tripFilterThisTripOption')}</option>
+              <option value="all">{t('mv.tripFilterAllRoutesOption')}</option>
+            </select>
+          )}
           <div className="relative flex-1 min-w-[140px]">
             <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
             <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && runSearch()}
@@ -1326,7 +1364,13 @@ export default function FleetBookingsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{b.passenger_name}{b.passenger_mobile ? ` · ${b.passenger_mobile}` : ''}</p>
-                    <p className="font-sans text-[10.5px] text-[#94a3b8]">{b.origin} → {b.destination} · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')} · <span className="ltr-num">{b.travel_date}</span></p>
+                    {/* Item 7, 2026-12-24: seat numbers and the boarding
+                        stop were already in this row's own data (the
+                        RPC already selected them) but never rendered. */}
+                    <p className="font-sans text-[10.5px] text-[#94a3b8]">
+                      {b.origin} → {b.destination} · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
+                    </p>
+                    {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {b.board_stop_label}</p>}
                     <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num flex items-center gap-1.5 flex-wrap">
                       {b.ticket_no ? `#${b.ticket_no}` : ''}
                       {isDroppedOff ? <FleetStatusPill tone="blue">{t('mv.tripCompletedLabel')}</FleetStatusPill> : b.boarded_at && <FleetStatusPill tone="green">{t('mv.boardedLabel')}</FleetStatusPill>}
@@ -1346,6 +1390,16 @@ export default function FleetBookingsPage() {
                     <span className="font-sans text-[13px] font-bold text-[#166534] ltr-num">₨{fmt(b.amount_pkr)}</span>
                   </div>
                 </div>
+                {/* Item 7, 2026-12-24: there was no way at all to see a
+                    ticket again once its original popup was closed —
+                    kept outside the state ternary below since reprint
+                    doesn't change anything, so it should stay available
+                    even once a booking is boarded or cancelled. */}
+                {b.source === 'manual' && b.ticket_no && (
+                  <button onClick={() => reprintTicket(b)} className="mt-2 flex items-center justify-center gap-1 w-full px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#64748b] cursor-pointer">
+                    <Printer size={13} /> {t('mv.reprintTicketBtn')}
+                  </button>
+                )}
                 {isCancelled || isNoShow || isDroppedOff ? null : isLocked ? (
                   <p className="font-sans text-[11px] text-[#94a3b8] mt-2">{t('mv.cannotManageThisBookingHint')}</p>
                 ) : rescheduling?.id === b.id ? (

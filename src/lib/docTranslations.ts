@@ -354,6 +354,40 @@ export const DOC_STRINGS = {
   unpaidSincePrefix: { en: 'Unpaid since', ur: 'عدم ادائیگی بتاریخ' },
   committeeOpinionPlaceholder: { en: "Committee's opinion...", ur: 'کمیٹی کی رائے...' },
   cashOutBadge: { en: 'vs', ur: 'بمقابلہ' },
+
+  // Mobility counter ticket (ManualTicketDocument) — item 8, 2026-12-24:
+  // this document used to be hardcoded English regardless of the
+  // committee's own display_language setting, unlike every other
+  // printed slip here.
+  ticketTitle: { en: 'Bus Ticket', ur: 'بس ٹکٹ' },
+  ticketPassenger: { en: 'Passenger', ur: 'مسافر' },
+  ticketBus: { en: 'Bus', ur: 'بس' },
+  ticketPayment: { en: 'Payment', ur: 'ادائیگی' },
+  ticketBookedAt: { en: 'Booked At', ur: 'بکنگ مقام' },
+  ticketEmergencyContact: { en: 'Emergency Contact', ur: 'ہنگامی رابطہ' },
+  ticketDeparture: { en: 'Departure', ur: 'روانگی' },
+  ticketReturn: { en: 'Return', ur: 'واپسی' },
+  ticketConfirmed: { en: 'Confirmed', ur: 'تصدیق شدہ' },
+  ticketPendingApproval: { en: 'Pending Approval', ur: 'منظوری زیر التوا' },
+  ticketTravelDate: { en: 'Travel Date', ur: 'سفر کی تاریخ' },
+  ticketSeats: { en: 'Seats', ur: 'نشستیں' },
+  ticketFare: { en: 'Fare', ur: 'کرایہ' },
+  ticketTotalPaid: { en: 'Total Paid', ur: 'کل ادائیگی' },
+  ticketPickupGpsPin: { en: 'Pickup GPS Pin', ur: 'پک اپ جی پی ایس پن' },
+  ticketOpenPickupPinInMap: { en: 'Open pickup pin in map', ur: 'پک اپ پن نقشے میں کھولیں' },
+  ticketAwaitingApproval: {
+    en: 'Awaiting route / dispatcher approval for this pickup pin.',
+    ur: 'اس پک اپ پن کی روٹ / ڈسپیچر سے منظوری زیر التوا ہے۔',
+  },
+  ticketPresentHint: {
+    en: 'Present the ticket number or QR code for each leg at its own boarding.',
+    ur: 'ہر مرحلے کی سواری کے وقت اس کا ٹکٹ نمبر یا QR کوڈ دکھائیں۔',
+  },
+  ticketPaymentCash: { en: 'Cash', ur: 'نقد' },
+  ticketPaymentBank: { en: 'Bank transfer', ur: 'بینک منتقلی' },
+  ticketPaymentEasypaisa: { en: 'Easypaisa', ur: 'ایزی پیسہ' },
+  ticketPaymentJazzcash: { en: 'JazzCash', ur: 'جاز کیش' },
+  ticketPaymentDirect: { en: 'Direct/gateway', ur: 'براہ راست/گیٹ وے' },
 } as const
 
 export type DocStringKey = keyof typeof DOC_STRINGS
