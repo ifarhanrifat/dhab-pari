@@ -62,6 +62,10 @@ interface FoundBooking {
   // "never confirmed" / "confirmed, on the bus" / "confirmed, trip over"
   // for an app booking the same way boarded_at already did for manual.
   seat_accepted_at: string | null; dropped_off_at: string | null
+  // 1161-item-3: ticket correction needs the current stop to prefill its
+  // picker, and a label to show without a second round trip.
+  board_stop_id: string | null; board_stop_label: string | null
+  alight_stop_id: string | null; alight_stop_label: string | null
 }
 // 2026-11-17: booking wizard Phase A — the reference computes a real
 // suggested fare per passenger type (Adult/Child/Infant-own-seat all
@@ -199,6 +203,18 @@ export default function FleetBookingsPage() {
   const [rescheduleDate, setRescheduleDate] = useState('')
   const [rescheduleTakenSeats, setRescheduleTakenSeats] = useState<number[]>([])
   const [rescheduleSeats, setRescheduleSeats] = useState<number[]>([])
+  // 1161-item-3: "درستگی کریں" — name/phone/stops/fare, none of which
+  // could be edited at all until now. Seat change stays in Reschedule
+  // (it already works there; only its toast was wrong, fixed above).
+  const [correcting, setCorrecting] = useState<FoundBooking | null>(null)
+  const [correctName, setCorrectName] = useState('')
+  const [correctMobile, setCorrectMobile] = useState('')
+  const [correctBoardStopId, setCorrectBoardStopId] = useState<string | null>(null)
+  const [correctAlightStopId, setCorrectAlightStopId] = useState<string | null>(null)
+  const [correctAmount, setCorrectAmount] = useState('')
+  const [correctionStops, setCorrectionStops] = useState<PickableStop[]>([])
+  const [showCorrectBoardPicker, setShowCorrectBoardPicker] = useState(false)
+  const [showCorrectAlightPicker, setShowCorrectAlightPicker] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [luggageDrafts, setLuggageDrafts] = useState<Record<string, string>>({})
   // "What is the status when fleet manager will confirm his seat to the
@@ -677,8 +693,39 @@ export default function FleetBookingsPage() {
     const { error } = await supabase.rpc(rpc, params)
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('mv.bookingRescheduledToast'))
+    // 1161-item-3: this toast used to always say "date changed", even
+    // when the date input was left untouched and only the seat moved.
+    toast.success(rescheduleDate === rescheduling.travel_date ? t('mv.seatChangedToast') : t('mv.bookingRescheduledToast'))
     setRescheduling(null); setRescheduleDate(''); setRescheduleSeats([])
+    runSearch()
+  }
+
+  const openCorrection = async (b: FoundBooking) => {
+    setCorrecting(b)
+    setCorrectName(b.passenger_name)
+    setCorrectMobile(b.passenger_mobile ?? '')
+    setCorrectBoardStopId(b.board_stop_id)
+    setCorrectAlightStopId(b.alight_stop_id)
+    setCorrectAmount(String(b.amount_pkr))
+    const { data } = await supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order, counter_id, arrival_time, departure_time, fleet_counters(city,name)').eq('route_id', b.route_id).order('stop_order')
+    setCorrectionStops(((data ?? []) as unknown as Array<PickableStop & { fleet_counters: { city: string; name: string | null } | null }>).map((s) => ({
+      ...s, terminal_city: s.fleet_counters?.city ?? null, terminal_name: s.fleet_counters?.name ?? null,
+    })))
+  }
+
+  const confirmCorrection = async () => {
+    if (!correcting) return
+    const amt = Number(correctAmount)
+    if (!correctName.trim() || !correctAmount || Number.isNaN(amt) || amt < 0) { toast.error(t('mv.fillManualBookingError')); return }
+    setBusyId(correcting.id)
+    const { error } = await supabase.rpc('correct_manual_booking', {
+      p_id: correcting.id, p_passenger_name: correctName.trim(), p_passenger_mobile: correctMobile.trim() || null,
+      p_board_stop_id: correctBoardStopId, p_alight_stop_id: correctAlightStopId, p_total_amount_pkr: amt,
+    })
+    setBusyId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.bookingCorrectedToast'))
+    setCorrecting(null)
     runSearch()
   }
 
@@ -1218,6 +1265,35 @@ export default function FleetBookingsPage() {
                     </div>
                     <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.reassignKeepsFareHint')}</p>
                   </div>
+                ) : correcting?.id === b.id ? (
+                  <div className="flex flex-col gap-2 mt-2">
+                    <input value={correctName} onChange={(e) => setCorrectName(e.target.value)} placeholder={t('mv.passengerNamePlaceholder')}
+                      className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
+                    <input value={correctMobile} onChange={(e) => setCorrectMobile(e.target.value)} placeholder={t('mv.passengerMobileOptionalPlaceholder')}
+                      className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setShowCorrectBoardPicker(true)}
+                        className="flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] cursor-pointer text-start">
+                        <span className="text-[#64748b]">{t('mv.boardingStopLabel')}</span>
+                        <span className="font-semibold text-[#1e293b] truncate">
+                          {(() => { const s = correctionStops.find((cs) => cs.id === correctBoardStopId); return s ? (s.terminal_city ? `${s.terminal_city}${s.terminal_name ? ` · ${s.terminal_name}` : ''}` : s.label) : (correctBoardStopId ? b.board_stop_label : b.origin) }) ()}
+                        </span>
+                      </button>
+                      <button type="button" onClick={() => setShowCorrectAlightPicker(true)}
+                        className="flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] cursor-pointer text-start">
+                        <span className="text-[#64748b]">{t('mv.alightStopLabel')}</span>
+                        <span className="font-semibold text-[#1e293b] truncate">
+                          {(() => { const s = correctionStops.find((cs) => cs.id === correctAlightStopId); return s ? (s.terminal_city ? `${s.terminal_city}${s.terminal_name ? ` · ${s.terminal_name}` : ''}` : s.label) : (correctAlightStopId ? b.alight_stop_label : t('mv.noStopPickedLabel')) }) ()}
+                        </span>
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      <input type="number" value={correctAmount} onChange={(e) => setCorrectAmount(e.target.value)} placeholder={t('mv.fareCollectedLabel')}
+                        className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                      <button onClick={confirmCorrection} disabled={busyId === b.id} className="px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">{t('action.save')}</button>
+                      <button onClick={() => setCorrecting(null)} className="p-1.5 text-[#64748b] cursor-pointer"><X size={15} /></button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-1.5 mt-2">
                     {!b.boarded_at && (
@@ -1233,6 +1309,14 @@ export default function FleetBookingsPage() {
                       <button onClick={() => { setRescheduling(b); setRescheduleDate(b.travel_date); setRescheduleSeats(b.seat_numbers ?? []) }} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">{t('mv.rescheduleBtn')}</button>
                       <button onClick={() => cancelFound(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
                     </div>
+                    {/* 1161-item-3: "available until boarding" -- same
+                        !b.boarded_at guard the Board button above uses.
+                        Manual/counter sales only: app bookings are the
+                        rider's own self-service booking, not something
+                        terminal staff correct on their behalf. */}
+                    {b.source === 'manual' && !b.boarded_at && (
+                      <button onClick={() => openCorrection(b)} className="w-full px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">{t('mv.correctBookingBtn')}</button>
+                    )}
                     {/* "What is the status of the fleet incharge in case
                         any rider failed to get the bus on time" — these
                         two real asks, previously unbuildable: a direct
@@ -1264,6 +1348,14 @@ export default function FleetBookingsPage() {
 
       {showReturnStopPicker && selectedRoute && (
         <TerminalStopPicker stops={routeStops} value={returnBoardStopId} onChange={setReturnBoardStopId} originLabel={selectedRoute.destination} onClose={() => setShowReturnStopPicker(false)} />
+      )}
+
+      {showCorrectBoardPicker && correcting && (
+        <TerminalStopPicker stops={correctionStops} value={correctBoardStopId} onChange={setCorrectBoardStopId} originLabel={correcting.origin} onClose={() => setShowCorrectBoardPicker(false)} />
+      )}
+
+      {showCorrectAlightPicker && correcting && (
+        <TerminalStopPicker stops={correctionStops} value={correctAlightStopId} onChange={setCorrectAlightStopId} originLabel={correcting.destination} onClose={() => setShowCorrectAlightPicker(false)} />
       )}
 
       {showPickupPicker && (
