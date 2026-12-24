@@ -32,7 +32,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
-import { estimateArrivalTime, estimateReturnArrivalTime, haversineKm } from '@/lib/roadRoute'
+import { estimateArrivalTime, estimateReturnArrivalTime, haversineKm, type EtaEstimate } from '@/lib/roadRoute'
 import { useLiveLocation, getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import type { LeafletMapHandle, MapPin as LeafletMapPin } from '@/components/shared/LeafletMap'
 
@@ -60,21 +60,27 @@ interface MyBooking { id: string; travel_date: string; seats: number; total_amou
 // Approximate only — interpolated proportionally along the driver's
 // own chosen road path using its real OSRM duration, not a live ETA.
 // Always labeled "approx." in the UI for exactly that reason.
-function computeStopEtas(path: { lat: number; lng: number }[], durationMin: number | null, departureTime: string | null, stops: Stop[]): Record<string, string> {
-  const result: Record<string, string> = {}
+function computeStopEtas(path: { lat: number; lng: number }[], durationMin: number | null, departureTime: string | null, stops: Stop[]): Record<string, EtaEstimate> {
+  const result: Record<string, EtaEstimate> = {}
   for (const s of stops) {
     const t = estimateArrivalTime(path, durationMin, departureTime, { lat: s.lat, lng: s.lng })
     if (t) result[s.id] = t
   }
   return result
 }
-function computeReturnStopEtas(path: { lat: number; lng: number }[], durationMin: number | null, returnDepartureTime: string | null, stops: Stop[]): Record<string, string> {
-  const result: Record<string, string> = {}
+function computeReturnStopEtas(path: { lat: number; lng: number }[], durationMin: number | null, returnDepartureTime: string | null, stops: Stop[]): Record<string, EtaEstimate> {
+  const result: Record<string, EtaEstimate> = {}
   for (const s of stops) {
     const t = estimateReturnArrivalTime(path, durationMin, returnDepartureTime, { lat: s.lat, lng: s.lng })
     if (t) result[s.id] = t
   }
   return result
+}
+// 2.3, Dec 24 review: a stop whose estimate crosses midnight needs to
+// say so — "arrives next day" is a date-like fact, which stays English
+// everywhere per the standing rule, even inside an Urdu time string.
+function fmtEta(eta: EtaEstimate, isUrdu: boolean): string {
+  return fmtHHMM(eta.hhmm, isUrdu) + (eta.dayOffset > 0 ? ` (+${eta.dayOffset}d)` : '')
 }
 
 const DAY_KEYS = ['af.daySun', 'af.dayMon', 'af.dayTue', 'af.dayWed', 'af.dayThu', 'af.dayFri', 'af.daySat']
@@ -759,7 +765,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         // popup (name + scheduled ETA) just like the live view.
         const stopPins: LeafletMapPin[] = stops.map((s, i) => {
           const name = isUrdu && s.label_ur ? s.label_ur : s.label
-          const etaLine = [etas[s.id] ? fmtHHMM(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtHHMM(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')
+          const etaLine = [etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')
           return { lat: s.lat, lng: s.lng, emoji: '📍', color: '#f59e0b', popupHtml: `<div style="font-family:sans-serif;min-width:140px"><b>${i + 1}. ${name}</b>${etaLine ? `<br/><span style="color:#166534;font-weight:600">${etaLine}</span>` : ''}</div>` }
         })
         const pins: LeafletMapPin[] = [
@@ -779,7 +785,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     className="shrink-0 bg-white border border-dp-outline-variant rounded-xl px-2.5 py-1.5 min-w-[130px] text-start cursor-pointer">
                     <p className="font-sans text-[12px] font-semibold text-dp-on-surface truncate">{i + 1}. {isUrdu && s.label_ur ? s.label_ur : s.label}</p>
                     <p className="font-sans text-[10.5px] text-dp-on-surface-variant ltr-num">
-                      {[etas[s.id] ? fmtHHMM(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtHHMM(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
+                      {[etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </button>
                 ))}

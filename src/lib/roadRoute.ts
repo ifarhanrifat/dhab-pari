@@ -107,13 +107,22 @@ export async function fetchMultiWaypointRoute(points: LatLng[]): Promise<MultiWa
   return null
 }
 
+export interface EtaEstimate { hhmm: string; dayOffset: number }
+
 // Shared by the rider's stop board, the driver's own stop editor, and
 // the "find a ride near a stop" discovery list — approximate only,
 // interpolated proportionally along a chosen road path by each point's
 // fractional distance along it, using the path's own real OSRM
 // duration. Always an estimate off a static schedule, never a live
 // position — labeled "approx." everywhere it's shown for that reason.
-export function estimateArrivalTime(path: LatLng[], durationMin: number | null, departureTime: string | null, point: LatLng): string | null {
+//
+// Dec 24 review, 2.3: real case — a stop far enough along a long
+// outstation route (e.g. Peshawar → Karachi) landed on a totalMin that
+// wrapped past 24h, and the old `% 24` here silently dropped which day
+// that was, so the stop showed a same-looking clock time as departure
+// instead of the truth: it arrives the next day (or later). dayOffset
+// lets every caller show that.
+export function estimateArrivalTime(path: LatLng[], durationMin: number | null, departureTime: string | null, point: LatLng): EtaEstimate | null {
   if (path.length < 2 || !durationMin || !departureTime) return null
   const cum: number[] = [0]
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + haversineKm(path[i - 1], path[i]))
@@ -122,15 +131,16 @@ export function estimateArrivalTime(path: LatLng[], durationMin: number | null, 
   path.forEach((p, i) => { const d = haversineKm(p, point); if (d < bestDist) { bestDist = d; bestIdx = i } })
   const [h, m] = departureTime.split(':').map(Number)
   const totalMin = h * 60 + m + (cum[bestIdx] / total) * durationMin
+  const dayOffset = Math.floor(totalMin / 1440)
   const hh = Math.floor(totalMin / 60) % 24, mm = Math.round(totalMin % 60)
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+  return { hhmm: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, dayOffset }
 }
 
 // Same proportional estimate, run from the destination end instead —
 // a fixed daily route (school/teacher van) genuinely runs both ways
 // each day it operates, so every stop has its own return time too, not
 // just an outbound one.
-export function estimateReturnArrivalTime(path: LatLng[], durationMin: number | null, returnDepartureTime: string | null, point: LatLng): string | null {
+export function estimateReturnArrivalTime(path: LatLng[], durationMin: number | null, returnDepartureTime: string | null, point: LatLng): EtaEstimate | null {
   if (path.length < 2 || !durationMin || !returnDepartureTime) return null
   const cum: number[] = [0]
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + haversineKm(path[i - 1], path[i]))
@@ -140,8 +150,9 @@ export function estimateReturnArrivalTime(path: LatLng[], durationMin: number | 
   const fractionFromDestination = 1 - cum[bestIdx] / total
   const [h, m] = returnDepartureTime.split(':').map(Number)
   const totalMin = h * 60 + m + fractionFromDestination * durationMin
+  const dayOffset = Math.floor(totalMin / 1440)
   const hh = Math.floor(totalMin / 60) % 24, mm = Math.round(totalMin % 60)
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+  return { hhmm: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, dayOffset }
 }
 
 // Live, moving ETA per stop — not the static schedule guess above.

@@ -39,7 +39,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LocationPickerSheet, type PickedLocation, geocodeReverse } from '@/components/mobility/LocationPickerSheet'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { haversineKm, estimateArrivalTime, estimateReturnArrivalTime } from '@/lib/roadRoute'
+import { haversineKm, estimateArrivalTime, estimateReturnArrivalTime, type EtaEstimate } from '@/lib/roadRoute'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -362,6 +362,9 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
   const stopLabel = (id: string) => { const s = stops.find((x) => x.id === id); return s ? (isUrdu && s.label_ur ? s.label_ur : s.label) : '?' }
   const etaFor = (p: { lat: number; lng: number }) => routePath ? estimateArrivalTime(routePath, durationMin ?? null, departureTime ?? null, p) : null
   const returnEtaFor = (p: { lat: number; lng: number }) => routePath ? estimateReturnArrivalTime(routePath, durationMin ?? null, returnDepartureTime ?? null, p) : null
+  // 2.3, Dec 24 review: "next day" is a date-like fact and stays
+  // English even in Urdu, same rule as RouteDetailPanel's fmtEta.
+  const fmtEta = (eta: EtaEstimate) => eta.hhmm + (eta.dayOffset > 0 ? ` (+${eta.dayOffset}d)` : '')
 
   if (schedulingStop) {
     return (
@@ -555,8 +558,8 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
                     </div>
                     <button type="button" onClick={() => openEditStopSchedule(s)} className="shrink-0 p-1 text-[#64748b] cursor-pointer"><Clock size={13} /></button>
                     <span className="shrink-0 flex flex-col items-end font-sans text-[10px] font-bold text-[#64748b] ltr-num">
-                      {eta && <span>🕒 {eta}</span>}
-                      {returnEta && <span>↩️ {returnEta}</span>}
+                      {eta && <span>🕒 {fmtEta(eta)}</span>}
+                      {returnEta && <span>↩️ {fmtEta(returnEta)}</span>}
                     </span>
                   </div>
                 )
@@ -579,7 +582,7 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
                       className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer disabled:opacity-50 text-start">
                       <Plus size={12} className="shrink-0" />
                       <span className="flex-1 min-w-0 truncate">{s.label}</span>
-                      {eta && <span className="shrink-0 text-[#64748b] ltr-num">{t('mp.approxTimePrefix')} {eta}</span>}
+                      {eta && <span className="shrink-0 text-[#64748b] ltr-num">{t('mp.approxTimePrefix')} {fmtEta(eta)}</span>}
                     </button>
                   )
                 })}
