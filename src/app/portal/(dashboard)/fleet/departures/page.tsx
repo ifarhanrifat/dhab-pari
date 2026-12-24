@@ -86,6 +86,7 @@ export default function FleetDeparturesBoardPage() {
 
   const [loading, setLoading] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
+  const [role, setRole] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -93,6 +94,12 @@ export default function FleetDeparturesBoardPage() {
       setBoard(data as Board)
       setLoading(false)
     })
+    // S1 fix, 2026-12-24: this is terminal_staff's own landing page
+    // (no page above it in their nav), so its back chevron pointing at
+    // the owner-only /portal/fleet overview was a dead end for them —
+    // drop it only for that role, other roles reaching this board (e.g.
+    // a fleet_manager checking a specific terminal) keep the back link.
+    supabase.rpc('my_fleet_landing_role').then(({ data }) => setRole(data as string | null))
   }, [user])
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
@@ -100,7 +107,9 @@ export default function FleetDeparturesBoardPage() {
   const header = (
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
-        <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+        {role !== 'terminal_staff' && (
+          <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+        )}
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2 min-w-0">
           <Building2 size={17} className="shrink-0" />
           <span className="truncate">{board?.counter_id ? (board.counter_name ? `${board.counter_city} · ${board.counter_name}` : board.counter_city) : t('mv.departuresBoardHeading')}</span>

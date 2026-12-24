@@ -281,7 +281,11 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
 // built list rather than a second copy of fleetChildren, so the route/
 // equipment gating above still applies first.
 const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/fleet/invite', '/portal/fleet/cash', '/portal/fleet/reports'])
-const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/terminal-schedule', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash'])
+// S1 fix, 2026-12-24: '/portal/fleet' (the owner overview) dropped —
+// it's now gated to owner/fleet_manager only and shows terminal_staff a
+// no-access message with nothing useful on it; their real landing page
+// is /portal/fleet/departures, already in this set.
+const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet/terminal-schedule', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash'])
 const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/cash', '/portal/fleet/expenses', '/portal/fleet/reports', '/portal/fleet/bookings'])
 // 2026-12-23: second fix-list item 2 -- portal_sidebar_badges() buckets
 // notifications by split_part(link, '/', 2), which collapses every

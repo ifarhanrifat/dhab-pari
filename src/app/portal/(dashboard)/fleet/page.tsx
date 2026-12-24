@@ -730,7 +730,7 @@ export default function FleetDashboardPage() {
                       )}
                     </div>
                   )}
-                  {!editing && s.is_active && (
+                  {canManageFleetOps && !editing && s.is_active && (
                     delayRouteId === s.route_id ? (
                       <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-1.5">
                         <div className="flex gap-2">
@@ -761,7 +761,7 @@ export default function FleetDashboardPage() {
                     )
                   )}
 
-                  {editing ? (
+                  {canManageFleetOps && (editing ? (
                     <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-2.5">
                       {/* 2026-11-17: real complaint confirmed live — this
                           whole form used to be one flat stack with zero
@@ -876,7 +876,7 @@ export default function FleetDashboardPage() {
                           </button>
                       )}
                     </div>
-                  )}
+                  ))}
                 </div>
               )
             })}

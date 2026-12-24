@@ -18,6 +18,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 interface StaffMember {
   id: string; portal_user_id: string; full_name: string; mobile: string | null; username: string | null
@@ -90,6 +91,14 @@ export default function FleetStaffPage() {
   const [invites, setInvites] = useState<StaffInvite[]>([])
   const [lastCode, setLastCode] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  // S4 fix, 2026-12-24: role/counter changes and staff removal used to
+  // apply on the spot (role change via a bare window.confirm() that's
+  // silently a no-op inside the Android WebView; counter change with no
+  // guard at all) — a real in-app ConfirmDialog now gates all three,
+  // matching the house pattern (recurring/page.tsx).
+  const [pendingRoleChange, setPendingRoleChange] = useState<{ fleetStaffId: string; role: string; name: string } | null>(null)
+  const [pendingCounterChange, setPendingCounterChange] = useState<{ portalUserId: string; counterId: string; name: string } | null>(null)
+  const [pendingRemoveStaff, setPendingRemoveStaff] = useState<{ portalUserId: string; name: string } | null>(null)
   const [salaryDraft, setSalaryDraft] = useState<Record<string, string>>({})
   const [paymentDraft, setPaymentDraft] = useState<Record<string, string>>({})
   const [commissionDraft, setCommissionDraft] = useState<Record<string, string>>({})
@@ -202,10 +211,15 @@ export default function FleetStaffPage() {
   }
 
   const removeStaff = async (portalUserId: string) => {
-    if (!fleetId || !confirm(t('mv.confirmRemoveStaffHint'))) return
+    if (!fleetId) return
     const { error } = await supabase.rpc('remove_fleet_staff', { p_fleet_id: fleetId, p_portal_user_id: portalUserId })
     if (error) { toast.error(friendlyError(error)); return }
     load()
+  }
+  const confirmRemoveStaff = async () => {
+    if (!pendingRemoveStaff) return
+    await removeStaff(pendingRemoveStaff.portalUserId)
+    setPendingRemoveStaff(null)
   }
 
   const assignCounter = async (portalUserId: string, counterId: string) => {
@@ -214,6 +228,11 @@ export default function FleetStaffPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('action.saved'))
     load()
+  }
+  const confirmCounterChange = async () => {
+    if (!pendingCounterChange) return
+    await assignCounter(pendingCounterChange.portalUserId, pendingCounterChange.counterId)
+    setPendingCounterChange(null)
   }
 
   // 932: a driver's home terminal (for GPS attendance check-in) is a
@@ -245,11 +264,15 @@ export default function FleetStaffPage() {
   }
 
   const setRole = async (fleetStaffId: string, role: string) => {
-    if (!confirm(t('mv.confirmRoleChangeHint'))) return
     const { error } = await supabase.rpc('set_fleet_staff_role', { p_fleet_staff_id: fleetStaffId, p_role: role })
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('action.saved'))
     load()
+  }
+  const confirmRoleChange = async () => {
+    if (!pendingRoleChange) return
+    await setRole(pendingRoleChange.fleetStaffId, pendingRoleChange.role)
+    setPendingRoleChange(null)
   }
 
   const saveCommission = async (fleetStaffId: string) => {
@@ -527,20 +550,20 @@ export default function FleetStaffPage() {
                       <span className="truncate">{s.full_name}</span>
                       <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748b] font-sans text-[9.5px] font-bold">{t(`mv.role.${s.role}`)}</span>
                     </span>
-                    <button onClick={() => removeStaff(s.portal_user_id)} className="shrink-0 font-sans text-[11px] font-bold text-[#b91c1c] cursor-pointer">{t('action.remove')}</button>
+                    <button onClick={() => setPendingRemoveStaff({ portalUserId: s.portal_user_id, name: s.full_name })} className="shrink-0 font-sans text-[11px] font-bold text-[#b91c1c] cursor-pointer">{t('action.remove')}</button>
                   </div>
                   {/* 2026-12-23: two staff can share a display name (e.g.
                       two "QA Driver Bus One" cards) — phone/username
                       tells them apart. */}
                   <p className="font-sans text-[10.5px] text-[#94a3b8] ms-9 -mt-0.5 ltr-num">{s.mobile ?? s.username ?? ''}</p>
-                  <select value={s.role} onChange={(e) => setRole(s.id, e.target.value)} className="mt-1.5 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
+                  <select value={s.role} onChange={(e) => setPendingRoleChange({ fleetStaffId: s.id, role: e.target.value, name: s.full_name })} className="mt-1.5 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
                     <option value="fleet_manager">{t('mv.role.fleet_manager')}</option>
                     <option value="terminal_staff">{t('mv.role.terminal_staff')}</option>
                     <option value="accountant">{t('mv.role.accountant')}</option>
                     <option value="driver">{t('mv.role.driver')}</option>
                   </select>
                   {counters.length > 0 && (
-                    <select value={s.counter_id ?? ''} onChange={(e) => assignCounter(s.portal_user_id, e.target.value)}
+                    <select value={s.counter_id ?? ''} onChange={(e) => setPendingCounterChange({ portalUserId: s.portal_user_id, counterId: e.target.value, name: s.full_name })}
                       className={`mt-1.5 w-full px-2 py-1.5 border rounded-lg font-sans text-[11.5px] ${s.role === 'terminal_staff' && !s.counter_id ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
                       <option value="">{t('mv.noCounterOption')}</option>
                       {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
@@ -842,9 +865,19 @@ export default function FleetStaffPage() {
                         // stored flag, so the checkbox here just reflects that
                         // reality instead of implying a toggle that has no effect.
                         const isAccountantCashAlwaysOn = role === 'accountant' && module === 'cash'
+                        // S3 fix, 2026-12-24: "Bookings" is only ever checked
+                        // server-side for the literal role 'accountant'
+                        // (fleet_staff_accountant_blocked) — toggling it for
+                        // terminal_staff has zero effect anywhere, confirmed
+                        // live. The box used to still render interactive,
+                        // implying a control that did nothing — disabled and
+                        // unchecked here instead, with a reason on hover.
+                        const isBookingsInertForTerminalStaff = role === 'terminal_staff' && module === 'bookings'
                         return (
                           <td key={module} className="text-center py-2">
-                            <input type="checkbox" checked={isAccountantCashAlwaysOn ? true : (perm?.can_edit ?? false)} disabled={isAccountantCashAlwaysOn}
+                            <input type="checkbox" checked={isBookingsInertForTerminalStaff ? false : (isAccountantCashAlwaysOn ? true : (perm?.can_edit ?? false))}
+                              disabled={isAccountantCashAlwaysOn || isBookingsInertForTerminalStaff}
+                              title={isBookingsInertForTerminalStaff ? t('mv.bookingsPermNotApplicableHint') : undefined}
                               onChange={(e) => togglePermission(role, module, e.target.checked)} className="cursor-pointer accent-[#166534] disabled:opacity-60" />
                           </td>
                         )
@@ -897,6 +930,14 @@ export default function FleetStaffPage() {
           )}
         </>
       )}
+
+      <ConfirmDialog open={!!pendingRoleChange} title={pendingRoleChange?.name ?? t('action.confirm')} message={t('mv.confirmRoleChangeHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmRoleChange} onCancel={() => setPendingRoleChange(null)} />
+      <ConfirmDialog open={!!pendingCounterChange} title={pendingCounterChange?.name ?? t('action.confirm')} message={t('mv.confirmCounterChangeHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmCounterChange} onCancel={() => setPendingCounterChange(null)} />
+      <ConfirmDialog open={!!pendingRemoveStaff} title={pendingRemoveStaff?.name ?? t('action.confirm')}
+        message={`${t('mv.confirmRemoveStaffHint')} ${t('mv.confirmRemoveStaffDetail')}`}
+        confirmLabel={t('action.remove')} onConfirm={confirmRemoveStaff} onCancel={() => setPendingRemoveStaff(null)} />
     </div>
   )
 }

@@ -110,6 +110,8 @@ export default function MyVehicleRoutesPage() {
   const router = useRouter()
 
   const [vehicleId, setVehicleId] = useState<string | null>(null)
+  const [isFleetOwner, setIsFleetOwner] = useState(false)
+  const [fleetStaffRole, setFleetStaffRole] = useState<string | null>(null)
   const [commissionMode, setCommissionMode] = useState<string | null>(null)
   const [totalSeats, setTotalSeats] = useState<number | null>(null)
   const [isSleeper, setIsSleeper] = useState(false)
@@ -322,9 +324,11 @@ export default function MyVehicleRoutesPage() {
       const fv = (fleet ?? []) as typeof fleetVehicles
       setFleetVehicles(fv)
       const { data: mf } = await supabase.rpc('my_managed_fleet')
-      const f = mf as { fleet_id: string } | null
+      const f = mf as { fleet_id: string; is_owner?: boolean; role?: string | null } | null
       if (f) {
         setFleetId(f.fleet_id)
+        setIsFleetOwner(!!f.is_owner)
+        setFleetStaffRole(f.role ?? null)
         const { data: counters } = await supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id })
         setFleetCounters((counters ?? []) as typeof fleetCounters)
         const { data: drv } = await supabase.rpc('my_fleet_drivers', { p_fleet_id: f.fleet_id })
@@ -754,6 +758,19 @@ export default function MyVehicleRoutesPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!vehicleId && !selectedVehicleId) return null
+
+  // S1 fix, 2026-12-24: this page has no personal-vehicle fallback for
+  // fleet staff — they only ever land here via the fleet-vehicle switcher
+  // (vehicleId null, selectedVehicleId set from my_fleet_vehicles()).
+  // Every owner-only control below (post/close/edit schedule/arrange
+  // stops/hand off/announce) assumed "reached this page" meant "may edit
+  // this vehicle," which let a terminal_staff/accountant/driver browse
+  // and write to every bus in the fleet. A real van owner editing their
+  // own vehicle (vehicleId set) is unaffected.
+  const canAdministerFleetVehicle = isFleetOwner || fleetStaffRole === 'fleet_manager'
+  if (!vehicleId && !canAdministerFleetVehicle) {
+    return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.ownerOnlySectionHint')}</p>
+  }
 
   // Real bug found live (duplicate React key console error):
   // my_fleet_vehicles() already returns every vehicle in the fleet,
@@ -1253,7 +1270,7 @@ export default function MyVehicleRoutesPage() {
                         // to that fleet-scoped page, so keeps this
                         // sheet as their only option.
                         fleetId ? (
-                          <Link href={`/portal/fleet/bookings?vehicle=${vehicleId}&route=${r.id}`}
+                          <Link href={`/portal/fleet/bookings?vehicle=${selectedVehicleId ?? vehicleId}&route=${r.id}`}
                             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-bold cursor-pointer bg-[#166534] text-white">
                             <Plus size={11} /> {t('mv.recordWalkUpBtn')}
                           </Link>

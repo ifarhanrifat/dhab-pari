@@ -89,6 +89,8 @@ export default function FleetVehiclesPage() {
 
   const [loading, setLoading] = useState(true)
   const [fleetId, setFleetId] = useState<string | null>(null)
+  const [isOwner, setIsOwner] = useState(false)
+  const [staffRole, setStaffRole] = useState<string | null>(null)
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([])
   const [settingsVehicle, setSettingsVehicle] = useState<FleetVehicle | null>(null)
   const [categories, setCategories] = useState<VehicleCategory[]>([])
@@ -106,8 +108,10 @@ export default function FleetVehiclesPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string } | null
+    const f = mine as { fleet_id: string; is_owner?: boolean; role?: string | null } | null
     setFleetId(f?.fleet_id ?? null)
+    setIsOwner(!!f?.is_owner)
+    setStaffRole(f?.role ?? null)
     if (f) {
       const [{ data: v }, { data: cats }, { data: drv }, { data: sched }, { data: maint }, { data: docRows }] = await Promise.all([
         supabase.rpc('my_fleet_vehicles'),
@@ -167,6 +171,13 @@ export default function FleetVehiclesPage() {
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
 
+  // S1 fix, 2026-12-24: zero role gating existed on this page — a
+  // terminal_staff could trigger "Add a bus," reassign any vehicle's
+  // driver, or open any vehicle's settings. Those writes were already
+  // blocked server-side (can_administer_vehicle / real-owner-only), but
+  // the buttons themselves rendered regardless.
+  const canAdminister = isOwner || staffRole === 'fleet_manager'
+
   const q = searchQuery.trim().toLowerCase()
   const filteredVehicles = vehicles.filter((v) =>
     (!kindFilter || v.vehicle_kind === kindFilter) &&
@@ -182,9 +193,11 @@ export default function FleetVehiclesPage() {
           <Link href="/portal/fleet/offers" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534]">
             <Layers size={13} /> {t('mv.serviceCatalogueLink')}
           </Link>
-          <button onClick={() => setShowAddBus(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer">
-            <Plus size={13} /> {t('mv.addBusBtn')}
-          </button>
+          {canAdminister && (
+            <button onClick={() => setShowAddBus(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer">
+              <Plus size={13} /> {t('mv.addBusBtn')}
+            </button>
+          )}
         </div>
       </div>
       <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t('mv.addBusHint')}</p>
@@ -244,11 +257,17 @@ export default function FleetVehiclesPage() {
                 <FleetStatusPill tone={AVAIL_TONE[availabilityFor(v.id, schedule, openMaintenance)]}>{t(AVAIL_LABEL_KEY[availabilityFor(v.id, schedule, openMaintenance)])}</FleetStatusPill>
               </div>
               {drivers.length > 0 && (
-                <select value={drivers.find((d) => d.portal_user_id === v.portal_user_id)?.id ?? ''} onChange={(e) => reassignDriver(v.id, e.target.value)}
-                  className="mt-2 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
-                  <option value="">{t('mv.noDriverYetOption')}</option>
-                  {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name} · {driverWhereLabel(d, t)}</option>)}
-                </select>
+                canAdminister ? (
+                  <select value={drivers.find((d) => d.portal_user_id === v.portal_user_id)?.id ?? ''} onChange={(e) => reassignDriver(v.id, e.target.value)}
+                    className="mt-2 w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
+                    <option value="">{t('mv.noDriverYetOption')}</option>
+                    {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name} · {driverWhereLabel(d, t)}</option>)}
+                  </select>
+                ) : (
+                  <p className="mt-2 font-sans text-[11.5px] text-[#64748b]">
+                    {drivers.find((d) => d.portal_user_id === v.portal_user_id)?.full_name ?? t('mv.noDriverYetOption')}
+                  </p>
+                )
               )}
               <div className="flex gap-2 mt-2.5">
                 {/* Real bug reported live: this used to navigate clean out
@@ -259,9 +278,11 @@ export default function FleetVehiclesPage() {
                     multi-section screen (stops, schedule, bookings,
                     luggage, ride-group) too large to fold into a popup
                     responsibly in this pass. */}
-                <button onClick={() => setSettingsVehicle(v)} className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">
-                  <Settings2 size={13} /> {t('mv.vehicleSettingsBtn')}
-                </button>
+                {canAdminister && (
+                  <button onClick={() => setSettingsVehicle(v)} className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">
+                    <Settings2 size={13} /> {t('mv.vehicleSettingsBtn')}
+                  </button>
+                )}
                 <Link href={`/portal/my-vehicle/routes?vehicle=${v.id}`} className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534]">
                   <Milestone size={13} /> {t('mv.manageRoutesBtn')}
                 </Link>

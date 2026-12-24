@@ -26,6 +26,8 @@ interface CounterCash { counter_id: string; city: string; name: string | null; t
 interface VehicleCash { vehicle_id: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; total_collected_pkr: number; total_remitted_pkr: number; cash_in_hand_pkr: number }
 interface Channels { online_pkr: number; terminal_pkr: number; driver_pkr: number; total_pkr: number }
 interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
+interface CashReceiver { portal_user_id: string; full_name: string; role: string }
+interface PendingRemittance { id: string; amount_pkr: number; note: string | null; created_at: string; counter_label: string; recorded_by_name: string | null }
 interface FleetPaymentInfo {
   name: string; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
   easypaisa_number: string | null; easypaisa_account_title: string | null
@@ -64,6 +66,13 @@ export default function FleetCashPage() {
   const [remitCounterId, setRemitCounterId] = useState<string | null>(null)
   const [remitAmount, setRemitAmount] = useState('')
   const [remitting, setRemitting] = useState(false)
+  // S5 fix, 2026-12-24: handing over counter cash used to just log an
+  // amount with no record of who physically received it, and no
+  // confirmation step — unlike the driver-handover flow right above.
+  const [cashReceivers, setCashReceivers] = useState<CashReceiver[]>([])
+  const [remitReceiverId, setRemitReceiverId] = useState('')
+  const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
+  const [confirmingRemittanceId, setConfirmingRemittanceId] = useState<string | null>(null)
   const [vehicleCash, setVehicleCash] = useState<VehicleCash[]>([])
   const [remitVehicleId, setRemitVehicleId] = useState<string | null>(null)
   const [remitVehicleAmount, setRemitVehicleAmount] = useState('')
@@ -86,17 +95,21 @@ export default function FleetCashPage() {
       // account trigger (harmless but noisy) 400s on every load.
       const isFullView = f.is_owner || f.role === 'accountant'
       const skip = Promise.resolve({ data: null, error: null })
-      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }] = await Promise.all([
+      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_payment_info', { p_fleet_id: f.fleet_id }) : skip,
+        supabase.rpc('fleet_cash_receivers', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_pending_counter_remittances', { p_fleet_id: f.fleet_id }),
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
       setChannels((chData ?? null) as Channels | null)
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
+      setCashReceivers((receiversData ?? []) as CashReceiver[])
+      setPendingRemittances((remittancesData ?? []) as PendingRemittance[])
       const p = pay as FleetPaymentInfo | null
       setPaymentInfo(p)
       if (p) {
@@ -138,12 +151,22 @@ export default function FleetCashPage() {
 
   const recordRemittance = async () => {
     if (!remitCounterId || !remitAmount) return
+    if (!remitReceiverId) { toast.error(t('mv.pickReceiverError')); return }
     setRemitting(true)
-    const { error } = await supabase.rpc('record_counter_remittance', { p_counter_id: remitCounterId, p_amount_pkr: Number(remitAmount) })
+    const { error } = await supabase.rpc('record_counter_remittance', { p_counter_id: remitCounterId, p_amount_pkr: Number(remitAmount), p_received_by: remitReceiverId })
     setRemitting(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.remittanceRecordedToast'))
-    setRemitCounterId(null); setRemitAmount('')
+    setRemitCounterId(null); setRemitAmount(''); setRemitReceiverId('')
+    load()
+  }
+
+  const confirmRemittance = async (id: string) => {
+    setConfirmingRemittanceId(id)
+    const { error } = await supabase.rpc('confirm_counter_remittance', { p_id: id })
+    setConfirmingRemittanceId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.remittanceConfirmedToast'))
     load()
   }
 
@@ -326,7 +349,7 @@ export default function FleetCashPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-dashed border-[#f1f5f9]">
                     <span className="font-sans text-[11px] text-[#94a3b8] ltr-num">{t('mv.collectedLabel')} ₨{fmt(c.total_collected_pkr)} · {t('mv.remittedLabel')} ₨{fmt(c.total_remitted_pkr)}</span>
-                    <button onClick={() => { setRemitCounterId(c.counter_id); setRemitAmount('') }} className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.recordRemittanceBtn')}</button>
+                    <button onClick={() => { setRemitCounterId(c.counter_id); setRemitAmount(''); setRemitReceiverId('') }} className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.recordRemittanceBtn')}</button>
                   </div>
                 </div>
               ))}
@@ -339,14 +362,46 @@ export default function FleetCashPage() {
         <FleetPanel>
           <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.recordRemittanceBtn')} description={counterCash.find((c) => c.counter_id === remitCounterId)?.city} />
           <FleetPanelBody>
-          <div className="flex gap-2">
-            <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
-              className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-            <button onClick={recordRemittance} disabled={remitting} className="shrink-0 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
-              {remitting ? t('action.loading') : t('action.save')}
-            </button>
-            <button onClick={() => setRemitCounterId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
+          <div className="flex flex-col gap-2">
+            <select value={remitReceiverId} onChange={(e) => setRemitReceiverId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+              <option value="">{t('mv.remittanceReceiverLabel')}</option>
+              {cashReceivers.map((r) => <option key={r.portal_user_id} value={r.portal_user_id}>{r.full_name} · {t(r.role === 'owner' ? 'mv.role.fleet_owner' : 'mv.role.accountant')}</option>)}
+            </select>
+            <div className="flex gap-2">
+              <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
+                className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+              <button onClick={recordRemittance} disabled={remitting} className="shrink-0 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+                {remitting ? t('action.loading') : t('action.save')}
+              </button>
+              <button onClick={() => setRemitCounterId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
+            </div>
           </div>
+          </FleetPanelBody>
+        </FleetPanel>
+      )}
+
+      {/* S5 fix, 2026-12-24: a counter remittance now names who it was
+          handed to and sits 'pending' until that person (or the
+          owner/accountant) confirms it — mirrors the driver-handover
+          panel above exactly. */}
+      {pendingRemittances.length > 0 && (
+        <FleetPanel>
+          <FleetPanelHead icon={<HandCoins size={14} />} title={t('mv.pendingRemittancesHeading')}
+            action={<span className="font-sans text-[11px] font-bold text-amber-700">{pendingRemittances.length}</span>} />
+          <FleetPanelBody className="flex flex-col divide-y divide-[#f1f5f9]">
+            {pendingRemittances.map((r) => (
+              <div key={r.id} className="px-3.5 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{r.recorded_by_name ?? '—'} · <span className="ltr-num">₨{fmt(r.amount_pkr)}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{new Date(r.created_at).toLocaleDateString()}</span></p>
+                  {r.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{r.note}</p>}
+                </div>
+                <button onClick={() => confirmRemittance(r.id)} disabled={confirmingRemittanceId === r.id}
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                  {confirmingRemittanceId === r.id ? t('action.loading') : t('mv.confirmRemittanceBtn')}
+                </button>
+              </div>
+            ))}
           </FleetPanelBody>
         </FleetPanel>
       )}
