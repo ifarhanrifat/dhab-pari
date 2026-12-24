@@ -24,6 +24,7 @@ import { ManualTicketDocument, type ManualTicketData } from '@/components/mobili
 import { TerminalStopPicker, type PickableStop } from '@/components/mobility/TerminalStopPicker'
 import { PickupPinMapPicker } from '@/components/mobility/PickupPinMapPicker'
 import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCalendarPicker'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 // 2026-11-19: real bug fix — is_two_way is what actually decides
@@ -77,6 +78,16 @@ function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
 function today() { return new Date().toISOString().slice(0, 10) }
+// 1160-item-0: "list only this counter's trips, next departure first" —
+// a trip not yet due today sorts by how soon it leaves; one already due
+// today sorts to the back behind tomorrow's trips at the same clock time,
+// same idea the departures board already uses for "next departure".
+function minutesUntilNextDeparture(departureTime: string | null): number {
+  if (!departureTime) return Infinity
+  const [h, m] = departureTime.split(':').map(Number)
+  const now = new Date()
+  return ((h * 60 + m) - (now.getHours() * 60 + now.getMinutes()) + 1440) % 1440
+}
 
 export default function FleetBookingsPage() {
   const { t } = useLocale()
@@ -116,6 +127,16 @@ export default function FleetBookingsPage() {
   const [freeChildren, setFreeChildren] = useState<FreeChild[]>([])
   const [printedTicket, setPrintedTicket] = useState<ManualTicketData | null>(null)
   const ticketRef = useRef<HTMLDivElement>(null)
+  // 1160-item-0: the "+ بکنگ درج کریں" panel head reads as a tappable
+  // new-booking button but isn't one -- the real picker is the search
+  // box + trip list below it, easy to miss on phone. Scrolling to and
+  // focusing the search box on tap (and from the phone-only FAB below)
+  // makes the header and FAB behave like the button they look like.
+  const routeSearchRef = useRef<HTMLInputElement>(null)
+  const openTripPicker = () => {
+    routeSearchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    routeSearchRef.current?.focus()
+  }
   const [routeStops, setRouteStops] = useState<PickableStop[]>([])
   const [boardStopId, setBoardStopId] = useState<string | null>(null)
   const [showStopPicker, setShowStopPicker] = useState(false)
@@ -233,11 +254,31 @@ export default function FleetBookingsPage() {
             return [row.id, { total_seats: row.total_seats, is_sleeper: row.is_sleeper, is_van_kind: row.vehicle_categories?.vehicle_kind === 'van' }]
           }))
           const vehicleById = new Map(loadedVehicles.map((lv) => [lv.id, lv]))
-          const merged = ((r ?? []) as (Route & { vehicle_id: string; service_code: string | null })[]).map((route): SearchableRoute | null => {
+          let merged = ((r ?? []) as (Route & { vehicle_id: string; service_code: string | null })[]).map((route): SearchableRoute | null => {
             const vh = vehicleById.get(route.vehicle_id); const seating2 = seatingById.get(route.vehicle_id)
             if (!vh || !seating2) return null
             return { ...route, owner_name: vh.owner_name, vehicle_type: vh.vehicle_type, vehicle_number: vh.vehicle_number, ...seating2 }
           }).filter((x): x is SearchableRoute => x !== null)
+          // 1160-item-0: terminal staff only booked walk-ups at their own
+          // counter but saw and could sell every other terminal's trips
+          // too. Owner/manager/accountant stay fleet-wide; a terminal_
+          // staff account (real counter_id, confirmed via own) only sees
+          // routes that actually stop at their counter -- same match the
+          // departures board RPC already uses (origin/destination city,
+          // or a route_stops row for this counter). route_stops is
+          // public-readable, so this is a plain client-side read, not a
+          // security boundary -- same fleet's own route data either way.
+          if ((ctx as StaffContext | null)?.role === 'terminal_staff' && own?.id) {
+            const routeIds = merged.map((rt) => rt.id)
+            const { data: stops } = routeIds.length > 0
+              ? await supabase.from('route_stops').select('route_id').eq('counter_id', own.id).in('route_id', routeIds)
+              : { data: [] }
+            const stopRouteIds = new Set(((stops ?? []) as { route_id: string }[]).map((s) => s.route_id))
+            merged = merged.filter((rt) =>
+              stopRouteIds.has(rt.id) ||
+              (own.city && (rt.origin.toLowerCase() === own.city.toLowerCase() || rt.destination.toLowerCase() === own.city.toLowerCase())))
+          }
+          merged.sort((a, b) => minutesUntilNextDeparture(a.departure_time) - minutesUntilNextDeparture(b.departure_time))
           setAllRoutes(merged)
         }
       }
@@ -676,9 +717,26 @@ export default function FleetBookingsPage() {
         </div>
       </div>
 
+      {/* 1160-item-0: a fixed phone-only "new booking" button so finding
+          the walk-up form doesn't depend on noticing the (non-button)
+          "+" panel head and scrolling to it unprompted. */}
+      {!routeId && (
+        <button type="button" onClick={openTripPicker}
+          className="md:hidden fixed inset-x-3.5 bottom-0 z-40 flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-[#166534] text-white font-sans text-[13px] font-bold shadow-[0_10px_25px_-5px_rgba(0,0,0,.35)] cursor-pointer"
+          style={{ marginBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))' }}>
+          <Plus size={16} /> {t('mv.newBookingFab')}
+        </button>
+      )}
+
       {/* Record a new booking */}
       <FleetPanel>
-        <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? `${selectedRoute.origin} → ${selectedRoute.destination}` : undefined} />
+        {routeId ? (
+          <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? `${selectedRoute.origin} → ${selectedRoute.destination}` : undefined} />
+        ) : (
+          <button type="button" onClick={openTripPicker} className="w-full text-start cursor-pointer">
+            <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} />
+          </button>
+        )}
         <FleetPanelBody>
         {/* 2026-11-17: real complaint — "what if there's 100+ buses and
             hundreds of routes, how would we book a manual ride as per
@@ -701,11 +759,26 @@ export default function FleetBookingsPage() {
         ) : (
           <>
             <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.travelDateLabel')}</label>
-            <input type="date" value={bookTravelDate} min={today()} onChange={(e) => setBookTravelDate(e.target.value)}
-              className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
+            {/* 1160-item-0: a plain native date input inside this
+                section's dir="rtl" ancestor (fleet/layout.tsx) rendered
+                as an empty grey box at phone width -- forcing ltr-num's
+                direction/unicode-bidi/display overrides directly onto a
+                native date control breaks its internal field layout on
+                Chrome/Android. The native input still does the actual
+                picking, now invisible and layered under a styled button
+                that shows the real Urdu date text instead of its own
+                (broken) rendering. */}
+            <div className="relative mb-2">
+              <div className="w-full flex items-center gap-1.5 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] font-semibold text-[#1e293b] pointer-events-none">
+                <CalendarDays size={14} className="text-[#64748b]" />
+                {(() => { const [y, mo, d] = bookTravelDate.split('-').map(Number); return formatUrduDateShort(new Date(y, mo - 1, d), true, true) })()}
+              </div>
+              <input type="date" value={bookTravelDate} min={today()} onChange={(e) => setBookTravelDate(e.target.value)}
+                dir="ltr" aria-label={t('mv.travelDateLabel')} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            </div>
             <div className="relative mb-2">
               <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-[#94a3b8]" />
-              <input value={routeSearchQuery} onChange={(e) => setRouteSearchQuery(e.target.value)} placeholder={t('mv.searchDestinationPlaceholder')}
+              <input ref={routeSearchRef} value={routeSearchQuery} onChange={(e) => setRouteSearchQuery(e.target.value)} placeholder={t('mv.searchDestinationPlaceholder')}
                 className="w-full ps-9 pe-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </div>
             {filteredRoutes.length === 0 ? (
