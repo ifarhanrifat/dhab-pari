@@ -297,13 +297,21 @@ const badgeKeyFor = (href: string) => {
   const segs = href.split('/')
   return segs[2] === 'fleet' && segs[3] ? `fleet/${segs[3]}` : (segs[2] ?? '')
 }
+// Item 12, 2026-12-24: `role` starts out null (the async fleet_staff/
+// fleet_owner lookup hasn't resolved yet) and 'owner' falls through the
+// same way -- the old final `return all` couldn't tell "still loading"
+// from "really is the owner," so every role saw the full owner menu
+// flash for 3-5s before narrowing to their own. Now each real role is
+// listed explicitly; anything else (null while loading, or an
+// unrecognized value) shows nothing rather than everything.
 const fleetChildrenForRole = (role: string | null, fleetName: string | null | undefined, hasRoute: boolean, hasEquipment: boolean, whatsappLink: string): LeafItem[] => {
   const all = fleetChildren(fleetName, hasRoute, hasEquipment, whatsappLink)
+  if (role === 'owner') return all
   if (role === 'driver') return []
   if (role === 'terminal_staff') return all.filter((item) => item.alwaysVisible || TERMINAL_STAFF_ALLOWED_HREFS.has(item.href))
   if (role === 'accountant') return all.filter((item) => item.alwaysVisible || ACCOUNTANT_ALLOWED_HREFS.has(item.href))
   if (role === 'fleet_manager') return all.filter((item) => item.alwaysVisible || !FLEET_MANAGER_HIDDEN_HREFS.has(item.href))
-  return all
+  return []
 }
 
 interface PortalSidebarProps {

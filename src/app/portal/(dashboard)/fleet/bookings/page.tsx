@@ -9,8 +9,9 @@
 // no search/reschedule at all, across either booking source.
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent } from 'lucide-react'
+import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -24,7 +25,7 @@ import { ManualTicketDocument, type ManualTicketData } from '@/components/mobili
 import { TerminalStopPicker, type PickableStop } from '@/components/mobility/TerminalStopPicker'
 import { PickupPinMapPicker } from '@/components/mobility/PickupPinMapPicker'
 import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCalendarPicker'
-import { formatUrduDateShort } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 // 2026-11-19: real bug fix — is_two_way is what actually decides
@@ -33,7 +34,7 @@ interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; v
 // vehicle running the SAME route_id back — there is no separate
 // reverse-direction route row to search for, which is the wrong
 // model the old Return flow was built on.
-interface Route { id: string; origin: string; destination: string; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean }
+interface Route { id: string; origin: string; destination: string; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null }
 // 2026-11-17: real gap confirmed by deep audit and the user directly —
 // "what if there will be 100+ buses and hundreds of routes, how would
 // we book the manual ride as per the demand and search of the rider?"
@@ -144,6 +145,15 @@ export default function FleetBookingsPage() {
   const [routeStops, setRouteStops] = useState<PickableStop[]>([])
   const [boardStopId, setBoardStopId] = useState<string | null>(null)
   const [showStopPicker, setShowStopPicker] = useState(false)
+  // Item 6, 2026-12-24: drop-off stop was entirely missing from the
+  // new-booking form (unlike the correction flow, which already has
+  // correctAlightStopId) — terminal_zone/stop_pair fare quoting needs
+  // both ends to price the segment, not just the board stop.
+  const [alightStopId, setAlightStopId] = useState<string | null>(null)
+  const [showAlightStopPicker, setShowAlightStopPicker] = useState(false)
+  const [zoneQuoteFare, setZoneQuoteFare] = useState<number | null>(null)
+  const [fareOverrideReason, setFareOverrideReason] = useState('')
+  const lastAutoFareRef = useRef<string | null>(null)
   // Real ask: "a currently booking position of any bus which is going
   // to depart after few days" — the whole form used to hardcode today.
   const [bookTravelDate, setBookTravelDate] = useState(today())
@@ -262,7 +272,7 @@ export default function FleetBookingsPage() {
         const vehicleIds = loadedVehicles.map((lv) => lv.id)
         if (vehicleIds.length > 0) {
           const [{ data: r }, { data: vDetails }] = await Promise.all([
-            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr, service_code, is_two_way').in('vehicle_id', vehicleIds).eq('is_active', true),
+            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr, service_code, is_two_way, fare_mode').in('vehicle_id', vehicleIds).eq('is_active', true),
             supabase.from('vehicles').select('id, total_seats, is_sleeper, vehicle_categories(vehicle_kind)').in('id', vehicleIds),
           ])
           const seatingById = new Map((vDetails ?? []).map((d: unknown) => {
@@ -307,7 +317,7 @@ export default function FleetBookingsPage() {
     setSeating(null)
     if (!vid) { setRoutes([]); setRouteId(''); return }
     const [{ data: r }, { data: v }] = await Promise.all([
-      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr, is_two_way').eq('vehicle_id', vid).eq('is_active', true),
+      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr, is_two_way, fare_mode').eq('vehicle_id', vid).eq('is_active', true),
       supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind)').eq('id', vid).single(),
     ])
     const loadedRoutes = (r ?? []) as Route[]
@@ -365,7 +375,8 @@ export default function FleetBookingsPage() {
   }, [routeId, returnDate, seating?.isVanKind])
 
   useEffect(() => {
-    setBoardStopId(null); setReturnBoardStopId(null)
+    setBoardStopId(null); setReturnBoardStopId(null); setAlightStopId(null)
+    setFareOverrideReason(''); lastAutoFareRef.current = null
     if (!routeId) { setRouteStops([]); return }
     // 2026-11-19: real terminal model (918) — a stop can be linked to
     // a real fleet_counters row (city + optional name), with its own
@@ -443,15 +454,32 @@ export default function FleetBookingsPage() {
 
   const selectedRoute = routes.find((r) => r.id === routeId)
   const suggestedFare = selectedRoute
-    ? Math.round(paidPassengers.reduce((sum, p) => sum + selectedRoute.fare_per_seat_pkr * (PASSENGER_TYPE_MULTIPLIER[p.type] ?? 1), 0))
+    ? (showPassengers
+        ? Math.round(paidPassengers.reduce((sum, p) => sum + selectedRoute.fare_per_seat_pkr * (PASSENGER_TYPE_MULTIPLIER[p.type] ?? 1), 0))
+        // Item 6, 2026-12-24: before this, the passenger-details panel
+        // being closed (the common walk-up case) still only summed
+        // paidPassengers' single default entry, never p_seats -- a
+        // 3-seat sale priced itself as 1 seat whenever staff didn't
+        // bother opening that panel.
+        : Math.round(selectedRoute.fare_per_seat_pkr * seats))
     : 0
+  // Item 6, 2026-12-24: fare_per_seat_pkr-based suggestedFare above is
+  // only correct for fare_mode='fixed'. For 'terminal_zone'/'stop_pair'
+  // routes, once both stops are picked, route_fare_quote (widened this
+  // migration to cover every mode) is the real source of truth --
+  // zoneQuoteFare overrides the flat math whenever it's available.
+  const baseSuggestedFare = zoneQuoteFare ?? suggestedFare
   // 2026-11-27: discount is a pure client-side pricing aid same as the
   // suggested-fare math above — the actual amount charged is always
   // whatever the staff types/confirms into the Amount field, discount_
   // pct/discount_value just travel along for the receipt + audit trail.
   const discountPct = discountMode === 'pct' ? Math.min(100, Math.max(0, Number(discountAmount) || 0)) : 0
   const discountValue = discountMode === 'value' ? Math.max(0, Number(discountAmount) || 0) : 0
-  const netSuggestedFare = Math.max(0, Math.round(suggestedFare * (1 - discountPct / 100) - discountValue))
+  const netSuggestedFare = Math.max(0, Math.round(baseSuggestedFare * (1 - discountPct / 100) - discountValue))
+  // Item 6: a fare typed/left different from the real suggested fare by
+  // more than rounding needs a reason staff can be held to later --
+  // enforced again server-side in record_manual_booking.
+  const fareIsOverridden = !!selectedRoute && amount.trim() !== '' && Math.abs((Number(amount) || 0) - netSuggestedFare) > 1
 
   // Return leg's own base fare mirrors record_manual_return_booking's
   // own full-journey fallback (fare_per_seat_pkr × seats × 1) — an
@@ -461,6 +489,43 @@ export default function FleetBookingsPage() {
   const returnDiscountPct = returnDiscountMode === 'pct' ? Math.min(100, Math.max(0, Number(returnDiscountAmount) || 0)) : 0
   const returnDiscountValue = returnDiscountMode === 'value' ? Math.max(0, Number(returnDiscountAmount) || 0) : 0
   const netSuggestedReturnFare = Math.max(0, Math.round(baseReturnFare * (1 - returnDiscountPct / 100) - returnDiscountValue))
+
+  // Item 6, 2026-12-24: real fare for terminal_zone/stop_pair routes
+  // only exists once both stops are chosen — fetched from the same
+  // route_fare_quote RPC RouteDetailPanel already calls for riders,
+  // widened this migration to also cover terminal_zone (previously
+  // stop_pair-only).
+  useEffect(() => {
+    if (!routeId || !selectedRoute || pickupMode !== 'stop' || !boardStopId || !alightStopId
+        || (selectedRoute.fare_mode !== 'terminal_zone' && selectedRoute.fare_mode !== 'stop_pair')) {
+      setZoneQuoteFare(null)
+      return
+    }
+    let cancelled = false
+    supabase.rpc('route_fare_quote', { p_route_id: routeId, p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId, p_seats: seats, p_is_round_trip: false })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        setZoneQuoteFare(error ? null : ((data as { total_pkr?: number } | null)?.total_pkr ?? null))
+      })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeId, pickupMode, boardStopId, alightStopId, seats])
+
+  // Item 6: auto-prefill the fare field with the real suggested fare,
+  // instead of only ever showing it as a placeholder that a staffer
+  // could leave untouched (confirmed live: an empty Amount field used
+  // to submit as a ₨0 fare). Keeps following the suggestion as route/
+  // seats/stops/discount change, right up until the staffer types a
+  // different number themselves -- then it stops overwriting until the
+  // field is cleared again.
+  useEffect(() => {
+    if (!selectedRoute) return
+    if (amount !== '' && amount !== lastAutoFareRef.current) return
+    const suggested = String(netSuggestedFare)
+    lastAutoFareRef.current = suggested
+    setAmount(suggested)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [netSuggestedFare, selectedRoute])
 
   // 2026-11-20: real server-side rules (926) — accountants are blocked
   // from booking writes by default, and a counter-assigned staff member
@@ -489,6 +554,7 @@ export default function FleetBookingsPage() {
     // two real bookings had to be corrected). A confirm here is the
     // minimal fix — informs without blocking the genuine walk-up case.
     if (!counterId && !confirm(t('mv.confirmNoCounterWalkupHint'))) return
+    if (fareIsOverridden && !fareOverrideReason.trim()) { toast.error(t('mv.fareOverrideReasonRequiredError')); return }
     setRecording(true)
     const passengers = showPassengers
       ? [
@@ -503,9 +569,11 @@ export default function FleetBookingsPage() {
       p_seat_numbers: seating?.isVanKind ? selectedSeats : null,
       p_emergency_contact_phone: emergencyPhone || null, p_passengers: passengers,
       p_board_stop_id: pickupMode === 'stop' ? boardStopId : null,
+      p_alight_stop_id: pickupMode === 'stop' ? alightStopId : null,
       p_pickup_lat: pickupMode === 'map' ? pickupLat : null, p_pickup_lng: pickupMode === 'map' ? pickupLng : null,
       p_pickup_point: pickupMode === 'map' ? (pickupPoint || null) : null,
       p_discount_pct: discountPct, p_discount_value: discountValue,
+      p_override_reason: fareIsOverridden ? fareOverrideReason.trim() : null,
     })
     if (error) { setRecording(false); toast.error(friendlyError(error)); return }
     const outboundId = (data as { id?: string } | null)?.id
@@ -559,7 +627,8 @@ export default function FleetBookingsPage() {
     }
     setPassengerName(''); setPassengerMobile(''); setSeats(1); setAmount(''); setSelectedSeats([])
     setEmergencyPhone(''); setPaidPassengers([{ full_name: '', gender: '', type: 'adult' }]); setFreeChildren([]); setShowPassengers(false)
-    setBoardStopId(null); setPickupMode('stop'); setPickupLat(null); setPickupLng(null); setPickupPoint('')
+    setBoardStopId(null); setAlightStopId(null); setZoneQuoteFare(null); setFareOverrideReason(''); lastAutoFareRef.current = null
+    setPickupMode('stop'); setPickupLat(null); setPickupLng(null); setPickupPoint('')
     setIsReturn(false); setReturnDate(''); setReturnBoardStopId(null); setReturnAmount(''); setReturnSelectedSeats([])
     setDiscountMode('pct'); setDiscountAmount(''); setReturnDiscountMode('pct'); setReturnDiscountAmount('')
     loadTakenSeats()
@@ -654,6 +723,13 @@ export default function FleetBookingsPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.bookingCancelledToast'))
     runSearch()
+    // Item 10, 2026-12-24: cancelling frees a seat on this route/date,
+    // but the seat picker's own "taken" set only ever refreshed on
+    // routeId change or a successful new booking -- a clerk cancelling
+    // then immediately selling the same seat to someone else saw it
+    // still marked taken until a full reload.
+    loadTakenSeats()
+    loadReturnTakenSeats()
   }
 
   const markNoShow = async (b: FoundBooking) => {
@@ -679,6 +755,8 @@ export default function FleetBookingsPage() {
     toast.success(t('mv.seatReassignedToast'))
     setReassigning(null); setReassignRouteId(''); setReassignDate('')
     runSearch()
+    loadTakenSeats()
+    loadReturnTakenSeats()
   }
 
   const confirmReschedule = async () => {
@@ -698,6 +776,8 @@ export default function FleetBookingsPage() {
     toast.success(rescheduleDate === rescheduling.travel_date ? t('mv.seatChangedToast') : t('mv.bookingRescheduledToast'))
     setRescheduling(null); setRescheduleDate(''); setRescheduleSeats([])
     runSearch()
+    loadTakenSeats()
+    loadReturnTakenSeats()
   }
 
   const openCorrection = async (b: FoundBooking) => {
@@ -734,7 +814,16 @@ export default function FleetBookingsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Ticket size={19} /> {t('mv.fleetBookingsHeading')}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Ticket size={19} /> {t('mv.fleetBookingsHeading')}</h1>
+        {/* Item 14, 2026-12-24: same pattern departures/page.tsx already
+            uses — once this page carries its own bell, the shared
+            MobilityHeader above it can drop out at lg+ instead of
+            showing an otherwise-empty green bar. */}
+        <Link href="/portal/marketplace/notifications" aria-label={t('g.notifications')} className="hidden lg:flex shrink-0 w-9 h-9 rounded-full bg-[#166534] text-white items-center justify-center">
+          <Bell size={15} />
+        </Link>
+      </div>
       <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t('mv.panelDesc.bookings')}</p>
 
       {/* 2026-11-18: kpi-row from the button-by-button audit — the
@@ -798,7 +887,7 @@ export default function FleetBookingsPage() {
               <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{selectedRoute?.origin} → {selectedRoute?.destination}</p>
               <p className="font-sans text-[11px] text-[#64748b] truncate ltr-num">
                 {vehicles.find((v) => v.id === vehicleId)?.vehicle_number || vehicles.find((v) => v.id === vehicleId)?.vehicle_type}
-                {selectedRoute?.departure_time ? ` · ${selectedRoute.departure_time}` : ''}
+                {selectedRoute?.departure_time ? ` · ${formatUrduTime12(selectedRoute.departure_time)}` : ''}
               </p>
             </div>
             <button type="button" onClick={changeRoute} className="shrink-0 font-sans text-[11.5px] font-bold text-[#166534] cursor-pointer">{t('mv.changeRouteLink')}</button>
@@ -840,7 +929,7 @@ export default function FleetBookingsPage() {
                       <div className="min-w-0">
                         <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{r.origin} → {r.destination}</p>
                         <p className="font-sans text-[10.5px] text-[#64748b] truncate ltr-num">
-                          {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${r.departure_time}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
+                          {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
                         </p>
                       </div>
                       <span className={`shrink-0 font-sans text-[10.5px] font-bold ltr-num ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
@@ -900,16 +989,30 @@ export default function FleetBookingsPage() {
                     exactly where the reference puts it: "Map pickup"
                     only. */}
                 {pickupMode === 'stop' ? (
-                  <button type="button" onClick={() => setShowStopPicker(true)}
-                    className="w-full flex items-center justify-between px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 cursor-pointer">
-                    <span className="text-[#64748b]">{t('mv.boardingStopLabel')}</span>
-                    <span className="font-semibold text-[#166534]">
-                      {(() => {
-                        const bs = boardStopId ? routeStops.find((s) => s.id === boardStopId) : null
-                        return bs ? (bs.terminal_city ? `${bs.terminal_city}${bs.terminal_name ? ` · ${bs.terminal_name}` : ''}` : bs.label) : selectedRoute.origin
-                      })()}
-                    </span>
-                  </button>
+                  <>
+                    <button type="button" onClick={() => setShowStopPicker(true)}
+                      className="w-full flex items-center justify-between px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 cursor-pointer">
+                      <span className="text-[#64748b]">{t('mv.boardingStopLabel')}</span>
+                      <span className="font-semibold text-[#166534]">
+                        {(() => {
+                          const bs = boardStopId ? routeStops.find((s) => s.id === boardStopId) : null
+                          return bs ? (bs.terminal_city ? `${bs.terminal_city}${bs.terminal_name ? ` · ${bs.terminal_name}` : ''}` : bs.label) : selectedRoute.origin
+                        })()}
+                      </span>
+                    </button>
+                    {/* Item 6, 2026-12-24: new -- the form had no
+                        drop-off stop at all, only a board stop. */}
+                    <button type="button" onClick={() => setShowAlightStopPicker(true)}
+                      className="w-full flex items-center justify-between px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 cursor-pointer">
+                      <span className="text-[#64748b]">{t('mv.alightStopLabel')}</span>
+                      <span className="font-semibold text-[#166534]">
+                        {(() => {
+                          const as = alightStopId ? routeStops.find((s) => s.id === alightStopId) : null
+                          return as ? (as.terminal_city ? `${as.terminal_city}${as.terminal_name ? ` · ${as.terminal_name}` : ''}` : as.label) : selectedRoute.destination
+                        })()}
+                      </span>
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button type="button" onClick={() => setShowPickupPicker(true)}
@@ -965,9 +1068,18 @@ export default function FleetBookingsPage() {
                 <option value="jazzcash">JazzCash</option>
               </select>
             </div>
+            {/* Item 6, 2026-12-24: this used to be placeholder-only --
+                an untouched field submitted as a ₨0 fare. Now prefilled
+                for real (see the netSuggestedFare effect above); a
+                staffer can still change it, but a real difference now
+                needs a reason, shown just below. */}
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={selectedRoute ? `₨${fmt(selectedRoute.fare_per_seat_pkr * seats)}` : t('mv.expenseAmountPlaceholder')}
+              placeholder={t('mv.expenseAmountPlaceholder')}
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
+            {fareIsOverridden && (
+              <input value={fareOverrideReason} onChange={(e) => setFareOverrideReason(e.target.value)} placeholder={t('mv.fareOverrideReasonPlaceholder')}
+                className="w-full px-3 py-2 border border-amber-400 bg-amber-50 rounded-lg font-sans text-[13px] mb-2" />
+            )}
 
             {/* Real ask, 2026-11-27: "make the discount section for
                 ticket booking too" — nothing like this existed before.
@@ -1254,7 +1366,7 @@ export default function FleetBookingsPage() {
                       className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="">{t('mv.pickAnotherBusPlaceholder')}</option>
                       {allRoutes.filter((r) => r.id !== b.route_id).map((r) => (
-                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {r.origin} → {r.destination}{r.departure_time ? ` · ${r.departure_time}` : ''}</option>
+                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {r.origin} → {r.destination}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
                       ))}
                     </select>
                     <div className="flex gap-2">
@@ -1344,6 +1456,10 @@ export default function FleetBookingsPage() {
 
       {showStopPicker && selectedRoute && (
         <TerminalStopPicker stops={routeStops} value={boardStopId} onChange={setBoardStopId} originLabel={selectedRoute.origin} onClose={() => setShowStopPicker(false)} />
+      )}
+
+      {showAlightStopPicker && selectedRoute && (
+        <TerminalStopPicker stops={routeStops} value={alightStopId} onChange={setAlightStopId} originLabel={selectedRoute.destination} onClose={() => setShowAlightStopPicker(false)} />
       )}
 
       {showReturnStopPicker && selectedRoute && (

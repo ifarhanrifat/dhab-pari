@@ -23,11 +23,12 @@ import { MobilityHeader } from '@/components/mobility/MobilityHeader'
 function Chrome({ children }: { children: React.ReactNode }) {
   const { isUrdu } = useLocale()
   const pathname = usePathname()
-  // Recheck, 2026-12-23, item 1: scoped to the departures board only —
-  // every other fleet page still needs this bar's bell/language toggle
-  // at desktop width, since none of them put a bell in their own page
-  // header the way departures/page.tsx now does.
-  const hideHeaderAtLg = pathname === '/portal/fleet/departures'
+  // Recheck, 2026-12-23, item 1 / item 14, 2026-12-24: scoped to just
+  // the pages that now put a bell in their own page header the way
+  // departures/page.tsx first did (bookings, cash, payment-approvals
+  // now do too) — every other fleet page still needs this bar's own
+  // bell/language toggle at desktop width.
+  const hideHeaderAtLg = ['/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash', '/portal/fleet/payment-approvals'].includes(pathname)
   return (
     // 2026-11-25: desktop-only de-"floating card" pass — below md this
     // is untouched (the tan backdrop + shadowed white card reads fine

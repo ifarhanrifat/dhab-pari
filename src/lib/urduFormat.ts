@@ -77,6 +77,21 @@ export function formatUrduDuration(totalMinutes: number): string {
   return `${toUrduDigits(h)} گھنٹے ${toUrduDigits(rem)} منٹ`
 }
 
+// Bilingual version of the rule above, via the dr.hoursUnit/minUnit/
+// daysUnit translation keys (Latin digits, this app's own convention for
+// every other number) -- same hours/days-aware shape, usable anywhere a
+// raw minute count would otherwise be shown directly (item 13, 2026-12-24:
+// the departures board showed "244 منٹ میں" instead of "4 گھنٹے 4 منٹ").
+export function formatMinutesDuration(totalMinutes: number, t: (key: string, fallback?: string) => string): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  if (m < 60) return `${m} ${t('dr.minUnit')}`
+  const days = Math.floor(m / 1440)
+  const hours = Math.floor((m % 1440) / 60)
+  const mins = m % 60
+  if (days > 0) return `${days} ${t('dr.daysUnit')} ${hours} ${t('dr.hoursUnit')}`
+  return mins > 0 ? `${hours} ${t('dr.hoursUnit')} ${mins} ${t('dr.minUnit')}` : `${hours} ${t('dr.hoursUnit')}`
+}
+
 // Design-brief rule: money reads "₨3,500" everywhere, tabular/ltr.
 export function formatPkr(amount: number): string {
   return `₨${Math.round(amount).toLocaleString('en-US')}`

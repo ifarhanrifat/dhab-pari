@@ -12,7 +12,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark } from 'lucide-react'
+import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStat } from '@/components/portal/FleetPanel'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { toast } from 'sonner'
@@ -205,6 +205,13 @@ export default function FleetCashPage() {
             <Plus size={12} /> {t('mv.logExpenseBtn')}
           </Link>
         )}
+        {/* Item 14, 2026-12-24: same pattern departures/page.tsx already
+            uses — once this page carries its own bell, the shared
+            MobilityHeader above it can drop out at lg+ instead of
+            showing an otherwise-empty green bar. */}
+        <Link href="/portal/marketplace/notifications" aria-label={t('g.notifications')} className="hidden lg:flex shrink-0 w-9 h-9 rounded-full bg-[#166534] text-white items-center justify-center">
+          <Bell size={15} />
+        </Link>
       </div>
 
       <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t('mv.panelDesc.cash')}</p>

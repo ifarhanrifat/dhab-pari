@@ -26,7 +26,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Image as ImageIcon } from 'lucide-react'
+import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Image as ImageIcon, Bell } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -71,10 +71,20 @@ export default function FleetPaymentApprovalsPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string; is_owner: boolean; can_edit_cash: boolean } | null
+    const f = mine as { fleet_id: string; is_owner: boolean; role: string | null; can_edit_cash: boolean } | null
+    // Item 11, 2026-12-24: this used to gate on can_edit_cash, which is
+    // true for ANY role granted the 'cash' module permission (e.g.
+    // terminal staff handing over their own counter, per Phase 1/S3) --
+    // not the same thing as "owner or accountant," which is what
+    // fleet_pending_payment_claims actually enforces server-side
+    // (fleet_viewer_is_owner_or_accountant). A cash-permitted terminal
+    // staffer used to pass this check, hit the RPC, get it rejected, and
+    // see zero KPIs plus an error toast instead of the real no-access
+    // hint below. Matched to the server-side predicate now.
+    const isReviewer = !!f?.is_owner || f?.role === 'accountant'
     setFleetId(f?.fleet_id ?? null)
-    setCanReview(!!f?.is_owner || !!f?.can_edit_cash)
-    if (f?.fleet_id && (f.is_owner || f.can_edit_cash)) {
+    setCanReview(isReviewer)
+    if (f?.fleet_id && isReviewer) {
       const [{ data: claimsData, error }, { data: chData }, { data: handoverData }] = await Promise.all([
         supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
@@ -112,9 +122,18 @@ export default function FleetPaymentApprovalsPage() {
   if (!userLoading && !loading && !fleetId) return <p className="text-center py-12 font-sans text-[13px] text-[#64748b]">{t('mv.notFleetOwnerHint')}</p>
 
   const header = (
-    <div className="flex items-center gap-2">
-      <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-      <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
+        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
+      </div>
+      {/* Item 14, 2026-12-24: same pattern departures/page.tsx already
+          uses — once this page carries its own bell, the shared
+          MobilityHeader above it can drop out at lg+ instead of
+          showing an otherwise-empty green bar. */}
+      <Link href="/portal/marketplace/notifications" aria-label={t('g.notifications')} className="hidden lg:flex shrink-0 w-9 h-9 rounded-full bg-[#166534] text-white items-center justify-center">
+        <Bell size={15} />
+      </Link>
     </div>
   )
 

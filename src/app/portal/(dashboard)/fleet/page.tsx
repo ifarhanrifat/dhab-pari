@@ -106,6 +106,8 @@ function formatDays(days: number[] | null | undefined, t: (k: string) => string)
 const STATE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
   not_scheduled_today: { label: 'mv.scheduleNotScheduledToday', bg: '#F1F5F9', fg: '#94a3b8' },
   not_started: { label: 'mv.scheduleNotStarted', bg: '#F1F5F9', fg: '#64748b' },
+  // Item 5, 2026-12-24: see departures/page.tsx's copy of this table.
+  ghost_delayed: { label: 'mv.scheduleGhostDelayed', bg: '#FEF2F2', fg: '#b91c1c' },
   outbound_in_progress: { label: 'mv.scheduleOutboundInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
   waiting_at_destination: { label: 'mv.scheduleWaitingAtDestination', bg: '#FFFBEB', fg: '#b45309' },
   return_in_progress: { label: 'mv.scheduleReturnInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
@@ -115,7 +117,7 @@ const STATE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
 
 const FILTER_CHIPS: { key: string; label: string; states?: string[] }[] = [
   { key: 'all', label: 'mv.filterAll' },
-  { key: 'scheduled', label: 'mv.filterScheduled', states: ['not_started', 'not_scheduled_today'] },
+  { key: 'scheduled', label: 'mv.filterScheduled', states: ['not_started', 'not_scheduled_today', 'ghost_delayed'] },
   { key: 'on_the_way', label: 'mv.filterOnTheWay', states: ['outbound_in_progress', 'waiting_at_destination', 'return_in_progress'] },
   { key: 'completed', label: 'mv.filterCompleted', states: ['completed_today'] },
   { key: 'closed', label: 'mv.filterClosed', states: ['closed'] },
@@ -664,7 +666,7 @@ export default function FleetDashboardPage() {
                       in the window before a run actually starts; once
                       it's in progress/completed the lifecycle state
                       above already covers it. */}
-                  {s.runs_today && s.state === 'not_started' && (() => {
+                  {s.runs_today && (s.state === 'not_started' || s.state === 'ghost_delayed') && (() => {
                     // 944: live GPS distance is its own independent
                     // signal from check-in/home-terminal — surfaced
                     // first and regardless of whether a home terminal

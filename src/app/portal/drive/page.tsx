@@ -38,7 +38,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
-import { formatUrduDateShort, formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatTime12, formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
 import { haversineKm } from '@/lib/roadRoute'
@@ -171,18 +171,9 @@ function etaMinutesFor(kmAhead: number, speedKph: number | null, minSpeedKph = 1
 }
 // Recheck, 2026-12-23, item B7: a raw minute count ("7183 منٹ") is
 // unreadable at this magnitude -- hours+minutes, and days once it's
-// past 24h, same spirit as urduFormat.ts's formatUrduDuration but with
-// Latin digits (this app's own convention for every other number here)
-// instead of that helper's Urdu-digit output.
-function fmtEtaDuration(totalMinutes: number, t: (key: string, fallback?: string) => string): string {
-  const m = Math.max(0, Math.round(totalMinutes))
-  if (m < 60) return `${m} ${t('dr.minUnit')}`
-  const days = Math.floor(m / 1440)
-  const hours = Math.floor((m % 1440) / 60)
-  const mins = m % 60
-  if (days > 0) return `${days} ${t('dr.daysUnit')} ${hours} ${t('dr.hoursUnit')}`
-  return mins > 0 ? `${hours} ${t('dr.hoursUnit')} ${mins} ${t('dr.minUnit')}` : `${hours} ${t('dr.hoursUnit')}`
-}
+// past 24h. Now shared as urduFormat.ts's formatMinutesDuration (item
+// 13, 2026-12-24, needed the same shape on the departures board too).
+const fmtEtaDuration = formatMinutesDuration
 
 // Fix-list, 2026-12-22: "stop list has an unnamed stop" -- a route_stops
 // row with no linked fleet_counters AND a blank label (bad seed data,

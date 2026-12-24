@@ -20,7 +20,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteLabel } from '@/components/transport/RouteLabel'
-import { formatUrduTime12 } from '@/lib/urduFormat'
+import { formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
 
 interface Departure {
   vehicle_id: string; vehicle_type: string; vehicle_number: string | null; total_seats: number | null
@@ -37,6 +37,11 @@ interface Board { counter_id: string | null; counter_city: string | null; counte
 const STATE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
   not_scheduled_today: { label: 'mv.scheduleNotScheduledToday', bg: '#F1F5F9', fg: '#94a3b8' },
   not_started: { label: 'mv.scheduleNotStarted', bg: '#F1F5F9', fg: '#64748b' },
+  // Item 5, 2026-12-24: fleet_vehicle_schedule now emits this instead of
+  // 'not_started' once a ghost-departure row exists for today (the bus
+  // never left and is past its grace window) — a 7AM trip 3h overdue
+  // used to still read "شروع نہیں ہوا" with no sense of urgency.
+  ghost_delayed: { label: 'mv.scheduleGhostDelayed', bg: '#FEF2F2', fg: '#b91c1c' },
   outbound_in_progress: { label: 'mv.scheduleOutboundInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
   waiting_at_destination: { label: 'mv.scheduleWaitingAtDestination', bg: '#FFFBEB', fg: '#b45309' },
   return_in_progress: { label: 'mv.scheduleReturnInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
@@ -186,13 +191,15 @@ export default function FleetDeparturesBoardPage() {
                 const seatsSold = d.seats_booked_count
                 const time = d.departure_time ?? d.return_departure_time
                 const timeLeft = d.state === 'not_started' ? minutesUntilDeparture(time) : null
-                // A trip that never left is "not started," not "late" —
-                // showing a manually-entered or auto-detected delay badge
-                // on top of that reads as an absurd number for a stale
-                // test route that never ran at all (real complaint: "1010
-                // minutes late"). Delay only means something once a trip
-                // is actually under way.
-                const showDelay = d.delay_minutes != null && d.state !== 'not_started'
+                // Item 5, 2026-12-24: fleet_vehicle_schedule now only
+                // ever puts a trip in 'not_started' before it's actually
+                // overdue, and switches it to 'ghost_delayed' (its own
+                // red badge, capped delay_minutes) once it's genuinely
+                // late — so the old blanket exclusion of 'not_started'
+                // here (which hid the ever-growing "1010 minutes late"
+                // bug) is no longer needed; the state itself now carries
+                // that distinction.
+                const showDelay = d.delay_minutes != null
                 const originDisplay = isUrdu && d.origin_ur ? d.origin_ur : d.origin
                 const destDisplay = isUrdu && d.destination_ur ? d.destination_ur : d.destination
                 return (
@@ -223,7 +230,7 @@ export default function FleetDeparturesBoardPage() {
                     </div>
                     <div className="flex items-center justify-between mt-1 pt-2 border-t border-[#f1f5f9]">
                       <span className="font-sans text-[11px] text-[#64748b]">
-                        {timeLeft != null && timeLeft > 0 && <span>{t('mv.departsInLabel').replace('{n}', String(timeLeft))}</span>}
+                        {timeLeft != null && timeLeft > 0 && <span>{t('mv.departsInLabel').replace('{n}', formatMinutesDuration(timeLeft, t))}</span>}
                         {d.boarded_count > 0 && <span>{timeLeft != null && timeLeft > 0 ? ' · ' : ''}{t('mv.boardedCountLabel')} <span className="ltr-num" dir="auto">{d.boarded_count}</span></span>}
                       </span>
                       <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
@@ -243,7 +250,7 @@ export default function FleetDeparturesBoardPage() {
             <table className="w-full text-start">
               <thead>
                 <tr className="border-b border-[#f1f5f9]">
-                  {['mv.timeColumnLabel', 'mv.busColumnLabel', 'mv.routeColumnLabel', 'mv.seatsColumnLabel', 'mv.driverColumnLabel', 'mv.statusColumnLabel', 'mv.actionColumnLabel'].map((k) => (
+                  {['mv.timeColumnLabel', 'mv.busColumnLabel', 'mv.routeColumnLabel', 'mv.timeLeftColumnLabel', 'mv.seatsColumnLabel', 'mv.driverColumnLabel', 'mv.statusColumnLabel', 'mv.actionColumnLabel'].map((k) => (
                     <th key={k} className="font-sans text-[10.5px] font-bold uppercase tracking-[0.04em] text-[#94a3b8] text-start px-3.5 py-2.5">{t(k)}</th>
                   ))}
                 </tr>
@@ -252,6 +259,9 @@ export default function FleetDeparturesBoardPage() {
                 {todaysDepartures.map((d) => {
                   const style = STATE_STYLE[d.state] ?? STATE_STYLE.not_started
                   const time = d.departure_time ?? d.return_departure_time
+                  const timeLeft = d.state === 'not_started' ? minutesUntilDeparture(time) : null
+                  // Item 5: same reasoning as the phone-card copy above.
+                  const showDelay = d.delay_minutes != null
                   const originDisplay = isUrdu && d.origin_ur ? d.origin_ur : d.origin
                   const destDisplay = isUrdu && d.destination_ur ? d.destination_ur : d.destination
                   return (
@@ -259,6 +269,15 @@ export default function FleetDeparturesBoardPage() {
                       <td className="px-3.5 py-2.5 font-bold text-[#1e293b] ltr-num whitespace-nowrap" dir="auto" style={{ fontSize: 15 }}>{time ? fmtTime(time, isUrdu) : '—'}</td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.vehicle_number || d.vehicle_type}</td>
                       <td className="px-3.5 py-2.5"><RouteLabel from={originDisplay} to={destDisplay} className="font-sans text-[12.5px] font-semibold" /></td>
+                      <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">
+                        {timeLeft != null && timeLeft > 0 && <span className="ltr-num" dir="auto">{formatMinutesDuration(timeLeft, t)}</span>}
+                        {showDelay && (
+                          <span className="ms-1.5 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold ltr-num">
+                            {t('mv.delayedBadge').replace('{n}', String(d.delay_minutes))}
+                          </span>
+                        )}
+                        {timeLeft == null && !showDelay && '—'}
+                      </td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.seats_booked_count}/{d.total_seats ?? '—'}</td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">{d.current_driver_name ?? '—'}</td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
