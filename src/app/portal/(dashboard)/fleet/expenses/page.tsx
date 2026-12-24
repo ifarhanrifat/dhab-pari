@@ -35,6 +35,11 @@ export default function FleetExpensesPage() {
 
   const [loading, setLoading] = useState(true)
   const [fleetId, setFleetId] = useState<string | null>(null)
+  // 1160: terminal_staff could see every vehicle's full expense history
+  // and log an expense against any of them -- blocked server-side now
+  // (record_vehicle_expense + the read RLS policy); this just keeps the
+  // UI from attempting the call and surfacing a raw RPC-error toast.
+  const [isTerminalStaff, setIsTerminalStaff] = useState(false)
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [receiptUrls, setReceiptUrls] = useState<Record<string, string>>({})
@@ -50,9 +55,10 @@ export default function FleetExpensesPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string } | null
+    const f = mine as { fleet_id: string; role: string | null } | null
     setFleetId(f?.fleet_id ?? null)
-    if (f) {
+    setIsTerminalStaff(f?.role === 'terminal_staff')
+    if (f && f.role !== 'terminal_staff') {
       const { data: v } = await supabase.rpc('my_fleet_vehicles')
       const vs = (v ?? []) as FleetVehicle[]
       setVehicles(vs)
@@ -104,6 +110,7 @@ export default function FleetExpensesPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
+  if (isTerminalStaff) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.terminalStaffNoExpenseAccessHint')}</p>
 
   return (
     <div className="flex flex-col gap-3">

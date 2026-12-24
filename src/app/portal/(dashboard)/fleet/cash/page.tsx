@@ -44,6 +44,13 @@ export default function FleetCashPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [isOwner, setIsOwner] = useState(false)
   const [canEditCash, setCanEditCash] = useState(false)
+  // 1160: owner/accountant see every counter + driver cash + the payment
+  // banner; anyone else with cash permission (terminal_staff) only ever
+  // sees their own counter -- fleet_counter_cash_positions already
+  // filters server-side, this just decides which sections/RPCs to show
+  // or call at all so a terminal_staff account isn't shown an access
+  // error for parts of the page that were never theirs to see.
+  const [role, setRole] = useState<string | null>(null)
   const [paymentInfo, setPaymentInfo] = useState<FleetPaymentInfo | null>(null)
   const [editingPayment, setEditingPayment] = useState(false)
   const [bankTitle, setBankTitle] = useState('')
@@ -67,17 +74,23 @@ export default function FleetCashPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string; is_owner: boolean; can_edit_cash: boolean } | null
+    const f = mine as { fleet_id: string; is_owner: boolean; can_edit_cash: boolean; role: string | null } | null
     setFleetId(f?.fleet_id ?? null)
     setIsOwner(f?.is_owner ?? false)
     setCanEditCash(f?.can_edit_cash ?? false)
+    setRole(f?.role ?? null)
     if (f?.can_edit_cash) {
+      // 1160: fetched unconditionally -- fleet_vehicle_cash_positions and
+      // fleet_payment_info now reject anyone but owner/accountant
+      // server-side anyway, so a terminal_staff account just gets a
+      // harmless {data: null, error} back here; isFullView below only
+      // decides what to render, not what's safe to ask for.
       const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
-        supabase.from('fleets').select('name, logo_url, bank_account_title, bank_name, bank_account_number, easypaisa_number, easypaisa_account_title').eq('id', f.fleet_id).single(),
+        supabase.rpc('fleet_payment_info', { p_fleet_id: f.fleet_id }),
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
@@ -148,6 +161,12 @@ export default function FleetCashPage() {
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
   if (!canEditCash) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.ownerOnlySectionHint')}</p>
 
+  // 1160: only the owner or an accountant get the fleet-wide view
+  // (every counter, driver cash, the payment banner); anyone else with
+  // cash permission (terminal_staff) only ever sees their own counter,
+  // already the only row fleet_counter_cash_positions returns them.
+  const isFullView = isOwner || role === 'accountant'
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -155,10 +174,13 @@ export default function FleetCashPage() {
         {/* 2026-11-18: real gap from the button-by-button audit — the
             mockup puts "+Record expense" right on this screen's header;
             the real feature already exists (fleet/expenses), just one
-            sidebar nav-hop away until now. */}
-        <Link href="/portal/fleet/expenses" className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
-          <Plus size={12} /> {t('mv.logExpenseBtn')}
-        </Link>
+            sidebar nav-hop away until now. 1160: terminal_staff can't
+            log expenses at all any more, so this is a dead end for them. */}
+        {isFullView && (
+          <Link href="/portal/fleet/expenses" className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+            <Plus size={12} /> {t('mv.logExpenseBtn')}
+          </Link>
+        )}
       </div>
 
       <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t('mv.panelDesc.cash')}</p>
@@ -168,7 +190,11 @@ export default function FleetCashPage() {
           any brand identity to go with it — this had simply never been
           collected. Owner-only edit, same discipline as every other
           identity-level (not day-to-day cash operation) write in this
-          codebase. Riders read this back via vehicle_payment_info. */}
+          codebase. Riders read this back via vehicle_payment_info.
+          1160: owner/accountant only -- terminal_staff never saw this
+          card for a reason tied to their own counter, just rode in on
+          the same broad cash-permission grant. */}
+      {isFullView && (
       <FleetPanel>
         <FleetPanelHead icon={<Landmark size={14} />} title={t('mv.paymentDetailsHeading')} description={t('mv.panelDesc.paymentDetails')}
           action={isOwner && !editingPayment ? <button onClick={() => setEditingPayment(true)} className="font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('action.edit')}</button> : undefined} />
@@ -209,6 +235,7 @@ export default function FleetCashPage() {
           )}
         </FleetPanelBody>
       </FleetPanel>
+      )}
 
       {/* 2026-11-18: Cash & accounts unification — this page already had
           real counter/vehicle cash positions + remittance actions
@@ -323,6 +350,10 @@ export default function FleetCashPage() {
         </FleetPanel>
       )}
 
+      {/* 1160: owner/accountant only -- terminal_staff's cash permission
+          was only ever meant to cover their own counter, never every
+          driver fleet-wide. */}
+      {isFullView && (
       <FleetPanel>
         <FleetPanelHead icon={<Bus size={14} />} title={t('mv.driverCashHeading')}
           action={vehicleCash.length > 0 ? <span className="font-sans text-[12px] font-extrabold text-[#166534] ltr-num">₨{fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}</span> : undefined} />
@@ -351,6 +382,7 @@ export default function FleetCashPage() {
           </>
         )}
       </FleetPanel>
+      )}
 
       {remitVehicleId && (
         <FleetPanel>

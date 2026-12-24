@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { signInAsQaRole } from './lib/qaSignIn'
 import { expectPageLoadsCleanly, expectBlockedWithHint } from './lib/pageChecks'
 
@@ -24,6 +24,35 @@ test.describe('terminal staff (qastaffpeshawar)', () => {
       '/portal/fleet/staff',
       ['Only the fleet owner can see this.', 'یہ صرف فلیٹ کا مالک دیکھ سکتا ہے۔'],
       'terminal_staff__staff-blocked'
+    )
+  })
+
+  // 1160: cash page now scopes terminal_staff to their own counter only.
+  // qastaffpeshawar's own fleet_staff row is assigned to "GT Road
+  // Terminal" in Peshawar; "Faizabad Terminal" (Rawalpindi) is a real
+  // other counter on the same fleet that must NOT show up for them, and
+  // neither should the driver-cash section or the payment-details banner
+  // (both owner/accountant only as of this migration).
+  test('cash page: own counter only, no driver cash, no payment banner', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await expectPageLoadsCleanly(page, '/portal/fleet/cash', 'terminal_staff__cash-own-counter-only')
+    const body = await page.textContent('body')
+    expect(body, 'own counter (GT Road Terminal) should be visible').toContain('GT Road Terminal')
+    expect(body, 'another counter on the same fleet must not be visible').not.toContain('Faizabad Terminal')
+    expect(body, 'driver-cash section must not be visible to terminal_staff').not.toContain('Driver cash')
+    expect(body, 'payment-details banner must not be visible to terminal_staff').not.toContain('Bus service & payment details')
+  })
+
+  // 1160: expenses page is now blocked server-side for terminal_staff
+  // entirely (record_vehicle_expense + the read RLS policy) -- this
+  // confirms the UI shows the new no-access hint instead of the form.
+  test('cannot see or log vehicle expenses', async ({ context }) => {
+    const page = await signInAsQaRole(context, 'terminal_staff')
+    await expectBlockedWithHint(
+      page,
+      '/portal/fleet/expenses',
+      ["Terminal staff don't have access to vehicle expenses.", 'ٹرمینل سٹاف کو گاڑی کے اخراجات تک رسائی نہیں ہے۔'],
+      'terminal_staff__expenses-blocked'
     )
   })
 })
