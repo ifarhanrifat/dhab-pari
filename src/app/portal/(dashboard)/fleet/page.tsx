@@ -31,6 +31,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatMinutesDuration } from '@/lib/urduFormat'
+import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -109,17 +110,12 @@ function formatDays(days: number[] | null | undefined, t: (k: string) => string)
   return [...days].sort().map((d) => t(`mv.dayShort.${d}`)).join(' · ')
 }
 
-const STATE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
-  not_scheduled_today: { label: 'mv.scheduleNotScheduledToday', bg: '#F1F5F9', fg: '#94a3b8' },
-  not_started: { label: 'mv.scheduleNotStarted', bg: '#F1F5F9', fg: '#64748b' },
-  // Item 5, 2026-12-24: see departures/page.tsx's copy of this table.
-  ghost_delayed: { label: 'mv.scheduleGhostDelayed', bg: '#FEF2F2', fg: '#b91c1c' },
-  outbound_in_progress: { label: 'mv.scheduleOutboundInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
-  waiting_at_destination: { label: 'mv.scheduleWaitingAtDestination', bg: '#FFFBEB', fg: '#b45309' },
-  return_in_progress: { label: 'mv.scheduleReturnInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
-  completed_today: { label: 'mv.scheduleCompletedToday', bg: '#F0FDF4', fg: '#166534' },
-  closed: { label: 'mv.scheduleClosedLabel', bg: '#FEF2F2', fg: '#b91c1c' },
-}
+// 2.1, 2026-12-24: moved to src/lib/mobility/routeRunState.ts so
+// departures/page.tsx and dispatch/page.tsx read the exact same table
+// instead of each keeping (or in dispatch's case, drifting from) their
+// own copy -- that drift is what let dispatch over-count trips that
+// weren't really on the road.
+const STATE_STYLE = ROUTE_RUN_STATE_STYLE
 
 const FILTER_CHIPS: { key: string; label: string; states?: string[] }[] = [
   { key: 'all', label: 'mv.filterAll' },
@@ -381,7 +377,7 @@ export default function FleetDashboardPage() {
   // Reports' job there); its real 4 are active-buses-on-road,
   // bookings, gross collections, open issues. Every value here is
   // something already fetched, just recombined correctly.
-  const onRoadCount = schedule.filter((s) => s.state === 'outbound_in_progress' || s.state === 'return_in_progress').length
+  const onRoadCount = schedule.filter((s) => isRouteOnRoad(s.state)).length
   const totalFleetCount = schedule.length
   const openIssuesCount = docAlerts.length + attentionVehicles.length
   const fmtShort = (n: number) => n >= 1000000 ? `₨${(n / 1000000).toFixed(2)}M` : `₨${fmt(n)}`

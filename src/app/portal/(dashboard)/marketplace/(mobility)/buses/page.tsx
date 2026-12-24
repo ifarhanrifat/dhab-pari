@@ -181,7 +181,10 @@ export default function BusesPage() {
     const today = new Date().toISOString().slice(0, 10)
     const veh = 'vehicles(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleets(name, logo_url))'
     Promise.all([
-      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, ${veh}`).eq('is_active', true).order('departure_time'),
+      // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
+      // for terminal_zone/stop_pair routes, which no real booking ever
+      // charges off it. Alias in the real end-to-end fare instead.
+      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, ${veh}`).eq('is_active', true).order('departure_time'),
       supabase.from('vehicle_trip_offers').select(`id, origin, origin_ur, destination, destination_ur, travel_date, departure_time_estimate, seats_available, listed_fare_per_seat_pkr, trip_type, ${veh}`).eq('status', 'open').gte('travel_date', today).order('travel_date'),
       supabase.rpc('nearby_tehsil_rides'),
     ]).then(([r, o, nearby]) => {

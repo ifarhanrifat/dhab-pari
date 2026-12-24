@@ -247,7 +247,18 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId])
 
-  useEffect(() => { loadMyBookings() }, [user, routeId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    loadMyBookings()
+    // 2.1, Dec 24 review: a rider who booked and left this sheet open
+    // (e.g. waiting on bank-transfer approval from the owner, or a
+    // driver's cash confirmation) never saw seat_accepted_at flip here
+    // until they closed and reopened it -- My Bookings (a fresh fetch
+    // each time it's opened) showed the real, current status in the
+    // meantime, so the two disagreed on the exact same booking.
+    const iv = setInterval(loadMyBookings, 20000)
+    return () => clearInterval(iv)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, routeId])
 
   // 850/868: polled while the panel is open so "departed Xm ago" and the
   // seat count stay live without the rider having to reopen the page.
@@ -302,7 +313,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   }, [route?.id, route?.is_monthly_fixed, isSeatNumbered])
 
   useEffect(() => {
-    if (!route || route.fare_mode !== 'stop_pair' || !boardStopId || !alightStopId || !seats) { setStopPairQuote(null); return }
+    // 2.2, 2026-12-24: terminal_zone needs this same real quote --
+    // see usesFareQuote's own comment further down for why.
+    if (!route || (route.fare_mode !== 'stop_pair' && route.fare_mode !== 'terminal_zone') || !boardStopId || !alightStopId || !seats) { setStopPairQuote(null); return }
     supabase.rpc('route_fare_quote', {
       p_route_id: route.id, p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId, p_seats: seats, p_is_round_trip: !!tripGroupId,
     }).then(({ data }) => setStopPairQuote(data as { fare_per_seat_pkr: number; discount_pct: number; total_pkr: number } | null))
@@ -310,7 +323,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   }, [route?.id, route?.fare_mode, boardStopId, alightStopId, seats, tripGroupId])
 
   useEffect(() => {
-    if (!route || route.fare_mode === 'flex' || route.fare_mode === 'stop_pair' || !boardStopId || !alightStopId) { setSegmentFraction(1); return }
+    if (!route || route.fare_mode === 'flex' || route.fare_mode === 'stop_pair' || route.fare_mode === 'terminal_zone' || !boardStopId || !alightStopId) { setSegmentFraction(1); return }
     const boardStop = stops.find((s) => s.id === boardStopId)
     const alightStop = stops.find((s) => s.id === alightStopId)
     if (!boardStop || !alightStop) { setSegmentFraction(1); return }
@@ -356,7 +369,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // fleet-side bookings) — only this page's own UI for it is gone.
 
   const isFlex = route?.fare_mode === 'flex'
-  const isStopPair = route?.fare_mode === 'stop_pair'
+  // 2.2, 2026-12-24: this used to be "stop_pair only" -- terminal_zone
+  // routes' real fare comes from route_zone_fare_by_city too, not the
+  // raw fare_per_seat_pkr column (that's just a stale leftover for
+  // these two modes), so this panel was showing a wrong "base fare"
+  // for every terminal_zone route until a board/alight pair was picked.
+  const usesFareQuote = route?.fare_mode === 'stop_pair' || route?.fare_mode === 'terminal_zone'
   // Live estimate only — the actual charge locks in server-side
   // (place_ride_booking, migration 437) at whatever the split is the
   // moment this booking is placed. seatsBookedSoFar comes from
@@ -366,7 +384,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const seatsBookedSoFar = isFlex && effectiveSeats && available !== null ? effectiveSeats - available : 0
   const estimatedPerSeatNow = isFlex && route?.total_fare_pkr ? route.total_fare_pkr / Math.max(1, seatsBookedSoFar + seats) : 0
   const minPerSeatIfFull = isFlex && route?.total_fare_pkr && effectiveSeats ? route.total_fare_pkr / effectiveSeats : 0
-  const total = !route ? 0 : isStopPair ? (stopPairQuote?.total_pkr ?? 0) : isFlex ? Math.round(seats * estimatedPerSeatNow) : Math.round(seats * route.fare_per_seat_pkr * segmentFraction)
+  const total = !route ? 0 : usesFareQuote ? (stopPairQuote?.total_pkr ?? 0) : isFlex ? Math.round(seats * estimatedPerSeatNow) : Math.round(seats * route.fare_per_seat_pkr * segmentFraction)
   const isPerOrder = vehicle?.commission_mode === 'per_order'
 
   const submit = async () => {
@@ -703,7 +721,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           <p className="font-heading text-[20px] font-bold text-dp-secondary">{fmt(minPerSeatIfFull)}–{fmt(route.total_fare_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mp.flexPerSeatRangeSuffix')}</span></p>
           <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-1.5">{t('mp.flexModeExplain')}</p>
         </div>
-      ) : isStopPair ? (
+      ) : usesFareQuote ? (
         stopPairQuote ? (
           <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">
             {fmt(stopPairQuote.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span>
@@ -1124,7 +1142,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {boardStopId && alightStopId && (
                   isFlex ? (
                     <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1.5">{t('mv.flexStopNoFareChangeHint')}</p>
-                  ) : isStopPair ? (
+                  ) : usesFareQuote ? (
                     stopPairQuote && (
                       <p className="font-sans text-[11.5px] text-dp-secondary mt-1.5">{fmt(stopPairQuote.fare_per_seat_pkr)} {t('mk.perSeat')}</p>
                     )
@@ -1210,7 +1228,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
                 )}
                 <div className="mt-3"><FarePolicyCard service="seat" defaultOpen={false} /></div>
-                <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!isStopPair && !!alightStopId && segmentFraction <= 0) || (isStopPair && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
               </>

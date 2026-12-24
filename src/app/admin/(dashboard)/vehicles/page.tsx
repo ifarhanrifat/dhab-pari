@@ -47,7 +47,7 @@ interface Fleet { id: string; name: string; owning_portal_user_id: string; owner
 interface TractorService { id: string; vehicle_id: string; service_key: string; name_en: string; name_ur: string; rate_pkr: number; unit: string }
 interface Route {
   id: string; vehicle_id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
-  classification: string; fare_mode: string; total_fare_pkr: number | null; fare_per_seat_pkr: number; departure_time: string | null; days_of_week: number[]; is_active: boolean
+  classification: string; fare_mode: string; total_fare_pkr: number | null; fare_per_seat_pkr: number; headline_fare_per_seat: number | null; departure_time: string | null; days_of_week: number[]; is_active: boolean
   origin_lat: number | null; origin_lng: number | null; destination_lat: number | null; destination_lng: number | null
 }
 interface Booking {
@@ -550,7 +550,12 @@ function AdminVehiclesInner() {
   }, [vehicles.length, searchParams])
 
   const loadRoutes = async (vehicleId: string) => {
-    const { data } = await supabase.from('vehicle_routes').select('*').eq('vehicle_id', vehicleId).order('origin')
+    // 2.2, 2026-12-24: the route card showed the raw fare_per_seat_pkr
+    // column -- stale for terminal_zone/stop_pair routes, since this
+    // admin form stamps it with total_fare_pkr/seats on every save
+    // regardless of fare_mode, and no booking actually charges off it
+    // for those modes. headline_fare_per_seat is the real figure.
+    const { data } = await supabase.from('vehicle_routes').select('*, headline_fare_per_seat:route_headline_fare_per_seat').eq('vehicle_id', vehicleId).order('origin')
     setRoutes(data ?? [])
   }
 
@@ -1201,7 +1206,7 @@ function AdminVehiclesInner() {
                     {r.classification === 'intercity' ? t('mk.intercity') : t('mk.outOfCity')}
                   </span>
                 </div>
-                <p className="font-sans text-[15px] font-bold text-dp-secondary mt-1.5">{fmt(r.fare_per_seat_pkr)} <span className="font-normal text-dp-on-surface-variant text-[12px]">{t('mk.perSeat')}</span></p>
+                <p className="font-sans text-[15px] font-bold text-dp-secondary mt-1.5">{fmt(r.headline_fare_per_seat ?? r.fare_per_seat_pkr)} <span className="font-normal text-dp-on-surface-variant text-[12px]">{t('mk.perSeat')}</span></p>
                 <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">
                   {r.departure_time ? r.departure_time.slice(0, 5) : t('mk.noFixedTime')}
                   {' · '}
@@ -1235,6 +1240,12 @@ function AdminVehiclesInner() {
                       {b.status === 'confirmed' && <span className="inline-flex items-center gap-1 text-emerald-700 text-[11px] font-bold"><CheckCircle2 size={12} /> {t('mp.confirmedStatus')}</span>}
                       {b.status === 'rejected' && <span className="inline-flex items-center gap-1 text-dp-error text-[11px] font-bold" title={b.rejected_reason ?? undefined}><XCircle size={12} /> {t('mp.rejectedStatus')}</span>}
                       {b.status === 'announced' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={12} /> {t('mp.awaitingStatus')}</span>}
+                      {/* 2.1, Dec 24 review: 'cancelled'/'no_show' fell
+                          through with no badge at all -- same Urdu
+                          labels fleet/bookings/page.tsx already uses
+                          for these exact two statuses. */}
+                      {b.status === 'cancelled' && <span className="inline-flex items-center gap-1 text-dp-error text-[11px] font-bold"><XCircle size={12} /> {t('mv.statusFilterCancelledOption')}</span>}
+                      {b.status === 'no_show' && <span className="inline-flex items-center gap-1 text-dp-error text-[11px] font-bold"><XCircle size={12} /> {t('mv.noShowLabel')}</span>}
                       {b.status === 'announced' && (
                         <div className="flex items-center gap-1.5">
                           <button onClick={() => rejectBooking(b)} disabled={bookingActionId === b.id} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container disabled:opacity-50">{t('mp.rejectBtn')}</button>

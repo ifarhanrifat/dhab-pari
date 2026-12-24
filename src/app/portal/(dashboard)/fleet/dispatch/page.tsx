@@ -21,6 +21,7 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
 
 interface ScheduleRow {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; total_seats: number
@@ -41,22 +42,36 @@ interface MaintenanceOrder { vehicle_id: string; status: string }
 interface VehicleDocRow { vehicle_id: string; status: 'valid' | 'expiring_soon' | 'expired' }
 interface ChalanRow { route_id: string; total_confirmed_count: number }
 
-type DispatchStatus = 'maintenance_hold' | 'docs_expired' | 'docs_expiring' | 'driver_not_ready' | 'ready' | 'in_progress'
+// 2.1, Dec 24 review: this used to collapse everything that wasn't
+// 'not_started' into one 'in_progress' bucket, including closed and
+// not_scheduled_today routes -- which inflated the "Dispatched" stat
+// with trips that were never actually going anywhere today. Now it's
+// exhaustive over fleet_vehicle_schedule's real states (plus the
+// readiness checks this board itself adds), so dispatch, the owner
+// overview and departures all agree on which trips are really moving.
+type DispatchStatus = 'maintenance_hold' | 'docs_expired' | 'docs_expiring' | 'driver_not_ready' | 'ready'
+  | 'not_scheduled_today' | 'closed' | 'ghost_delayed' | 'outbound_in_progress' | 'waiting_at_destination' | 'return_in_progress' | 'completed_today'
 function dispatchStatusFor(r: ScheduleRow, maintenanceVehicles: Set<string>, docs: VehicleDocRow[]): DispatchStatus {
+  if (r.state === 'closed') return 'closed'
+  if (r.state === 'not_scheduled_today') return 'not_scheduled_today'
   if (maintenanceVehicles.has(r.vehicle_id)) return 'maintenance_hold'
   const rows = docs.filter((d) => d.vehicle_id === r.vehicle_id)
   if (rows.some((d) => d.status === 'expired')) return 'docs_expired'
   if (rows.some((d) => d.status === 'expiring_soon')) return 'docs_expiring'
+  if (r.state === 'ghost_delayed') return 'ghost_delayed'
   if (r.state === 'not_started' && r.driver_home_terminal_city && !r.driver_checked_in) return 'driver_not_ready'
   if (r.state === 'not_started') return 'ready'
-  return 'in_progress'
+  // outbound_in_progress | waiting_at_destination | return_in_progress | completed_today
+  return r.state as DispatchStatus
 }
-const DISPATCH_TONE: Record<DispatchStatus, 'red' | 'amber' | 'green' | 'blue'> = {
-  maintenance_hold: 'red', docs_expired: 'red', docs_expiring: 'amber', driver_not_ready: 'amber', ready: 'green', in_progress: 'blue',
+const DISPATCH_TONE: Record<DispatchStatus, 'red' | 'amber' | 'green' | 'blue' | null> = {
+  maintenance_hold: 'red', docs_expired: 'red', docs_expiring: 'amber', driver_not_ready: 'amber', ready: 'green',
+  not_scheduled_today: null, closed: null, ghost_delayed: null, outbound_in_progress: null, waiting_at_destination: null, return_in_progress: null, completed_today: null,
 }
 const DISPATCH_LABEL_KEY: Record<DispatchStatus, string> = {
   maintenance_hold: 'mv.dispatchStatusMaintenanceHold', docs_expired: 'mv.dispatchStatusDocsExpired', docs_expiring: 'mv.dispatchStatusDocsExpiring',
-  driver_not_ready: 'mv.dispatchStatusDriverNotReady', ready: 'mv.dispatchStatusReady', in_progress: 'mv.availOnTripLabel',
+  driver_not_ready: 'mv.dispatchStatusDriverNotReady', ready: 'mv.dispatchStatusReady',
+  not_scheduled_today: '', closed: '', ghost_delayed: '', outbound_in_progress: '', waiting_at_destination: '', return_in_progress: '', completed_today: '',
 }
 const TABS = ['all', 'scheduled', 'ready', 'departed'] as const
 type Tab = (typeof TABS)[number]
@@ -131,7 +146,12 @@ export default function FleetDispatchPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
 
-  const dispatched = schedule.filter((r) => dispatchStatusFor(r, maintenanceVehicles, docs) === 'in_progress' || r.state === 'completed_today').length
+  // 2.1, Dec 24 review: "Dispatched" now means the exact same thing as
+  // the owner overview's "active buses on road" tile (isRouteOnRoad) --
+  // this used to also sweep in completed/closed/not-scheduled rows via
+  // the old catch-all, which is how this board could show "4 on the
+  // road" while the overview correctly showed 0.
+  const dispatched = schedule.filter((r) => isRouteOnRoad(r.state)).length
   const waiting = schedule.filter((r) => r.state === 'waiting_at_destination').length
   const issues = schedule.filter((r) => ['maintenance_hold', 'docs_expired', 'docs_expiring', 'driver_not_ready'].includes(dispatchStatusFor(r, maintenanceVehicles, docs))).length
 
@@ -139,10 +159,14 @@ export default function FleetDispatchPage() {
     const status = dispatchStatusFor(r, maintenanceVehicles, docs)
     if (tab === 'scheduled') return r.state === 'not_started'
     if (tab === 'ready') return status === 'ready'
-    if (tab === 'departed') return status === 'in_progress' || r.state === 'completed_today'
+    if (tab === 'departed') return isRouteOnRoad(r.state) || r.state === 'completed_today' || r.state === 'waiting_at_destination'
     return true
   })
   const twoWayCount = schedule.filter((r) => r.is_two_way).length
+  // "Today's departures" means routes actually running today -- a
+  // closed route or one that's off today's day-of-week shouldn't
+  // inflate this count either.
+  const todaysDeparturesCount = schedule.filter((r) => r.runs_today && r.state !== 'closed').length
 
   return (
     <div className="flex flex-col gap-3">
@@ -152,7 +176,7 @@ export default function FleetDispatchPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <FleetStat label={t('mv.statTodaysDeparturesLabel')} value={schedule.length} icon={<Bus size={12} />} />
+        <FleetStat label={t('mv.statTodaysDeparturesLabel')} value={todaysDeparturesCount} icon={<Bus size={12} />} />
         <FleetStat label={t('mv.statDispatchedLabel')} value={dispatched} />
         <FleetStat label={t('mv.statWaitingAtTerminalsLabel')} value={waiting} />
         <FleetStat label={t('mv.statIssuesPendingLabel')} value={issues} valueClassName={issues > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'} />
@@ -179,7 +203,12 @@ export default function FleetDispatchPage() {
                 <div key={r.route_id} className="px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-sans text-[13px] font-bold text-[#1e293b] ltr-num">{r.departure_time ?? '—'}</p>
-                    <FleetStatusPill tone={DISPATCH_TONE[status]}>{t(DISPATCH_LABEL_KEY[status])}</FleetStatusPill>
+                    {DISPATCH_TONE[status] ? (
+                      <FleetStatusPill tone={DISPATCH_TONE[status]!}>{t(DISPATCH_LABEL_KEY[status])}</FleetStatusPill>
+                    ) : (() => {
+                      const style = ROUTE_RUN_STATE_STYLE[status] ?? ROUTE_RUN_STATE_STYLE.not_started
+                      return <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
+                    })()}
                   </div>
                   <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] mt-0.5">{r.origin} → {r.destination}</p>
                   <p className="font-sans text-[11px] text-[#64748b] mt-0.5">

@@ -50,9 +50,13 @@ export default function FleetOffersPage() {
       // link and see every route's fare/amenities. Skip the data
       // entirely for this role.
       if (f && f.role !== 'terminal_staff') {
+        // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
+        // for terminal_zone/stop_pair routes, which real bookings never
+        // actually charge off it. route_headline_fare_per_seat computes
+        // the real end-to-end fare the same way a booking would.
         const { data } = await supabase
           .from('vehicle_routes')
-          .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id)')
+          .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr:route_headline_fare_per_seat, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id)')
           .eq('vehicle.fleet_id', f.fleet_id)
         setRoutes(((data ?? []) as unknown[]).map((r) => r as unknown as RouteOffer))
       }

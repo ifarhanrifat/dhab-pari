@@ -21,6 +21,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
+import { ROUTE_RUN_STATE_STYLE } from '@/lib/mobility/routeRunState'
 
 interface Departure {
   vehicle_id: string; vehicle_type: string; vehicle_number: string | null; total_seats: number | null
@@ -32,22 +33,10 @@ interface Departure {
 }
 interface Board { counter_id: string | null; counter_city: string | null; counter_name: string | null; departures: Departure[] }
 
-// Mirrors /portal/fleet/page.tsx's own STATE_STYLE exactly — same state
-// names, same colors — so a trip reads the same way on both screens.
-const STATE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
-  not_scheduled_today: { label: 'mv.scheduleNotScheduledToday', bg: '#F1F5F9', fg: '#94a3b8' },
-  not_started: { label: 'mv.scheduleNotStarted', bg: '#F1F5F9', fg: '#64748b' },
-  // Item 5, 2026-12-24: fleet_vehicle_schedule now emits this instead of
-  // 'not_started' once a ghost-departure row exists for today (the bus
-  // never left and is past its grace window) — a 7AM trip 3h overdue
-  // used to still read "شروع نہیں ہوا" with no sense of urgency.
-  ghost_delayed: { label: 'mv.scheduleGhostDelayed', bg: '#FEF2F2', fg: '#b91c1c' },
-  outbound_in_progress: { label: 'mv.scheduleOutboundInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
-  waiting_at_destination: { label: 'mv.scheduleWaitingAtDestination', bg: '#FFFBEB', fg: '#b45309' },
-  return_in_progress: { label: 'mv.scheduleReturnInProgress', bg: '#EFF6FF', fg: '#1d4ed8' },
-  completed_today: { label: 'mv.scheduleCompletedToday', bg: '#F0FDF4', fg: '#166534' },
-  closed: { label: 'mv.scheduleClosedLabel', bg: '#FEF2F2', fg: '#b91c1c' },
-}
+// 2.1, 2026-12-24: now a shared import (src/lib/mobility/routeRunState)
+// instead of a hand-kept copy of /portal/fleet/page.tsx's own table —
+// dispatch/page.tsx reads the same one now too.
+const STATE_STYLE = ROUTE_RUN_STATE_STYLE
 
 function fmtTimeEn(t: string | null) {
   if (!t) return null
