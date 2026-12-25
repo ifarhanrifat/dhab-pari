@@ -12992,7 +12992,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'vp.walletSummaryLabel': 'کیش و والیٹ — اسٹیٹمنٹ اور ادائیگی',
     'vp.publishRideHeading': 'شیئرڈ سواری کا اعلان کریں', 'vp.publishRideHint': 'آپ کا اعلان کردہ منزل مسافر ایپ میں فوراً نظر آئے گی۔',
     'vp.departInMinutes': '{n} منٹ میں', 'vp.departInHours': '{n} گھنٹے میں', 'vp.departTomorrowAm': 'کل صبح',
-    'vp.pickDestinationError': 'پہلے منزل منتخب کریں۔', 'vp.myAreaOriginLabel': 'ڈھاب پری', 'vp.manageAllTripsLink': 'میری تمام سواریاں دیکھیں ←',
+    'vp.pickDestinationError': 'پہلے منزل منتخب کریں۔', 'vp.myAreaOriginLabel': 'ڈھاب پڑی', 'vp.manageAllTripsLink': 'میری تمام سواریاں دیکھیں ←',
     'vp.sharedRideHeading': 'شیئرڈ سواری', 'vp.sharedRideCitiesHint': 'منتخب کریں کہاں جانا ہے', 'vp.noOpenTripsToCity': 'اس شہر کے لیے ابھی کوئی سواری دستیاب نہیں۔',
     'vp.noOpenTripsAnywhere': 'ابھی کوئی شیئرڈ سواری دستیاب نہیں۔ بعد میں دیکھیں۔', 'vp.ridesCountLabel': '{n} سواریاں دستیاب',
     'vp.notEnoughSeats': 'سیٹیں کم ہیں', 'vp.bookAtListedPriceBtn': 'بک کریں · {price}', 'vp.tripBookedToast': 'سیٹ بک ہو گئی! ڈرائیور کو اطلاع دے دی گئی ہے۔',
