@@ -323,7 +323,7 @@ export function FloatingBookingsHub() {
       // at destination," was never actually implemented). Added the
       // dropped_off_at filter so the item disappears the moment the
       // trip is actually over, not at midnight.
-      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, seat_accepted_at, boarded_at, dropped_off_at, direction, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', new Date().toISOString().slice(0, 10)),
+      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, seat_accepted_at, boarded_at, dropped_off_at, direction, seat_type, payment_hold_expires_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', new Date().toISOString().slice(0, 10)),
       supabase.from('ride_dispatch_requests').select('id, pickup_label, dropoff_label, fare_pkr, created_at').eq('initiator_portal_user_id', user!.id).eq('status', 'open'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_parcel_deliveries'),
@@ -562,6 +562,7 @@ export function FloatingBookingsHub() {
     const seatRows = (seats.data ?? []) as unknown as {
       id: string; route_id: string | null; seats: number; travel_date: string; total_amount_pkr: number; created_at: string
       ticket_no: string | null; seat_accepted_at: string | null; boarded_at: string | null; dropped_off_at: string | null
+      seat_type: string | null; payment_hold_expires_at: string | null
       direction: 'outbound' | 'return'
       vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
       adda_queue_entries: { addas: { name: string; name_ur: string | null } | null } | null
@@ -670,6 +671,7 @@ export function FloatingBookingsHub() {
               boardedAt: b.boarded_at, droppedOffAt: b.dropped_off_at,
               delayMinutes: delayInfo?.delay_minutes ?? null, delayNote: delayInfo?.note ?? null,
               delayAutoDetected: delayInfo?.auto_detected ?? false, neverDeparted,
+              seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,
             } as RideTicketInfo }
           : b.route_id
           ? { routeSheetId: b.route_id }

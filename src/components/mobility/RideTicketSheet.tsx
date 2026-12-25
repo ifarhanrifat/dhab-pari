@@ -76,6 +76,18 @@ export interface RideTicketInfo {
   // (trips/page.tsx) — gates the "Track bus" button below, which opens
   // TrackBusSheet; left undefined elsewhere just hides that button.
   routeId?: string | null
+  // 4.6, Dec 24 review: a real preference the rider picked when
+  // booking (window/aisle/ladies), stored on ride_bookings.seat_type.
+  // Left undefined/null for any booking placed before this existed,
+  // or where no preference was given -- both just hide the row.
+  seatType?: string | null
+  // payment_hold_expires_at already existed (1148) with a countdown
+  // on the fleet's own payment-approvals page -- this is that same
+  // value, just reaching the rider's own ticket for the first time.
+  // Only a genuine hold (bank/Easypaisa transfer awaiting approval,
+  // reachable today via the mid-route "catch" flow) ever sets this;
+  // every ordinary pay-at-boarding booking leaves it null.
+  paymentHoldExpiresAt?: string | null
 }
 
 interface PaymentInfo {
@@ -84,6 +96,19 @@ interface PaymentInfo {
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
+
+// Mirrors fleet/payment-approvals/page.tsx's own holdCountdown exactly
+// (house style here duplicates small formatting helpers rather than
+// sharing them) -- this is that same countdown, just reaching the
+// rider's own ticket for the first time (4.6, Dec 24 review).
+function holdCountdown(expiresAt: string | null | undefined) {
+  if (!expiresAt) return null
+  const ms = new Date(expiresAt).getTime() - Date.now()
+  if (ms <= 0) return 'expiring'
+  const mins = Math.round(ms / 60000)
+  if (mins < 60) return `${mins}m`
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`
+}
 
 // Mirrors ghost_departure_escalation_minutes' seeded default (968) —
 // display-only wording hint, never the authority on whether a
@@ -109,6 +134,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   useEffect(() => {
     QRCode.toDataURL(info.ticketNo, { margin: 1, width: 140 }).then(setQr)
   }, [info.ticketNo])
+
+  // 4.6: ticks the hold countdown below while this sheet stays open,
+  // so "expiring" doesn't just freeze at whatever it read on open.
+  const [, setHoldTick] = useState(0)
+  useEffect(() => {
+    if (!info.paymentHoldExpiresAt) return
+    const id = setInterval(() => setHoldTick((n) => n + 1), 30000)
+    return () => clearInterval(id)
+  }, [info.paymentHoldExpiresAt])
 
   const openPay = async () => {
     setShowPay(true)
@@ -213,6 +247,22 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             )}
             <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
             {info.passengerName && <p className="font-sans text-[12px] text-[#64748b]">{info.passengerName}</p>}
+            {info.seatType && (
+              <p className="font-sans text-[11px] font-semibold text-dp-secondary bg-dp-secondary-container/40 rounded-full px-2.5 py-0.5">
+                {t(`mv.seatType${info.seatType.charAt(0).toUpperCase()}${info.seatType.slice(1)}`)}
+              </p>
+            )}
+            {/* 4.6, Dec 24 review: the hold-expiry countdown already
+                shown to the fleet on payment-approvals now reaches the
+                rider's own ticket too — only ever non-null while a
+                bank/Easypaisa transfer claim is still awaiting review
+                (paymentConfirmed false); once approved or expired, this
+                simply stops rendering. */}
+            {!info.paymentConfirmed && info.paymentHoldExpiresAt && (
+              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: {holdCountdown(info.paymentHoldExpiresAt)}
+              </p>
+            )}
           </div>
 
           {/* 2026-11-26 (968): trip-outcome banners take priority over the

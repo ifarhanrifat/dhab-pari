@@ -122,6 +122,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // nullif(trim(...), '') and route_departure_chalan's COALESCE).
   const [passengerName, setPassengerName] = useState('')
   const [passengerMobile, setPassengerMobile] = useState('')
+  // 4.6, Dec 24 review: a real preference the rider states up front,
+  // not tied to the physical seat-number grid above (which not every
+  // route even has) -- stored on the booking and shown to the fleet
+  // on their bookings list so whoever seats the rider knows what to
+  // aim for. No preference (blank) is a fully valid choice.
+  const [seatType, setSeatType] = useState('')
   // 845/846: seat-number picking is van-kind-only (van/bus/coaster/
   // hiace, per 833's vehicle_kind grouping) — every other kind keeps
   // the plain seat-count stepper, no change for them at all.
@@ -422,6 +428,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       p_seat_numbers: isSeatNumbered ? selectedSeats : null,
       p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
       p_trip_group_id: tripGroupId ?? null,
+      p_seat_type: seatType || null,
     })
     setSubmitting(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -444,7 +451,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // InGroupNote), exactly as before.
     toast.success(t('mp.bookingPlacedToast'))
     const boardStop = boardStopId ? stops.find((s) => s.id === boardStopId) : null
-    const bookedData = placed as { booking_id: string; ticket_no: string; status: string }
+    const bookedData = placed as { booking_id: string; ticket_no: string; status: string; seat_type: string | null; payment_hold_expires_at: string | null }
     setTicketView({
       bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, ticketNo: bookedData.ticket_no,
       origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
@@ -459,8 +466,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       // "My Bookings" correctly showed as already confirmed, for the
       // exact same booking.
       paymentConfirmed: bookedData.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
+      seatType: bookedData.seat_type, paymentHoldExpiresAt: bookedData.payment_hold_expires_at,
     })
-    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile('')
+    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile(''); setSeatType('')
     loadMyBookings()
     onBooked?.()
   }
@@ -1215,6 +1223,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerOverrideNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px]" />
                     <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
                   </div>
+                </div>
+                <div className="mt-3">
+                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.seatTypeLabel')}</label>
+                  <select value={seatType} onChange={(e) => setSeatType(e.target.value)} className="input-field">
+                    <option value="">{t('mv.seatTypeNone')}</option>
+                    <option value="window">{t('mv.seatTypeWindow')}</option>
+                    <option value="aisle">{t('mv.seatTypeAisle')}</option>
+                    <option value="ladies">{t('mv.seatTypeLadies')}</option>
+                  </select>
                 </div>
                 <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
