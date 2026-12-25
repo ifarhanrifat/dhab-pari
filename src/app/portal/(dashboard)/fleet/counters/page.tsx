@@ -21,10 +21,11 @@ interface Counter {
   id: string; city: string; name: string | null; cash_office_code: string | null; manager_name: string | null
   today_bookings_count: number; lat: number | null; lng: number | null; cash_in_hand_pkr: number
 }
+interface Staffer { portal_user_id: string; full_name: string; role: string; counter_id: string | null }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
-const emptyEditForm = { city: '', name: '', lat: '', lng: '', cash_office_code: '' }
+const emptyEditForm = { city: '', name: '', lat: '', lng: '', cash_office_code: '', managerId: '' }
 
 export default function FleetCountersPage() {
   const { t, isUrdu } = useLocale()
@@ -35,11 +36,13 @@ export default function FleetCountersPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [isOwner, setIsOwner] = useState(false)
   const [counters, setCounters] = useState<Counter[]>([])
+  const [staff, setStaff] = useState<Staffer[]>([])
   const [newCity, setNewCity] = useState('')
   const [newName, setNewName] = useState('')
   const [newLat, setNewLat] = useState('')
   const [newLng, setNewLng] = useState('')
   const [newCashOfficeCode, setNewCashOfficeCode] = useState('')
+  const [newManagerId, setNewManagerId] = useState('')
   const [creating, setCreating] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [editingCounter, setEditingCounter] = useState<Counter | null>(null)
@@ -60,6 +63,10 @@ export default function FleetCountersPage() {
     if (f) {
       const { data } = await supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id })
       setCounters((data ?? []) as Counter[])
+      if (f.is_owner) {
+        const { data: staffData } = await supabase.rpc('my_fleet_staff', { p_fleet_id: f.fleet_id })
+        setStaff(((staffData ?? []) as Staffer[]))
+      }
     }
     setLoading(false)
   }
@@ -79,24 +86,31 @@ export default function FleetCountersPage() {
   const createCounter = async () => {
     if (!fleetId || !newCity.trim()) { toast.error(t('mv.enterCounterCityError')); return }
     setCreating(true)
-    const { error } = await supabase.rpc('create_fleet_counter', {
+    const { data, error } = await supabase.rpc('create_fleet_counter', {
       p_fleet_id: fleetId, p_city: newCity, p_name: newName || null,
       p_lat: newLat ? Number(newLat) : null, p_lng: newLng ? Number(newLng) : null,
       p_cash_office_code: newCashOfficeCode || null,
     })
+    if (error) { setCreating(false); toast.error(friendlyError(error)); return }
+    // 2026-12-24 review, O6: "a new counter is placed by tapping the
+    // map and shows its manager" — link whichever staff member was
+    // picked right here, same assign_staff_to_counter the Staff page's
+    // own per-person counter dropdown already calls, so my_fleet_counters'
+    // manager_name lookup picks them up immediately.
+    if (newManagerId) await supabase.rpc('assign_staff_to_counter', { p_fleet_id: fleetId, p_portal_user_id: newManagerId, p_counter_id: data as string })
     setCreating(false)
-    if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.counterCreatedToast'))
-    setNewCity(''); setNewName(''); setNewLat(''); setNewLng(''); setNewCashOfficeCode('')
+    setNewCity(''); setNewName(''); setNewLat(''); setNewLng(''); setNewCashOfficeCode(''); setNewManagerId('')
     load()
   }
 
   // 2026-11-18: real gap caught on review — there was no "Manage"
   // action anywhere, and no RPC existed to edit a counter once it was
   // created (only create_fleet_counter). New update_fleet_counter (910).
+  const managerOf = (counterId: string) => staff.find((s) => s.counter_id === counterId)?.portal_user_id ?? ''
   const openEdit = (c: Counter) => {
     setEditingCounter(c)
-    setEditForm({ city: c.city, name: c.name ?? '', lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', cash_office_code: c.cash_office_code ?? '' })
+    setEditForm({ city: c.city, name: c.name ?? '', lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', cash_office_code: c.cash_office_code ?? '', managerId: managerOf(c.id) })
   }
   const saveEdit = async () => {
     if (!editingCounter || !editForm.city.trim()) { toast.error(t('mv.enterCounterCityError')); return }
@@ -106,8 +120,16 @@ export default function FleetCountersPage() {
       p_lat: editForm.lat ? Number(editForm.lat) : null, p_lng: editForm.lng ? Number(editForm.lng) : null,
       p_cash_office_code: editForm.cash_office_code || null,
     })
+    if (error) { setSavingEdit(false); toast.error(friendlyError(error)); return }
+    // Switching the manager: unassign whoever held this counter before
+    // (so my_fleet_counters' LIMIT-1 lookup doesn't still find them) and
+    // assign the newly picked one, if any.
+    const previousManagerId = managerOf(editingCounter.id)
+    if (editForm.managerId !== previousManagerId && fleetId) {
+      if (previousManagerId) await supabase.rpc('assign_staff_to_counter', { p_fleet_id: fleetId, p_portal_user_id: previousManagerId, p_counter_id: null })
+      if (editForm.managerId) await supabase.rpc('assign_staff_to_counter', { p_fleet_id: fleetId, p_portal_user_id: editForm.managerId, p_counter_id: editingCounter.id })
+    }
     setSavingEdit(false)
-    if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.counterUpdatedToast'))
     setEditingCounter(null)
     load()
@@ -148,6 +170,13 @@ export default function FleetCountersPage() {
                 )}
                 <span className="shrink-0 font-bold text-[#166534]">{newLat && newLng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
               </button>
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterManagerLabel')} full>
+              <select value={newManagerId} onChange={(e) => setNewManagerId(e.target.value)}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                <option value="">{t('mv.noManagerYetOption')}</option>
+                {staff.map((s) => <option key={s.portal_user_id} value={s.portal_user_id}>{s.full_name}</option>)}
+              </select>
             </FleetFormField>
             {/* 883: real gap — a counter was just a city+name label, with
                 no cash-office identity and no visibility into who manages
@@ -242,6 +271,13 @@ export default function FleetCountersPage() {
                 )}
                 <span className="shrink-0 font-bold text-[#166534]">{editForm.lat && editForm.lng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
               </button>
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterManagerLabel')} full>
+              <select value={editForm.managerId} onChange={(e) => setEditForm((f) => ({ ...f, managerId: e.target.value }))}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                <option value="">{t('mv.noManagerYetOption')}</option>
+                {staff.map((s) => <option key={s.portal_user_id} value={s.portal_user_id}>{s.full_name}</option>)}
+              </select>
             </FleetFormField>
             <FleetFormField label={t('mv.cashOfficeCodeLabel')} full>
               <input value={editForm.cash_office_code} onChange={(e) => setEditForm((f) => ({ ...f, cash_office_code: e.target.value }))}
