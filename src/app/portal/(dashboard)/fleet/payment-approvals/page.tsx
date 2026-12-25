@@ -45,6 +45,14 @@ interface Claim {
   payment_hold_expires_at: string | null; origin: string; destination: string; travel_date: string | null; seats: number
 }
 interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
+// 3.4, Dec 24 review: "approved/declined, amount, method, decider,
+// time" -- fleet_payment_claims_history returns exactly this, reading
+// off the same fleet_audit_log entries accept/decline_ride_booking_seat
+// and confirm/reject_monthly_subscription now write.
+interface ClaimHistoryItem {
+  id: string; decider_name: string | null; action: 'payment_claim_approved' | 'payment_claim_rejected'
+  details: { amount_pkr: number; method: string; route_label: string; reason?: string | null }; created_at: string
+}
 
 function fmt(n: number | null) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
@@ -68,6 +76,7 @@ export default function FleetPaymentApprovalsPage() {
   const [claims, setClaims] = useState<Claim[]>([])
   const [todaysCollections, setTodaysCollections] = useState(0)
   const [pendingHandovers, setPendingHandovers] = useState<PendingHandover[]>([])
+  const [claimsHistory, setClaimsHistory] = useState<ClaimHistoryItem[]>([])
   const [actingId, setActingId] = useState<string | null>(null)
 
   const load = async () => {
@@ -86,15 +95,17 @@ export default function FleetPaymentApprovalsPage() {
     setFleetId(f?.fleet_id ?? null)
     setCanReview(isReviewer)
     if (f?.fleet_id && isReviewer) {
-      const [{ data: claimsData, error }, { data: chData }, { data: handoverData }] = await Promise.all([
+      const [{ data: claimsData, error }, { data: chData }, { data: handoverData }, { data: historyData }] = await Promise.all([
         supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_payment_claims_history', { p_fleet_id: f.fleet_id }),
       ])
       if (error) { toast.error(friendlyError(error, undefined, isUrdu)); setLoading(false); return }
       setClaims((claimsData ?? []) as Claim[])
       setTodaysCollections((chData as { total_pkr: number } | null)?.total_pkr ?? 0)
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
+      setClaimsHistory((historyData ?? []) as ClaimHistoryItem[])
     }
     setLoading(false)
   }
@@ -225,6 +236,26 @@ export default function FleetPaymentApprovalsPage() {
     },
   ]
 
+  const historyColumns: ResponsiveTableColumn<ClaimHistoryItem>[] = [
+    {
+      key: 'decision',
+      label: t('pa.decisionColumnLabel'),
+      isTitle: true,
+      render: (h) => (
+        <div className="min-w-0">
+          <span className={h.action === 'payment_claim_approved' ? 'status-pill status-pill-success' : 'status-pill status-pill-error'}>
+            {h.action === 'payment_claim_approved' ? t('pa.statusApprovedLabel') : t('pa.statusDeclinedLabel')}
+          </span>
+          <div className="tr-text-label mt-0.5 truncate" style={{ color: 'var(--color-tr-text-muted)' }}>{h.details.route_label}</div>
+        </div>
+      ),
+    },
+    { key: 'amount', label: t('pa.amountColumnLabel'), render: (h) => <span className="ltr-num font-bold text-dp-secondary">₨{fmt(h.details.amount_pkr)}</span> },
+    { key: 'method', label: t('pa.methodColumnLabel'), render: (h) => <span>{t(`pp.method.${h.details.method}`) || h.details.method}</span> },
+    { key: 'decider', label: t('pa.deciderColumnLabel'), render: (h) => <span className="truncate">{h.decider_name ?? '—'}</span> },
+    { key: 'time', label: t('pa.timeColumnLabel'), render: (h) => <span className="ltr-num tr-text-label" style={{ color: 'var(--color-tr-text-muted)' }}>{new Date(h.created_at).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> },
+  ]
+
   return (
     <div className="tr-shell flex flex-col gap-4">
       {header}
@@ -255,6 +286,18 @@ export default function FleetPaymentApprovalsPage() {
           <section id="recent-payments" className="space-y-2">
             <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.recentPaymentsHeading')}</h2>
             <ResponsiveTable columns={columns} rows={sortedClaims} rowKey={(c) => c.id} emptyMessage={t('pa.noClaimsHint')} />
+          </section>
+
+          {/* 3.4, Dec 24 review: a decided claim used to leave no trace
+              anywhere -- who decided, when, for how much. */}
+          <section className="space-y-2">
+            <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.claimsHistoryHeading')}</h2>
+            <ResponsiveTable
+              columns={historyColumns}
+              rows={claimsHistory}
+              rowKey={(h) => h.id}
+              emptyMessage={t('pa.noHistoryHint')}
+            />
           </section>
         </>
       )}
