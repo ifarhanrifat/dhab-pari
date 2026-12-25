@@ -100,19 +100,29 @@ export default function AdminTripHistoryPage() {
   const [bookingDate, setBookingDate] = useState('')
   const [bookingStatus, setBookingStatus] = useState('')
   const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [bookingTotalCount, setBookingTotalCount] = useState(0)
   const [loadingBookings, setLoadingBookings] = useState(false)
+  const [loadingMoreBookings, setLoadingMoreBookings] = useState(false)
   const [cancelingId, setCancelingId] = useState<string | null>(null)
+  const BOOKINGS_PAGE_SIZE = 50
 
-  const searchBookings = async () => {
-    setLoadingBookings(true)
+  // 5.6, Dec 24 review (AD8): this used to fetch everything in one shot
+  // (the RPC's own flat LIMIT 200) with no way to see more or know
+  // there was more. Now pages 50 at a time with a real total count.
+  const searchBookings = async (offset = 0) => {
+    if (offset === 0) { setLoadingBookings(true) } else { setLoadingMoreBookings(true) }
     const { data, error } = await supabase.rpc('admin_search_bookings', {
       p_query: bookingQuery.trim() || null, p_date: bookingDate || null, p_status: bookingStatus || null,
+      p_limit: BOOKINGS_PAGE_SIZE, p_offset: offset,
     })
     setLoadingBookings(false)
+    setLoadingMoreBookings(false)
     if (error) { toast.error(friendlyError(error)); return }
-    setBookings((data ?? []) as BookingRow[])
+    const result = data as { rows: BookingRow[]; total_count: number }
+    setBookings((prev) => offset === 0 ? result.rows : [...prev, ...result.rows])
+    setBookingTotalCount(result.total_count)
   }
-  useEffect(() => { if (access.canDonorsProjects && activeTab === 'bookings') searchBookings() }, [access.canDonorsProjects, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (access.canDonorsProjects && activeTab === 'bookings') searchBookings(0) }, [access.canDonorsProjects, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cancelBooking = async (b: BookingRow) => {
     if (!confirm(t('th.confirmCancelBooking'))) return
@@ -324,7 +334,7 @@ export default function AdminTripHistoryPage() {
               <option value="announced">{t('th.bookingStatusPending')}</option>
               <option value="no_show">{t('th.bookingStatusNoShow')}</option>
             </select>
-            <button onClick={searchBookings} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary whitespace-nowrap">{t('th.searchBtn')}</button>
+            <button onClick={() => searchBookings()} className="px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[12px] font-semibold cursor-pointer hover:bg-dp-primary whitespace-nowrap">{t('th.searchBtn')}</button>
           </div>
 
           {loadingBookings ? (
@@ -360,6 +370,14 @@ export default function AdminTripHistoryPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+          {!loadingBookings && bookings.length > 0 && bookings.length < bookingTotalCount && (
+            <div className="mt-3 text-center">
+              <button onClick={() => searchBookings(bookings.length)} disabled={loadingMoreBookings} className="px-4 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold text-dp-on-surface-variant cursor-pointer hover:border-dp-secondary disabled:opacity-50">
+                {loadingMoreBookings ? <LoadingDots /> : t('th.loadMoreBookings')}
+              </button>
+              <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1.5 ltr-num">{bookings.length} / {bookingTotalCount}</p>
             </div>
           )}
         </>
