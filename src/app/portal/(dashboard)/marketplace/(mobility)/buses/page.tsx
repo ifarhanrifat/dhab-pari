@@ -29,8 +29,20 @@ import { friendlyError } from '@/lib/errors'
 
 interface VehicleLite {
   owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
-  logo_url: string | null; fleets: { name: string; name_ur: string | null; logo_url: string | null; fleet_help_numbers: { phone: string; is_main: boolean }[] | null } | null
+  logo_url: string | null; fleet_id?: string | null
+  fleets: { name: string; name_ur: string | null; logo_url: string | null; fleet_help_numbers: { phone: string; is_main: boolean }[] | null } | null
 }
+// Part 1 of the 2026-12-26 relayed order: fleets has RLS enabled with
+// zero policies (deny-all), confirmed live -- the client-side
+// `fleets(...)` embed above always comes back null for a same-village
+// route/trip, so the card fell back to the vehicle owner's own personal
+// name instead of the real bus service's brand. fleet_public_trip_card_info
+// (1205) is a narrow SECURITY DEFINER RPC returning only public fields
+// (name, name_ur, logo_url, a confirmed-only help number, counters) --
+// deliberately NOT a grant/RLS change on fleets itself, per the explicit
+// instruction after the 1201 incident (migration 1202) that broke
+// production by narrowing that table's own grant.
+interface FleetPublicInfo { fleet_id: string; name: string; name_ur: string | null; logo_url: string | null; main_help_number: string | null }
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   fare_per_seat_pkr: number | null; departure_time: string | null; return_departure_time: string | null; days_of_week: number[] | null
@@ -186,17 +198,39 @@ export default function BusesPage() {
     if (!user) return
     const supabase = createClient()
     const today = new Date().toISOString().slice(0, 10)
-    const veh = 'vehicles(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
+    // Real bug found live, 2026-12-26: a route stays is_active=true on its
+    // own flag even after the vehicle running it is retired
+    // (vehicles.is_active=false) -- found via QA-922-TEST, a deactivated
+    // vehicle whose Multan->Lahore route still showed up for a rider to
+    // book here (same bug class fixed for the staff terminal schedule in
+    // migration 1203, just never applied to this, the actual public
+    // booking page). vehicles!inner + a vehicles.is_active filter so the
+    // parent route row drops out entirely instead of just nulling the embed.
+    const veh = 'vehicles!inner(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
     Promise.all([
       // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
       // for terminal_zone/stop_pair routes, which no real booking ever
       // charges off it. Alias in the real end-to-end fare instead.
-      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, ${veh}`).eq('is_active', true).order('departure_time'),
-      supabase.from('vehicle_trip_offers').select(`id, origin, origin_ur, destination, destination_ur, travel_date, departure_time_estimate, seats_available, listed_fare_per_seat_pkr, trip_type, ${veh}`).eq('status', 'open').gte('travel_date', today).order('travel_date'),
+      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, ${veh}`).eq('is_active', true).eq('vehicles.is_active', true).order('departure_time'),
+      supabase.from('vehicle_trip_offers').select(`id, origin, origin_ur, destination, destination_ur, travel_date, departure_time_estimate, seats_available, listed_fare_per_seat_pkr, trip_type, ${veh}`).eq('status', 'open').eq('vehicles.is_active', true).gte('travel_date', today).order('travel_date'),
       supabase.rpc('nearby_tehsil_rides'),
-    ]).then(([r, o, nearby]) => {
-      const ownRoutes = ((r.data ?? []) as unknown as RouteRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
-      const ownTrips = ((o.data ?? []) as unknown as TripRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
+    ]).then(async ([r, o, nearby]) => {
+      const rawRoutes = (r.data ?? []) as unknown as RouteRow[]
+      const rawTrips = (o.data ?? []) as unknown as TripRow[]
+      const fleetIds = Array.from(new Set(
+        [...rawRoutes, ...rawTrips].map((row) => row.vehicles?.fleet_id).filter((id): id is string => !!id)
+      ))
+      const fleetInfoById = new Map<string, FleetPublicInfo>()
+      if (fleetIds.length > 0) {
+        const { data: fleetInfo } = await supabase.rpc('fleet_public_trip_card_info', { p_fleet_ids: fleetIds })
+        for (const f of (fleetInfo ?? []) as FleetPublicInfo[]) fleetInfoById.set(f.fleet_id, f)
+      }
+      const serviceFor = (row: { vehicles: VehicleLite | null }) => {
+        const info = row.vehicles?.fleet_id ? fleetInfoById.get(row.vehicles.fleet_id) : undefined
+        return resolveService(row.vehicles, info?.name, info?.logo_url, info?.name_ur, info?.main_help_number)
+      }
+      const ownRoutes = rawRoutes.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
+      const ownTrips = rawTrips.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
       const nearbyRows = ((nearby.data ?? []) as NearbyTehsilRow[])
       const nearbyRoutes: RouteRow[] = nearbyRows.filter((n) => n.kind === 'route').map((n) => {
         const s = resolveService(null, n.fleet_name, n.logo_url, n.fleet_name_ur, n.main_help_number)

@@ -1040,18 +1040,45 @@ html[lang='ur'] .font-mono {
   line-height: 1.4;
 }
 
-/* 2026-12-25: real report — a customer-mobile input's Urdu placeholder
-   ("کسٹمر موبائل نمبر" etc.) rendered sticking out past the input's own
-   top border. The placeholder is Urdu text (Nastaliq), not Latin digits
-   — this class's own line-height: 1.4 above (tuned for the digits a
-   rider actually types, which have no descenders) overrides this file's
+/* 2026-12-25/26: real report, twice — a customer-mobile input's Urdu
+   placeholder ("موبائل (اختیاری)" etc.) rendered sticking out past the
+   input's own border. First pass only fixed half the problem: this
+   class's own line-height: 1.4 above (tuned for the digits a rider
+   actually types, which have no descenders) overrides this file's
    general html[lang='ur'] input { line-height: 1.7 } Nastaliq-clipping
-   fix on specificity alone, for every <input> that also carries
-   .ltr-num. Restoring that same 1.7 here, scoped to <input> only — the
-   plain <span class="ltr-num"> display usage elsewhere never renders a
-   placeholder and keeps its original tighter 1.4. */
+   fix on specificity alone, so line-height was restored to 1.7 for any
+   <input> that also carries .ltr-num. That alone wasn't enough and the
+   report recurred: the real remaining cause is font-family, not just
+   line-height. .ltr-num's own font-family above is Geist Mono (for the
+   LTR digits), which has zero Urdu glyph coverage — so the PLACEHOLDER
+   text (Urdu, not digits) falls through to the generic "monospace"
+   keyword, which different browsers/devices resolve to different
+   fallback fonts with different ascender/descender metrics. 1.7 happened
+   to clear whichever fallback this was tested on but can't be trusted to
+   clear all of them. Fixed at the source instead: the placeholder gets
+   this app's own real Urdu UI font (--font-urdu-ui, a bundled web font,
+   not a device-dependent fallback) and the generous 1.9 line-height this
+   file already uses for Nastaliq's worst case (table cells) elsewhere —
+   the typed digit VALUE is untouched (still Geist Mono, LTR, 1.7) since
+   only ::placeholder is targeted. Precedent for a ::placeholder-scoped
+   override: .voucher-underline::placeholder above. */
 html[lang='ur'] input.ltr-num {
   line-height: 1.7;
+}
+/* Split into two separate rules rather than one comma-separated
+   selector list: an unrecognized selector in a combined list invalidates
+   the WHOLE rule in browsers without a forgiving selector list, and
+   ::-webkit-input-placeholder is the one older/other engines may not
+   know. An explicit px line-height, not a unitless multiplier — Chromium
+   was observed silently ignoring a unitless line-height set directly on
+   ::placeholder (computed style stayed "normal"); a px value takes. */
+html[lang='ur'] input.ltr-num::placeholder {
+  font-family: var(--font-urdu-ui);
+  line-height: 36px;
+}
+html[lang='ur'] input.ltr-num::-webkit-input-placeholder {
+  font-family: var(--font-urdu-ui);
+  line-height: 36px;
 }
 
 /* Small self-contained icon+label rows (a quick-link button, a section
