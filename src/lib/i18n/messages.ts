@@ -7348,7 +7348,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.fillManualBookingErrorRoute': 'پہلے روٹ منتخب کریں', 'mv.fillManualBookingErrorName': 'مسافر کا نام درج کریں',
     'mv.fillManualBookingErrorFare': 'وصول شدہ کرایہ درج کریں',
     'mv.manualBookingRecordedToast': 'بکنگ درج ہو گئی',
-    'mv.emergencyContactPlaceholder': 'ہنگامی رابطہ (گھر والوں کا نمبر، اختیاری)',
+    'mv.emergencyContactPlaceholder': 'ہنگامی رابطہ (اختیاری)',
     'mv.addPassengerDetailsBtn': '+ مسافر کی تفصیلات شامل کریں (جنس، بچے)',
     'mv.hidePassengerDetailsBtn': 'مسافر کی تفصیلات چھپائیں',
     'mv.paidPassengersLabel': 'ادائیگی والے مسافر', 'mv.freeChildrenLabel': 'مفت بچے',

@@ -1024,11 +1024,17 @@ html[lang='ur'] .h-10 {
 /* Numbers, money, account codes, voucher numbers, phone numbers and dates stay
    left-to-right and in a Latin face even inside Urdu text. Pakistani banking
    uses Latin digits, and a bare "+92…" reorders to "…92+" under RTL — the bug
-   that put the plus sign at the wrong end of the helpline on every receipt. */
+   that put the plus sign at the wrong end of the helpline on every receipt.
+   text-align: right keeps this working for <input>s that carry an Urdu
+   placeholder (every other Urdu placeholder in the app sits on the right) —
+   direction: ltr alone pulled the whole box, placeholder included, to the
+   left edge. Typed digits still read left-to-right inside that right-aligned
+   box, same as any RTL-context phone field. */
 html[lang='ur'] .ltr-num,
 html[lang='ur'] .font-mono {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   direction: ltr;
+  text-align: right;
   unicode-bidi: embed;
   display: inline-block;
   line-height: 1.4;
