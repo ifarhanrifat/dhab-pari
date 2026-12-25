@@ -29,7 +29,7 @@ import { friendlyError } from '@/lib/errors'
 
 interface VehicleLite {
   owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
-  logo_url: string | null; fleets: { name: string; logo_url: string | null } | null
+  logo_url: string | null; fleets: { name: string; name_ur: string | null; logo_url: string | null } | null
 }
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -45,14 +45,14 @@ interface RouteRow {
   // resolves this correctly (fleet name, falling back to the vehicle's
   // own owner_name for a standalone owner-driver) for the payment
   // sheet; computed here the same way for the result card.
-  service_name?: string; service_logo_url?: string | null
+  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null
 }
 interface TripRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   travel_date: string; departure_time_estimate: string | null; seats_available: number; listed_fare_per_seat_pkr: number; trip_type: string | null
   vehicles: VehicleLite | null
   source_tenant_name?: string | null
-  service_name?: string; service_logo_url?: string | null
+  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null
 }
 interface NearbyTehsilRow {
   kind: 'route' | 'trip'; id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -67,8 +67,11 @@ interface NearbyTehsilRow {
 // brand name/logo (a company runs several buses on one shared account)
 // falling back to the vehicle's own owner_name/logo (a standalone
 // owner-driver's own name IS their service's name).
-function resolveService(v: VehicleLite | null | undefined, fleetName?: string | null, fleetLogo?: string | null) {
-  return { name: fleetName ?? v?.fleets?.name ?? v?.owner_name ?? '—', logoUrl: fleetLogo ?? v?.fleets?.logo_url ?? v?.logo_url ?? null }
+function resolveService(v: VehicleLite | null | undefined, fleetName?: string | null, fleetLogo?: string | null, fleetNameUr?: string | null) {
+  return {
+    name: fleetName ?? v?.fleets?.name ?? v?.owner_name ?? '—', nameUr: fleetNameUr ?? v?.fleets?.name_ur ?? null,
+    logoUrl: fleetLogo ?? v?.fleets?.logo_url ?? v?.logo_url ?? null,
+  }
 }
 const SERVICE_CLASSES = ['economy', 'business', 'executive', 'sleeper', 'luxury'] as const
 
@@ -179,7 +182,7 @@ export default function BusesPage() {
     if (!user) return
     const supabase = createClient()
     const today = new Date().toISOString().slice(0, 10)
-    const veh = 'vehicles(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleets(name, logo_url))'
+    const veh = 'vehicles(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleets(name, name_ur, logo_url))'
     Promise.all([
       // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
       // for terminal_zone/stop_pair routes, which no real booking ever
@@ -188,8 +191,8 @@ export default function BusesPage() {
       supabase.from('vehicle_trip_offers').select(`id, origin, origin_ur, destination, destination_ur, travel_date, departure_time_estimate, seats_available, listed_fare_per_seat_pkr, trip_type, ${veh}`).eq('status', 'open').gte('travel_date', today).order('travel_date'),
       supabase.rpc('nearby_tehsil_rides'),
     ]).then(([r, o, nearby]) => {
-      const ownRoutes = ((r.data ?? []) as unknown as RouteRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_logo_url: s.logoUrl } })() }))
-      const ownTrips = ((o.data ?? []) as unknown as TripRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_logo_url: s.logoUrl } })() }))
+      const ownRoutes = ((r.data ?? []) as unknown as RouteRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl } })() }))
+      const ownTrips = ((o.data ?? []) as unknown as TripRow[]).map((row) => ({ ...row, ...(() => { const s = resolveService(row.vehicles); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl } })() }))
       const nearbyRows = ((nearby.data ?? []) as NearbyTehsilRow[])
       const nearbyRoutes: RouteRow[] = nearbyRows.filter((n) => n.kind === 'route').map((n) => {
         const s = resolveService(null, n.fleet_name, n.logo_url)
@@ -569,7 +572,7 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.destination, r.destination_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.departure_time)}</span></span>
@@ -633,7 +636,7 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.origin, r.origin_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.return_departure_time)}</span></span>
@@ -657,7 +660,7 @@ export default function BusesPage() {
       <div className="min-w-0 flex-1">
         <p className="font-sans text-[10.5px] font-bold text-[#7c3aed] flex items-center gap-1"><CalendarDays size={11} /> {t('bus.oneOffTrip')} · <span className="ltr-num">{o.travel_date}</span> · {timeLabel(o.departure_time_estimate)}</p>
         <p className="font-sans text-[14px] font-bold text-[#0f172a] truncate mt-0.5"><bdi>{nm(o.origin, o.origin_ur)}</bdi> <ArrowRight size={13} className="inline shrink-0 rtl:rotate-180 text-[#94a3b8]" /> <bdi>{nm(o.destination, o.destination_ur)}</bdi></p>
-        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t('bus.seatsLeft')} · <bdi>{o.service_name}</bdi>{o.source_tenant_name ? ` · 🏘️ ${o.source_tenant_name}` : ''}</p>
+        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t('bus.seatsLeft')} · <bdi>{nm(o.service_name ?? '', o.service_name_ur ?? null)}</bdi>{o.source_tenant_name ? ` · 🏘️ ${o.source_tenant_name}` : ''}</p>
       </div>
       <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
         <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(o.listed_fare_per_seat_pkr)}</p>

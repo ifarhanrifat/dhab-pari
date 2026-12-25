@@ -59,7 +59,7 @@ const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr
 interface City { id: string; name: string; name_ur: string | null; lat: number | null; lng: number | null; is_home_city: boolean }
 interface TripRow {
   id: string; vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; avg_rating: number | null
-  service_name: string; service_logo_url: string | null
+  service_name: string; service_name_ur: string | null; service_logo_url: string | null
   origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   classification: string; travel_date: string; departure_time_estimate: string | null
   seats_available: number; listed_fare_per_seat_pkr: number; trip_type: string
@@ -69,7 +69,7 @@ interface TripRow {
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   fare_per_seat_pkr: number; vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
-  service_name: string; service_logo_url: string | null; route_duration_min: number | null
+  service_name: string; service_name_ur: string | null; service_logo_url: string | null; route_duration_min: number | null
   departure_time: string | null; return_departure_time: string | null; is_two_way: boolean
   classification: string; is_monthly_fixed: boolean; is_sleeper: boolean; total_seats: number; seats_available: number
 }
@@ -779,7 +779,7 @@ function RouteResultCard({ route: r, nm, t, isUrdu }: {
         <div className="flex items-start gap-2 text-end">
           <div>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{r.service_name}</p>
+              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{nm(r.service_name, r.service_name_ur)}</p>
               <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
                 {r.is_sleeper ? t('mv.isSleeperLabel') : t('mb.weeklyRouteBadge')}
               </span>
@@ -835,7 +835,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
         <div className="flex items-start gap-2 text-end">
           <div>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{trip.service_name}</p>
+              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{nm(trip.service_name, trip.service_name_ur)}</p>
               <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${isReturn ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}`}>
                 {isReturn ? t('cm.tripTypeReturn') : t('cm.tripTypeOneway')}
               </span>
