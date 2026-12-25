@@ -12,11 +12,19 @@
 // so with no bus moving neither showed anything. fleet-map now has the
 // one real always-shows-the-fleet map (4.2); this screen links to it
 // instead of rendering a second one.
+//
+// 5.5, Dec 24 review (AD1): "three overlapping overview pages" — this
+// screen's Vehicles Live tile and its link to fleet-map were the last
+// bit of bus-specific content left here, duplicating what the real
+// /admin/transport overview (built the same day) now covers properly
+// with real KPIs and needs-attention. Dropped both; this page is back
+// to being the general cross-vertical marketplace summary (shops,
+// shadi, disputes, wallets) it's titled as.
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { LayoutDashboard, Briefcase, Car, AlertTriangle, Wallet, HandCoins, Scale, Map as MapIcon, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, Briefcase, AlertTriangle, Wallet, HandCoins, Scale } from 'lucide-react'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -72,10 +80,6 @@ export default function AdminMarketplaceOverviewPage() {
           <p className="font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-dp-on-surface-variant flex items-center gap-1"><Briefcase size={11} /> {t('mo.jobsTodayLabel')}</p>
           <p className="font-heading text-[24px] font-bold text-dp-primary mt-1 ltr-num">{overview?.jobs_today ?? 0}</p>
         </div>
-        <div className="bg-dp-primary rounded-lg p-4">
-          <p className="font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-white/75 flex items-center gap-1"><Car size={11} /> {t('mo.vehiclesLiveLabel')}</p>
-          <p className="font-heading text-[24px] font-bold text-white mt-1 ltr-num">{overview?.vehicles_live ?? 0}</p>
-        </div>
         <div className={`rounded-lg p-4 ${(overview?.wallets_negative_count ?? 0) > 0 ? 'bg-dp-secondary' : 'bg-white border border-dp-outline-variant'}`}>
           <p className={`font-sans text-[10px] font-bold uppercase tracking-[0.06em] flex items-center gap-1 ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white/75' : 'text-dp-on-surface-variant'}`}><AlertTriangle size={11} /> {t('mo.commissionDueLabel')}</p>
           <p className={`font-heading text-[24px] font-bold mt-1 ltr-num ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white' : 'text-dp-primary'}`}>{fmt(overview?.wallets_negative_total_pkr ?? 0)}</p>
@@ -105,12 +109,6 @@ export default function AdminMarketplaceOverviewPage() {
         </div>
       )}
 
-      <p className="font-sans text-[12px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-2.5">{t('mo.liveFleetHeading')}</p>
-      <Link href="/admin/fleet-map" className="flex items-center gap-3 bg-white border border-dp-outline-variant rounded-lg p-3.5 hover:border-dp-secondary transition-colors">
-        <div className="w-8 h-8 rounded-full bg-dp-secondary-container/50 text-dp-secondary flex items-center justify-center shrink-0"><MapIcon size={15} /></div>
-        <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface flex-1">{t('mo.openFleetMapLink')}</p>
-        <ChevronRight size={16} className="text-dp-on-surface-variant" />
-      </Link>
     </div>
   )
 }

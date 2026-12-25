@@ -4,7 +4,7 @@ import {
   Wallet, Landmark, HandCoins, ScrollText, TrendingUp, TrendingDown,
   Users, Heart, Megaphone, PiggyBank, Droplets, HeartHandshake,
   ListFilter, CalendarDays, FileBarChart, Receipt, AlertTriangle, Trophy, Coins,
-  UserCheck, UserX, Tag, UserPlus, Banknote,
+  UserCheck, UserX, Tag, UserPlus, Banknote, Bus, Ticket, Route,
 } from 'lucide-react'
 import { IncomeExpenseChart, FundPieChart } from '@/components/admin/DashboardCharts'
 import { PendingApprovalsWidget } from '@/components/admin/PendingApprovalsWidget'
@@ -54,11 +54,12 @@ export default async function AdminDashboardPage() {
   const now = new Date()
   const currentMonth = now.getMonth() + 1
   const currentYear = now.getFullYear()
+  const todayStr = now.toISOString().slice(0, 10)
 
   const monthStartStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`
   const nextMonthStartStr = currentMonth === 12 ? `${currentYear + 1}-01-01` : `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`
 
-  const [{ data: accountsData }, { data: balancesData }, { data: monthlyData }, { data: consumersData }, { data: donorsData }, { data: inventoryData }, { data: topSellingLines }, { data: thisMonthBillsData }, { data: thisMonthPaymentsData }] = await Promise.all([
+  const [{ data: accountsData }, { data: balancesData }, { data: monthlyData }, { data: consumersData }, { data: donorsData }, { data: inventoryData }, { data: topSellingLines }, { data: thisMonthBillsData }, { data: thisMonthPaymentsData }, { count: vehicleCount }, { count: rideBookingsToday }, { count: manualBookingsToday }, { data: routesNotStartedData }] = await Promise.all([
     supabase.from('accounts').select('id, code, name, type, system, opening_balance'),
     // Aggregated in Postgres (migration 351), not fetched raw and summed in
     // JS — a plain unbounded select on ledger_entries silently truncates at
@@ -81,12 +82,23 @@ export default async function AdminDashboardPage() {
     // payment collected this month against an older bill is still money
     // collected this month.
     showWater ? supabase.from('payments').select('amount_pkr').gte('paid_date', monthStartStr).lt('paid_date', nextMonthStartStr) : Promise.resolve({ data: [] as { amount_pkr: number }[] }),
+    // 5.4, Dec 24 review: admin home showed water and donations only,
+    // with transport nowhere on it despite /admin/transport already
+    // existing as a full overview page. Three headline numbers, same
+    // RLS-gated reads/RPC that page itself uses, link straight to it.
+    showDonor ? supabase.from('vehicles').select('id', { count: 'exact', head: true }) : Promise.resolve({ count: 0 }),
+    showDonor ? supabase.from('ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).in('status', ['announced', 'confirmed']) : Promise.resolve({ count: 0 }),
+    showDonor ? supabase.from('manual_ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).eq('status', 'confirmed') : Promise.resolve({ count: 0 }),
+    showDonor ? supabase.rpc('admin_routes_not_started_today') : Promise.resolve({ data: [] as unknown[] }),
   ])
 
   const accounts: Account[] = accountsData ?? []
   const balances: AccountBalance[] = balancesData ?? []
   const monthly: MonthlyBalance[] = monthlyData ?? []
   const accountMap = Object.fromEntries(accounts.map((a) => [a.id, a]))
+
+  const transportBookingsToday = (rideBookingsToday ?? 0) + (manualBookingsToday ?? 0)
+  const transportRoutesNotStarted = Array.isArray(routesNotStartedData) ? routesNotStartedData.length : 0
 
   const netByAccount: Record<string, number> = {}
   balances.forEach((b) => { netByAccount[b.account_id] = Number(b.total_debit) - Number(b.total_credit) })
@@ -199,6 +211,20 @@ export default async function AdminDashboardPage() {
         <div className="bg-white rounded-lg border border-dp-outline-variant p-12 text-center font-sans text-dp-on-surface-variant">
           <T k="dash.noAccess" fallback="You don't have access to any system's data yet. Contact an administrator." />
         </div>
+      )}
+
+      {showDonor && (
+        <SystemSection
+          title={<T k="dash.transportSystem" fallback="Transport" />}
+          icon={<Bus size={22} />}
+          accentClass="text-sky-700"
+        >
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5">
+            <StatCard href="/admin/transport" icon={<Bus size={19} />} color="blue" label={<T k="dash.transportVehicles" fallback="Vehicles" />} value={(vehicleCount ?? 0).toLocaleString()} />
+            <StatCard href="/admin/transport" icon={<Ticket size={19} />} color="teal" label={<T k="dash.transportBookingsToday" fallback="Bookings Today" />} value={transportBookingsToday.toLocaleString()} />
+            <StatCard href="/admin/transport" icon={<Route size={19} />} color={transportRoutesNotStarted > 0 ? 'rose' : 'emerald'} label={<T k="dash.transportRoutesNotStarted" fallback="Not Started Today" />} value={transportRoutesNotStarted.toLocaleString()} />
+          </div>
+        </SystemSection>
       )}
 
       {showWater && waterStats && (

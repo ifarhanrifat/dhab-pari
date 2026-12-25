@@ -137,6 +137,25 @@ const menuItems: MenuEntry[] = [
       { href: '/admin/employees', label: 'Employees', tKey: 'nav.employees', icon: HardHat, system: 'water_supply' },
     ],
   },
+  {
+    // 5.5, Dec 24 review (AD1): "transport sits 30th in a 40-item menu" —
+    // this group was below Mentor Chats, Institutes and Talent Showcase,
+    // despite being one of the two systems with real daily cash (buses,
+    // alongside water). Moved up next to Billing & Water Ops instead of
+    // being buried among the village/community single items.
+    groupKey: 'transport', label: 'Transport', tKey: 'nav.groupTransport', icon: Bus,
+    children: [
+      { href: '/admin/transport', label: 'Transport Overview', tKey: 'nav.transportOverview', icon: Bus, system: 'donors_projects' },
+      { href: '/admin/vehicles', label: 'Fleets & Buses', tKey: 'nav.vehicles', icon: Bus, system: 'donors_projects' },
+      { href: '/admin/vehicle-registrations', label: 'Vehicle Registrations', tKey: 'nav.vehicleRegistrations', icon: UserPlus, system: 'donors_projects' },
+      { href: '/admin/fare-policies', label: 'Fare Policies', tKey: 'nav.farePolicies', icon: Receipt, system: 'donors_projects' },
+      { href: '/admin/fare-requests', label: 'Fare Change Requests', tKey: 'nav.fareRequests', icon: TicketSlash, system: 'donors_projects', badge: 'fare_requests' },
+      { href: '/admin/trip-history', label: 'Trips & Bookings', tKey: 'nav.tripHistory', icon: History, system: 'donors_projects' },
+      { href: '/admin/payments-payouts', label: 'Payments & Payouts', tKey: 'nav.paymentsPayouts', icon: Wallet, system: 'donors_projects' },
+      { href: '/admin/disputes', label: 'Disputes', tKey: 'nav.disputes', icon: Scale, system: 'donors_projects' },
+      { href: '/admin/fleet-map', label: 'Live Map', tKey: 'nav.fleetMap', icon: Radar, system: 'donors_projects' },
+    ],
+  },
   { href: '/admin/members', label: 'Members', tKey: 'nav.members', icon: Users },
   { href: '/admin/accounts', label: 'Accounts', tKey: 'nav.accounts', icon: BookOpen },
   {
@@ -234,34 +253,9 @@ const menuItems: MenuEntry[] = [
   { href: '/admin/mentor-chats', label: 'Mentor Chats', tKey: 'nav.mentorChats', icon: MessageCircle, adminAndAbove: true, system: 'donors_projects' },
   { href: '/admin/institutes', label: 'Institutes', tKey: 'nav.institutes', icon: School, adminAndAbove: true, system: 'donors_projects' },
   {
-    // Fix-list, 2026-12-22, section 9: "New Transport admin-menu section
-    // (Overview/Fleets/Buses/Routes/Bookings/Payments&payouts/Disputes/
-    // Live map), moving shops/wedding/machinery out of it." Split the old
-    // single 15-item "Marketplace & Vehicles" group below along that exact
-    // line -- buses/routes/fares/trips/disputes/the fleet map here (the
-    // transport side this whole fix-list is about); shops, shadi (wedding
-    // vehicle) bookings and machinery advances stay in the renamed
-    // Marketplace group right after, since none of those three are
-    // transport. No pages moved or rebuilt -- same hrefs, same RLS, just
-    // regrouped and relabeled so the menu matches how the money actually
-    // splits (Transport vs. the rest of the Marketplace ledger).
-    groupKey: 'transport', label: 'Transport', tKey: 'nav.groupTransport', icon: Bus,
-    children: [
-      { href: '/admin/marketplace-overview', label: 'Overview & Fleet Map', tKey: 'nav.marketplaceOverview', icon: LayoutDashboard, system: 'donors_projects' },
-      { href: '/admin/transport', label: 'Transport Overview', tKey: 'nav.transportOverview', icon: Bus, system: 'donors_projects' },
-      { href: '/admin/vehicles', label: 'Fleets & Buses', tKey: 'nav.vehicles', icon: Bus, system: 'donors_projects' },
-      { href: '/admin/vehicle-registrations', label: 'Vehicle Registrations', tKey: 'nav.vehicleRegistrations', icon: UserPlus, system: 'donors_projects' },
-      { href: '/admin/fare-policies', label: 'Fare Policies', tKey: 'nav.farePolicies', icon: Receipt, system: 'donors_projects' },
-      { href: '/admin/fare-requests', label: 'Fare Change Requests', tKey: 'nav.fareRequests', icon: TicketSlash, system: 'donors_projects', badge: 'fare_requests' },
-      { href: '/admin/trip-history', label: 'Trips & Bookings', tKey: 'nav.tripHistory', icon: History, system: 'donors_projects' },
-      { href: '/admin/payments-payouts', label: 'Payments & Payouts', tKey: 'nav.paymentsPayouts', icon: Wallet, system: 'donors_projects' },
-      { href: '/admin/disputes', label: 'Disputes', tKey: 'nav.disputes', icon: Scale, system: 'donors_projects' },
-      { href: '/admin/fleet-map', label: 'Live Map', tKey: 'nav.fleetMap', icon: Radar, system: 'donors_projects' },
-    ],
-  },
-  {
     groupKey: 'marketplace', label: 'Marketplace', tKey: 'nav.groupMarketplace', icon: Store,
     children: [
+      { href: '/admin/marketplace-overview', label: 'Overview', tKey: 'nav.marketplaceOverview', icon: LayoutDashboard, system: 'donors_projects' },
       { href: '/admin/shops', label: 'Shops', tKey: 'nav.shops', icon: Store, system: 'donors_projects' },
       { href: '/admin/shop-registrations', label: 'Shop Registrations', tKey: 'nav.shopRegistrations', icon: UserPlus, system: 'donors_projects' },
       { href: '/admin/shadi-bookings', label: 'Shadi Bookings', tKey: 'nav.shadiBookings', icon: Users2, system: 'donors_projects' },
