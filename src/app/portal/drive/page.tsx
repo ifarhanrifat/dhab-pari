@@ -313,13 +313,19 @@ function DriveOperationsPageInner() {
   const [sendingAlert, setSendingAlert] = useState(false)
 
   const [showVehicleCheck, setShowVehicleCheck] = useState(false)
-  const [inspectionTyresOk, setInspectionTyresOk] = useState(true)
-  const [inspectionLightsOk, setInspectionLightsOk] = useState(true)
-  const [inspectionBrakesOk, setInspectionBrakesOk] = useState(true)
-  const [inspectionMirrorsOk, setInspectionMirrorsOk] = useState(true)
-  const [inspectionDocumentsOk, setInspectionDocumentsOk] = useState(true)
+  // Dec 24 review (D3): this used to start every box pre-ticked from
+  // the vehicle's own last submission -- a driver could clear the
+  // whole checklist with one tap, without actually looking at
+  // anything. Every box now starts unticked every time the sheet
+  // opens, an active pass/fail call each time.
+  const [inspectionTyresOk, setInspectionTyresOk] = useState(false)
+  const [inspectionLightsOk, setInspectionLightsOk] = useState(false)
+  const [inspectionBrakesOk, setInspectionBrakesOk] = useState(false)
+  const [inspectionMirrorsOk, setInspectionMirrorsOk] = useState(false)
+  const [inspectionDocumentsOk, setInspectionDocumentsOk] = useState(false)
   const [inspectionFuelPct, setInspectionFuelPct] = useState('100')
   const [inspectionRemarks, setInspectionRemarks] = useState('')
+  const [lastInspection, setLastInspection] = useState<{ created_at: string; passed: boolean } | null>(null)
   const [submittingInspection, setSubmittingInspection] = useState(false)
 
   const [showSafetyIncident, setShowSafetyIncident] = useState(false)
@@ -811,14 +817,13 @@ function DriveOperationsPageInner() {
 
   useEffect(() => {
     if (!showVehicleCheck) return
+    setInspectionTyresOk(false); setInspectionLightsOk(false); setInspectionBrakesOk(false)
+    setInspectionMirrorsOk(false); setInspectionDocumentsOk(false); setInspectionFuelPct('100'); setInspectionRemarks('')
     const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
     if (!vehicleId) return
     supabase.rpc('latest_vehicle_inspection', { p_vehicle_id: vehicleId }).then(({ data }) => {
-      const d = data as { tyres_ok: boolean; lights_ok: boolean; brakes_ok: boolean; mirrors_ok: boolean; documents_ok: boolean; fuel_level_pct: number | null } | null
-      if (!d) return
-      setInspectionTyresOk(d.tyres_ok); setInspectionLightsOk(d.lights_ok); setInspectionBrakesOk(d.brakes_ok)
-      setInspectionMirrorsOk(d.mirrors_ok); setInspectionDocumentsOk(d.documents_ok)
-      setInspectionFuelPct(d.fuel_level_pct != null ? String(d.fuel_level_pct) : '100')
+      const d = data as { created_at: string; tyres_ok: boolean; lights_ok: boolean; brakes_ok: boolean; mirrors_ok: boolean; documents_ok: boolean } | null
+      setLastInspection(d ? { created_at: d.created_at, passed: d.tyres_ok && d.lights_ok && d.brakes_ok && d.mirrors_ok && d.documents_ok } : null)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showVehicleCheck])
@@ -2526,10 +2531,15 @@ function DriveOperationsPageInner() {
       )}
 
       {/* Vehicle Check, 2026-12-05: matches the reference mockup's
-          inspection-checklist screen. Prefilled from the vehicle's own
-          last submitted inspection (latest_vehicle_inspection), real
-          submit via submit_vehicle_inspection (mig 992) -- not a fake
-          form with nowhere for the data to go. */}
+          inspection-checklist screen. Real submit via
+          submit_vehicle_inspection (mig 992) -- not a fake form with
+          nowhere for the data to go.
+          Dec 24 review (D3): every box now starts unticked (see the
+          state/effect above) rather than copying the vehicle's last
+          submission -- a failed item here now also blocks
+          start_route_run server-side (1184) and already alerts the
+          owner/fleet staff (submit_vehicle_inspection's own
+          portal_notifications insert, unchanged). */}
       {showVehicleCheck && (
         <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowVehicleCheck(false)}>
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
@@ -2545,6 +2555,13 @@ function DriveOperationsPageInner() {
                   <p className="font-sans text-[11px] text-[#7a857d] truncate">{t('dr.driverIdLabel')}: {user?.full_name}</p>
                 </div>
               </div>
+
+              {lastInspection && (
+                <p className="font-sans text-[11px] text-[#7a857d]">
+                  {t('dr.lastCheckLabel')}: {new Date(lastInspection.created_at).toLocaleString('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}
+                  {' · '}<span style={{ color: lastInspection.passed ? '#166534' : '#b91c1c', fontWeight: 700 }}>{lastInspection.passed ? t('dr.lastCheckPassed') : t('dr.lastCheckFailed')}</span>
+                </p>
+              )}
 
               <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
                 <div className="px-3.5 py-2.5" style={{ borderBottom: '1px solid #f1f5f9', background: '#faf8f2' }}>
