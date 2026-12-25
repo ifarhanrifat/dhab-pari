@@ -270,6 +270,15 @@ export default function BusesPage() {
     if (m === 0) return `${h}${t('mv.hoursShortSuffix')}`
     return `${h}${t('mv.hoursShortSuffix')} ${m} ${t('bus.durationUnit')}`
   }
+  // 5.2: the review wants a departure AND an arrival time on each
+  // card — route_duration_min is the only arrival signal on file, so
+  // the arrival clock time is just departure + duration.
+  const arrivalLabel = (departureTime: string | null, durationMin: number | null) => {
+    if (!departureTime || durationMin == null) return null
+    const [h, m] = departureTime.split(':').map(Number)
+    const total = (h * 60 + m + Math.round(durationMin)) % (24 * 60)
+    return timeLabel(`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`)
+  }
   // Falls back to the bus's total seat count (old behaviour) while the
   // real availability for this route+date hasn't been fetched yet.
   const seatsLeftLabel = (routeId: string, date: string, totalSeats: number | null | undefined) => {
@@ -371,6 +380,19 @@ export default function BusesPage() {
       ...legReturnMatches.map((r) => r.fare_per_seat_pkr),
     ].filter((f): f is number => f != null)
     return fares.length ? Math.min(...fares) : null
+  }, [legResults, legReturnMatches])
+
+  // Real bug found 2026-12-25: "best choice" was given to every card
+  // tied at the cheapest fare, not one — on a route where most buses
+  // charge the same standard fare, almost every card showed the
+  // ribbon. Picks exactly one winner (the first at the cheapest fare,
+  // in the same order the cards already render) regardless of ties.
+  const legBestChoiceId = useMemo(() => {
+    if (cheapestLegFare == null) return null
+    const found = legResults.routes.find((r) => !r.is_monthly_fixed && r.fare_per_seat_pkr === cheapestLegFare)
+      ?? legResults.trips.find((o) => o.listed_fare_per_seat_pkr === cheapestLegFare)
+      ?? legReturnMatches.find((r) => r.fare_per_seat_pkr === cheapestLegFare)
+    return found?.id ?? null
   }, [legResults, legReturnMatches])
 
   // Real bug found 2026-12-22: scheduled-route cards showed the bus's
@@ -547,11 +569,12 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.destination, r.destination_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi></p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.departure_time)}</span></span>
             {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
+            {arrivalLabel(r.departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.departure_time, r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab)}
           </div>
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
@@ -610,11 +633,12 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.origin, r.origin_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi></p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{r.service_name}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.return_departure_time)}</span></span>
             {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
+            {arrivalLabel(r.return_departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.return_departure_time, r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab ?? 'return')}
           </div>
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{noTimeToday ? t('bus.noTimeTodayHint') : t('bus.departedHint')}</p>}
@@ -887,9 +911,9 @@ export default function BusesPage() {
           {legResults.routes.length === 0 && legResults.trips.length === 0 && legReturnMatches.length === 0 && (
             <p className="text-center font-sans text-[13px] text-[#64748b] py-10">{t('bus.noResultsForPairHint')}</p>
           )}
-          {legResults.routes.map((r) => renderRoute(r, activeTab, !r.is_monthly_fixed && r.fare_per_seat_pkr === cheapestLegFare))}
-          {legResults.trips.map((o) => renderTrip(o, activeTab, o.listed_fare_per_seat_pkr === cheapestLegFare))}
-          {legReturnMatches.map((r) => renderOwnReturnLeg(r, r.fare_per_seat_pkr === cheapestLegFare, activeTab))}
+          {legResults.routes.map((r) => renderRoute(r, activeTab, r.id === legBestChoiceId))}
+          {legResults.trips.map((o) => renderTrip(o, activeTab, o.id === legBestChoiceId))}
+          {legReturnMatches.map((r) => renderOwnReturnLeg(r, r.id === legBestChoiceId, activeTab))}
         </section>
       ) : (
       <>
@@ -901,11 +925,14 @@ export default function BusesPage() {
           ...g.trips.map((o) => o.listed_fare_per_seat_pkr),
         ].filter((f): f is number => f != null)
         const groupCheapest = groupFares.length ? Math.min(...groupFares) : null
+        const groupBestChoiceId = groupCheapest == null ? null
+          : (g.routes.find((r) => !r.is_monthly_fixed && r.fare_per_seat_pkr === groupCheapest)
+            ?? g.trips.find((o) => o.listed_fare_per_seat_pkr === groupCheapest))?.id ?? null
         return (
           <section key={g.key} className="flex flex-col gap-2.5">
             <p className="flex items-center gap-2 font-sans text-[16px] font-extrabold text-[#0f172a]"><span className="w-1.5 h-5 rounded-full bg-[#16a34a]" /> <bdi>{g.label}</bdi></p>
-            {g.routes.map((r) => renderRoute(r, undefined, !r.is_monthly_fixed && r.fare_per_seat_pkr === groupCheapest))}
-            {g.trips.map((o) => renderTrip(o, undefined, o.listed_fare_per_seat_pkr === groupCheapest))}
+            {g.routes.map((r) => renderRoute(r, undefined, r.id === groupBestChoiceId))}
+            {g.trips.map((o) => renderTrip(o, undefined, o.id === groupBestChoiceId))}
           </section>
         )
       })}

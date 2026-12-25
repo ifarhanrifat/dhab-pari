@@ -59,6 +59,7 @@ const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr
 interface City { id: string; name: string; name_ur: string | null; lat: number | null; lng: number | null; is_home_city: boolean }
 interface TripRow {
   id: string; vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; avg_rating: number | null
+  service_name: string; service_logo_url: string | null
   origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   classification: string; travel_date: string; departure_time_estimate: string | null
   seats_available: number; listed_fare_per_seat_pkr: number; trip_type: string
@@ -67,7 +68,8 @@ interface TripRow {
 }
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
-  fare_per_seat_pkr: number; vehicle_id: string; owner_name: string; vehicle_type: string
+  fare_per_seat_pkr: number; vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
+  service_name: string; service_logo_url: string | null; route_duration_min: number | null
   departure_time: string | null; return_departure_time: string | null; is_two_way: boolean
   classification: string; is_monthly_fixed: boolean; is_sleeper: boolean; total_seats: number; seats_available: number
 }
@@ -131,6 +133,17 @@ function fmtTime(t: string | null, isUrdu: boolean) {
   const hour12 = h % 12 === 0 ? 12 : h % 12
   const suffix = isUrdu ? (h < 12 ? 'صبح' : h < 17 ? 'دوپہر' : 'شام') : (h < 12 ? 'AM' : 'PM')
   return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`
+}
+
+// 5.2: the review's "Done when" bar wants a departure AND an arrival
+// time on each card — route_duration_min is the only arrival signal
+// vehicle_routes carries, so the arrival clock time is just departure
+// + duration, formatted the same way as the departure time already is.
+function arrivalTime(departureTime: string | null, durationMin: number | null | undefined) {
+  if (!departureTime || durationMin == null) return null
+  const [h, m] = departureTime.split(':').map(Number)
+  const total = (h * 60 + m + durationMin) % (24 * 60)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`
 }
 
 // Real ask, 2026-11-02: "when we click find a ride then the screen
@@ -754,6 +767,7 @@ function RouteResultCard({ route: r, nm, t, isUrdu }: {
   // optional field (null for one-way-only routes).
   const depTime = fmtTime(r.departure_time, isUrdu)
   const retTime = fmtTime(r.return_departure_time, isUrdu)
+  const arrTime = fmtTime(arrivalTime(r.departure_time, r.route_duration_min), isUrdu)
   const full = r.seats_available <= 0
   return (
     <Link href={`/portal/marketplace/route/${r.id}`} className="bg-white border border-[#e5e2d0] rounded-2xl p-3 space-y-2 block">
@@ -765,23 +779,24 @@ function RouteResultCard({ route: r, nm, t, isUrdu }: {
         <div className="flex items-start gap-2 text-end">
           <div>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{r.owner_name}</p>
+              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{r.service_name}</p>
               <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
                 {r.is_sleeper ? t('mv.isSleeperLabel') : t('mb.weeklyRouteBadge')}
               </span>
               {r.is_monthly_fixed && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">{t('mv.monthlyFixedBadge')}</span>}
             </div>
-            <p className="text-[10.5px] text-[#64748b]">{r.vehicle_type}</p>
+            <p className="text-[10.5px] text-[#64748b]">{r.vehicle_type}{r.vehicle_number ? ` · ${r.vehicle_number}` : ''}</p>
             <p className="text-[10.5px] text-[#64748b]">{nm(r.origin, r.origin_ur)} → {nm(r.destination, r.destination_ur)}</p>
             {depTime && (
               <p className="text-[10.5px] text-[#64748b] flex items-center gap-1 mt-0.5 justify-end">
                 <Clock size={10} /> {t('vp.departureLabel')} <span className="ltr-num font-semibold text-[#1e293b]">{depTime}</span>
+                {arrTime && <span className="ltr-num"> · {t('vp.arrivesLabel')} {arrTime}</span>}
                 {r.is_two_way && retTime && <span className="ltr-num"> · {t('mv.scheduleWaitLabel')} {retTime}</span>}
               </p>
             )}
           </div>
-          <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center bg-[#dcfce7]">
-            <Bus size={16} className="text-[#166534]" />
+          <span className="shrink-0 w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-[#dcfce7]">
+            {r.service_logo_url ? <img src={r.service_logo_url} alt="" className="w-full h-full object-cover" /> : <Bus size={16} className="text-[#166534]" />}
           </span>
         </div>
       </div>
@@ -820,7 +835,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
         <div className="flex items-start gap-2 text-end">
           <div>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{trip.owner_name}</p>
+              <p className="font-sans text-[12.5px] font-extrabold text-[#1e293b]">{trip.service_name}</p>
               <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${isReturn ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}`}>
                 {isReturn ? t('cm.tripTypeReturn') : t('cm.tripTypeOneway')}
               </span>
@@ -837,8 +852,8 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
               <p className="text-[10.5px] text-[#64748b] flex items-center gap-1 mt-0.5 justify-end"><Clock size={10} /> {t('vp.departureLabel')} <span className="ltr-num font-semibold text-[#1e293b]">{depTime}</span></p>
             )}
           </div>
-          <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: isAdda ? '#dcfce7' : '#e0f2fe' }}>
-            {isAdda ? <Bus size={16} className="text-[#166534]" /> : <Car size={16} className="text-[#0369a1]" />}
+          <span className="shrink-0 w-9 h-9 rounded-full overflow-hidden flex items-center justify-center" style={{ background: isAdda ? '#dcfce7' : '#e0f2fe' }}>
+            {trip.service_logo_url ? <img src={trip.service_logo_url} alt="" className="w-full h-full object-cover" /> : isAdda ? <Bus size={16} className="text-[#166534]" /> : <Car size={16} className="text-[#0369a1]" />}
           </span>
         </div>
       </div>
