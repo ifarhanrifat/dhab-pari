@@ -330,7 +330,11 @@ export default function FleetChalanPage() {
 
   // ─── Terminal stop desk ───────────────────────────────────────────
   const isLockedToOwnTerminal = !isOwner && !!myCounterId
-  const sequencedStops = direction === 'return' ? [...stops].reverse() : stops
+  // 5.9, Dec 24 review (S7): route_stops always carries the origin
+  // itself as a stop_order=0 bookend row (same label as the route's
+  // own origin) -- without this filter it showed up a second time
+  // right under the synthetic "Origin · Peshawar" entry below.
+  const sequencedStops = (direction === 'return' ? [...stops].reverse() : stops).filter((s) => s.stop_order !== 0)
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
     { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: null },
     ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label, counterId: s.counter_id })),
