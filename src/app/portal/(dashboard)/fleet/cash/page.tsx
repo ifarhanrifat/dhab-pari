@@ -13,7 +13,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStat } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -355,16 +355,32 @@ export default function FleetCashPage() {
           <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noCountersYetHint')}</p>
         ) : (
           <>
-            <FleetColumnLabels labels={[t('mv.counterColumnLabel'), t('mv.cashLabel')]} />
             <div className="flex flex-col divide-y divide-[#f1f5f9]">
               {counterCash.map((c) => (
                 <div key={c.counter_id} className="px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate min-w-0">{c.city}{c.name ? ` · ${c.name}` : ''}</span>
-                    <span className="shrink-0 font-sans text-[16px] font-extrabold ltr-num" style={{ color: c.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(c.cash_in_hand_pkr)}</span>
+                    {c.cash_in_hand_pkr > 0 && <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold">{t('mv.pendingDepositBadge')}</span>}
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-dashed border-[#f1f5f9]">
-                    <span className="font-sans text-[11px] text-[#94a3b8] ltr-num">{t('mv.collectedLabel')} ₨{fmt(c.total_collected_pkr)} · {t('mv.remittedLabel')} ₨{fmt(c.total_remitted_pkr)}</span>
+                  {/* 3.2, Dec 24 review: was one big balance number plus a
+                      terse "Collected X · Remitted Y" caption -- now three
+                      equally-weighted labeled columns, so received/
+                      deposited/balance are each named, not inferred. */}
+                  <div className="grid grid-cols-3 gap-2 mt-2">
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.receivedColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-bold text-[#1e293b] ltr-num mt-0.5">₨{fmt(c.total_collected_pkr)}</p>
+                    </div>
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.depositedColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-bold text-[#1e293b] ltr-num mt-0.5">₨{fmt(c.total_remitted_pkr)}</p>
+                    </div>
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.balanceColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: c.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(c.cash_in_hand_pkr)}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end mt-2 pt-2 border-t border-dashed border-[#f1f5f9]">
                     <button onClick={() => { setRemitCounterId(c.counter_id); setRemitAmount(''); setRemitReceiverId('') }} className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.recordRemittanceBtn')}</button>
                   </div>
                 </div>
@@ -433,7 +449,6 @@ export default function FleetCashPage() {
           <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noVehiclesYetHint')}</p>
         ) : (
           <>
-            <FleetColumnLabels labels={[t('mv.vehicleColumnLabel'), t('mv.cashLabel')]} />
             <div className="flex flex-col divide-y divide-[#f1f5f9]">
               {vehicleCash.map((v) => (
                 <div key={v.vehicle_id} className="px-3.5 py-3">
@@ -442,10 +457,23 @@ export default function FleetCashPage() {
                       <p className="font-sans text-[13.5px] font-bold text-[#1e293b] ltr-num truncate">{v.vehicle_number || v.vehicle_type || v.owner_name}</p>
                       <p className="font-sans text-[10.5px] text-[#94a3b8]">{v.vehicle_type} · {v.owner_name}</p>
                     </div>
-                    <span className="shrink-0 font-sans text-[16px] font-extrabold ltr-num" style={{ color: v.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(v.cash_in_hand_pkr)}</span>
+                    {v.cash_in_hand_pkr > 0 && <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold">{t('mv.pendingDepositBadge')}</span>}
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-dashed border-[#f1f5f9]">
-                    <span className="font-sans text-[11px] text-[#94a3b8] ltr-num">{t('mv.collectedLabel')} ₨{fmt(v.total_collected_pkr)} · {t('mv.remittedLabel')} ₨{fmt(v.total_remitted_pkr)}</span>
+                  <div className="grid grid-cols-3 gap-2 mt-2">
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.receivedColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-bold text-[#1e293b] ltr-num mt-0.5">₨{fmt(v.total_collected_pkr)}</p>
+                    </div>
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.depositedColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-bold text-[#1e293b] ltr-num mt-0.5">₨{fmt(v.total_remitted_pkr)}</p>
+                    </div>
+                    <div>
+                      <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.balanceColumnLabel')}</p>
+                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: v.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(v.cash_in_hand_pkr)}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end mt-2 pt-2 border-t border-dashed border-[#f1f5f9]">
                     <button onClick={() => { setRemitVehicleId(v.vehicle_id); setRemitVehicleAmount('') }} className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.recordRemittanceBtn')}</button>
                   </div>
                 </div>

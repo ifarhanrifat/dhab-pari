@@ -555,6 +555,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.addCounterBtn': 'Add', 'mv.noCountersYetHint': 'No booking counters added yet.', 'mv.enterCounterCityError': 'Enter the counter’s city',
     'mv.cashOfficeCodePlaceholder': 'Cash office code (optional)', 'mv.cashOfficeCodeLabel': 'Cash office', 'mv.managedByLabel': 'Managed by',
     'mv.counterCreatedToast': 'Counter added', 'mv.collectedLabel': 'Collected', 'mv.remittedLabel': 'Handed over',
+    'mv.receivedColumnLabel': 'Received', 'mv.depositedColumnLabel': 'Deposited', 'mv.balanceColumnLabel': 'Balance', 'mv.pendingDepositBadge': 'Pending deposit',
     'mv.counterStatusActiveLabel': 'Active', 'mv.counterStatusCashPendingLabel': 'Cash pending',
     'mv.viewOnMapLink': 'View on map', 'mv.counterUpdatedToast': 'Terminal updated', 'mv.searchTerminalsPlaceholder': 'Search city or terminal…',
     'mv.noMatchingTerminalsHint': 'No matching terminals.', 'mv.manageTerminalBtn': 'Manage',
