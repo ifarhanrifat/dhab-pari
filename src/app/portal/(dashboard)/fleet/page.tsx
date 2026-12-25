@@ -152,6 +152,8 @@ export default function FleetDashboardPage() {
   const [view, setView] = useState<'list' | 'map'>('list')
   const [stats, setStats] = useState<DepartureStats | null>(null)
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
+  const [pendingClaimsCount, setPendingClaimsCount] = useState(0)
+  const [cashNotDepositedCount, setCashNotDepositedCount] = useState(0)
   const [channels, setChannels] = useState<{ online_pkr: number; terminal_pkr: number; driver_pkr: number; total_pkr: number } | null>(null)
   const [seatsBookedByRoute, setSeatsBookedByRoute] = useState<Record<string, number>>({})
   const [photoByVehicle, setPhotoByVehicle] = useState<Record<string, string | null>>({})
@@ -198,19 +200,35 @@ export default function FleetDashboardPage() {
     // requests. Skip the data entirely for this role, same pattern
     // Expenses/Staff/Reports/Payment-approvals already use.
     if (f && f.role !== 'terminal_staff') {
-      const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }] = await Promise.all([
+      // 3.7, Dec 24 review: fleet_pending_payment_claims/fleet_counter_
+      // cash_positions/fleet_vehicle_cash_positions are owner/accountant
+      // gated server-side -- skip them entirely for fleet_manager etc.,
+      // same discipline as the cash/payment-approvals pages.
+      const isFullView = f.is_owner || f.role === 'accountant'
+      const skip = Promise.resolve({ data: null, error: null })
+      const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }, , { data: claimsData }, { data: counterCashData }, { data: vehicleCashData }] = await Promise.all([
         supabase.rpc('fleet_dashboard_summary'),
         supabase.rpc('fleet_departure_stats', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_document_alerts', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_vehicle_locations', { p_fleet_id: f.fleet_id }),
         loadSchedule(f.fleet_id, scheduleDate),
+        isFullView ? supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }) : skip,
+        isFullView ? supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
+        isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
       ])
       setPl(plData as typeof pl)
       setStats(statsData as DepartureStats)
       setDocAlerts((docData ?? []) as DocAlert[])
       setChannels(channelData as typeof channels)
       setLivePins((pinsData ?? []) as LivePin[])
+      setPendingClaimsCount(((claimsData ?? []) as unknown[]).length)
+      const counterCashRows = (counterCashData ?? []) as { cash_in_hand_pkr: number }[]
+      const vehicleCashRows = (vehicleCashData ?? []) as { cash_in_hand_pkr: number }[]
+      setCashNotDepositedCount(
+        counterCashRows.filter((c) => Number(c.cash_in_hand_pkr) > 0).length +
+        vehicleCashRows.filter((v) => Number(v.cash_in_hand_pkr) > 0).length
+      )
       const { data: vehRows } = await supabase.from('vehicles').select('offers_machinery, offers_tractor, offers_loader').eq('fleet_id', f.fleet_id)
       const rows = (vehRows ?? []) as { offers_machinery: boolean; offers_tractor: boolean; offers_loader: boolean }[]
       const isEquipment = (r: typeof rows[number]) => r.offers_machinery || r.offers_tractor || r.offers_loader
@@ -408,6 +426,12 @@ export default function FleetDashboardPage() {
   const onRoadCount = schedule.filter((s) => isRouteOnRoad(s.state)).length
   const totalFleetCount = schedule.length
   const openIssuesCount = docAlerts.length + attentionVehicles.length
+  // 3.7, Dec 24 review: "One needs-attention count on owner/accountant
+  // home (claims waiting, cash not deposited, late trips, trips with
+  // no driver)." Deliberately separate from openIssuesCount above --
+  // that one is doc/vehicle-condition, this one is today's money/ops.
+  const noDriverTripsCount = schedule.filter((s) => s.is_active && s.runs_today && !s.current_driver_name).length
+  const needsAttentionCount = pendingClaimsCount + cashNotDepositedCount + delayedCount + noDriverTripsCount
   const fmtShort = (n: number) => n >= 1000000 ? `₨${(n / 1000000).toFixed(2)}M` : `₨${fmt(n)}`
   // 2026-12-23: second fix-list item 2/3 — terminal staff and accountant
   // used to see this same owner overview (profit tiles, "Fleet P&L",
@@ -468,6 +492,24 @@ export default function FleetDashboardPage() {
           <FleetStat label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount).padStart(2, '0')}
             valueClassName={openIssuesCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
             foot={openIssuesCount > 0 ? t('mv.needAttentionFoot').replace('{n}', String(attentionVehicles.length)) : undefined} />
+        </div>
+      )}
+
+      {/* 3.7, Dec 24 review: one combined number for the owner/
+          accountant specifically -- claims waiting, cash not deposited,
+          late trips, trips with no driver. Separate from Open Issues
+          above (doc/vehicle-condition), owner/accountant only since the
+          underlying RPCs are gated that way server-side. */}
+      {stats && (isOwner || role === 'accountant') && (
+        <div className="grid grid-cols-1">
+          <FleetStat label={t('mv.statNeedsAttentionLabel')} icon={<ShieldAlert size={12} />} value={String(needsAttentionCount).padStart(2, '0')}
+            valueClassName={needsAttentionCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
+            foot={needsAttentionCount > 0 ? [
+              pendingClaimsCount > 0 ? t('mv.naClaimsWaitingFoot').replace('{n}', String(pendingClaimsCount)) : null,
+              cashNotDepositedCount > 0 ? t('mv.naCashNotDepositedFoot').replace('{n}', String(cashNotDepositedCount)) : null,
+              delayedCount > 0 ? t('mv.naLateTripsFoot').replace('{n}', String(delayedCount)) : null,
+              noDriverTripsCount > 0 ? t('mv.naNoDriverFoot').replace('{n}', String(noDriverTripsCount)) : null,
+            ].filter(Boolean).join(' · ') : undefined} />
         </div>
       )}
 
