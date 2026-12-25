@@ -20,12 +20,13 @@ import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/
 interface Counter {
   id: string; city: string; name: string | null; cash_office_code: string | null; manager_name: string | null
   today_bookings_count: number; lat: number | null; lng: number | null; cash_in_hand_pkr: number
+  address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null
 }
 interface Staffer { portal_user_id: string; full_name: string; role: string; counter_id: string | null }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
-const emptyEditForm = { city: '', name: '', lat: '', lng: '', cash_office_code: '', managerId: '' }
+const emptyEditForm = { city: '', name: '', lat: '', lng: '', cash_office_code: '', managerId: '', address: '', addressUr: '', phone: '', openingHours: '' }
 
 export default function FleetCountersPage() {
   const { t, isUrdu } = useLocale()
@@ -43,6 +44,10 @@ export default function FleetCountersPage() {
   const [newLng, setNewLng] = useState('')
   const [newCashOfficeCode, setNewCashOfficeCode] = useState('')
   const [newManagerId, setNewManagerId] = useState('')
+  const [newAddress, setNewAddress] = useState('')
+  const [newAddressUr, setNewAddressUr] = useState('')
+  const [newPhone, setNewPhone] = useState('')
+  const [newOpeningHours, setNewOpeningHours] = useState('')
   const [creating, setCreating] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [editingCounter, setEditingCounter] = useState<Counter | null>(null)
@@ -90,6 +95,7 @@ export default function FleetCountersPage() {
       p_fleet_id: fleetId, p_city: newCity, p_name: newName || null,
       p_lat: newLat ? Number(newLat) : null, p_lng: newLng ? Number(newLng) : null,
       p_cash_office_code: newCashOfficeCode || null,
+      p_address: newAddress || null, p_address_ur: newAddressUr || null, p_phone: newPhone || null, p_opening_hours: newOpeningHours || null,
     })
     if (error) { setCreating(false); toast.error(friendlyError(error)); return }
     // 2026-12-24 review, O6: "a new counter is placed by tapping the
@@ -101,6 +107,7 @@ export default function FleetCountersPage() {
     setCreating(false)
     toast.success(t('mv.counterCreatedToast'))
     setNewCity(''); setNewName(''); setNewLat(''); setNewLng(''); setNewCashOfficeCode(''); setNewManagerId('')
+    setNewAddress(''); setNewAddressUr(''); setNewPhone(''); setNewOpeningHours('')
     load()
   }
 
@@ -110,7 +117,10 @@ export default function FleetCountersPage() {
   const managerOf = (counterId: string) => staff.find((s) => s.counter_id === counterId)?.portal_user_id ?? ''
   const openEdit = (c: Counter) => {
     setEditingCounter(c)
-    setEditForm({ city: c.city, name: c.name ?? '', lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', cash_office_code: c.cash_office_code ?? '', managerId: managerOf(c.id) })
+    setEditForm({
+      city: c.city, name: c.name ?? '', lat: c.lat != null ? String(c.lat) : '', lng: c.lng != null ? String(c.lng) : '', cash_office_code: c.cash_office_code ?? '', managerId: managerOf(c.id),
+      address: c.address ?? '', addressUr: c.address_ur ?? '', phone: c.phone ?? '', openingHours: c.opening_hours ?? '',
+    })
   }
   const saveEdit = async () => {
     if (!editingCounter || !editForm.city.trim()) { toast.error(t('mv.enterCounterCityError')); return }
@@ -119,6 +129,7 @@ export default function FleetCountersPage() {
       p_counter_id: editingCounter.id, p_city: editForm.city, p_name: editForm.name || null,
       p_lat: editForm.lat ? Number(editForm.lat) : null, p_lng: editForm.lng ? Number(editForm.lng) : null,
       p_cash_office_code: editForm.cash_office_code || null,
+      p_address: editForm.address || null, p_address_ur: editForm.addressUr || null, p_phone: editForm.phone || null, p_opening_hours: editForm.openingHours || null,
     })
     if (error) { setSavingEdit(false); toast.error(friendlyError(error)); return }
     // Switching the manager: unassign whoever held this counter before
@@ -185,6 +196,22 @@ export default function FleetCountersPage() {
               <input value={newCashOfficeCode} onChange={(e) => setNewCashOfficeCode(e.target.value)} placeholder={t('mv.cashOfficeCodePlaceholder')}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
+            <FleetFormField label={t('mv.counterAddressPlaceholder')} full>
+              <input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} placeholder={t('mv.counterAddressPlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} full>
+              <input value={newAddressUr} onChange={(e) => setNewAddressUr(e.target.value)} placeholder={t('mv.counterAddressUrPlaceholder')} dir="rtl"
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterPhonePlaceholder')}>
+              <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder={t('mv.counterPhonePlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterOpeningHoursPlaceholder')}>
+              <input value={newOpeningHours} onChange={(e) => setNewOpeningHours(e.target.value)} placeholder={t('mv.counterOpeningHoursPlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            </FleetFormField>
             <button onClick={createCounter} disabled={creating} className="col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {creating ? t('action.loading') : t('mv.addCounterBtn')}
             </button>
@@ -231,6 +258,11 @@ export default function FleetCountersPage() {
                   <span className="font-sans text-[11px] text-[#1e293b] font-semibold ltr-num">{t('mv.cashInHandLabel')}: ₨{fmt(c.cash_in_hand_pkr)}</span>
                   {c.cash_office_code && <span className="font-sans text-[11px] text-[#64748b] ltr-num">· {t('mv.cashOfficeCodeLabel')}: {c.cash_office_code}</span>}
                 </div>
+                {(c.address || c.phone || c.opening_hours) && (
+                  <p className="font-sans text-[11px] text-[#64748b] mt-1.5 truncate">
+                    {[c.address, c.phone, c.opening_hours].filter(Boolean).join(' · ')}
+                  </p>
+                )}
                 <div className="flex items-center justify-between mt-2">
                   {c.lat != null && c.lng != null ? (
                     <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noopener noreferrer"
@@ -282,6 +314,22 @@ export default function FleetCountersPage() {
             <FleetFormField label={t('mv.cashOfficeCodeLabel')} full>
               <input value={editForm.cash_office_code} onChange={(e) => setEditForm((f) => ({ ...f, cash_office_code: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterAddressPlaceholder')} full>
+              <input value={editForm.address} onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))} placeholder={t('mv.counterAddressPlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} full>
+              <input value={editForm.addressUr} onChange={(e) => setEditForm((f) => ({ ...f, addressUr: e.target.value }))} placeholder={t('mv.counterAddressUrPlaceholder')} dir="rtl"
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterPhonePlaceholder')}>
+              <input value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))} placeholder={t('mv.counterPhonePlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.counterOpeningHoursPlaceholder')}>
+              <input value={editForm.openingHours} onChange={(e) => setEditForm((f) => ({ ...f, openingHours: e.target.value }))} placeholder={t('mv.counterOpeningHoursPlaceholder')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
             <button onClick={saveEdit} disabled={savingEdit} className="col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {savingEdit ? t('action.saving') : t('action.save')}
