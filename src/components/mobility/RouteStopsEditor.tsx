@@ -57,6 +57,7 @@ interface RefundTier { min_hours_before_departure: number; refund_pct: number }
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
 const DEDUPE_KM = 0.6
+const NEARBY_COUNTER_KM = 0.5
 
 export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime, durationMin, returnDepartureTime, fareMode, farePerSeatPkr, farePerKmMinPkr, farePerKmMaxPkr, roundTripDiscountPct, onFareChanged, onClose }: {
   routeId: string; vehicleId?: string | null; routePath: { lat: number; lng: number }[] | null; departureTime?: string | null; durationMin?: number | null; returnDepartureTime?: string | null
@@ -303,26 +304,41 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
     })
   }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 2026-12-24 review, 4.8: a stop dropped right next to one of this
+  // fleet's own terminals used to stay completely unlinked unless the
+  // owner separately opened "Add a terminal stop" and picked it by name
+  // from a dropdown — the terminal-incharge gating on counter_id
+  // (is_terminal_incharge_or_admin) never actually applied to a stop
+  // added this way. Auto-link it instead whenever the picked point is
+  // genuinely close to one of this fleet's terminals, same radius as
+  // the de-dupe check above.
+  const nearbyTerminal = (p: { lat: number; lng: number }) =>
+    terminals.find((term) => term.lat != null && term.lng != null && haversineKm({ lat: term.lat, lng: term.lng }, p) < NEARBY_COUNTER_KM)
+
   const addSuggestion = async (s: Suggestion) => {
     setAdding(true)
+    const terminal = nearbyTerminal(s)
     const { error } = await supabase.rpc('create_route_stop', {
       p_route_id: routeId, p_label: s.label, p_label_ur: s.nameUr, p_lat: s.lat, p_lng: s.lng, p_village_id: s.villageId, p_stop_order: stops.length + 1,
+      ...(terminal ? { p_counter_id: terminal.id, p_arrival_time: null, p_departure_time: null } : {}),
     })
     setAdding(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(t('mv.stopAddedToast'))
+    toast.success(terminal ? t('mv.stopLinkedToTerminalToast').replace('{terminal}', terminal.name ? `${terminal.city} · ${terminal.name}` : terminal.city) : t('mv.stopAddedToast'))
     load()
   }
 
   const addManualStop = async (loc: PickedLocation) => {
     setShowPicker(false)
     setAdding(true)
+    const terminal = nearbyTerminal(loc)
     const { error } = await supabase.rpc('create_route_stop', {
       p_route_id: routeId, p_label: loc.label, p_label_ur: null, p_lat: loc.lat, p_lng: loc.lng, p_village_id: null, p_stop_order: stops.length + 1,
+      ...(terminal ? { p_counter_id: terminal.id, p_arrival_time: null, p_departure_time: null } : {}),
     })
     setAdding(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(t('mv.stopAddedToast'))
+    toast.success(terminal ? t('mv.stopLinkedToTerminalToast').replace('{terminal}', terminal.name ? `${terminal.city} · ${terminal.name}` : terminal.city) : t('mv.stopAddedToast'))
     load()
   }
 

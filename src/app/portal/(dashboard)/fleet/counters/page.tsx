@@ -15,6 +15,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/LocationPickerSheet'
 
 interface Counter {
   id: string; city: string; name: string | null; cash_office_code: string | null; manager_name: string | null
@@ -44,6 +45,12 @@ export default function FleetCountersPage() {
   const [editingCounter, setEditingCounter] = useState<Counter | null>(null)
   const [editForm, setEditForm] = useState(emptyEditForm)
   const [savingEdit, setSavingEdit] = useState(false)
+  // 2026-12-24 review, 4.8: lat/lng used to be two plain number inputs
+  // — nobody actually knows a cash office's coordinates off the top of
+  // their head. Same map-tap/search/GPS picker every other location in
+  // the app already uses, just for 'new' (the create form) vs 'edit'
+  // (the manage sheet).
+  const [pickingLocation, setPickingLocation] = useState<'new' | 'edit' | null>(null)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -62,6 +69,12 @@ export default function FleetCountersPage() {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
+
+  const confirmLocation = (loc: PickedLocation) => {
+    if (pickingLocation === 'new') { setNewLat(String(loc.lat)); setNewLng(String(loc.lng)) }
+    else if (pickingLocation === 'edit') { setEditForm((f) => ({ ...f, lat: String(loc.lat), lng: String(loc.lng) })) }
+    setPickingLocation(null)
+  }
 
   const createCounter = async () => {
     if (!fleetId || !newCity.trim()) { toast.error(t('mv.enterCounterCityError')); return }
@@ -125,13 +138,16 @@ export default function FleetCountersPage() {
               <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('mv.counterNameOptionalPlaceholder')}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.latitudeLabel')}>
-              <input type="number" step="0.000001" value={newLat} onChange={(e) => setNewLat(e.target.value)}
-                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-            </FleetFormField>
-            <FleetFormField label={t('mv.longitudeLabel')}>
-              <input type="number" step="0.000001" value={newLng} onChange={(e) => setNewLng(e.target.value)}
-                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            <FleetFormField label={t('mv.counterLocationLabel')} full>
+              <button type="button" onClick={() => setPickingLocation('new')}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] cursor-pointer">
+                {newLat && newLng ? (
+                  <span className="ltr-num text-[#1e293b]">{Number(newLat).toFixed(5)}, {Number(newLng).toFixed(5)}</span>
+                ) : (
+                  <span className="text-[#94a3b8]">{t('mv.counterLocationNotSetHint')}</span>
+                )}
+                <span className="shrink-0 font-bold text-[#166534]">{newLat && newLng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
+              </button>
             </FleetFormField>
             {/* 883: real gap — a counter was just a city+name label, with
                 no cash-office identity and no visibility into who manages
@@ -216,13 +232,16 @@ export default function FleetCountersPage() {
               <input value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.latitudeLabel')}>
-              <input type="number" step="0.000001" value={editForm.lat} onChange={(e) => setEditForm((f) => ({ ...f, lat: e.target.value }))}
-                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-            </FleetFormField>
-            <FleetFormField label={t('mv.longitudeLabel')}>
-              <input type="number" step="0.000001" value={editForm.lng} onChange={(e) => setEditForm((f) => ({ ...f, lng: e.target.value }))}
-                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            <FleetFormField label={t('mv.counterLocationLabel')} full>
+              <button type="button" onClick={() => setPickingLocation('edit')}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] cursor-pointer">
+                {editForm.lat && editForm.lng ? (
+                  <span className="ltr-num text-[#1e293b]">{Number(editForm.lat).toFixed(5)}, {Number(editForm.lng).toFixed(5)}</span>
+                ) : (
+                  <span className="text-[#94a3b8]">{t('mv.counterLocationNotSetHint')}</span>
+                )}
+                <span className="shrink-0 font-bold text-[#166534]">{editForm.lat && editForm.lng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
+              </button>
             </FleetFormField>
             <FleetFormField label={t('mv.cashOfficeCodeLabel')} full>
               <input value={editForm.cash_office_code} onChange={(e) => setEditForm((f) => ({ ...f, cash_office_code: e.target.value }))}
@@ -233,6 +252,19 @@ export default function FleetCountersPage() {
             </button>
           </FleetFormGrid>
         </MobilityBottomSheet>
+      )}
+
+      {pickingLocation && (
+        <LocationPickerSheet
+          title={t('mv.counterLocationLabel')}
+          initial={
+            pickingLocation === 'new'
+              ? (newLat && newLng ? { lat: Number(newLat), lng: Number(newLng), label: newCity } : null)
+              : (editForm.lat && editForm.lng ? { lat: Number(editForm.lat), lng: Number(editForm.lng), label: editForm.city } : null)
+          }
+          onClose={() => setPickingLocation(null)}
+          onConfirm={confirmLocation}
+        />
       )}
     </div>
   )
