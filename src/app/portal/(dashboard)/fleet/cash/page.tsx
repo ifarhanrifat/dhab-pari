@@ -25,6 +25,10 @@ interface CounterCash { counter_id: string; city: string; name: string | null; t
 interface VehicleCash { vehicle_id: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; total_collected_pkr: number; total_remitted_pkr: number; cash_in_hand_pkr: number }
 interface Channels { online_pkr: number; terminal_pkr: number; driver_pkr: number; total_pkr: number }
 interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
+// 3.6, Dec 24 review: "advances need owner approval" -- flagged for
+// review rather than blocking the driver's stop-close, so this is a
+// queue, same as pendingHandovers/pendingRemittances above.
+interface PendingAdvance { id: string; amount_pkr: number; note: string | null; route_label: string; travel_date: string; closed_by_name: string | null }
 interface CashReceiver { portal_user_id: string; full_name: string; role: string }
 interface PendingRemittance { id: string; amount_pkr: number; note: string | null; created_at: string; counter_label: string; recorded_by_name: string | null }
 interface FleetPaymentInfo {
@@ -71,6 +75,8 @@ export default function FleetCashPage() {
   const [channels, setChannels] = useState<Channels | null>(null)
   const [pendingHandovers, setPendingHandovers] = useState<PendingHandover[]>([])
   const [confirmingHandoverId, setConfirmingHandoverId] = useState<string | null>(null)
+  const [pendingAdvances, setPendingAdvances] = useState<PendingAdvance[]>([])
+  const [reviewingAdvanceId, setReviewingAdvanceId] = useState<string | null>(null)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -86,7 +92,7 @@ export default function FleetCashPage() {
       // account trigger (harmless but noisy) 400s on every load.
       const isFullView = f.is_owner || f.role === 'accountant'
       const skip = Promise.resolve({ data: null, error: null })
-      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }] = await Promise.all([
+      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }, { data: advancesData }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
@@ -94,6 +100,7 @@ export default function FleetCashPage() {
         isFullView ? supabase.rpc('fleet_payment_info', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_cash_receivers', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_counter_remittances', { p_fleet_id: f.fleet_id }),
+        isFullView ? supabase.rpc('fleet_pending_driver_advances', { p_fleet_id: f.fleet_id }) : skip,
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
@@ -102,16 +109,30 @@ export default function FleetCashPage() {
       setCashReceivers((receiversData ?? []) as CashReceiver[])
       setPendingRemittances((remittancesData ?? []) as PendingRemittance[])
       setPaymentInfo(pay as FleetPaymentInfo | null)
+      setPendingAdvances((advancesData ?? []) as PendingAdvance[])
     }
     setLoading(false)
   }
 
+  const reviewAdvance = async (id: string, approve: boolean) => {
+    setReviewingAdvanceId(id)
+    const { error } = approve
+      ? await supabase.rpc('approve_driver_advance', { p_id: id })
+      : await supabase.rpc('flag_driver_advance', { p_id: id, p_note: window.prompt(t('mv.flagAdvanceNotePrompt')) || null })
+    setReviewingAdvanceId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(approve ? t('mv.advanceApprovedToast') : t('mv.advanceFlaggedToast'))
+    load()
+  }
+
   const confirmHandover = async (id: string) => {
     setConfirmingHandoverId(id)
-    const { error } = await supabase.rpc('confirm_route_driver_handover', { p_id: id })
+    const { data: receiptNo, error } = await supabase.rpc('confirm_route_driver_handover', { p_id: id })
     setConfirmingHandoverId(null)
     if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('mv.handoverConfirmedToast'))
+    // 3.6, Dec 24 review: a confirmed handover now gets a receipt
+    // number -- shown right in the toast so staff can write it down.
+    toast.success(`${t('mv.handoverConfirmedToast')} · ${receiptNo as string}`)
     load()
   }
 
@@ -307,6 +328,38 @@ export default function FleetCashPage() {
                   className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
                   {confirmingHandoverId === h.id ? t('action.loading') : t('mv.confirmHandoverBtn')}
                 </button>
+              </div>
+            ))}
+          </FleetPanelBody>
+        </FleetPanel>
+      )}
+
+      {/* 3.6, Dec 24 review: "advances need owner approval" -- a driver
+          advance was recorded instantly with zero oversight when
+          closing a stop. Flagged here for the owner/accountant to
+          approve or flag afterward, rather than blocking the close. */}
+      {pendingAdvances.length > 0 && (
+        <FleetPanel>
+          <FleetPanelHead icon={<HandCoins size={14} />} title={t('mv.pendingAdvancesHeading')}
+            action={<span className="font-sans text-[11px] font-bold text-amber-700">{pendingAdvances.length}</span>} />
+          <FleetPanelBody className="flex flex-col divide-y divide-[#f1f5f9]">
+            {pendingAdvances.map((a) => (
+              <div key={a.id} className="px-3.5 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{a.closed_by_name ?? '—'} · <span className="ltr-num">₨{fmt(a.amount_pkr)}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{a.route_label} · <span className="ltr-num">{a.travel_date}</span></p>
+                  {a.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{a.note}</p>}
+                </div>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <button onClick={() => reviewAdvance(a.id, false)} disabled={reviewingAdvanceId === a.id}
+                    className="px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">
+                    {t('mv.flagAdvanceBtn')}
+                  </button>
+                  <button onClick={() => reviewAdvance(a.id, true)} disabled={reviewingAdvanceId === a.id}
+                    className="px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                    {reviewingAdvanceId === a.id ? t('action.loading') : t('mv.approveAdvanceBtn')}
+                  </button>
+                </div>
               </div>
             ))}
           </FleetPanelBody>

@@ -462,6 +462,16 @@ function DriveOperationsPageInner() {
   const [walkupName, setWalkupName] = useState('')
   const [walkupSeats, setWalkupSeats] = useState('1')
   const [walkupAmount, setWalkupAmount] = useState('')
+  // 3.6, Dec 24 review: "fare prefilled from route_fare_quote, reason
+  // for any change." Prefilled whenever the board stop/seats change;
+  // walkupAmountTouched flips once the driver edits it away from the
+  // suggestion, so the reason field only appears once it actually
+  // differs (record_manual_booking already rejects a mismatched
+  // amount server-side with no reason -- this just gives a place to
+  // put one instead of a dead-end error).
+  const [walkupSuggestedAmount, setWalkupSuggestedAmount] = useState<number | null>(null)
+  const [walkupAmountTouched, setWalkupAmountTouched] = useState(false)
+  const [walkupOverrideReason, setWalkupOverrideReason] = useState('')
   const [savingWalkup, setSavingWalkup] = useState(false)
 
   // Fix-list, 2026-12-22: "cash settlement... shows all 8 terminals
@@ -957,6 +967,26 @@ function DriveOperationsPageInner() {
     })()
   }, [routeId, routes]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 3.6, Dec 24 review: quote the route's usual fare for a seat bought
+  // from wherever the driver currently is (selectedStopKey) through to
+  // the route's last stop, same RPC fleet/bookings' own counter-sale
+  // form already relies on. A route with no stops configured (fixed
+  // fare_mode, most of them) just quotes its flat fare_per_seat_pkr --
+  // route_fare_quote ignores both stop ids for that mode.
+  useEffect(() => {
+    if (!routeId) { setWalkupSuggestedAmount(null); return }
+    const seats = Number(walkupSeats) || 1
+    const boardStopId = isOriginSelected ? null : selectedStopKey
+    const alightStopId = stops.length > 0 ? stops[stops.length - 1].id : null
+    supabase.rpc('route_fare_quote', { p_route_id: routeId, p_board_stop_id: boardStopId, p_alight_stop_id: alightStopId, p_seats: seats, p_is_round_trip: false })
+      .then(({ data, error }) => {
+        const total = !error ? (data as { total_pkr: number } | null)?.total_pkr ?? null : null
+        setWalkupSuggestedAmount(total)
+        if (total != null && !walkupAmountTouched) { setWalkupAmount(String(total)); setWalkupOverrideReason('') }
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeId, walkupSeats, selectedStopKey, stops])
+
   const reload = async (rid: string, dir: Direction) => {
     if (!rid) return
     setLoadingChalan(true)
@@ -1156,15 +1186,25 @@ function DriveOperationsPageInner() {
     // then showed up on the departure manifest instead. fleet/bookings'
     // counter-sale screen already branched on direction correctly —
     // this walk-up form just never did.
-    const { error } = await supabase.rpc(direction === 'return' ? 'record_manual_return_booking' : 'record_manual_booking', {
+    // record_manual_return_booking has no p_alight_stop_id/
+    // p_override_reason params at all -- only attach them for the
+    // outbound RPC, which does.
+    const baseParams = {
       p_route_id: routeId, p_travel_date: today(), p_seats: seats,
       p_passenger_name: walkupName, p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
       p_board_stop_id: isOriginSelected ? null : selectedStopKey, p_seat_numbers: seatNumbers,
-    })
+    }
+    const { error } = direction === 'return'
+      ? await supabase.rpc('record_manual_return_booking', baseParams)
+      : await supabase.rpc('record_manual_booking', {
+          ...baseParams,
+          p_alight_stop_id: stops.length > 0 ? stops[stops.length - 1].id : null,
+          p_override_reason: walkupOverrideReason.trim() || null,
+        })
     setSavingWalkup(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.walkupRecordedToast'))
-    setWalkupName(''); setWalkupSeats('1'); setWalkupAmount('')
+    setWalkupName(''); setWalkupSeats('1'); setWalkupAmount(''); setWalkupAmountTouched(false); setWalkupOverrideReason('')
     reload(routeId, direction)
   }
 
@@ -2321,8 +2361,16 @@ function DriveOperationsPageInner() {
                       <input type="number" min={1} value={walkupSeats} onChange={(e) => setWalkupSeats(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                     </FleetFormField>
                     <FleetFormField label={t('mv.cashCollectedLabel')}>
-                      <input type="number" value={walkupAmount} onChange={(e) => setWalkupAmount(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                      <input type="number" value={walkupAmount} onChange={(e) => { setWalkupAmount(e.target.value); setWalkupAmountTouched(true) }} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                      {walkupSuggestedAmount != null && Number(walkupAmount || 0) !== walkupSuggestedAmount && (
+                        <p className="font-sans text-[10.5px] text-[#b45309] mt-1">{t('mv.usualFareHint').replace('{amount}', fmt(walkupSuggestedAmount))}</p>
+                      )}
                     </FleetFormField>
+                    {walkupSuggestedAmount != null && Number(walkupAmount || 0) !== walkupSuggestedAmount && (
+                      <FleetFormField label={t('mv.fareChangeReasonLabel')} full>
+                        <input value={walkupOverrideReason} onChange={(e) => setWalkupOverrideReason(e.target.value)} placeholder={t('mv.fareChangeReasonPlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                      </FleetFormField>
+                    )}
                     <FleetFormField label="" full>
                       <button onClick={recordWalkup} disabled={savingWalkup} className="w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
                         {savingWalkup ? t('action.saving') : t('mv.recordWalkupBtn')}
