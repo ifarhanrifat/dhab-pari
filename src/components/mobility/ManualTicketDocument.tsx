@@ -42,6 +42,14 @@ export interface ManualTicketData {
   ownerName: string
   vehicleNumber: string | null
   serviceCode: string | null
+  // Company identity/help-number/terminal, added once migration 1201's
+  // confirmed-only help numbers existed to show safely — populated by
+  // vehicle_payment_info, the same RPC RideTicketSheet already used.
+  serviceName?: string | null
+  serviceNameUr?: string | null
+  logoUrl?: string | null
+  mainHelpNumber?: string | null
+  boardingTerminal?: { address: string | null; address_ur: string | null; phone: string | null } | null
   boardStopLabel: string | null
   paymentMethod: string
   // 2026-11-17: booking wizard Phase B's data, wired onto the ticket
@@ -116,6 +124,13 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
   return (
     <div className="p-5 max-w-[420px] mx-auto bg-white text-[#1e293b]" dir={lang === 'ur' ? 'rtl' : 'ltr'} style={lang === 'ur' ? { fontFamily: 'var(--font-urdu), serif' } : undefined}>
       <DocumentHeader title={dt(lang, 'ticketTitle')} subtitle={data.serviceCode ?? undefined} lang={lang} />
+
+      {(data.serviceName || data.serviceNameUr) && (
+        <div className="flex items-center gap-2 mb-3 pb-2 border-b border-dashed border-[#e5e2d0]">
+          {data.logoUrl && <img src={data.logoUrl} alt="" className="w-8 h-8 rounded object-cover shrink-0" />}
+          <p className="font-sans text-[13px] font-bold text-[#1e293b]"><bdi>{lang === 'ur' ? (data.serviceNameUr || data.serviceName) : (data.serviceName || data.serviceNameUr)}</bdi></p>
+        </div>
+      )}
 
       {/* Shared passenger info — one passenger, both legs */}
       <div className="grid grid-cols-2 gap-2.5 text-[12.5px] mb-3">
@@ -207,11 +222,18 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
         </div>
       )}
 
+      {data.boardingTerminal && (data.boardingTerminal.address || data.boardingTerminal.address_ur || data.boardingTerminal.phone) && (
+        <p className="font-sans text-[11px] text-[#64748b]">
+          <bdi>{lang === 'ur' ? (data.boardingTerminal.address_ur || data.boardingTerminal.address) : (data.boardingTerminal.address || data.boardingTerminal.address_ur)}</bdi>
+          {data.boardingTerminal.phone && <> · <span className="ltr-num">{data.boardingTerminal.phone}</span></>}
+        </p>
+      )}
       {/* Item 8, 2026-12-24: this used to pull branding.helpline_numbers
           — a different, water-supply-era number from the one every other
-          mobility screen shows (site.whatsapp). Same number everywhere
-          now. */}
-      {site.whatsapp && <p className="font-sans text-[11px] text-[#64748b]">{dt(lang, 'helplineGeneral')}<span className="ltr-num">{site.whatsapp}</span></p>}
+          mobility screen shows (site.whatsapp). Falls back to that same
+          site number only when this fleet has no confirmed help number
+          of its own (Part 1, the 2026-12-25 post-Plan-5 follow-up). */}
+      {(data.mainHelpNumber ?? site.whatsapp) && <p className="font-sans text-[11px] text-[#64748b]">{dt(lang, 'helplineGeneral')}<span className="ltr-num">{data.mainHelpNumber ?? site.whatsapp}</span></p>}
       <p className="font-sans text-[10.5px] text-[#94a3b8] mt-1">{dt(lang, 'ticketPresentHint')}</p>
 
       <DocumentFooter lang={lang} />

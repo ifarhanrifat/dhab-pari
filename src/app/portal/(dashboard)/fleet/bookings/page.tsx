@@ -90,6 +90,13 @@ function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
 function today() { return new Date().toISOString().slice(0, 10) }
+// Best-effort match — bookings don't carry a stop_id, just an origin
+// city string, so this is a city-name match against the fleet's own
+// counters rather than a real foreign key.
+function matchTerminal(counters: { city: string; address: string | null; address_ur: string | null; phone: string | null }[] | undefined, city: string | null | undefined) {
+  if (!counters || !city) return null
+  return counters.find((c) => c.city === city) ?? null
+}
 // 1160-item-0: "list only this counter's trips, next departure first" —
 // a trip not yet due today sorts by how soon it leaves; one already due
 // today sorts to the back behind tomorrow's trips at the same clock time,
@@ -116,6 +123,21 @@ export default function FleetBookingsPage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([])
   const [vehicleId, setVehicleId] = useState('')
+  // Part 2, 2026-12-25 follow-up: the printed ticket used to show
+  // nothing of who actually operates the bus beyond the owner's own
+  // name — vehicle_payment_info already safely resolves a vehicle's
+  // fleet (name/logo/confirmed help number/counters), so it's reused
+  // here too instead of inventing a second lookup.
+  const [companyInfo, setCompanyInfo] = useState<{
+    service_name: string | null; service_name_ur: string | null; logo_url: string | null; main_help_number: string | null
+    counters: { city: string; address: string | null; address_ur: string | null; phone: string | null }[]
+  } | null>(null)
+  useEffect(() => {
+    if (!vehicleId) { setCompanyInfo(null); return }
+    const supabase = createClient()
+    supabase.rpc('vehicle_payment_info', { p_vehicle_id: vehicleId }).then(({ data }) => setCompanyInfo(data as typeof companyInfo))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicleId])
   const [routes, setRoutes] = useState<Route[]>([])
   const [routeId, setRouteId] = useState('')
   const [pendingRouteId, setPendingRouteId] = useState<string | null>(null)
@@ -642,6 +664,8 @@ export default function FleetBookingsPage() {
         origin: selectedRoute.origin, destination: selectedRoute.destination, travelDate: bookTravelDate,
         departureTime: selectedRoute.departure_time, seats, seatNumbers: seating?.isVanKind ? selectedSeats : null,
         amountPkr: Number(amount), ownerName: vehicle.owner_name, vehicleNumber: vehicle.vehicle_number, serviceCode: null,
+        serviceName: companyInfo?.service_name ?? null, serviceNameUr: companyInfo?.service_name_ur ?? null, logoUrl: companyInfo?.logo_url ?? null,
+        mainHelpNumber: companyInfo?.main_help_number ?? null, boardingTerminal: matchTerminal(companyInfo?.counters, selectedRoute.origin),
         boardStopLabel: pickupMode === 'map' ? (pickupPoint || t('mv.pickupPinLabel')) : (boardStop?.label ?? null), paymentMethod: method,
         bookedAtTerminal: myCounter ? `${myCounter.city}${myCounter.name ? ` · ${myCounter.name}` : ''}` : (counterId ? counters.find((c) => c.id === counterId)?.city ?? null : null),
         pickupApprovalPending: pendingApproval,
@@ -688,13 +712,18 @@ export default function FleetBookingsPage() {
   // bookings' own row -- best-effort on the fields it doesn't carry
   // (pickup pin, return leg), since those aren't what "reprint this
   // ticket" is actually asking to recover.
-  const reprintTicket = (b: FoundBooking) => {
+  const reprintTicket = async (b: FoundBooking) => {
     const route = allRoutes.find((r) => r.id === b.route_id)
+    const supabase = createClient()
+    const { data } = await supabase.rpc('vehicle_payment_info', { p_vehicle_id: b.vehicle_id })
+    const info = data as typeof companyInfo
     setPrintedTicket({
       ticketNo: b.ticket_no ?? '', passengerName: b.passenger_name, passengerMobile: b.passenger_mobile,
       emergencyContactPhone: b.emergency_contact_phone, origin: b.origin, destination: b.destination,
       travelDate: b.travel_date, departureTime: route?.departure_time ?? null, seats: b.seats, seatNumbers: b.seat_numbers,
       amountPkr: b.amount_pkr, ownerName: b.owner_name, vehicleNumber: b.vehicle_number, serviceCode: b.service_code,
+      serviceName: info?.service_name ?? null, serviceNameUr: info?.service_name_ur ?? null, logoUrl: info?.logo_url ?? null,
+      mainHelpNumber: info?.main_help_number ?? null, boardingTerminal: matchTerminal(info?.counters, b.origin),
       boardStopLabel: b.board_stop_label, paymentMethod: b.payment_method ?? 'cash',
       discountPct: b.discount_pct ?? undefined, discountValue: b.discount_value ?? undefined, returnLeg: null,
     })

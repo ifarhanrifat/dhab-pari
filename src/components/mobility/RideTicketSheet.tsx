@@ -29,6 +29,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { useSite } from '@/components/layout/SiteProvider'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
@@ -97,9 +98,11 @@ export interface RideTicketInfo {
   notRunReason?: string | null
 }
 
+interface CompanyCounter { city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
 interface PaymentInfo {
-  service_name: string; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
+  service_name: string; service_name_ur: string | null; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
   easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null; has_payment_info: boolean
+  main_help_number: string | null; counters: CompanyCounter[]
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -126,6 +129,7 @@ const GHOST_ESCALATION_HINT_MIN = 45
 
 export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInfo; onClose: () => void; onPaid?: () => void }) {
   const { t, isUrdu } = useLocale()
+  const site = useSite()
   const supabase = createClient()
   const [qr, setQr] = useState('')
   const [showPay, setShowPay] = useState(false)
@@ -142,6 +146,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     QRCode.toDataURL(info.ticketNo, { margin: 1, width: 140 }).then(setQr)
   }, [info.ticketNo])
 
+  // Loaded eagerly (not just when "pay now" is tapped) so the company
+  // name/help-number strip above always has it ready.
+  useEffect(() => {
+    supabase.rpc('vehicle_payment_info', { p_vehicle_id: info.vehicleId }).then(({ data }) => setPayInfo(data as PaymentInfo | null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info.vehicleId])
+
   // 4.6: ticks the hold countdown below while this sheet stays open,
   // so "expiring" doesn't just freeze at whatever it read on open.
   const [, setHoldTick] = useState(0)
@@ -153,10 +164,6 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
   const openPay = async () => {
     setShowPay(true)
-    if (!payInfo) {
-      const { data } = await supabase.rpc('vehicle_payment_info', { p_vehicle_id: info.vehicleId })
-      setPayInfo(data as PaymentInfo | null)
-    }
   }
 
   const submitProof = async () => {
@@ -288,6 +295,30 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
               </p>
             )}
           </div>
+
+          {/* Part 2, 2026-12-25 follow-up: company identity + help
+              number always visible (not just inside the Pay Now flow
+              below) — falls back to the site's own number only when
+              this fleet has no confirmed help number of its own. */}
+          {payInfo && (payInfo.service_name_ur || payInfo.main_help_number || site.whatsapp) && (
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#f8fafc] border border-[#e5e2d0]">
+              {payInfo.logo_url && <img src={payInfo.logo_url} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />}
+              <div className="min-w-0 flex-1">
+                {(payInfo.service_name_ur || payInfo.service_name) && (
+                  <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate"><bdi>{isUrdu ? (payInfo.service_name_ur || payInfo.service_name) : (payInfo.service_name || payInfo.service_name_ur)}</bdi></p>
+                )}
+                {(() => {
+                  const counter = payInfo.counters.find((c) => c.city === info.boardLabel || c.city === info.origin)
+                  return counter && (counter.address || counter.address_ur) ? (
+                    <p className="font-sans text-[10.5px] text-[#64748b] truncate"><bdi>{isUrdu ? (counter.address_ur || counter.address) : (counter.address || counter.address_ur)}</bdi></p>
+                  ) : null
+                })()}
+              </div>
+              {(payInfo.main_help_number || site.whatsapp) && (
+                <span className="font-sans text-[11px] font-semibold text-[#166534] ltr-num shrink-0">{payInfo.main_help_number ?? site.whatsapp}</span>
+              )}
+            </div>
+          )}
 
           {/* 2026-11-26 (968): trip-outcome banners take priority over the
               generic departs-line/pending-payment chrome below, which
