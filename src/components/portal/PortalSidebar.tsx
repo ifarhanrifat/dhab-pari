@@ -283,7 +283,11 @@ const fleetChildren = (fleetName: string | null | undefined, hasRoute: boolean, 
 // entry entirely). Expressed as an allow/deny filter over the already-
 // built list rather than a second copy of fleetChildren, so the route/
 // equipment gating above still applies first.
-const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/fleet/invite', '/portal/fleet/cash', '/portal/fleet/reports'])
+// 5.4, real bug found: fleet_manager's own page-level gate on
+// payment-approvals already blocks them (tested, passing) — this menu
+// still linked to it anyway, showing a page they'd immediately get
+// turned away from.
+const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/fleet/invite', '/portal/fleet/cash', '/portal/fleet/reports', '/portal/fleet/payment-approvals'])
 // S1 fix, 2026-12-24: '/portal/fleet' (the owner overview) dropped —
 // it's now gated to owner/fleet_manager only and shows terminal_staff a
 // no-access message with nothing useful on it; their real landing page
@@ -292,7 +296,11 @@ const FLEET_MANAGER_HIDDEN_HREFS = new Set(['/portal/fleet/staff', '/portal/flee
 // screen every shift -- it was simply missing from this allow-list, so
 // the only nav item left to reach it was the owner-only menu.
 const TERMINAL_STAFF_ALLOWED_HREFS = new Set(['/portal/fleet/terminal-schedule', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash', '/portal/fleet/chalan'])
-const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/cash', '/portal/fleet/expenses', '/portal/fleet/reports', '/portal/fleet/bookings'])
+// 5.4, real bug found: fleet_pending_payment_claims (the approval
+// queue's own backing RPC) already allows owner OR accountant — the
+// accountant's menu never had an entry pointing at it at all, despite
+// this being their main page.
+const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/payment-approvals', '/portal/fleet/cash', '/portal/fleet/expenses', '/portal/fleet/reports', '/portal/fleet/bookings'])
 // 2026-12-23: second fix-list item 2 -- portal_sidebar_badges() buckets
 // notifications by split_part(link, '/', 2), which collapses every
 // /portal/fleet/* link onto the single key "fleet" -- so one aggregate
@@ -315,7 +323,13 @@ const fleetChildrenForRole = (role: string | null, fleetName: string | null | un
   if (role === 'owner') return all
   if (role === 'driver') return []
   if (role === 'terminal_staff') return all.filter((item) => item.alwaysVisible || TERMINAL_STAFF_ALLOWED_HREFS.has(item.href))
-  if (role === 'accountant') return all.filter((item) => item.alwaysVisible || ACCOUNTANT_ALLOWED_HREFS.has(item.href))
+  // 5.4: payment-approvals is the accountant's main page — put it
+  // first rather than wherever it happened to fall in the owner's
+  // own menu order.
+  if (role === 'accountant') {
+    const filtered = all.filter((item) => item.alwaysVisible || ACCOUNTANT_ALLOWED_HREFS.has(item.href))
+    return [...filtered.filter((item) => item.href === '/portal/fleet/payment-approvals'), ...filtered.filter((item) => item.href !== '/portal/fleet/payment-approvals')]
+  }
   if (role === 'fleet_manager') return all.filter((item) => item.alwaysVisible || !FLEET_MANAGER_HIDDEN_HREFS.has(item.href))
   return []
 }

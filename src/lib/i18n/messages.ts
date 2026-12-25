@@ -7422,7 +7422,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.staffCancelledReason': 'فلیٹ عملے نے منسوخ کی',
     'mv.bookingCancelledToast': 'بکنگ منسوخ ہو گئی۔',
     'mv.fleetExpensesHeading': 'اخراجات', 'mv.expenseHistoryHeading': 'اخراجات کی تاریخ', 'mv.noExpensesYetHint': 'ابھی کوئی خرچ درج نہیں ہوا۔',
-    'mv.fleetCashHeading': 'کیش سیٹلمنٹ',
+    'mv.fleetCashHeading': 'نقد حوالگی',
     'mv.counterCashHeading': 'کاؤنٹر کیش', 'mv.driverCashHeading': 'ڈرائیور کیش', 'mv.noVehiclesYetHint': 'اس فلیٹ میں ابھی کوئی گاڑی نہیں ہے۔',
     'mv.busManagementHeading': 'بس مینجمنٹ', 'mv.addBusBtn': 'بس شامل کریں', 'mv.vehicleSettingsBtn': 'سیٹنگز', 'mv.manageRoutesBtn': 'روٹس',
     'mv.busCategorySeatsRequiredError': 'گاڑی کی قسم اور نشستیں درج کریں', 'mv.busAddedToast': 'بس شامل ہو گئی',

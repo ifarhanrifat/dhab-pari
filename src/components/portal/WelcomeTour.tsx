@@ -31,6 +31,12 @@ export function WelcomeTour() {
   const site = useSite()
   const [open, setOpen] = useState(false)
   const [portalUserId, setPortalUserId] = useState<string | null>(null)
+  // 5.4, real bug found: a brand new fleet owner/staff/driver account
+  // got the exact same donate/bill/wazifa tour as a villager donor —
+  // nothing in it applies to running a bus service. Checked once per
+  // account (own-row RLS already permits each of these selects for
+  // the signed-in user themselves) and branches the copy below.
+  const [isFleetRole, setIsFleetRole] = useState(false)
   const { permission, subscribe, subscribing } = usePushNotifications(portalUserId ? { portalUserId } : null)
 
   useEffect(() => {
@@ -41,6 +47,12 @@ export function WelcomeTour() {
       if (data) {
         setPortalUserId(data.id)
         if (!data.welcome_tour_seen) setOpen(true)
+        const [veh, staff, fleet] = await Promise.all([
+          supabase.from('vehicles').select('id').eq('portal_user_id', data.id).limit(1),
+          supabase.from('fleet_staff').select('id').eq('portal_user_id', data.id).limit(1),
+          supabase.from('fleets').select('id').eq('owning_portal_user_id', data.id).limit(1),
+        ])
+        if ((veh.data?.length ?? 0) > 0 || (staff.data?.length ?? 0) > 0 || (fleet.data?.length ?? 0) > 0) setIsFleetRole(true)
       }
     })
   }, [])
@@ -73,29 +85,59 @@ export function WelcomeTour() {
         </div>
 
         <div className="px-6 py-5 space-y-5 text-[15.5px] leading-[28px] text-slate-800">
-          <p>یہ آپ کا ذاتی پورٹل ہے — یہاں سے آپ عطیہ دے سکتے، اپنا پانی کا بل ادا کر سکتے، کفالت/وظیفہ/زکوٰۃ میں حصہ ڈال سکتے، شکایت درج کروا سکتے، اور اپنا مکمل ریکارڈ دیکھ سکتے ہیں۔</p>
+          {isFleetRole ? (
+            <>
+              <p>یہ آپ کا فلیٹ پورٹل ہے — یہاں سے آپ روٹس اور گاڑیاں چلا سکتے، بکنگز اور نشستیں دیکھ سکتے، سفر کا آغاز/اختتام کر سکتے، کیش اور اخراجات کا حساب رکھ سکتے، اور اپنے عملے کو منظم کر سکتے ہیں۔</p>
 
-          <div className="flex gap-3">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Menu size={17} /></span>
-            <p><strong className="text-dp2-primary">مینیو کہاں ہے؟</strong> موبائل پر اوپر بائیں کونے کا ☰ آئیکن دبائیں — پورا مینیو کھل جائے گا۔ کمپیوٹر پر یہ مینیو ہمیشہ بائیں طرف نظر آتا ہے۔</p>
-          </div>
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Menu size={17} /></span>
+                <p><strong className="text-dp2-primary">مینیو کہاں ہے؟</strong> موبائل پر اوپر بائیں کونے کا ☰ آئیکن دبائیں — پورا مینیو کھل جائے گا۔ کمپیوٹر پر یہ مینیو ہمیشہ بائیں طرف نظر آتا ہے۔</p>
+              </div>
 
-          <div className="flex gap-3">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><HandCoins size={17} /></span>
-            <p><strong className="text-dp2-primary">عطیہ کیسے دیں؟</strong> مینیو میں "عطیہ" پر جائیں — کسی منصوبے کے لیے یا جنرل فنڈ میں رقم دے سکتے ہیں۔ ادائیگی کے بعد رسید کی تصویر اپ لوڈ کرنا ضروری ہے۔</p>
-          </div>
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><HandCoins size={17} /></span>
+                <p><strong className="text-dp2-primary">کیش اور اخراجات:</strong> مینیو میں فلیٹ سیکشن میں جا کر روزانہ کا کیش، ڈرائیور حوالگی، اور اخراجات درج کر سکتے ہیں — یہ سب آپ کی لائیو P&amp;L رپورٹ میں خودکار شمار ہوتا ہے۔</p>
+              </div>
 
-          <div className="flex gap-3">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><FileClock size={17} /></span>
-            <p>
-              <strong className="text-dp2-primary">"اعلان شدہ" اور "تصدیق شدہ" میں فرق:</strong> جب آپ عطیہ جمع کرواتے ہیں تو وہ پہلے <strong>اعلان شدہ</strong> ہوتا ہے — یعنی آپ نے بتا دیا۔ جب کمیٹی آپ کی رسید چیک کر لے تو وہ <strong>تصدیق شدہ</strong> بن جاتا ہے۔ اپنا "اعلان شدہ" (ابھی ادا نہ کیا ہوا) وعدہ کہیں بھی نظر آئے تو اس پر کلک کر کے ادائیگی مکمل کریں۔
-            </p>
-          </div>
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><FileClock size={17} /></span>
+                <p>
+                  <strong className="text-dp2-primary">سفر شروع/ختم کرنا:</strong> روٹ کا سفر شروع کرنے پر مسافروں کو لائیو اطلاع ملتی ہے اور ان کا لائیو نقشہ کھل جاتا ہے۔ سفر ختم کرنے پر وہ رن بند ہو جاتا ہے — اگر کوئی تفصیل غلط ہو جائے تو بعد میں سفر کی تفصیل سے درست کی جا سکتی ہے۔
+                </p>
+              </div>
 
-          <div className="flex gap-3">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Heart size={17} /></span>
-            <p>ہر صفحے کے اوپر ایک چھوٹا <strong className="text-dp2-primary">(؟)</strong> آئیکن نظر آئے گا — اس پر کلک کریں تو وہ خاص صفحہ کس کام کا ہے، اور اس کے بٹن کیا کرتے ہیں، تفصیل سے اردو میں سمجھایا جائے گا۔</p>
-          </div>
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Heart size={17} /></span>
+                <p>ہر صفحے کے اوپر ایک چھوٹا <strong className="text-dp2-primary">(؟)</strong> آئیکن نظر آئے گا — اس پر کلک کریں تو وہ خاص صفحہ کس کام کا ہے، اور اس کے بٹن کیا کرتے ہیں، تفصیل سے اردو میں سمجھایا جائے گا۔</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>یہ آپ کا ذاتی پورٹل ہے — یہاں سے آپ عطیہ دے سکتے، اپنا پانی کا بل ادا کر سکتے، کفالت/وظیفہ/زکوٰۃ میں حصہ ڈال سکتے، شکایت درج کروا سکتے، اور اپنا مکمل ریکارڈ دیکھ سکتے ہیں۔</p>
+
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Menu size={17} /></span>
+                <p><strong className="text-dp2-primary">مینیو کہاں ہے؟</strong> موبائل پر اوپر بائیں کونے کا ☰ آئیکن دبائیں — پورا مینیو کھل جائے گا۔ کمپیوٹر پر یہ مینیو ہمیشہ بائیں طرف نظر آتا ہے۔</p>
+              </div>
+
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><HandCoins size={17} /></span>
+                <p><strong className="text-dp2-primary">عطیہ کیسے دیں؟</strong> مینیو میں "عطیہ" پر جائیں — کسی منصوبے کے لیے یا جنرل فنڈ میں رقم دے سکتے ہیں۔ ادائیگی کے بعد رسید کی تصویر اپ لوڈ کرنا ضروری ہے۔</p>
+              </div>
+
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><FileClock size={17} /></span>
+                <p>
+                  <strong className="text-dp2-primary">"اعلان شدہ" اور "تصدیق شدہ" میں فرق:</strong> جب آپ عطیہ جمع کرواتے ہیں تو وہ پہلے <strong>اعلان شدہ</strong> ہوتا ہے — یعنی آپ نے بتا دیا۔ جب کمیٹی آپ کی رسید چیک کر لے تو وہ <strong>تصدیق شدہ</strong> بن جاتا ہے۔ اپنا "اعلان شدہ" (ابھی ادا نہ کیا ہوا) وعدہ کہیں بھی نظر آئے تو اس پر کلک کر کے ادائیگی مکمل کریں۔
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dp2-surface text-dp2-primary-dark shrink-0"><Heart size={17} /></span>
+                <p>ہر صفحے کے اوپر ایک چھوٹا <strong className="text-dp2-primary">(؟)</strong> آئیکن نظر آئے گا — اس پر کلک کریں تو وہ خاص صفحہ کس کام کا ہے، اور اس کے بٹن کیا کرتے ہیں، تفصیل سے اردو میں سمجھایا جائے گا۔</p>
+              </div>
+            </>
+          )}
 
           {permission !== 'granted' && permission !== 'unsupported' && (
             <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
