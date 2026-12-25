@@ -432,7 +432,14 @@ export function TravelResultsPanel({ toId, fromLat, fromLng, fromName, onBack }:
   const sharedTrips = tripOffers.filter((o) => o.source === 'shared')
 
   return (
-    <div className="flex flex-col gap-3">
+    // 5.7, Dec 24 review: route/trip cards here sit at the same
+    // z-level as the portal's global FloatingBookingsHub (z-70, fixed
+    // bottom-right whenever the rider has any pending/active booking)
+    // — same collision already confirmed live and fixed with pb-40 on
+    // /portal/marketplace/route/[routeId]. The hub's pill can sit
+    // directly on top of (and swallow taps on) a card's own bottom
+    // action when it scrolls into the hub's fixed bottom band.
+    <div className="flex flex-col gap-3 pb-40">
       <button onClick={onBack} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#005A36] cursor-pointer">
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mb.navHome')}
       </button>

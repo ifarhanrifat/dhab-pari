@@ -670,7 +670,14 @@ export default function BusesPage() {
   )
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    // 5.7, Dec 24 review: this page's own trip/route cards sit at the
+    // same z-level as the portal's global FloatingBookingsHub (z-70,
+    // fixed bottom-right whenever the rider has any pending/active
+    // booking) — same collision already confirmed live and fixed with
+    // pb-40 on /portal/marketplace/route/[routeId]. The hub's pill can
+    // sit directly on top of (and swallow taps on) a card's own bottom
+    // action when it scrolls into the hub's fixed bottom band.
+    <div className="flex flex-col gap-4 pb-40">
       {/* 2026-11-23 — real ask, matching a reference design file: the
           plain text hero (title/subtitle/keyword search) is replaced by
           an actual banner — headline + a decorative bus "sticker" + a

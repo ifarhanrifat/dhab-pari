@@ -140,7 +140,11 @@ export default function FleetLiveMapPage() {
         <FleetStat label={t('mv.transmittingNowLabel')} icon={<Radio size={12} />}
           value={`${locations.length} / ${totalVehicles}`} foot={t('mv.vehiclesLabel')} />
         <FleetStat label={t('mv.lastRefreshedLabel')} icon={<RefreshCw size={12} />}
-          value={lastRefreshed ? lastRefreshed.toLocaleTimeString() : '—'} valueClassName="text-[#1e293b]" />
+          // 5.7, Dec 24 review ("raw 15:00:00 times"): the only
+          // toLocaleTimeString() call in the app with no options —
+          // every other one passes { hour, minute } to suppress
+          // seconds; this was the one leak.
+          value={lastRefreshed ? lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'} valueClassName="text-[#1e293b]" />
       </div>
 
       <FleetPanel>

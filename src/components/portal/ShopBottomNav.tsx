@@ -47,9 +47,13 @@ export function ShopBottomNav() {
   // Fix-list, 2026-12-22: same desktop fix as MobilityBottomNav — this
   // bar is phone-only now; PortalSidebar's own My Shop group carries
   // these same 6 destinations for md+.
+  //
+  // 5.7, Dec 24 review: the max-w-md cap was still active inside the
+  // md:hidden breakpoint, so phones wider than 448px saw this bar
+  // centered with gaps on both sides instead of spanning the screen.
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden">
-      <div className="max-w-md mx-auto grid grid-cols-6 bg-[#201e1d] border-t-2" style={{ borderTopColor: ACCENT }}>
+      <div className="grid grid-cols-6 bg-[#201e1d] border-t-2" style={{ borderTopColor: ACCENT }}>
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (

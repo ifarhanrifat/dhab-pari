@@ -32,9 +32,16 @@ export function MobilityBottomNav() {
   // undersized phone bar stranded in the middle of an otherwise
   // full-width desktop page. PortalSidebar's own Marketplace group now
   // carries these same 6 destinations for md+; this bar is phone-only.
+  //
+  // 5.7, Dec 24 review (part of "a bottom tab bar narrower than the
+  // screen"): the max-w-md cap from that fix was still in effect
+  // *inside* the md:hidden breakpoint too, so any phone wider than
+  // 448px (plenty of Android phones, and most phones in landscape)
+  // saw this same bar centered with visible gaps on both sides.
+  // md:hidden alone already solves the desktop case; dropped the cap.
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden">
-      <div className="max-w-md mx-auto grid grid-cols-6 bg-white border-t border-[#e5e2d0]">
+      <div className="grid grid-cols-6 bg-white border-t border-[#e5e2d0]">
         {tabs.map((tab) => (
           <Link key={tab.key} href={tab.href} className="flex flex-col items-center gap-0.5 py-2.5 cursor-pointer" style={{ color: tab.active ? '#005A36' : '#94a3b8' }}>
             <span className="text-[17px] leading-none">{tab.emoji}</span>
