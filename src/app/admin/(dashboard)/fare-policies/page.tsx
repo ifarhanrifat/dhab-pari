@@ -8,13 +8,21 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Receipt, Save, Loader2 } from 'lucide-react'
+import { Receipt, Save, Loader2, Bus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { loadFarePolicies, type FarePolicy, type FareService } from '@/lib/farePolicy'
+
+// 3.8, Dec 24 review (AD10): "Fare policy has no intercity bus
+// section." A bus route's fleet sets its own fare_per_km_min/max_pkr
+// and refund tiers (1153) with no platform ceiling/floor at all --
+// this is that cap, read from and written to platform_bus_fare_caps
+// (1179), enforced server-side inside set_route_fare_policy/
+// set_route_refund_tiers, not just in this UI.
+interface BusFareCaps { fare_per_km_cap_pkr: number | null; min_refund_pct: number | null }
 
 type Draft = Record<string, string>
 
@@ -43,6 +51,9 @@ export default function AdminFarePoliciesPage() {
   const [order, setOrder] = useState<FareService[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<string | null>(null)
+  const [busFareCapDraft, setBusFareCapDraft] = useState('')
+  const [busMinRefundDraft, setBusMinRefundDraft] = useState('')
+  const [savingBusCaps, setSavingBusCaps] = useState(false)
 
   useEffect(() => {
     loadFarePolicies(true).then((all) => {
@@ -50,7 +61,22 @@ export default function AdminFarePoliciesPage() {
       setOrder(all.map((p) => p.service_key))
       setLoading(false)
     })
+    createClient().from('platform_bus_fare_caps').select('fare_per_km_cap_pkr, min_refund_pct').maybeSingle().then(({ data }) => {
+      const caps = data as BusFareCaps | null
+      setBusFareCapDraft(caps?.fare_per_km_cap_pkr != null ? String(caps.fare_per_km_cap_pkr) : '')
+      setBusMinRefundDraft(caps?.min_refund_pct != null ? String(caps.min_refund_pct) : '')
+    })
   }, [])
+
+  const saveBusCaps = async () => {
+    setSavingBusCaps(true)
+    const { error } = await createClient().rpc('set_platform_bus_fare_caps', {
+      p_fare_per_km_cap_pkr: num(busFareCapDraft), p_min_refund_pct: num(busMinRefundDraft),
+    })
+    setSavingBusCaps(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('fpa.savedToast'))
+  }
 
   const set = (svc: string, key: string, value: string) => setDrafts((d) => ({ ...d, [svc]: { ...d[svc], [key]: value } }))
 
@@ -111,6 +137,26 @@ export default function AdminFarePoliciesPage() {
             </div>
           )
         })}
+      </div>
+
+      <div className="bg-white border border-dp-outline-variant rounded-lg p-5 mt-4">
+        <p className="font-sans text-[16px] font-bold text-dp-on-surface mb-1 flex items-center gap-1.5"><Bus size={16} /> {t('fpa.busSectionHeading')}</p>
+        <p className="font-sans text-[12px] text-dp-on-surface-variant mb-3">{t('fpa.busSectionSubtitle')}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-sans text-[12px] font-semibold text-dp-on-surface-variant">{t('fpa.field.busFarePerKmCap')} <span className="font-normal">(₨)</span></span>
+            <input type="number" inputMode="decimal" min={0} value={busFareCapDraft} onChange={(e) => setBusFareCapDraft(e.target.value)}
+              placeholder={t('fpa.noLimit')} className="dp2-input text-[14px] ltr-num" />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-sans text-[12px] font-semibold text-dp-on-surface-variant">{t('fpa.field.busMinRefundPct')} <span className="font-normal">(%)</span></span>
+            <input type="number" inputMode="decimal" min={0} max={100} value={busMinRefundDraft} onChange={(e) => setBusMinRefundDraft(e.target.value)}
+              placeholder={t('fpa.noLimit')} className="dp2-input text-[14px] ltr-num" />
+          </label>
+        </div>
+        <button onClick={saveBusCaps} disabled={savingBusCaps} className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">
+          {savingBusCaps ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('fpa.saveBtn')}
+        </button>
       </div>
     </div>
   )
