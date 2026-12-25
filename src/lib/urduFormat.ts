@@ -31,14 +31,22 @@ export function formatUrduTime(time: string): string {
 // just the non-React-context version of the identical wording).
 const WEEKDAY_UR = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ']
 
-// Design-brief rule: dates read "22 دسمبر", never the browser's own
-// locale default (toLocaleDateString(undefined, ...) silently falls back
-// to the device's system locale -- en-US on most phones -- so an
-// otherwise all-Urdu screen got "Mon, 5 Jan" stamped on it mid-sentence).
+const WEEKDAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// 2026-12-25: real report — this used to spell out the Urdu month name
+// and Urdu digits ("22 دسمبر"), which read as unfamiliar "Arabic" numerals
+// to a real user even with the app in English mode. Rizwan's standing
+// rule is dates stay English everywhere; only times get Urdu wording
+// (formatUrduTime/formatUrduTime12 below, untouched) — so this now always
+// renders English weekday/month names and Latin digits, regardless of the
+// app's own language toggle. toLocaleDateString(undefined, ...) is still
+// avoided for the reason the old comment gave: it silently follows the
+// device's OS locale rather than this app's own policy.
 export function formatUrduDateShort(date: Date, withWeekday = false, withYear = false): string {
-  let out = `${toUrduDigits(date.getDate())} ${MONTH_UR[date.getMonth()]}`
-  if (withYear) out += ` ${toUrduDigits(date.getFullYear())}`
-  return withWeekday ? `${WEEKDAY_UR[date.getDay()]}، ${out}` : out
+  let out = `${date.getDate()} ${MONTH_EN[date.getMonth()]}`
+  if (withYear) out += ` ${date.getFullYear()}`
+  return withWeekday ? `${WEEKDAY_EN[date.getDay()]}, ${out}` : out
 }
 
 // Design-brief rule: times read "9:00 PM" in Latin/ltr-num on an Urdu

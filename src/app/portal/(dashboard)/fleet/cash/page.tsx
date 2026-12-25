@@ -13,10 +13,11 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
+import { formatUrduDateShort } from '@/lib/urduFormat'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -31,6 +32,18 @@ interface PendingHandover { id: string; amount_pkr: number; travel_date: string;
 interface PendingAdvance { id: string; amount_pkr: number; note: string | null; route_label: string; travel_date: string; closed_by_name: string | null }
 interface CashReceiver { portal_user_id: string; full_name: string; role: string }
 interface PendingRemittance { id: string; amount_pkr: number; note: string | null; created_at: string; counter_label: string; recorded_by_name: string | null }
+// 2026-12-26: real QA report -- a terminal staff member who sends a
+// remittance had no page anywhere to look back at what they sent and
+// when (pendingRemittances above only ever shows status='pending' rows,
+// and only to the receiver/owner/accountant, never the sender). This
+// covers both statuses, visible to whoever sent or received each one.
+interface RemittanceHistoryRow { id: string; amount_pkr: number; note: string | null; status: string; created_at: string; confirmed_at: string | null; counter_label: string; recorded_by_name: string | null; received_by_name: string | null }
+// 2026-12-26: real QA report -- there was no way to record a cost
+// incurred AT a terminal itself (rent, electricity, a sweeper's wage),
+// only per-vehicle fuel/maintenance (fleet/expenses, which explicitly
+// blocks terminal_staff). New fleet_counter_expenses, gated by the same
+// per-role 'expenses' permission 885 built for cash/bookings/schedule.
+interface CounterExpense { id: string; category: string; amount_pkr: number; note: string | null; expense_date: string; created_at: string; counter_label: string; recorded_by_name: string | null }
 interface FleetPaymentInfo {
   name: string; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
   easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null
@@ -77,13 +90,22 @@ export default function FleetCashPage() {
   const [confirmingHandoverId, setConfirmingHandoverId] = useState<string | null>(null)
   const [pendingAdvances, setPendingAdvances] = useState<PendingAdvance[]>([])
   const [reviewingAdvanceId, setReviewingAdvanceId] = useState<string | null>(null)
+  const [canEditExpenses, setCanEditExpenses] = useState(false)
+  const [remittanceHistory, setRemittanceHistory] = useState<RemittanceHistoryRow[]>([])
+  const [counterExpenses, setCounterExpenses] = useState<CounterExpense[]>([])
+  const [expenseCounterId, setExpenseCounterId] = useState<string | null>(null)
+  const [expenseCategory, setExpenseCategory] = useState('rent')
+  const [expenseAmount, setExpenseAmount] = useState('')
+  const [expenseNote, setExpenseNote] = useState('')
+  const [loggingExpense, setLoggingExpense] = useState(false)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string; is_owner: boolean; can_edit_cash: boolean; role: string | null } | null
+    const f = mine as { fleet_id: string; is_owner: boolean; can_edit_cash: boolean; can_edit_expenses: boolean; role: string | null } | null
     setFleetId(f?.fleet_id ?? null)
     setIsOwner(f?.is_owner ?? false)
     setCanEditCash(f?.can_edit_cash ?? false)
+    setCanEditExpenses(f?.can_edit_expenses ?? false)
     setRole(f?.role ?? null)
     if (f?.can_edit_cash) {
       // 1160: fleet_vehicle_cash_positions and fleet_payment_info now
@@ -92,7 +114,7 @@ export default function FleetCashPage() {
       // account trigger (harmless but noisy) 400s on every load.
       const isFullView = f.is_owner || f.role === 'accountant'
       const skip = Promise.resolve({ data: null, error: null })
-      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }, { data: advancesData }] = await Promise.all([
+      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }, { data: advancesData }, { data: remitHistoryData }, { data: expenseHistoryData }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
@@ -101,6 +123,8 @@ export default function FleetCashPage() {
         supabase.rpc('fleet_cash_receivers', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_counter_remittances', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_pending_driver_advances', { p_fleet_id: f.fleet_id }) : skip,
+        supabase.rpc('fleet_counter_remittance_history', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_counter_expense_history', { p_fleet_id: f.fleet_id }),
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
@@ -110,6 +134,11 @@ export default function FleetCashPage() {
       setPendingRemittances((remittancesData ?? []) as PendingRemittance[])
       setPaymentInfo(pay as FleetPaymentInfo | null)
       setPendingAdvances((advancesData ?? []) as PendingAdvance[])
+      setRemittanceHistory((remitHistoryData ?? []) as RemittanceHistoryRow[])
+      const expenseRows = (expenseHistoryData ?? []) as CounterExpense[]
+      setCounterExpenses(expenseRows)
+      const myCounterId = (cashData as CounterCash[] | null)?.[0]?.counter_id ?? null
+      if (!isFullView) setExpenseCounterId((prev) => prev ?? myCounterId)
     }
     setLoading(false)
   }
@@ -171,6 +200,19 @@ export default function FleetCashPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.remittanceRecordedToast'))
     setRemitVehicleId(null); setRemitVehicleAmount('')
+    load()
+  }
+
+  const logCounterExpense = async () => {
+    if (!expenseCounterId || !expenseAmount) return
+    setLoggingExpense(true)
+    const { error } = await supabase.rpc('record_counter_expense', {
+      p_counter_id: expenseCounterId, p_category: expenseCategory, p_amount_pkr: Number(expenseAmount), p_note: expenseNote || null,
+    })
+    setLoggingExpense(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.expenseLoggedToast'))
+    setExpenseAmount(''); setExpenseNote('')
     load()
   }
 
@@ -443,7 +485,7 @@ export default function FleetCashPage() {
               <div key={r.id} className="px-3.5 py-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{r.recorded_by_name ?? '—'} · <span className="ltr-num">₨{fmt(r.amount_pkr)}</span></p>
-                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{new Date(r.created_at).toLocaleDateString()}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{formatUrduDateShort(new Date(r.created_at), false, true)}</span></p>
                   {r.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{r.note}</p>}
                 </div>
                 <button onClick={() => confirmRemittance(r.id)} disabled={confirmingRemittanceId === r.id}
@@ -452,6 +494,91 @@ export default function FleetCashPage() {
                 </button>
               </div>
             ))}
+          </FleetPanelBody>
+        </FleetPanel>
+      )}
+
+      {/* 2026-12-26: real QA report -- the sender of a remittance had no
+          way to look back at what they'd sent and when, pending or
+          confirmed. Shows every remittance the viewer sent, received,
+          or (owner/accountant) any at all for the fleet. */}
+      {remittanceHistory.length > 0 && (
+        <FleetPanel>
+          <FleetPanelHead icon={<HandCoins size={14} />} title={t('mv.remittanceHistoryHeading')} />
+          <FleetPanelBody className="flex flex-col divide-y divide-[#f1f5f9]">
+            {remittanceHistory.map((r) => (
+              <div key={r.id} className="px-3.5 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{r.recorded_by_name ?? '—'} · <span className="ltr-num">₨{fmt(r.amount_pkr)}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{formatUrduDateShort(new Date(r.created_at), false, true)}</span>{r.received_by_name ? ` · ${r.received_by_name}` : ''}</p>
+                  {r.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{r.note}</p>}
+                </div>
+                <FleetStatusPill tone={r.status === 'confirmed' ? 'green' : 'amber'} className="shrink-0">
+                  {t(r.status === 'confirmed' ? 'mv.confirmedLabel' : 'mv.unconfirmedLabel')}
+                </FleetStatusPill>
+              </div>
+            ))}
+          </FleetPanelBody>
+        </FleetPanel>
+      )}
+
+      {/* 2026-12-26: real QA report -- no way to record a cost incurred
+          AT a terminal itself (rent, electricity, a sweeper's wage),
+          only per-vehicle expenses, and terminal_staff was explicitly
+          blocked from those. Gated by the 'expenses' permission module
+          885's matrix now also carries; a terminal_staff member only
+          ever logs against their own counter, same as remittances. */}
+      {canEditExpenses && (
+        <FleetPanel>
+          <FleetPanelHead icon={<Receipt size={14} />} title={t('mv.counterExpensesHeading')} description={t('mv.panelDesc.counterExpenses')} />
+          <FleetPanelBody className="flex flex-col gap-2.5">
+            <FleetFormGrid>
+              {isFullView && (
+                <FleetFormField label={t('mv.counterLabel')}>
+                  <select value={expenseCounterId ?? ''} onChange={(e) => setExpenseCounterId(e.target.value || null)}
+                    className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                    <option value="">{t('mv.counterLabel')}</option>
+                    {counterCash.map((c) => <option key={c.counter_id} value={c.counter_id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                  </select>
+                </FleetFormField>
+              )}
+              <FleetFormField label={t('cm.categoryLabel')}>
+                <select value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                  <option value="rent">{t('mv.counterExpenseCategoryRent')}</option>
+                  <option value="electricity">{t('mv.counterExpenseCategoryElectricity')}</option>
+                  <option value="cleaning">{t('mv.counterExpenseCategoryCleaning')}</option>
+                  <option value="security">{t('mv.counterExpenseCategorySecurity')}</option>
+                  <option value="staff">{t('mv.counterExpenseCategoryStaff')}</option>
+                  <option value="maintenance">{t('mv.counterExpenseCategoryMaintenance')}</option>
+                  <option value="other">{t('mv.counterExpenseCategoryOther')}</option>
+                </select>
+              </FleetFormField>
+              <FleetFormField label={t('mv.expenseAmountPlaceholder')}>
+                <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
+                  className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+              </FleetFormField>
+              <FleetFormField label={t('mv.expenseNotePlaceholder')} full>
+                <input value={expenseNote} onChange={(e) => setExpenseNote(e.target.value)} placeholder={t('mv.expenseNotePlaceholder')}
+                  className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+              </FleetFormField>
+            </FleetFormGrid>
+            <button onClick={logCounterExpense} disabled={loggingExpense || !expenseAmount || !expenseCounterId}
+              className="self-start px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+              {loggingExpense ? t('action.loading') : t('mv.logExpenseBtn')}
+            </button>
+            {counterExpenses.length > 0 && (
+              <div className="flex flex-col divide-y divide-[#f1f5f9] mt-1">
+                {counterExpenses.map((e) => (
+                  <div key={e.id} className="py-2.5">
+                    <p className="font-sans text-[12.5px] font-semibold text-[#1e293b]">
+                      {t(`mv.counterExpenseCategory${e.category.charAt(0).toUpperCase()}${e.category.slice(1)}`)} · <span className="ltr-num">₨{fmt(e.amount_pkr)}</span>
+                      {e.note ? <span className="text-[#94a3b8] font-normal"> · {e.note}</span> : null}
+                    </p>
+                    <p className="font-sans text-[10.5px] text-[#94a3b8]">{e.counter_label} · <span className="ltr-num">{formatUrduDateShort(new Date(e.expense_date), false, true)}</span>{e.recorded_by_name ? ` · ${e.recorded_by_name}` : ''}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </FleetPanelBody>
         </FleetPanel>
       )}

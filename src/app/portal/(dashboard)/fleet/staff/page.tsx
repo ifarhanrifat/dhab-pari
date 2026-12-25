@@ -64,7 +64,7 @@ interface RosterShift {
 const PAY_FREQUENCY_SUFFIX_KEY: Record<string, string> = { monthly: 'mv.perMonthSuffixLabel', weekly: 'mv.perWeekSuffixLabel', per_trip: 'mv.perTripSuffixLabel' }
 
 const PERMISSION_ROLES = ['terminal_staff', 'accountant'] as const
-const PERMISSION_MODULES = ['staff_payroll', 'cash', 'bookings', 'schedule'] as const
+const PERMISSION_MODULES = ['staff_payroll', 'cash', 'bookings', 'schedule', 'expenses'] as const
 // 2026-11-21: real complaint, given live — "huge page, don't know what
 // it's for," next to a direct comparison to how professional HR/staff
 // tools organize this (separate Directory/Payroll/Permissions areas,
