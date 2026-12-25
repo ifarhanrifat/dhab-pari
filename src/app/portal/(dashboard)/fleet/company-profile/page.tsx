@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Phone, Building2, Star, Trash2 } from 'lucide-react'
+import { ChevronLeft, Phone, Building2, Star, Trash2, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -21,7 +21,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 
-interface HelpNumber { id: string; label: string; phone: string; is_main: boolean }
+interface HelpNumber { id: string; label: string; phone: string; is_main: boolean; confirmed: boolean }
 interface Profile {
   id: string; name: string; name_ur: string | null; logo_url: string | null; is_owner: boolean
   help_numbers: HelpNumber[]
@@ -101,6 +101,7 @@ export default function FleetCompanyProfilePage() {
   if (!fleetId || !profile) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
 
   const isOwner = profile.is_owner
+  const mainUnconfirmed = profile.help_numbers.find((h) => h.is_main && !h.confirmed)
 
   return (
     <div className="flex flex-col gap-3">
@@ -138,6 +139,12 @@ export default function FleetCompanyProfilePage() {
       <FleetPanel>
         <FleetPanelHead icon={<Phone size={14} />} title={t('mv.helpNumbersHeading')} description={t('mv.panelDesc.helpNumbers')} />
         <FleetPanelBody className="flex flex-col gap-2">
+          {isOwner && mainUnconfirmed && (
+            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200">
+              <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+              <p className="font-sans text-[12px] text-amber-800">{t('mv.confirmHelpNumberPrompt')}</p>
+            </div>
+          )}
           {profile.help_numbers.length === 0 ? (
             <p className="font-sans text-[12px] text-[#94a3b8] text-center py-3">{t('mv.noHelpNumbersYetHint')}</p>
           ) : (
@@ -149,6 +156,7 @@ export default function FleetCompanyProfilePage() {
                     <p className="font-sans text-[12px] text-[#64748b] ltr-num">{h.phone}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    {!h.confirmed && <FleetStatusPill tone="amber">{t('mv.unconfirmedBadge')}</FleetStatusPill>}
                     {h.is_main ? (
                       <FleetStatusPill tone="green"><Star size={9} className="inline me-0.5" />{t('mv.mainBadge')}</FleetStatusPill>
                     ) : isOwner ? (
