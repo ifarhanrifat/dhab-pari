@@ -30,7 +30,7 @@ interface Vehicle {
   machinery_hourly_rate_min_pkr: number | null; machinery_hourly_rate_max_pkr: number | null
   loader_trip_rate_pkr: number | null; rental_tier: string | null
   logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
-  easypaisa_number: string | null; easypaisa_account_title: string | null
+  easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null
 }
 // 838: Hourly/Rental figures come from the committee's fare guide for the
 // vehicle's rental_tier — the only thing riders are actually charged by
@@ -65,17 +65,20 @@ export default function MyVehicleVehiclePage() {
   const [bankNumber, setBankNumber] = useState('')
   const [easypaisaNumber, setEasypaisaNumber] = useState('')
   const [easypaisaTitle, setEasypaisaTitle] = useState('')
+  const [jazzcashNumber, setJazzcashNumber] = useState('')
+  const [jazzcashTitle, setJazzcashTitle] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [savingPayment, setSavingPayment] = useState(false)
 
   useEffect(() => {
     if (!user) return
-    supabase.from('vehicles_masked').select('id, owner_name, owner_mobile, owner_whatsapp, vehicle_type, vehicle_number, total_seats, color, model, commission_mode, created_at, delivers, fleet_id, offers_hourly, offers_shadi, offers_rental, offers_machinery, offers_tractor, offers_loader, hourly_rate_pkr, shadi_full_day_rate_pkr, machinery_hourly_rate_pkr, machinery_mobilization_fee_pkr, machinery_hourly_rate_min_pkr, machinery_hourly_rate_max_pkr, loader_trip_rate_pkr, rental_tier, logo_url, bank_account_title, bank_name, bank_account_number, easypaisa_number, easypaisa_account_title')
+    supabase.from('vehicles_masked').select('id, owner_name, owner_mobile, owner_whatsapp, vehicle_type, vehicle_number, total_seats, color, model, commission_mode, created_at, delivers, fleet_id, offers_hourly, offers_shadi, offers_rental, offers_machinery, offers_tractor, offers_loader, hourly_rate_pkr, shadi_full_day_rate_pkr, machinery_hourly_rate_pkr, machinery_mobilization_fee_pkr, machinery_hourly_rate_min_pkr, machinery_hourly_rate_max_pkr, loader_trip_rate_pkr, rental_tier, logo_url, bank_account_title, bank_name, bank_account_number, easypaisa_number, easypaisa_account_title, jazzcash_number, jazzcash_account_title')
       .eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
         setVehicle(data)
         if (data) {
           setBankTitle(data.bank_account_title ?? ''); setBankName(data.bank_name ?? ''); setBankNumber(data.bank_account_number ?? '')
           setEasypaisaNumber(data.easypaisa_number ?? ''); setEasypaisaTitle(data.easypaisa_account_title ?? ''); setLogoUrl(data.logo_url ?? '')
+          setJazzcashNumber(data.jazzcash_number ?? ''); setJazzcashTitle(data.jazzcash_account_title ?? '')
           const [{ data: reg }, { data: tractor }, { data: guides }] = await Promise.all([
             supabase.from('vehicle_registration_requests').select('owner_id_card_url, license_url, vehicle_doc_url, driver_photo_url')
               .eq('portal_user_id', user.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -113,11 +116,12 @@ export default function MyVehicleVehiclePage() {
     const { error } = await supabase.rpc('set_vehicle_payment_info', {
       p_vehicle_id: vehicle.id, p_bank_account_title: bankTitle || null, p_bank_name: bankName || null, p_bank_account_number: bankNumber || null,
       p_easypaisa_number: easypaisaNumber || null, p_easypaisa_account_title: easypaisaTitle || null, p_logo_url: logoUrl || null,
+      p_jazzcash_number: jazzcashNumber || null, p_jazzcash_account_title: jazzcashTitle || null,
     })
     setSavingPayment(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.paymentInfoSavedToast'))
-    setVehicle((v) => v ? { ...v, bank_account_title: bankTitle || null, bank_name: bankName || null, bank_account_number: bankNumber || null, easypaisa_number: easypaisaNumber || null, easypaisa_account_title: easypaisaTitle || null, logo_url: logoUrl || null } : v)
+    setVehicle((v) => v ? { ...v, bank_account_title: bankTitle || null, bank_name: bankName || null, bank_account_number: bankNumber || null, easypaisa_number: easypaisaNumber || null, easypaisa_account_title: easypaisaTitle || null, jazzcash_number: jazzcashNumber || null, jazzcash_account_title: jazzcashTitle || null, logo_url: logoUrl || null } : v)
     setEditingPayment(false)
   }
 
@@ -255,7 +259,10 @@ export default function MyVehicleVehiclePage() {
                 {vehicle.easypaisa_number ? (
                   <p className="font-sans text-[12px] text-[#64748b]">{t('mv.easypaisaLabel')} · <span className="ltr-num">{vehicle.easypaisa_number}</span> · {vehicle.easypaisa_account_title}</p>
                 ) : null}
-                {!vehicle.bank_account_number && !vehicle.easypaisa_number && (
+                {vehicle.jazzcash_number ? (
+                  <p className="font-sans text-[12px] text-[#64748b]">{t('mv.jazzcashLabel')} · <span className="ltr-num">{vehicle.jazzcash_number}</span> · {vehicle.jazzcash_account_title}</p>
+                ) : null}
+                {!vehicle.bank_account_number && !vehicle.easypaisa_number && !vehicle.jazzcash_number && (
                   <p className="font-sans text-[12px] text-amber-700">{t('mv.noPaymentInfoYetHint')}</p>
                 )}
               </div>
@@ -268,6 +275,8 @@ export default function MyVehicleVehiclePage() {
               <input value={bankTitle} onChange={(e) => setBankTitle(e.target.value)} placeholder={t('mv.bankAccountTitleLabel')} className="input-field text-[13px]" />
               <input value={easypaisaNumber} onChange={(e) => setEasypaisaNumber(e.target.value)} placeholder={t('mv.easypaisaNumberLabel')} className="input-field text-[13px] ltr-num" />
               <input value={easypaisaTitle} onChange={(e) => setEasypaisaTitle(e.target.value)} placeholder={t('mv.easypaisaAccountTitleLabel')} className="input-field text-[13px]" />
+              <input value={jazzcashNumber} onChange={(e) => setJazzcashNumber(e.target.value)} placeholder={t('mv.jazzcashNumberLabel')} className="input-field text-[13px] ltr-num" />
+              <input value={jazzcashTitle} onChange={(e) => setJazzcashTitle(e.target.value)} placeholder={t('mv.jazzcashAccountTitleLabel')} className="input-field text-[13px]" />
               <div className="flex gap-2">
                 <button onClick={savePaymentInfo} disabled={savingPayment} className="flex-1 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{savingPayment ? t('action.saving') : t('action.save')}</button>
                 <button onClick={() => setEditingPayment(false)} className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>

@@ -14,7 +14,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat } from '@/components/portal/FleetPanel'
-import { ImageUpload } from '@/components/admin/ImageUpload'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -30,7 +29,7 @@ interface CashReceiver { portal_user_id: string; full_name: string; role: string
 interface PendingRemittance { id: string; amount_pkr: number; note: string | null; created_at: string; counter_label: string; recorded_by_name: string | null }
 interface FleetPaymentInfo {
   name: string; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
-  easypaisa_number: string | null; easypaisa_account_title: string | null
+  easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null
 }
 
 function fmt(n: number) {
@@ -54,14 +53,6 @@ export default function FleetCashPage() {
   // error for parts of the page that were never theirs to see.
   const [role, setRole] = useState<string | null>(null)
   const [paymentInfo, setPaymentInfo] = useState<FleetPaymentInfo | null>(null)
-  const [editingPayment, setEditingPayment] = useState(false)
-  const [bankTitle, setBankTitle] = useState('')
-  const [bankName, setBankName] = useState('')
-  const [bankNumber, setBankNumber] = useState('')
-  const [easypaisaNumber, setEasypaisaNumber] = useState('')
-  const [easypaisaTitle, setEasypaisaTitle] = useState('')
-  const [logoUrl, setLogoUrl] = useState('')
-  const [savingPayment, setSavingPayment] = useState(false)
   const [counterCash, setCounterCash] = useState<CounterCash[]>([])
   const [remitCounterId, setRemitCounterId] = useState<string | null>(null)
   const [remitAmount, setRemitAmount] = useState('')
@@ -110,28 +101,9 @@ export default function FleetCashPage() {
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
       setCashReceivers((receiversData ?? []) as CashReceiver[])
       setPendingRemittances((remittancesData ?? []) as PendingRemittance[])
-      const p = pay as FleetPaymentInfo | null
-      setPaymentInfo(p)
-      if (p) {
-        setBankTitle(p.bank_account_title ?? ''); setBankName(p.bank_name ?? ''); setBankNumber(p.bank_account_number ?? '')
-        setEasypaisaNumber(p.easypaisa_number ?? ''); setEasypaisaTitle(p.easypaisa_account_title ?? ''); setLogoUrl(p.logo_url ?? '')
-      }
+      setPaymentInfo(pay as FleetPaymentInfo | null)
     }
     setLoading(false)
-  }
-
-  const savePaymentInfo = async () => {
-    if (!fleetId) return
-    setSavingPayment(true)
-    const { error } = await supabase.rpc('set_fleet_payment_info', {
-      p_fleet_id: fleetId, p_bank_account_title: bankTitle || null, p_bank_name: bankName || null, p_bank_account_number: bankNumber || null,
-      p_easypaisa_number: easypaisaNumber || null, p_easypaisa_account_title: easypaisaTitle || null, p_logo_url: logoUrl || null,
-    })
-    setSavingPayment(false)
-    if (error) { toast.error(friendlyError(error)); return }
-    toast.success(t('mv.paymentInfoSavedToast'))
-    setEditingPayment(false)
-    load()
   }
 
   const confirmHandover = async (id: string) => {
@@ -228,45 +200,38 @@ export default function FleetCashPage() {
           1160: owner/accountant only -- terminal_staff never saw this
           card for a reason tied to their own counter, just rode in on
           the same broad cash-permission grant. */}
+      {/* 3.3, Dec 24 review: the editor itself (+ JazzCash fields) moved
+          to its own Settings page — identity-level edits don't belong
+          mixed in with day-to-day cash operations. This stays a
+          read-only summary so an accountant can still see where money
+          goes without being able to change it. */}
       {isFullView && (
       <FleetPanel>
         <FleetPanelHead icon={<Landmark size={14} />} title={t('mv.paymentDetailsHeading')} description={t('mv.panelDesc.paymentDetails')}
-          action={isOwner && !editingPayment ? <button onClick={() => setEditingPayment(true)} className="font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('action.edit')}</button> : undefined} />
+          action={isOwner ? <Link href="/portal/fleet/settings" className="font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.manageLink')}</Link> : undefined} />
         <FleetPanelBody className="flex flex-col gap-2.5">
-          {!editingPayment ? (
-            <div className="flex items-start gap-3">
-              {paymentInfo?.logo_url ? (
-                <img src={paymentInfo.logo_url} alt="" className="w-12 h-12 rounded-xl object-cover border border-[#e5e2d0] shrink-0" />
-              ) : (
-                <span className="w-12 h-12 rounded-xl bg-[#f1f5f9] flex items-center justify-center shrink-0"><Landmark size={18} className="text-[#94a3b8]" /></span>
+          <div className="flex items-start gap-3">
+            {paymentInfo?.logo_url ? (
+              <img src={paymentInfo.logo_url} alt="" className="w-12 h-12 rounded-xl object-cover border border-[#e5e2d0] shrink-0" />
+            ) : (
+              <span className="w-12 h-12 rounded-xl bg-[#f1f5f9] flex items-center justify-center shrink-0"><Landmark size={18} className="text-[#94a3b8]" /></span>
+            )}
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
+              <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{paymentInfo?.name}</p>
+              {paymentInfo?.bank_account_number ? (
+                <p className="font-sans text-[12px] text-[#64748b]">{paymentInfo.bank_name} · <span className="ltr-num">{paymentInfo.bank_account_number}</span> · {paymentInfo.bank_account_title}</p>
+              ) : null}
+              {paymentInfo?.easypaisa_number ? (
+                <p className="font-sans text-[12px] text-[#64748b]">{t('mv.easypaisaLabel')} · <span className="ltr-num">{paymentInfo.easypaisa_number}</span> · {paymentInfo.easypaisa_account_title}</p>
+              ) : null}
+              {paymentInfo?.jazzcash_number ? (
+                <p className="font-sans text-[12px] text-[#64748b]">{t('mv.jazzcashLabel')} · <span className="ltr-num">{paymentInfo.jazzcash_number}</span> · {paymentInfo.jazzcash_account_title}</p>
+              ) : null}
+              {!paymentInfo?.bank_account_number && !paymentInfo?.easypaisa_number && !paymentInfo?.jazzcash_number && (
+                <p className="font-sans text-[12px] text-amber-700">{t('mv.noPaymentInfoYetHint')}</p>
               )}
-              <div className="min-w-0 flex-1 flex flex-col gap-1">
-                <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{paymentInfo?.name}</p>
-                {paymentInfo?.bank_account_number ? (
-                  <p className="font-sans text-[12px] text-[#64748b]">{paymentInfo.bank_name} · <span className="ltr-num">{paymentInfo.bank_account_number}</span> · {paymentInfo.bank_account_title}</p>
-                ) : null}
-                {paymentInfo?.easypaisa_number ? (
-                  <p className="font-sans text-[12px] text-[#64748b]">{t('mv.easypaisaLabel')} · <span className="ltr-num">{paymentInfo.easypaisa_number}</span> · {paymentInfo.easypaisa_account_title}</p>
-                ) : null}
-                {!paymentInfo?.bank_account_number && !paymentInfo?.easypaisa_number && (
-                  <p className="font-sans text-[12px] text-amber-700">{t('mv.noPaymentInfoYetHint')}</p>
-                )}
-              </div>
             </div>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              <ImageUpload bucket="images" currentUrl={logoUrl || undefined} onUpload={setLogoUrl} label={t('mv.busServiceLogoLabel')} />
-              <input value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder={t('mv.bankNameLabel')} className="input-field text-[13px]" />
-              <input value={bankNumber} onChange={(e) => setBankNumber(e.target.value)} placeholder={t('mv.bankAccountNumberLabel')} className="input-field text-[13px] ltr-num" />
-              <input value={bankTitle} onChange={(e) => setBankTitle(e.target.value)} placeholder={t('mv.bankAccountTitleLabel')} className="input-field text-[13px]" />
-              <input value={easypaisaNumber} onChange={(e) => setEasypaisaNumber(e.target.value)} placeholder={t('mv.easypaisaNumberLabel')} className="input-field text-[13px] ltr-num" />
-              <input value={easypaisaTitle} onChange={(e) => setEasypaisaTitle(e.target.value)} placeholder={t('mv.easypaisaAccountTitleLabel')} className="input-field text-[13px]" />
-              <div className="flex gap-2">
-                <button onClick={savePaymentInfo} disabled={savingPayment} className="flex-1 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{savingPayment ? t('action.saving') : t('action.save')}</button>
-                <button onClick={() => setEditingPayment(false)} className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
-              </div>
-            </div>
-          )}
+          </div>
         </FleetPanelBody>
       </FleetPanel>
       )}

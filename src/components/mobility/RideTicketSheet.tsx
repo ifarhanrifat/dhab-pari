@@ -80,7 +80,7 @@ export interface RideTicketInfo {
 
 interface PaymentInfo {
   service_name: string; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
-  easypaisa_number: string | null; easypaisa_account_title: string | null; has_payment_info: boolean
+  easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null; has_payment_info: boolean
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -297,6 +297,12 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                         <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><bdi>{payInfo.service_name}</bdi></p>
                         {payInfo.bank_account_number && <p className="font-sans text-[11px] text-[#64748b]">{payInfo.bank_name} · <span className="ltr-num">{payInfo.bank_account_number}</span> · {payInfo.bank_account_title}</p>}
                         {payInfo.easypaisa_number && <p className="font-sans text-[11px] text-[#64748b]">{t('mv.easypaisaLabel')} · <span className="ltr-num">{payInfo.easypaisa_number}</span> · {payInfo.easypaisa_account_title}</p>}
+                        {/* 3.3, Dec 24 review: a rider could already pick
+                            "JazzCash" as their payment method below, but
+                            this card -- the one place that shows where to
+                            actually send the money -- never had a JazzCash
+                            line, so picking it led nowhere real. */}
+                        {payInfo.jazzcash_number && <p className="font-sans text-[11px] text-[#64748b]">{t('mv.jazzcashLabel')} · <span className="ltr-num">{payInfo.jazzcash_number}</span> · {payInfo.jazzcash_account_title}</p>}
                       </div>
                     </div>
                   )}

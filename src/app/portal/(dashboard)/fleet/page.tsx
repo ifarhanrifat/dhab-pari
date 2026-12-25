@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction } from 'lucide-react'
+import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -1027,6 +1027,16 @@ export default function FleetDashboardPage() {
           <Link href="/portal/fleet/fare-requests" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
             <Receipt size={16} className="text-[#166534] shrink-0" />
             <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fareRequestsHeading')}</span>
+            <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
+          </Link>
+        )}
+        {/* 3.3, Dec 24 review: the payment-details editor (bank/Easypaisa/
+            JazzCash + logo) moved out of the Cash tab onto its own
+            owner-only settings page. */}
+        {isOwner && (
+          <Link href="/portal/fleet/settings" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
+            <Settings size={16} className="text-[#166534] shrink-0" />
+            <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fleetSettingsHeading')}</span>
             <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
           </Link>
         )}
