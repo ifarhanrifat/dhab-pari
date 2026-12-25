@@ -25,6 +25,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatPkr } from '@/lib/urduFormat'
+import { TripCorrectionPanel } from '@/components/mobility/TripCorrectionPanel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -170,6 +171,11 @@ export default function AdminTripHistoryPage() {
               <h1 className="font-heading text-[14px] font-bold text-dp-primary">{detail.owner_name} · {detail.vehicle_type}</h1>
               <p className="font-sans text-[13px] text-dp-on-surface-variant mt-0.5">{detail.origin} → {detail.destination} · {detail.travel_date}</p>
             </div>
+
+            <TripCorrectionPanel
+              routeRunId={detail.route_run_id} startedAt={detail.started_at} endedAt={detail.ended_at}
+              onCorrected={() => openRun(detail.route_run_id)}
+            />
 
             <LeafletMap
               pins={mapPins}
