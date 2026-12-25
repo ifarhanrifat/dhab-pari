@@ -32,6 +32,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
+import { RateAndReport } from '@/components/portal/RateAndReport'
 
 export interface RideTicketInfo {
   bookingId: string
@@ -88,6 +89,12 @@ export interface RideTicketInfo {
   // reachable today via the mid-route "catch" flow) ever sets this;
   // every ordinary pay-at-boarding booking leaves it null.
   paymentHoldExpiresAt?: string | null
+  // 4.7, Dec 24 review: mirrors mark_route_not_run's own route_day_
+  // delays row for this booking's (route_id, travel_date, direction)
+  // -- offers cancel-for-refund or move-to-next-departure right here,
+  // instead of only in the one-time notification.
+  notRun?: boolean
+  notRunReason?: string | null
 }
 
 interface PaymentInfo {
@@ -214,6 +221,23 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     onClose()
   }
 
+  // 4.7, Dec 24 review: the operator-cancelled (not_run) case used to
+  // only ever point the rider at the plain "cancel, no penalty" button
+  // below -- this is the second real choice mark_route_not_run's own
+  // notification now also mentions: move to the next departure, same
+  // price, same seat where possible, zero new booking to make.
+  const [moving, setMoving] = useState(false)
+  const moveToNextDate = async () => {
+    setMoving(true)
+    const { data, error } = await supabase.rpc('move_not_run_booking_to_next_date', { p_booking_id: info.bookingId })
+    setMoving(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    const moved = data as { new_travel_date: string; ticket_no: string }
+    toast.success(t('mv.seatMovedToast').replace('{date}', moved.new_travel_date))
+    onPaid?.()
+    onClose()
+  }
+
   const departsLine = info.departureTime
     ? t('mv.busDepartsMessage').replace('{destination}', info.destination).replace('{date}', info.travelDate).replace('{time}', info.departureTime.slice(0, 5))
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
@@ -277,6 +301,18 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <p className="font-sans text-[13px] font-semibold text-[#1e293b] text-center bg-[#F0FDF4] border border-[#bbf7d0] rounded-xl px-3 py-2.5"><bdi>{departsLine}</bdi></p>
           )}
 
+          {/* 4.7, Dec 24 review: submit_rating already supported
+              ref_type='ride_booking' (497) -- it just gated on
+              status='confirmed' (true the instant an ordinary
+              pay-at-boarding seat is booked) instead of the trip
+              actually finishing, and RateAndReport (497/650, already
+              wired into every other booking kind) never made it onto
+              this one. Fixed server-side to gate on dropped_off_at;
+              this is that same widget, finally reaching a bus ticket. */}
+          {info.droppedOffAt && (
+            <RateAndReport refType="ride_booking" refId={info.bookingId} againstPartyType="vehicle" againstPartyId={info.vehicleId} />
+          )}
+
           {!info.boardedAt && info.neverDeparted ? (
             <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center flex flex-col gap-2">
               <p className="font-sans text-[12.5px] font-bold text-[#b91c1c]">
@@ -294,6 +330,23 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 {t('mv.delayedBadge').replace('{n}', String(info.delayMinutes))}{info.delayAutoDetected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
               </p>
               {info.delayNote && <p className="font-sans text-[11.5px] text-[#991b1b] mt-0.5"><bdi>{info.delayNote}</bdi></p>}
+            </div>
+          )}
+
+          {!info.boardedAt && !info.droppedOffAt && info.notRun && (
+            <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center flex flex-col gap-2">
+              <p className="font-sans text-[12.5px] font-bold text-[#b91c1c]">{t('mv.tripNotRunBadge')}</p>
+              {info.notRunReason && <p className="font-sans text-[11px] text-[#991b1b]"><bdi>{info.notRunReason}</bdi></p>}
+              <div className="flex gap-2">
+                <button onClick={() => cancelMySeat()} disabled={cancelling || moving}
+                  className="flex-1 h-[40px] rounded-xl border border-[#b91c1c] text-[#b91c1c] font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">
+                  {cancelling ? t('action.loading') : t('mv.cancelForRefundBtn')}
+                </button>
+                <button onClick={moveToNextDate} disabled={cancelling || moving}
+                  className="flex-1 h-[40px] rounded-xl bg-[#b91c1c] text-white font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">
+                  {moving ? t('action.loading') : t('mv.moveToNextDepartureBtn')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -387,7 +440,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !showCancelScopeChoice && (
+          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !info.notRun && !showCancelScopeChoice && (
             <button onClick={() => cancelMySeat()} disabled={cancelling}
               className="h-[44px] rounded-2xl border border-[#fecaca] text-[#b91c1c] font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {cancelling ? t('action.loading') : t('mp.cancelBookingBtn')}

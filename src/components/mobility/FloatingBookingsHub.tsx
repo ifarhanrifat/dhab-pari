@@ -573,7 +573,7 @@ export function FloatingBookingsHub() {
     // now, jump straight to the live map/chat (RouteGroupPanel) instead
     // of the booking popup.
     const seatRouteIds = [...new Set(seatRows.map((b) => b.route_id).filter((id): id is string => !!id))]
-    type DelayInfo = { delay_minutes: number; note: string | null; auto_detected: boolean; pre_departure: boolean }
+    type DelayInfo = { delay_minutes: number; note: string | null; auto_detected: boolean; pre_departure: boolean; not_run: boolean; not_run_reason: string | null }
     const [activeRunRouteIds, delayByRoute] = seatRouteIds.length > 0
       ? await Promise.all([
           // 2026-11-27: real bug found live — this used to mark EVERY
@@ -672,6 +672,7 @@ export function FloatingBookingsHub() {
               delayMinutes: delayInfo?.delay_minutes ?? null, delayNote: delayInfo?.note ?? null,
               delayAutoDetected: delayInfo?.auto_detected ?? false, neverDeparted,
               seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,
+              notRun: delayInfo?.not_run ?? false, notRunReason: delayInfo?.not_run_reason ?? null,
             } as RideTicketInfo }
           : b.route_id
           ? { routeSheetId: b.route_id }

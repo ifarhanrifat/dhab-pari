@@ -158,7 +158,7 @@ export default function TripsPage() {
       ticket_no: string | null; seat_accepted_at: string | null; seat_type: string | null; payment_hold_expires_at: string | null
       vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
     }>
-    const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean }>
+    const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean; not_run: boolean; not_run_reason: string | null }>
     const delayByLeg = new Map(routeDelayRows.map((d) => [`${d.route_id}|${d.travel_date}|${d.direction}`, d]))
     // 2026-11-22: real ask — tapping a booked seat here (same as the
     // floating button) should show the plain ticket until the bus
@@ -218,6 +218,7 @@ export default function TripsPage() {
           boardedAt: b.boarded_at, droppedOffAt: b.dropped_off_at,
           delayMinutes: delay?.delay_minutes ?? null, delayNote: delay?.delay_note ?? null, delayAutoDetected: delay?.auto_detected ?? false,
           seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,
+          notRun: delay?.not_run ?? false, notRunReason: delay?.not_run_reason ?? null,
         } : undefined,
       })
     }
