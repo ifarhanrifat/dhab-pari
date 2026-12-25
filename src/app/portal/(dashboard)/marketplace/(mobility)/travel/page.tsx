@@ -149,6 +149,10 @@ function useAutoScrollBelt(rtl: boolean) {
 }
 
 const SERVICES = [
+  // 4.1, Dec 24 review (R4): intercity bus routes had no tile anywhere
+  // on this screen at all -- the existing buses/page.tsx browse+book
+  // screen was only ever reachable via the bottom nav.
+  { key: 'bus', emoji: '🚌', tint: '#fee2e2', href: '/portal/marketplace/buses' },
   { key: 'adda', emoji: '🚐', tint: '#dcfce7', href: '/portal/marketplace/adda' },
   { key: 'shared', emoji: '👥', tint: '#e0f2fe', href: '/portal/marketplace/shared' },
   { key: 'rental', emoji: '🚗', tint: '#f3e8ff', href: '/portal/marketplace/rental' },
