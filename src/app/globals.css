@@ -1040,6 +1040,20 @@ html[lang='ur'] .font-mono {
   line-height: 1.4;
 }
 
+/* 2026-12-25: real report — a customer-mobile input's Urdu placeholder
+   ("کسٹمر موبائل نمبر" etc.) rendered sticking out past the input's own
+   top border. The placeholder is Urdu text (Nastaliq), not Latin digits
+   — this class's own line-height: 1.4 above (tuned for the digits a
+   rider actually types, which have no descenders) overrides this file's
+   general html[lang='ur'] input { line-height: 1.7 } Nastaliq-clipping
+   fix on specificity alone, for every <input> that also carries
+   .ltr-num. Restoring that same 1.7 here, scoped to <input> only — the
+   plain <span class="ltr-num"> display usage elsewhere never renders a
+   placeholder and keeps its original tighter 1.4. */
+html[lang='ur'] input.ltr-num {
+  line-height: 1.7;
+}
+
 /* Small self-contained icon+label rows (a quick-link button, a section
    header's icon+title) — under Urdu the icon reads more naturally after its
    own label than before it. This only reverses the row's own two children,

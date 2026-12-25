@@ -25,7 +25,6 @@
 // desk locks to their own terminal; an owner/admin can pick any stop).
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import {
   Receipt, Users2, Wallet, ChevronRight, X, RotateCcw, Phone, MessageCircle, Send, Bus, MapPin,
   CheckCircle2, UserX, LogOut, ClipboardCheck, HandCoins,
@@ -812,8 +811,6 @@ export default function FleetChalanPage() {
           )}
         </>
       )}
-
-      <Link href="/portal/fleet" className="font-sans text-[12px] font-semibold text-[#166534] text-center underline underline-offset-2 mt-2">{t('mv.backToDashboardBtn')}</Link>
 
       {cancelling && (
         <MobilityBottomSheet title={t('mv.confirmCancelBookingTitle')} onClose={() => setCancelling(null)}>

@@ -364,6 +364,21 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // below resolves.
   const [fleetHasRouteVehicles, setFleetHasRouteVehicles] = useState(true)
   const [fleetHasEquipment, setFleetHasEquipment] = useState(true)
+  // 2026-12-25 QA pass: the fleet's own "Help" nav item went straight to
+  // the site's generic committee WhatsApp number even for a fleet that
+  // has its own confirmed help number now (migration 1198/1200) — null
+  // until a confirmed main number is found, same fallback-to-site-number
+  // rule as everywhere else this was just wired up for riders.
+  const [fleetHelpNumber, setFleetHelpNumber] = useState<string | null>(null)
+  // Duplicated conversion rather than importing tenant.ts's own
+  // (unexported, same-reasoning precedent there) — not worth a
+  // cross-file import for one line.
+  const fleetHelpLink = (() => {
+    if (!fleetHelpNumber) return site.whatsappLink
+    const digits = fleetHelpNumber.replace(/\D/g, '')
+    const intl = digits.startsWith('92') ? digits : digits.startsWith('0') ? '92' + digits.slice(1) : digits
+    return intl ? `https://wa.me/${intl}` : site.whatsappLink
+  })()
   const [hasManagedFunds, setHasManagedFunds] = useState(false)
   // Committee-workspace access via a linked identity (see migration 1048) --
   // distinct from a direct admin login, which uses /admin/committee-chat
@@ -457,8 +472,11 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
             setFleetHasEquipment(rows.length === 0 || rows.some(isEquipment))
             setFleetHasRouteVehicles(rows.length === 0 || rows.some((r) => !isEquipment(r)))
           })
+        supabase.from('fleet_help_numbers').select('phone').eq('fleet_id', managedFleetId).eq('is_main', true).eq('confirmed', true).maybeSingle()
+          .then(({ data }) => setFleetHelpNumber((data as { phone?: string } | null)?.phone ?? null))
       } else {
         setFleetLiveCounts(null)
+        setFleetHelpNumber(null)
       }
     })
     Promise.all([
@@ -522,7 +540,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
+        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -537,7 +555,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // independently visible.
   if (hasFleet && hasOwnVehicle) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink) }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -657,7 +675,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                 English literal -- resolved to the same translated
                 mv.myFleetFallbackLabel the group label above already
                 uses, before it ever reaches fleetChildren. */}
-            {fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, site.whatsappLink).map((item, idx) => {
+            {fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
               const count = badges[badgeKeyFor(item.href)] ?? 0
