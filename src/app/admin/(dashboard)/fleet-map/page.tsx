@@ -1,15 +1,20 @@
 'use client'
 
-// Fleet-wide live map for the committee (486), per the v2 design
-// handoff (§2.5 item 3): "You had per-vehicle GPS but no committee view
-// of it." Reuses the same LeafletMap/OSM component already proven on
-// the rider Nearby and adda-board screens — no new mapping code, just
-// a new, unfiltered, admin-only source of pins (admin_fleet_locations).
+// Dec 24 review, Plan 4, item 4.2: "A live map that always shows the
+// fleet." admin_fleet_locations_guarded() only ever returned a GPS
+// ping from the last 5 minutes -- with no bus moving, this page was
+// simply empty, and a near-identical map sat on marketplace-overview
+// too (that one now links here instead of rendering its own). The new
+// admin_fleet_live_map() RPC (1181) always returns every active bus,
+// at its last known position (falling back to the route's own origin
+// point if a vehicle has never once transmitted GPS), colored by
+// state. Tapping a pin opens the one bus page (4.3, same migration
+// batch, fleet_bus_detail()).
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
-import { Phone, Radio, Truck } from 'lucide-react'
+import { Radio } from 'lucide-react'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -17,9 +22,21 @@ import type { MapPin } from '@/components/shared/LeafletMap'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
-interface FleetPin {
-  source: 'trip' | 'hourly' | 'route'; ref_id: string; owner_name: string; owner_mobile: string | null
-  vehicle_type: string; vehicle_number: string | null; context: string; lat: number; lng: number; updated_at: string
+interface FleetMapRow {
+  vehicle_id: string; owner_name: string; vehicle_number: string | null; vehicle_type: string
+  fleet_id: string; fleet_name: string
+  route_id: string | null; origin: string | null; destination: string | null
+  lat: number | null; lng: number | null; last_seen_at: string | null; delay_minutes: number | null
+  state: 'closed' | 'moving' | 'late' | 'at_terminal' | 'offline'
+}
+
+const STATE_COLOR: Record<FleetMapRow['state'], string> = {
+  moving: '#166534', late: '#b45309', at_terminal: '#0369a1', offline: '#6b7280', closed: '#9ca3af',
+}
+
+function fmtPKT(iso: string | null) {
+  if (!iso) return null
+  return new Date(iso).toLocaleString('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })
 }
 
 export default function AdminFleetMapPage() {
@@ -27,12 +44,12 @@ export default function AdminFleetMapPage() {
   const access = useSystemAccess()
   const supabase = createClient()
 
-  const [pins, setPins] = useState<FleetPin[]>([])
+  const [rows, setRows] = useState<FleetMapRow[]>([])
   const [loading, setLoading] = useState(true)
 
   const load = async () => {
-    const { data } = await supabase.rpc('admin_fleet_locations_guarded')
-    setPins((data ?? []) as FleetPin[])
+    const { data } = await supabase.rpc('admin_fleet_live_map')
+    setRows((data ?? []) as FleetMapRow[])
     setLoading(false)
   }
   useEffect(() => {
@@ -47,9 +64,10 @@ export default function AdminFleetMapPage() {
     return <div className="bg-white rounded-lg border border-dp-outline-variant p-8 text-center"><p className="font-sans text-[14px] text-dp-on-surface-variant">{t('fm.noAccessMessage')}</p></div>
   }
 
-  const mapPins: MapPin[] = pins.map((p) => ({
-    lat: p.lat, lng: p.lng, emoji: p.source === 'hourly' ? '🚖' : p.source === 'route' ? '🚌' : '🚐',
-    popupHtml: `<strong>${p.owner_name}</strong><br/>${p.vehicle_type}${p.vehicle_number ? ` · ${p.vehicle_number}` : ''}<br/>${p.context}`,
+  const withPosition = rows.filter((r) => r.lat != null && r.lng != null)
+  const mapPins: MapPin[] = withPosition.map((r) => ({
+    lat: r.lat as number, lng: r.lng as number, emoji: '🚌', color: STATE_COLOR[r.state],
+    popupHtml: `<strong>${r.owner_name}</strong> · ${r.vehicle_number ?? r.vehicle_type}<br/>${r.origin ?? ''}${r.origin ? ' → ' : ''}${r.destination ?? ''}<br/>${t('fm.state.' + r.state)}${r.last_seen_at ? ' · ' + fmtPKT(r.last_seen_at) : ''}<br/><a href="/admin/fleet-map/bus/${r.vehicle_id}" style="color:#0369a1;font-weight:600">${t('fm.viewBusLink')} →</a>`,
   }))
 
   return (
@@ -61,28 +79,36 @@ export default function AdminFleetMapPage() {
 
       {loading ? (
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant"><LoadingDots /></p>
-      ) : pins.length === 0 ? (
+      ) : rows.length === 0 ? (
         <p className="font-sans text-[13.5px] text-dp-on-surface-variant">{t('fm.noVehiclesLive')}</p>
       ) : (
         <>
           <LeafletMap pins={mapPins} height={420} className="rounded-lg border border-dp-outline-variant mb-4" />
+          <div className="flex items-center gap-4 mb-3 flex-wrap">
+            {(['moving', 'late', 'at_terminal', 'offline'] as const).map((s) => (
+              <span key={s} className="flex items-center gap-1.5 font-sans text-[12px] text-dp-on-surface-variant">
+                <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: STATE_COLOR[s] }} /> {t('fm.state.' + s)}
+              </span>
+            ))}
+          </div>
           <div className="space-y-2">
-            {pins.map((p) => (
-              <div key={`${p.source}-${p.ref_id}`} className="bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Truck size={15} className="text-dp-secondary shrink-0" />
+            {rows.map((r) => (
+              <a key={r.vehicle_id} href={`/admin/fleet-map/bus/${r.vehicle_id}`} className="block bg-white border border-dp-outline-variant rounded-lg p-3.5 hover:border-dp-secondary transition-colors">
+                <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{p.owner_name} <span className="font-normal text-dp-on-surface-variant">· {p.vehicle_type}{p.vehicle_number ? ` · ${p.vehicle_number}` : ''}</span></p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{p.context}</p>
-                    <p className="font-sans text-[11px] text-dp-on-surface-variant">{t('fm.lastPing')}: {new Date(p.updated_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</p>
+                    <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">
+                      {r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_number ?? r.vehicle_type}</span>
+                    </p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.fleet_name} · {r.origin} → {r.destination}</p>
+                    <p className="font-sans text-[11px] text-dp-on-surface-variant">
+                      {r.last_seen_at ? `${t('fm.lastPing')}: ${fmtPKT(r.last_seen_at)}` : t('fm.neverSeen')}
+                    </p>
                   </div>
+                  <span className="shrink-0 px-2.5 py-1 rounded-full font-sans text-[11px] font-bold text-white" style={{ background: STATE_COLOR[r.state] }}>
+                    {t('fm.state.' + r.state)}
+                  </span>
                 </div>
-                {p.owner_mobile && (
-                  <a href={`tel:${p.owner_mobile}`} className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-dp-secondary-container/50 text-dp-secondary hover:bg-dp-secondary hover:text-white transition-colors">
-                    <Phone size={15} />
-                  </a>
-                )}
-              </div>
+              </a>
             ))}
           </div>
         </>

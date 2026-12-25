@@ -4,30 +4,27 @@
 // item #1 (خلاصہ اور نقشہ), confirmed missing by checking the prototype
 // directly: per-screen queues (wallet topups, shadi advance, disputes)
 // already existed, but no single home screen tied today's activity,
-// what needs action, and the fleet map together. Reuses the same
-// admin_fleet_locations_guarded() and LeafletMap /admin/fleet-map
-// already uses — this screen's map is not a separate implementation.
+// what needs action, and the fleet map together.
+//
+// Dec 24 review (AD2): this screen's own map and /admin/fleet-map were
+// two separate, overlapping implementations of "where is the fleet" —
+// both built on the same 5-minutes-only admin_fleet_locations_guarded(),
+// so with no bus moving neither showed anything. fleet-map now has the
+// one real always-shows-the-fleet map (4.2); this screen links to it
+// instead of rendering a second one.
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
-import { LayoutDashboard, Briefcase, Car, AlertTriangle, Wallet, HandCoins, Scale } from 'lucide-react'
+import { LayoutDashboard, Briefcase, Car, AlertTriangle, Wallet, HandCoins, Scale, Map as MapIcon, ChevronRight } from 'lucide-react'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import type { MapPin } from '@/components/shared/LeafletMap'
-
-const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
 interface Overview {
   jobs_today: number; cash_today_pkr: number; vehicles_live: number
   wallets_negative_count: number; wallets_negative_total_pkr: number; advance_held_pkr: number
   needs_action: { pending_wallet_topups: number; pending_shadi_advance: number; open_disputes: number }
-}
-interface FleetPin {
-  source: 'trip' | 'hourly'; ref_id: string; owner_name: string; owner_mobile: string | null
-  vehicle_type: string; vehicle_number: string | null; context: string; lat: number; lng: number; updated_at: string
 }
 
 function fmt(n: number) { return Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -38,16 +35,11 @@ export default function AdminMarketplaceOverviewPage() {
   const supabase = createClient()
 
   const [overview, setOverview] = useState<Overview | null>(null)
-  const [pins, setPins] = useState<FleetPin[]>([])
   const [loading, setLoading] = useState(true)
 
   const load = async () => {
-    const [{ data: o }, { data: p }] = await Promise.all([
-      supabase.rpc('admin_marketplace_overview'),
-      supabase.rpc('admin_fleet_locations_guarded'),
-    ])
+    const { data: o } = await supabase.rpc('admin_marketplace_overview')
     setOverview(o as Overview)
-    setPins((p ?? []) as FleetPin[])
     setLoading(false)
   }
   useEffect(() => {
@@ -61,11 +53,6 @@ export default function AdminMarketplaceOverviewPage() {
   if (!access.canDonorsProjects) {
     return <div className="bg-white rounded-lg border border-dp-outline-variant p-8 text-center"><p className="font-sans text-[14px] text-dp-on-surface-variant">{t('mo.noAccessMessage')}</p></div>
   }
-
-  const mapPins: MapPin[] = pins.map((p) => ({
-    lat: p.lat, lng: p.lng, emoji: p.source === 'hourly' ? '🚖' : '🚐',
-    popupHtml: `<strong>${p.owner_name}</strong><br/>${p.vehicle_type}${p.vehicle_number ? ` · ${p.vehicle_number}` : ''}<br/>${p.context}`,
-  }))
 
   const needsAction = [
     { count: overview?.needs_action.pending_wallet_topups ?? 0, label: t('mo.needsWalletTopups'), href: '/admin/vehicles', icon: Wallet },
@@ -119,11 +106,11 @@ export default function AdminMarketplaceOverviewPage() {
       )}
 
       <p className="font-sans text-[12px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-2.5">{t('mo.liveFleetHeading')}</p>
-      {pins.length === 0 ? (
-        <p className="text-center py-8 text-dp-on-surface-variant font-sans text-[13.5px] bg-white border border-dp-outline-variant rounded-lg">{t('fm.noVehiclesLive')}</p>
-      ) : (
-        <LeafletMap pins={mapPins} height={360} className="rounded-lg border border-dp-outline-variant" />
-      )}
+      <Link href="/admin/fleet-map" className="flex items-center gap-3 bg-white border border-dp-outline-variant rounded-lg p-3.5 hover:border-dp-secondary transition-colors">
+        <div className="w-8 h-8 rounded-full bg-dp-secondary-container/50 text-dp-secondary flex items-center justify-center shrink-0"><MapIcon size={15} /></div>
+        <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface flex-1">{t('mo.openFleetMapLink')}</p>
+        <ChevronRight size={16} className="text-dp-on-surface-variant" />
+      </Link>
     </div>
   )
 }
