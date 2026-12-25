@@ -25,6 +25,7 @@ import { FleetPanel, FleetPanelHead, FleetStatusPill } from '@/components/portal
 
 interface RosterRow {
   vehicle_id: string; vehicle_number: string | null; owner_name: string; owner_mobile: string | null; vehicle_type: string
+  fleet_staff_id: string | null
   status: 'on_trip' | 'free'
   active_route: { origin: string; destination: string; started_at: string } | null
   free_at_station: string | null
@@ -99,12 +100,17 @@ export default function FleetDriversPage() {
                         </FleetStatusPill>
                       </td>
                       <td className="px-3.5 py-2.5 text-end">
-                        {r.owner_mobile && (
-                          <div className="flex items-center justify-end gap-2">
-                            <a href={`tel:${r.owner_mobile}`} className="p-1 text-[#64748b]"><Phone size={13} /></a>
-                            <a href={`https://wa.me/${normalizePakPhone(r.owner_mobile)}`} target="_blank" rel="noopener noreferrer" className="p-1 text-[#166534]"><MessageCircle size={13} /></a>
-                          </div>
-                        )}
+                        <div className="flex items-center justify-end gap-2">
+                          {r.fleet_staff_id && (
+                            <a href={`/portal/fleet/drivers/${r.fleet_staff_id}`} className="font-sans text-[11.5px] font-bold text-dp-secondary whitespace-nowrap">{t('mv.viewProfileLink')}</a>
+                          )}
+                          {r.owner_mobile && (
+                            <>
+                              <a href={`tel:${r.owner_mobile}`} className="p-1 text-[#64748b]"><Phone size={13} /></a>
+                              <a href={`https://wa.me/${normalizePakPhone(r.owner_mobile)}`} target="_blank" rel="noopener noreferrer" className="p-1 text-[#166534]"><MessageCircle size={13} /></a>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
