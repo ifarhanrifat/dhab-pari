@@ -89,7 +89,11 @@ interface FreeChild { full_name: string; age: string }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
-function today() { return new Date().toISOString().slice(0, 10) }
+// Same local-date bug as AvailabilityCalendarPicker.tsx (2026-12-26):
+// toISOString() converts to UTC first — in Pakistan (UTC+5) this
+// function returned yesterday's date for the first ~5 hours of every
+// day. Read local calendar fields directly instead.
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 // Best-effort match — bookings don't carry a stop_id, just an origin
 // city string, so this is a city-name match against the fleet's own
 // counters rather than a real foreign key.

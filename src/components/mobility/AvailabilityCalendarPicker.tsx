@@ -16,7 +16,15 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 interface DayAvail { is_running: boolean; available: number | null }
 
-function toISO(d: Date) { return d.toISOString().slice(0, 10) }
+// Real bug caught live, 2026-12-26: d.toISOString() converts to UTC
+// before slicing — in Pakistan (UTC+5), a locally-built midnight Date
+// always lands on the PREVIOUS day in UTC, so every cell in this
+// calendar was keyed, queried and selected one day behind what its own
+// label showed. A tapped "23" silently became "22" everywhere: the
+// availability color shown under "23" was actually day 22's, and
+// onChange fired with "22". Read the local calendar fields directly
+// instead of round-tripping through UTC.
+function toISO(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1) }
 function addMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth() + n, 1) }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x }
