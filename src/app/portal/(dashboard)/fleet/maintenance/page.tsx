@@ -263,10 +263,10 @@ export default function FleetMaintenancePage() {
               <tbody>
                 {fuelLog.map((f) => (
                   <tr key={f.id} className="border-t border-[#f1f5f9]">
-                    <td className="px-3.5 py-2.5 font-sans text-[12px] font-semibold text-[#1e293b] ltr-num whitespace-nowrap">{f.vehicle_number || f.vehicle_type}</td>
-                    <td className="px-3.5 py-2.5 text-end font-sans text-[11.5px] text-[#64748b] ltr-num">{f.odometer_km ?? '—'}</td>
-                    <td className="px-3.5 py-2.5 text-end font-sans text-[11.5px] text-[#64748b] ltr-num">{f.litres} L</td>
-                    <td className="px-3.5 py-2.5 text-end font-sans text-[12px] font-semibold text-[#1e293b] ltr-num">₨{Number(f.total_pkr).toLocaleString()}</td>
+                    <td className="px-3.5 py-2.5 font-sans text-[12px] font-semibold text-[#1e293b] whitespace-nowrap"><span className="ltr-num">{f.vehicle_number || f.vehicle_type}</span></td>
+                    <td className="px-3.5 py-2.5 text-end font-sans text-[11.5px] text-[#64748b]"><span className="ltr-num">{f.odometer_km ?? '—'}</span></td>
+                    <td className="px-3.5 py-2.5 text-end font-sans text-[11.5px] text-[#64748b]"><span className="ltr-num">{f.litres} L</span></td>
+                    <td className="px-3.5 py-2.5 text-end font-sans text-[12px] font-semibold text-[#1e293b]"><span className="ltr-num">₨{Number(f.total_pkr).toLocaleString()}</span></td>
                   </tr>
                 ))}
               </tbody>

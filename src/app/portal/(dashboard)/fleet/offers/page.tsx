@@ -133,7 +133,9 @@ export default function FleetOffersPage() {
                           ))}
                       </div>
                     </td>
-                    <td className="px-3.5 py-2.5 text-end font-sans text-[12px] font-semibold text-[#1e293b] ltr-num whitespace-nowrap">{r.fare_per_seat_pkr ? `₨${r.fare_per_seat_pkr.toLocaleString()}` : '—'}</td>
+                    <td className="px-3.5 py-2.5 text-end font-sans text-[12px] font-semibold text-[#1e293b] whitespace-nowrap">
+                      <span className="ltr-num">{r.fare_per_seat_pkr ? `₨${r.fare_per_seat_pkr.toLocaleString()}` : '—'}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

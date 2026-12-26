@@ -101,8 +101,8 @@ export function AllDonorsTable({ donors, isUrdu }: { donors: DonorRow[]; isUrdu:
                     <td className="px-6 py-4 font-bold text-dp2-primary font-sans" style={isUrdu && donor.name_ur ? { fontFamily: 'var(--font-urdu-ui)' } : undefined}>
                       {isUrdu && donor.name_ur ? donor.name_ur : donor.name}
                     </td>
-                    <td className="px-6 py-4 font-bold font-sans ltr-num text-end">{Number(donor.total_pkr).toLocaleString()}</td>
-                    <td className="px-6 py-4 text-slate-500 font-sans ltr-num text-end">{donor.donation_count}</td>
+                    <td className="px-6 py-4 font-bold font-sans text-end"><span className="ltr-num">{Number(donor.total_pkr).toLocaleString()}</span></td>
+                    <td className="px-6 py-4 text-slate-500 font-sans text-end"><span className="ltr-num">{donor.donation_count}</span></td>
                     <td className="px-6 py-4 text-slate-500 font-sans">{formatDate(donor.last_date)}</td>
                   </tr>
                 ))}

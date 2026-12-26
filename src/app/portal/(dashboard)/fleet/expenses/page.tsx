@@ -189,8 +189,8 @@ export default function FleetExpensesPage() {
                     const v = vehicles.find((x) => x.id === e.vehicle_id)
                     return (
                       <tr key={e.id} className="border-t border-[#f1f5f9] align-middle">
-                        <td className="px-3.5 py-2.5 font-sans text-[11px] text-[#94a3b8] ltr-num whitespace-nowrap">{fmtDate(e.expense_date)}</td>
-                        <td className="px-3.5 py-2.5 font-sans text-[12.5px] font-semibold text-[#1e293b] ltr-num whitespace-nowrap">{v?.vehicle_number || v?.vehicle_type || v?.owner_name || ''}</td>
+                        <td className="px-3.5 py-2.5 font-sans text-[11px] text-[#94a3b8] whitespace-nowrap"><span className="ltr-num">{fmtDate(e.expense_date)}</span></td>
+                        <td className="px-3.5 py-2.5 font-sans text-[12.5px] font-semibold text-[#1e293b] whitespace-nowrap"><span className="ltr-num">{v?.vehicle_number || v?.vehicle_type || v?.owner_name || ''}</span></td>
                         <td className="px-3.5 py-2.5">
                           <p className="font-sans text-[12.5px] text-[#1e293b] whitespace-nowrap">{t(`mv.expenseCategory${e.category.charAt(0).toUpperCase()}${e.category.slice(1)}`)}{e.note ? <span className="text-[#94a3b8]"> · {e.note}</span> : null}</p>
                           {receiptUrls[e.id] && (
@@ -199,7 +199,7 @@ export default function FleetExpensesPage() {
                             </a>
                           )}
                         </td>
-                        <td className="px-3.5 py-2.5 text-end font-sans text-[13px] font-bold text-[#b91c1c] ltr-num whitespace-nowrap">₨{fmt(e.amount_pkr)}</td>
+                        <td className="px-3.5 py-2.5 text-end font-sans text-[13px] font-bold text-[#b91c1c] whitespace-nowrap"><span className="ltr-num">₨{fmt(e.amount_pkr)}</span></td>
                       </tr>
                     )
                   })}

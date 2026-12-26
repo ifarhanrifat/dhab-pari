@@ -125,7 +125,7 @@ export default function AdminClassifiedsPage() {
                     <tr key={l.id} className={`hover:bg-dp-surface-container-low transition-colors ${i % 2 === 1 ? 'bg-dp-surface-container/30' : ''} ${!l.is_active ? 'opacity-60' : ''}`}>
                       <td className="p-4 border-b border-dp-outline-variant font-semibold">{l.title}</td>
                       <td className="p-4 border-b border-dp-outline-variant"><span className="bg-dp-secondary-container text-dp-on-secondary-container px-2 py-0.5 rounded-full text-[12px] font-bold uppercase">{t(`cl.cat.${l.category}`)}</span></td>
-                      <td className="p-4 border-b border-dp-outline-variant ltr-num">{l.price_pkr != null ? fmt(l.price_pkr) : '—'}</td>
+                      <td className="p-4 border-b border-dp-outline-variant"><span className="ltr-num">{l.price_pkr != null ? fmt(l.price_pkr) : '—'}</span></td>
                       <td className="p-4 border-b border-dp-outline-variant">{l.contact_name} · {l.contact_mobile}</td>
                       <td className="p-4 border-b border-dp-outline-variant">
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${l.status === 'sold' ? 'bg-dp-surface-container-high text-dp-on-surface-variant' : 'bg-emerald-100 text-emerald-700'}`}>{l.status === 'sold' ? t('cl.sold') : t('g.active')}</span>

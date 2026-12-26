@@ -273,8 +273,8 @@ export default function FleetDeparturesBoardPage() {
                   const destDisplay = isUrdu && d.destination_ur ? d.destination_ur : d.destination
                   return (
                     <tr key={d.route_id} className="border-b border-[#f1f5f9] last:border-0">
-                      <td className="px-3.5 py-2.5 font-bold text-[#1e293b] ltr-num whitespace-nowrap" dir="auto" style={{ fontSize: 15 }}>{time ? fmtTime(time, isUrdu) : '—'}</td>
-                      <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.vehicle_number || d.vehicle_type}</td>
+                      <td className="px-3.5 py-2.5 font-bold text-[#1e293b] whitespace-nowrap" style={{ fontSize: 15 }}><span className="ltr-num" dir="auto">{time ? fmtTime(time, isUrdu) : '—'}</span></td>
+                      <td className="px-3.5 py-2.5 font-sans text-[12px] whitespace-nowrap"><span className="ltr-num" dir="auto">{d.vehicle_number || d.vehicle_type}</span></td>
                       <td className="px-3.5 py-2.5"><RouteLabel from={originDisplay} to={destDisplay} className="font-sans text-[12.5px] font-semibold" /></td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">
                         {timeLeft != null && timeLeft > 0 && <span className="ltr-num" dir="auto">{formatMinutesDuration(timeLeft, t)}</span>}
@@ -285,7 +285,7 @@ export default function FleetDeparturesBoardPage() {
                         )}
                         {timeLeft == null && !showDelay && '—'}
                       </td>
-                      <td className="px-3.5 py-2.5 font-sans text-[12px] ltr-num whitespace-nowrap" dir="auto">{d.seats_booked_count} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</td>
+                      <td className="px-3.5 py-2.5 font-sans text-[12px] whitespace-nowrap"><span className="ltr-num" dir="auto">{d.seats_booked_count} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</span></td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">{d.current_driver_name ?? '—'}</td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
