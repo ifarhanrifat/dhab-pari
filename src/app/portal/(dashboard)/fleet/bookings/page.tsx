@@ -1260,8 +1260,17 @@ export default function FleetBookingsPage() {
                   <div key={i} className="flex gap-2">
                     <input value={p.full_name} onChange={(e) => setPaidPassengers((arr) => arr.map((x, j) => j === i ? { ...x, full_name: e.target.value } : x))}
                       placeholder={t('mv.passengerNamePlaceholder')} className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
+                    {/* Real bug caught live, 2026-12-26: a native
+                        <select> with no explicit width auto-sizes to
+                        its CURRENTLY SELECTED option's text — so an
+                        unfilled gender ("Gender" placeholder) renders
+                        a different width than a filled one ("Male"),
+                        shifting every box after it in the row. Fixed
+                        widths keep every row's columns in the same
+                        screen position regardless of which option is
+                        selected. */}
                     <select value={p.gender} onChange={(e) => setPaidPassengers((arr) => arr.map((x, j) => j === i ? { ...x, gender: e.target.value } : x))}
-                      className="px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
+                      className="shrink-0 w-[72px] px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="">{t('mv.genderPlaceholder')}</option>
                       <option value="male">{t('mv.genderMale')}</option>
                       <option value="female">{t('mv.genderFemale')}</option>
@@ -1271,7 +1280,7 @@ export default function FleetBookingsPage() {
                         sent to record_manual_booking (no column for
                         it), purely a client-side pricing aid. */}
                     <select value={p.type} onChange={(e) => setPaidPassengers((arr) => arr.map((x, j) => j === i ? { ...x, type: e.target.value } : x))}
-                      className="px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
+                      className="shrink-0 w-[88px] px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="adult">{t('mv.passengerTypeAdult')}</option>
                       <option value="child">{t('mv.passengerTypeChild')}</option>
                       <option value="infant_seat">{t('mv.passengerTypeInfantSeat')}</option>
