@@ -29,8 +29,8 @@ function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 
 function addMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth() + n, 1) }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 
-export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, minDate, title }: {
-  routeId: string; value: string; onChange: (date: string) => void; onClose: () => void; minDate?: string; title?: string
+export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, minDate, title, direction = 'outbound' }: {
+  routeId: string; value: string; onChange: (date: string) => void; onClose: () => void; minDate?: string; title?: string; direction?: 'outbound' | 'return'
 }) {
   const { t, isUrdu } = useLocale()
   const supabase = createClient()
@@ -50,7 +50,7 @@ export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, 
 
   useEffect(() => {
     setLoading(true)
-    supabase.rpc('route_seats_available_range', { p_route_id: routeId, p_start_date: toISO(gridStart), p_end_date: toISO(gridEnd) })
+    supabase.rpc('route_seats_available_range', { p_route_id: routeId, p_start_date: toISO(gridStart), p_end_date: toISO(gridEnd), p_direction: direction })
       .then(({ data }) => {
         const map: Record<string, DayAvail> = {}
         for (const row of (data ?? []) as { travel_date: string; is_running: boolean; available: number | null }[]) {
@@ -60,7 +60,7 @@ export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, 
         setLoading(false)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, viewMonth])
+  }, [routeId, viewMonth, direction])
 
   const weekdayLabels = isUrdu
     ? ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ']

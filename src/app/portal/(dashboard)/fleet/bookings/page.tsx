@@ -1259,7 +1259,7 @@ export default function FleetBookingsPage() {
                 {paidPassengers.map((p, i) => (
                   <div key={i} className="flex gap-2">
                     <input value={p.full_name} onChange={(e) => setPaidPassengers((arr) => arr.map((x, j) => j === i ? { ...x, full_name: e.target.value } : x))}
-                      placeholder={t('mv.passengerNamePlaceholder')} className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
+                      placeholder={t('mv.passengerNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
                     {/* Real bug caught live, 2026-12-26: a native
                         <select> with no explicit width auto-sizes to
                         its CURRENTLY SELECTED option's text — so an
@@ -1300,7 +1300,7 @@ export default function FleetBookingsPage() {
                 {freeChildren.map((c, i) => (
                   <div key={i} className="flex gap-2">
                     <input value={c.full_name} onChange={(e) => setFreeChildren((arr) => arr.map((x, j) => j === i ? { ...x, full_name: e.target.value } : x))}
-                      placeholder={t('mv.childNamePlaceholder')} className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
+                      placeholder={t('mv.childNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
                     <input type="number" min={0} value={c.age} onChange={(e) => setFreeChildren((arr) => arr.map((x, j) => j === i ? { ...x, age: e.target.value } : x))}
                       placeholder={t('mv.childAgePlaceholder')} className="w-20 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
                     <button type="button" onClick={() => setFreeChildren((arr) => arr.filter((_, j) => j !== i))} className="p-1.5 text-[#b91c1c] cursor-pointer"><X size={14} /></button>
@@ -1657,7 +1657,7 @@ export default function FleetBookingsPage() {
         <AvailabilityCalendarPicker routeId={routeId} value={bookTravelDate} onChange={setBookTravelDate} onClose={() => setShowDatePicker(false)} title={t('mv.travelDateLabel')} />
       )}
       {showReturnDatePicker && routeId && (
-        <AvailabilityCalendarPicker routeId={routeId} value={returnDate} onChange={setReturnDate} minDate={bookTravelDate} onClose={() => setShowReturnDatePicker(false)} title={t('mv.returnDateLabel')} />
+        <AvailabilityCalendarPicker routeId={routeId} value={returnDate} onChange={setReturnDate} minDate={bookTravelDate} onClose={() => setShowReturnDatePicker(false)} title={t('mv.returnDateLabel')} direction="return" />
       )}
 
       {printedTicket && (
