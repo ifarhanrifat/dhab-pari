@@ -1710,16 +1710,16 @@ export default function FleetBookingsPage() {
                       const isNoShow = row.status === 'no_show'
                       return (
                         <tr key={row.id} className="border-t border-[#f1f5f9]">
-                          <td className="p-2.5 whitespace-nowrap ltr-num text-[#94a3b8]">{row.created_at.slice(0, 10)}</td>
-                          <td className="p-2.5 whitespace-nowrap ltr-num">{row.ticket_no ?? '—'}</td>
+                          <td className="p-2.5 whitespace-nowrap text-[#94a3b8]"><span className="ltr-num">{row.created_at.slice(0, 10)}</span></td>
+                          <td className="p-2.5 whitespace-nowrap"><span className="ltr-num">{row.ticket_no ?? '—'}</span></td>
                           <td className="p-2.5 whitespace-nowrap">
                             {row.passenger_name}
-                            {row.passenger_mobile && <span className="text-[#94a3b8] ltr-num"> · {row.passenger_mobile}</span>}
+                            {row.passenger_mobile && <span className="text-[#94a3b8]"> · <span className="ltr-num">{row.passenger_mobile}</span></span>}
                           </td>
                           <td className="p-2.5 whitespace-nowrap">
                             {row.origin} → {row.destination}{row.return_leg_of && <span className="text-[#94a3b8]"> · {t('mv.returnLegTag')}</span>}
                           </td>
-                          <td className="p-2.5 whitespace-nowrap ltr-num">{row.seats}{row.seat_numbers?.length ? ` (#${row.seat_numbers.join(', ')})` : ''}</td>
+                          <td className="p-2.5 whitespace-nowrap"><span className="ltr-num">{row.seats}{row.seat_numbers?.length ? ` (#${row.seat_numbers.join(', ')})` : ''}</span></td>
                           <td className="p-2.5 whitespace-nowrap">{row.booked_by_name ?? '—'}</td>
                           <td className="p-2.5 whitespace-nowrap">{t(`pp.method.${row.payment_method}`, row.payment_method)}</td>
                           <td className="p-2.5 whitespace-nowrap">
@@ -1727,7 +1727,7 @@ export default function FleetBookingsPage() {
                               : isNoShow ? <FleetStatusPill tone="red">{t('mv.noShowLabel')}</FleetStatusPill>
                               : <FleetStatusPill tone="green">{t('mv.statusFilterConfirmedOption')}</FleetStatusPill>}
                           </td>
-                          <td className="p-2.5 whitespace-nowrap text-end font-bold text-[#166534] ltr-num">₨{fmt(row.amount_pkr)}</td>
+                          <td className="p-2.5 whitespace-nowrap text-end font-bold text-[#166534]"><span className="ltr-num">₨{fmt(row.amount_pkr)}</span></td>
                         </tr>
                       )
                     })}

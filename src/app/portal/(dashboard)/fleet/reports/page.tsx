@@ -275,9 +275,9 @@ export default function FleetReportsPage() {
                   {(pl?.vehicles ?? []).map((v) => (
                     <tr key={v.vehicle_id} className="border-t border-[#f1f5f9]">
                       <td className="px-3.5 py-2.5"><span className="ltr-num font-semibold text-[#1e293b]">{v.vehicle_number || v.vehicle_type}</span><span className="text-[#94a3b8]"> · {v.owner_name}</span></td>
-                      <td className="px-3.5 py-2.5 text-end ltr-num">₨{fmt(v.today_profit_pkr)}</td>
-                      <td className="px-3.5 py-2.5 text-end font-bold ltr-num text-[#166534]">₨{fmt(v.month_profit_pkr)}</td>
-                      <td className="px-3.5 py-2.5 text-end text-[#94a3b8] ltr-num">₨{fmt(v.wallet_balance_pkr)}</td>
+                      <td className="px-3.5 py-2.5 text-end"><span className="ltr-num">₨{fmt(v.today_profit_pkr)}</span></td>
+                      <td className="px-3.5 py-2.5 text-end font-bold text-[#166534]"><span className="ltr-num">₨{fmt(v.month_profit_pkr)}</span></td>
+                      <td className="px-3.5 py-2.5 text-end text-[#94a3b8]"><span className="ltr-num">₨{fmt(v.wallet_balance_pkr)}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -320,10 +320,10 @@ export default function FleetReportsPage() {
                     <tbody className="font-sans text-[12.5px]">
                       {nonZeroDays.map((r) => (
                         <tr key={r.travel_date} className="border-t border-[#f1f5f9]">
-                          <td className="px-3.5 py-2.5 ltr-num text-[#94a3b8]">{fmtDate(r.travel_date)}</td>
-                          <td className="px-3.5 py-2.5 text-end ltr-num">{r.manual_count}</td>
-                          <td className="px-3.5 py-2.5 text-end ltr-num text-[#166534] font-bold">{r.online_confirmed_count}</td>
-                          <td className="px-3.5 py-2.5 text-end ltr-num text-[#92400e]">{r.online_unconfirmed_count}</td>
+                          <td className="px-3.5 py-2.5 text-[#94a3b8]"><span className="ltr-num">{fmtDate(r.travel_date)}</span></td>
+                          <td className="px-3.5 py-2.5 text-end"><span className="ltr-num">{r.manual_count}</span></td>
+                          <td className="px-3.5 py-2.5 text-end text-[#166534] font-bold"><span className="ltr-num">{r.online_confirmed_count}</span></td>
+                          <td className="px-3.5 py-2.5 text-end text-[#92400e]"><span className="ltr-num">{r.online_unconfirmed_count}</span></td>
                         </tr>
                       ))}
                     </tbody>
@@ -383,7 +383,9 @@ function ReportTable({ emptyHint, columns, rows, totalLabel, total }: {
               {rows.map((r, i) => (
                 <tr key={i} className="border-t border-[#f1f5f9]">
                   {r.map((cell, j) => (
-                    <td key={j} className={`p-3 ${j === r.length - 1 ? 'text-end font-bold ltr-num' : j === 0 ? 'ltr-num text-[#94a3b8]' : ''}`}>{cell}</td>
+                    <td key={j} className={`p-3 ${j === r.length - 1 ? 'text-end font-bold' : j === 0 ? 'text-[#94a3b8]' : ''}`}>
+                      {j === r.length - 1 || j === 0 ? <span className="ltr-num">{cell}</span> : cell}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -391,7 +393,7 @@ function ReportTable({ emptyHint, columns, rows, totalLabel, total }: {
             <tfoot>
               <tr className="border-t-2 border-[#e5e2d0] bg-[#F9F9F6]">
                 <td colSpan={columns.length - 1} className="p-3 font-sans text-[11.5px] font-bold text-[#64748b]">{totalLabel}</td>
-                <td className="p-3 text-end font-sans text-[13px] font-extrabold text-[#166534] ltr-num">₨{fmt(total)}</td>
+                <td className="p-3 text-end font-sans text-[13px] font-extrabold text-[#166534]"><span className="ltr-num">₨{fmt(total)}</span></td>
               </tr>
             </tfoot>
           </table>
