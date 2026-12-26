@@ -24,6 +24,7 @@ export interface ManualTicketLeg {
   amountPkr?: number
   discountPct?: number
   discountValue?: number
+  estimatedDurationMinutes?: number | null
 }
 
 export interface ManualTicketData {
@@ -61,6 +62,7 @@ export interface ManualTicketData {
   pickupLng?: number | null
   discountPct?: number
   discountValue?: number
+  estimatedDurationMinutes?: number | null
   returnLeg?: ManualTicketLeg | null
 }
 
@@ -74,6 +76,19 @@ function discountLabel(lang: Lang, pct?: number, value?: number) {
 
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
+}
+
+// route_duration_min already existed (road-path-derived, same field the
+// public marketplace's bus-browse page already showed) -- just wasn't
+// on this ticket yet. Null means no map path was ever drawn for this
+// route, so omit the field entirely rather than printing a guess.
+function durationLabel(lang: Lang, minutes?: number | null) {
+  if (!minutes) return null
+  const h = Math.floor(minutes / 60); const m = minutes % 60
+  const parts: string[] = []
+  if (h) parts.push(lang === 'ur' ? `${h} گھنٹے` : `${h}h`)
+  if (m) parts.push(lang === 'ur' ? `${m} منٹ` : `${m}m`)
+  return parts.join(' ')
 }
 
 // Item 8, 2026-12-24: the raw db value ("cash", "easypaisa"...) used to
@@ -192,6 +207,9 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketTravelDate')}</p><p className="font-semibold ltr-num">{data.travelDate}{data.departureTime ? ` · ${formatUrduTime12(data.departureTime)}` : ''}</p></div>
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketSeats')}</p><p className="font-semibold ltr-num">{data.seats}{data.seatNumbers?.length ? ` (#${data.seatNumbers.join(', ')})` : ''}</p></div>
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketFare')}</p><p className="font-semibold ltr-num">₨{fmt(data.amountPkr)}</p></div>
+            {durationLabel(lang, data.estimatedDurationMinutes) && (
+              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num">{durationLabel(lang, data.estimatedDurationMinutes)}</p></div>
+            )}
             {discountLabel(lang, data.discountPct, data.discountValue) && (
               <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num">{discountLabel(lang, data.discountPct, data.discountValue)}</p></div>
             )}
@@ -220,6 +238,9 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
               <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketSeats')}</p><p className="font-semibold ltr-num">{data.returnLeg.seats}{data.returnLeg.seatNumbers?.length ? ` (#${data.returnLeg.seatNumbers.join(', ')})` : ''}</p></div>
               {data.returnLeg.amountPkr != null && (
                 <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketFare')}</p><p className="font-semibold ltr-num">₨{fmt(data.returnLeg.amountPkr)}</p></div>
+              )}
+              {durationLabel(lang, data.returnLeg.estimatedDurationMinutes) && (
+                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num">{durationLabel(lang, data.returnLeg.estimatedDurationMinutes)}</p></div>
               )}
               {discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue) && (
                 <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num">{discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue)}</p></div>

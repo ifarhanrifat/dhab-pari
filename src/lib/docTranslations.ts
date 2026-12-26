@@ -372,6 +372,7 @@ export const DOC_STRINGS = {
   ticketTravelDate: { en: 'Travel Date', ur: 'سفر کی تاریخ' },
   ticketSeats: { en: 'Seats', ur: 'نشستیں' },
   ticketFare: { en: 'Fare', ur: 'کرایہ' },
+  ticketDuration: { en: 'Journey Duration', ur: 'سفر کا دورانیہ' },
   ticketTotalPaid: { en: 'Total Paid', ur: 'کل ادائیگی' },
   ticketPickupGpsPin: { en: 'Pickup GPS Pin', ur: 'پک اپ جی پی ایس پن' },
   ticketOpenPickupPinInMap: { en: 'Open pickup pin in map', ur: 'پک اپ پن نقشے میں کھولیں' },
