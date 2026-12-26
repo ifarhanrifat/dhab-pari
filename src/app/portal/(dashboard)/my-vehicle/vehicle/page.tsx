@@ -37,7 +37,11 @@ interface Vehicle {
 // (787+) — not from the per-vehicle rate columns, which were out of step
 // with it on live data.
 interface FareGuide { tier_key: string; hourly_rate_pkr: number; rental_base_pkr: number; rental_per_km_pkr: number }
-interface RegRequest { owner_id_card_url: string | null; license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null }
+interface RegRequest {
+  owner_id_card_front_url: string | null; owner_id_card_back_url: string | null
+  license_front_url: string | null; license_back_url: string | null
+  vehicle_doc_url: string | null; driver_photo_url: string | null
+}
 interface TractorService { service_key: string; name_en: string; name_ur: string; rate_pkr: number; unit: string }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -80,7 +84,7 @@ export default function MyVehicleVehiclePage() {
           setEasypaisaNumber(data.easypaisa_number ?? ''); setEasypaisaTitle(data.easypaisa_account_title ?? ''); setLogoUrl(data.logo_url ?? '')
           setJazzcashNumber(data.jazzcash_number ?? ''); setJazzcashTitle(data.jazzcash_account_title ?? '')
           const [{ data: reg }, { data: tractor }, { data: guides }] = await Promise.all([
-            supabase.from('vehicle_registration_requests').select('owner_id_card_url, license_url, vehicle_doc_url, driver_photo_url')
+            supabase.from('vehicle_registration_requests').select('owner_id_card_front_url, owner_id_card_back_url, license_front_url, license_back_url, vehicle_doc_url, driver_photo_url')
               .eq('portal_user_id', user.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(1).maybeSingle(),
             data.offers_tractor
               ? supabase.from('tractor_services').select('service_key, name_en, name_ur, rate_pkr, unit').eq('vehicle_id', data.id)
@@ -184,7 +188,8 @@ export default function MyVehicleVehiclePage() {
           <h3 className="font-sans text-[13px] font-bold text-[#1e293b] mb-2">{t('vp.documentsHeading')}</h3>
           <div className="flex flex-wrap gap-1.5">
             {([
-              ['owner_id_card_url', 'vp.docCnic'], ['license_url', 'vp.docLicense'],
+              ['owner_id_card_front_url', 'vp.docCnicFront'], ['owner_id_card_back_url', 'vp.docCnicBack'],
+              ['license_front_url', 'vp.docLicenseFront'], ['license_back_url', 'vp.docLicenseBack'],
               ['vehicle_doc_url', 'vp.docRegistration'], ['driver_photo_url', 'vp.docPhoto'],
             ] as const).map(([field, label]) => {
               const onFile = !!regRequest[field]

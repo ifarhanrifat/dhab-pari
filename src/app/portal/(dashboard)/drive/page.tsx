@@ -345,7 +345,7 @@ function DriveOperationsPageInner() {
   const [showProfile, setShowProfile] = useState(false)
   const [profileSection, setProfileSection] = useState<'trips' | 'documents' | 'about' | null>(null)
   const [tripHistory, setTripHistory] = useState<{ route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; started_at: string; ended_at: string | null }[]>([])
-  const [myDocuments, setMyDocuments] = useState<{ license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null>(null)
+  const [myDocuments, setMyDocuments] = useState<{ license_front_url: string | null; license_back_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null>(null)
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<MyRoute[]>([])
   const [jobCalendar, setJobCalendar] = useState<JobCalendarEntry[]>([])
@@ -879,9 +879,9 @@ function DriveOperationsPageInner() {
 
   useEffect(() => {
     if (!showProfile || profileSection !== 'documents' || !user) return
-    supabase.from('vehicle_registration_requests').select('license_url, vehicle_doc_url, driver_photo_url')
+    supabase.from('vehicle_registration_requests').select('license_front_url, license_back_url, vehicle_doc_url, driver_photo_url')
       .eq('portal_user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
-      .then(({ data }) => setMyDocuments(data as { license_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null))
+      .then(({ data }) => setMyDocuments(data as { license_front_url: string | null; license_back_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showProfile, profileSection])
 
@@ -2749,12 +2749,13 @@ function DriveOperationsPageInner() {
                 </button>
                 {profileSection === 'documents' && (
                   <div className="px-3.5 pb-2 flex flex-col gap-1.5">
-                    {!myDocuments || (!myDocuments.license_url && !myDocuments.vehicle_doc_url && !myDocuments.driver_photo_url) ? (
+                    {!myDocuments || (!myDocuments.license_front_url && !myDocuments.license_back_url && !myDocuments.vehicle_doc_url && !myDocuments.driver_photo_url) ? (
                       <p className="font-sans text-[11.5px] text-[#94a3b8] py-2">{t('dr.noDocumentsHint')}</p>
                     ) : (
                       <>
                         {myDocuments.driver_photo_url && <a href={myDocuments.driver_photo_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.driverPhotoDocLabel')}</a>}
-                        {myDocuments.license_url && <a href={myDocuments.license_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.licenseDocLabel')}</a>}
+                        {myDocuments.license_front_url && <a href={myDocuments.license_front_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('vp.docLicenseFront')}</a>}
+                        {myDocuments.license_back_url && <a href={myDocuments.license_back_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('vp.docLicenseBack')}</a>}
                         {myDocuments.vehicle_doc_url && <a href={myDocuments.vehicle_doc_url} target="_blank" rel="noopener noreferrer" className="font-sans text-[12px] font-semibold text-[#166534] py-1">{t('dr.vehicleDocLabel')}</a>}
                       </>
                     )}

@@ -649,7 +649,22 @@ export default function FleetBookingsPage() {
         p_emergency_contact_phone: emergencyPhone || null, p_passengers: passengers, p_outbound_leg_of: outboundId,
         p_discount_pct: returnDiscountPct, p_discount_value: returnDiscountValue,
       })
-      if (returnError) { setRecording(false); toast.error(friendlyError(returnError)); return }
+      if (returnError) {
+        // Real bug hit live, 2026-12-26: outbound and return are two
+        // separate RPC calls (two separate transactions) — when the
+        // return leg's own validation rejects it (e.g. the route's
+        // return leg doesn't run that day of week), the outbound leg
+        // had already committed and silently sat there holding real
+        // seats, with nothing in the UI telling the staff it was the
+        // only half that went through. A retry of the same seats then
+        // failed as "already booked" — confusing, and the seats stayed
+        // stuck until someone manually found and cancelled it. Auto-
+        // cancel the outbound leg we just created before surfacing the
+        // error, so a failed round-trip attempt leaves nothing behind,
+        // matching what the single error message already implies.
+        await supabase.rpc('cancel_manual_booking', { p_id: outboundId, p_reason: 'Return leg could not be booked — outbound auto-cancelled.' })
+        setRecording(false); toast.error(friendlyError(returnError)); return
+      }
       returnTicketNo = (returnData as { ticket_no?: string } | null)?.ticket_no
       returnTotal = (returnData as { total_amount_pkr?: number } | null)?.total_amount_pkr
     }

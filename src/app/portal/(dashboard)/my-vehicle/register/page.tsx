@@ -55,7 +55,7 @@ const KIND_ICONS: Record<'car' | 'rickshaw' | 'bike', string> = { car: '🚗', r
 const emptyForm = {
   owner_name: '', cnic_number: '', father_husband_name: '', address: '',
   category_id: '', vehicle_number: '', model: '', color: '', total_seats: 4,
-  owner_id_card_url: '', license_url: '', vehicle_doc_url: '', driver_photo_url: '', has_ac: false,
+  owner_id_card_front_url: '', owner_id_card_back_url: '', license_front_url: '', license_back_url: '', vehicle_doc_url: '', driver_photo_url: '', has_ac: false,
   wants_delivers: false, wants_hourly: false, wants_shadi: false, wants_out_of_city: false, wants_night_booking: false,
   wants_service_class_ids: [] as string[],
   vehicle_kind: '' as '' | 'car' | 'rickshaw' | 'bike', engine_cc: '', is_electric: false, is_loader: false, is_luxury_declared: false,
@@ -167,14 +167,16 @@ export default function VehicleRegisterPage() {
     if (!form.owner_name.trim() || !form.cnic_number.trim() || !form.address.trim() || !(hasSimplePick || hasKindPick)) {
       toast.error((hasSimplePick || hasKindPick) ? t('vr.requiredFieldsError') : t('vr.categoryRequiredError')); return
     }
-    if (!form.owner_id_card_url || !form.license_url || !form.vehicle_doc_url || !form.driver_photo_url) {
+    if (!form.owner_id_card_front_url || !form.owner_id_card_back_url || !form.license_front_url || !form.license_back_url || !form.vehicle_doc_url || !form.driver_photo_url) {
       toast.error(t('vr.allDocumentsRequiredError')); return
     }
     setSubmitting(true)
     const { error } = await supabase.rpc('submit_vehicle_registration', {
       p_owner_name: form.owner_name, p_cnic_number: form.cnic_number, p_father_husband_name: form.father_husband_name || null, p_address: form.address,
       p_vehicle_type: selectedCategory?.name ?? '', p_vehicle_number: form.vehicle_number || null, p_model: form.model || null, p_color: form.color || null, p_total_seats: form.total_seats,
-      p_owner_id_card_url: form.owner_id_card_url, p_license_url: form.license_url, p_vehicle_doc_url: form.vehicle_doc_url, p_driver_photo_url: form.driver_photo_url,
+      p_owner_id_card_front_url: form.owner_id_card_front_url, p_owner_id_card_back_url: form.owner_id_card_back_url,
+      p_license_front_url: form.license_front_url, p_license_back_url: form.license_back_url,
+      p_vehicle_doc_url: form.vehicle_doc_url, p_driver_photo_url: form.driver_photo_url,
       p_wants_delivers: form.wants_delivers, p_wants_hourly: form.wants_hourly, p_wants_shadi: form.wants_shadi, p_wants_out_of_city: form.wants_out_of_city, p_wants_night_booking: form.wants_night_booking,
       p_wants_service_class_ids: form.wants_service_class_ids, p_category_id: form.vehicle_kind ? null : form.category_id, p_has_ac: form.has_ac,
       p_vehicle_kind: form.vehicle_kind || null, p_engine_cc: form.vehicle_kind === 'car' && form.engine_cc ? Number(form.engine_cc) : null,
@@ -412,8 +414,10 @@ export default function VehicleRegisterPage() {
 
       <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.05em] mb-2">{t('vr.documentsHeading')}</p>
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 mb-5 flex flex-col gap-4">
-        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.ownerIdCardLabel')} onUpload={(path) => setForm({ ...form, owner_id_card_url: path })} />
-        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.licenseLabel')} onUpload={(path) => setForm({ ...form, license_url: path })} />
+        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.ownerIdCardFrontLabel')} onUpload={(path) => setForm({ ...form, owner_id_card_front_url: path })} />
+        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.ownerIdCardBackLabel')} onUpload={(path) => setForm({ ...form, owner_id_card_back_url: path })} />
+        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.licenseFrontLabel')} onUpload={(path) => setForm({ ...form, license_front_url: path })} />
+        <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.licenseBackLabel')} onUpload={(path) => setForm({ ...form, license_back_url: path })} />
         <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.vehicleDocLabel')} onUpload={(path) => setForm({ ...form, vehicle_doc_url: path })} />
         <DonationReceiptUpload bucket="vehicle_registration_documents" label={t('vr.driverPhotoLabel')} onUpload={(path) => setForm({ ...form, driver_photo_url: path })} />
       </div>

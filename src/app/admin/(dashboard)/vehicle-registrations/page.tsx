@@ -20,7 +20,8 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 interface Request {
   id: string; owner_name: string; cnic_number: string; father_husband_name: string | null; address: string
   vehicle_type: string; vehicle_number: string | null; model: string | null; color: string | null; has_ac: boolean; total_seats: number
-  owner_id_card_url: string; license_url: string; vehicle_doc_url: string; driver_photo_url: string
+  owner_id_card_front_url: string; owner_id_card_back_url: string; license_front_url: string; license_back_url: string
+  vehicle_doc_url: string; driver_photo_url: string
   wants_delivers: boolean; wants_hourly: boolean; wants_shadi: boolean; wants_out_of_city: boolean; wants_night_booking: boolean
   status: 'pending' | 'approved' | 'rejected'; is_village_resident: boolean | null; rejection_reason: string | null
   created_at: string; reviewed_at: string | null; submitter_name: string; submitter_mobile: string | null
@@ -33,7 +34,8 @@ interface Request {
 }
 
 const DOC_FIELDS = [
-  ['owner_id_card', 'vr.ownerIdCardLabel'], ['license', 'vr.licenseLabel'],
+  ['owner_id_card_front', 'vr.ownerIdCardFrontLabel'], ['owner_id_card_back', 'vr.ownerIdCardBackLabel'],
+  ['license_front', 'vr.licenseFrontLabel'], ['license_back', 'vr.licenseBackLabel'],
   ['vehicle_doc', 'vr.vehicleDocLabel'], ['driver_photo', 'vr.driverPhotoLabel'],
 ] as const
 
@@ -169,7 +171,7 @@ export default function AdminVehicleRegistrationsPage() {
                   {r.wants_night_booking && <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{t('vr.wantsNightBookingLabel')}</span>}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {DOC_FIELDS.map(([which, labelKey]) => (
                     <a key={which} href={docUrls[which]} target="_blank" rel="noopener noreferrer" className={`flex flex-col items-center gap-1 border border-dp-outline-variant rounded-lg p-2 text-center hover:border-dp-secondary transition-colors ${!docUrls[which] ? 'pointer-events-none opacity-40' : ''}`}>
                       <FileImage size={18} className="text-dp-secondary" />

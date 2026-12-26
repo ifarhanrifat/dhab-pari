@@ -13,6 +13,15 @@
 // instruction after a direct, specific ask — same as 879 reversing an
 // earlier driver-shuffle rule. route_run_substitutions (the same-day
 // emergency swap this comment originally meant) is untouched.
+//
+// 2026-12-26: 875's "not with the driver names" half reversed too — on
+// this page, titled "Driver List", the subtitle under the registration
+// number was vehicle owner_name, not the actual assigned driver,
+// confusing on a vehicle whose owner_name happened to equal the fleet
+// owner's own name. Registration number stays the bold primary line
+// (875's actual point); the subtitle now prefers the real driver's name
+// (fleet_driver_roster's new driver_name, migration 1207), falling back
+// to owner_name only when no driver is assigned to the vehicle yet.
 
 import { useEffect, useState } from 'react'
 import { IdCard, Phone, MessageCircle } from 'lucide-react'
@@ -25,7 +34,7 @@ import { FleetPanel, FleetPanelHead, FleetStatusPill } from '@/components/portal
 
 interface RosterRow {
   vehicle_id: string; vehicle_number: string | null; owner_name: string; owner_mobile: string | null; vehicle_type: string
-  fleet_staff_id: string | null
+  fleet_staff_id: string | null; driver_name: string | null
   status: 'on_trip' | 'free'
   active_route: { origin: string; destination: string; started_at: string } | null
   free_at_station: string | null
@@ -87,7 +96,7 @@ export default function FleetDriversPage() {
                     <tr key={r.vehicle_id} className="border-t border-[#f1f5f9] align-middle">
                       <td className="px-3.5 py-2.5">
                         <p className="font-sans text-[14px] font-extrabold text-[#1e293b] ltr-num whitespace-nowrap">{r.vehicle_number ?? '—'}</p>
-                        <p className="font-sans text-[11.5px] text-[#64748b] whitespace-nowrap">{r.owner_name}{r.vehicle_type ? ` · ${r.vehicle_type}` : ''}</p>
+                        <p className="font-sans text-[11.5px] text-[#64748b] whitespace-nowrap">{r.driver_name ?? r.owner_name}{r.vehicle_type ? ` · ${r.vehicle_type}` : ''}</p>
                       </td>
                       <td className="px-3.5 py-2.5 font-sans text-[11.5px] text-[#64748b] whitespace-nowrap">
                         {r.status === 'on_trip' && r.active_route
