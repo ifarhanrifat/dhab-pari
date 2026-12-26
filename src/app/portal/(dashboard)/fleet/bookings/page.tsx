@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell } from 'lucide-react'
+import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell, Receipt } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -74,6 +74,12 @@ interface FoundBooking {
   // 1.4, 2026-12-24: so a cancelled booking shows its own history — why,
   // and what refund it carried — right where staff search finds it again.
   cancellation_reason: string | null; refund_pct: number | null; refund_amount_pkr: number | null; cancelled_at: string | null
+}
+interface TerminalLedgerRow {
+  id: string; ticket_no: string | null; passenger_name: string; passenger_mobile: string | null
+  travel_date: string; seats: number; seat_numbers: number[] | null
+  amount_pkr: number; payment_method: string; status: string
+  booked_by_name: string | null; created_at: string; origin: string; destination: string; return_leg_of: string | null
 }
 // 2026-11-17: booking wizard Phase A — the reference computes a real
 // suggested fare per passenger type (Adult/Child/Infant-own-seat all
@@ -153,6 +159,18 @@ export default function FleetBookingsPage() {
   const [counters, setCounters] = useState<Counter[]>([])
   const [counterId, setCounterId] = useState('')
   const [myCounter, setMyCounter] = useState<Counter | null>(null)
+  // Real ask, 2026-12-26: "a list which will have all the seats in
+  // this month booked by the terminal staff on this whole terminal,
+  // maybe multiple users, labeled who booked it, payment status, and
+  // where did the money go" -- every other view on this page is
+  // scoped to one exact date or one booking at a time. Scoped by
+  // CREATED date (when the money was actually collected), not travel
+  // date -- an advance booking shows up in the month it was paid for.
+  const [showLedger, setShowLedger] = useState(false)
+  const [ledgerCounterId, setLedgerCounterId] = useState('')
+  const [ledger, setLedger] = useState<TerminalLedgerRow[]>([])
+  const [ledgerLoading, setLedgerLoading] = useState(false)
+  const [ledgerAllTime, setLedgerAllTime] = useState(false)
   const [passengerName, setPassengerName] = useState('')
   const [passengerMobile, setPassengerMobile] = useState('')
   const [seats, setSeats] = useState(1)
@@ -306,7 +324,8 @@ export default function FleetBookingsPage() {
         // session strip, instead of a counter dropdown defaulting
         // blank. Still overridable via the dropdown below.
         const own = mc as Counter | null
-        if (own?.id) { setMyCounter(own); setCounterId(own.id) }
+        if (own?.id) { setMyCounter(own); setCounterId(own.id); setLedgerCounterId(own.id) }
+        else if ((c ?? []).length) setLedgerCounterId((c as Counter[])[0].id)
         // 2026-11-17: no more auto-selecting the first vehicle by
         // default — a search box doesn't need a starting value the
         // way the old cascading dropdowns did. Only a real deep-link
@@ -475,6 +494,16 @@ export default function FleetBookingsPage() {
     }, 500)
     return () => clearTimeout(timer)
   }, [passengerMobile, fleetId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadLedger = async () => {
+    if (!ledgerCounterId) return
+    setLedgerLoading(true)
+    const { data, error } = await supabase.rpc('fleet_terminal_monthly_bookings', { p_counter_id: ledgerCounterId, p_all_time: ledgerAllTime })
+    setLedgerLoading(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    setLedger((data ?? []) as TerminalLedgerRow[])
+  }
+  useEffect(() => { if (showLedger && ledgerCounterId) loadLedger() }, [showLedger, ledgerCounterId, ledgerAllTime]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const runSearch = async () => {
     if (!fleetId) return
@@ -1629,6 +1658,87 @@ export default function FleetBookingsPage() {
         )}
       </FleetPanel>
 
+      <FleetPanel>
+        <FleetPanelHead icon={<Receipt size={14} />} title={t('mv.terminalLedgerHeading')} description={t('mv.terminalLedgerDesc')}
+          action={<button type="button" onClick={() => setShowLedger((s) => !s)} className="font-sans text-[11.5px] font-bold text-[#166534] cursor-pointer">{showLedger ? t('action.close') : t('mv.terminalLedgerToggleBtn')}</button>} />
+        {showLedger && (
+          <FleetPanelBody className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              {!myCounter && counters.length > 1 ? (
+                <select value={ledgerCounterId} onChange={(e) => setLedgerCounterId(e.target.value)}
+                  className="px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
+                  {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                </select>
+              ) : <span />}
+              {/* Real ask, 2026-12-26: "not only this month, but record
+                  will be full -- the default will display this month's
+                  record" — starts scoped to the current month (fast,
+                  not overwhelming) and this toggle fetches the whole
+                  history on demand. */}
+              <button type="button" onClick={() => setLedgerAllTime((s) => !s)}
+                className={`font-sans text-[11px] font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer ${ledgerAllTime ? 'bg-[#166534] text-white border-[#166534]' : 'border-[#e5e2d0] text-[#166534]'}`}>
+                {ledgerAllTime ? t('mv.ledgerShowingAllTimeBtn') : t('mv.ledgerShowAllTimeBtn')}
+              </button>
+            </div>
+            {ledgerLoading ? (
+              <p className="font-sans text-[12px] text-[#94a3b8] text-center py-3">{t('action.loading')}</p>
+            ) : ledger.length === 0 ? (
+              <p className="font-sans text-[12px] text-[#94a3b8] text-center py-3">{t('mv.noLedgerBookingsLabel')}</p>
+            ) : (
+              // One row per booking, every field its own column — same
+              // scroll-sideways table convention as the Reports page's
+              // own tables, so this reads as a real ledger instead of a
+              // stack of cards.
+              <div className="-mx-3.5 overflow-x-auto">
+                <table className="w-full text-start border-collapse">
+                  <thead>
+                    <tr className="text-[#94a3b8] text-[9.5px] font-sans font-bold uppercase tracking-[0.05em] bg-[#F9F9F6] border-b border-[#f1f5f9]">
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColDate')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColTicket')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColPassenger')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColRoute')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColSeats')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.bookedByLabel')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColPayment')}</th>
+                      <th className="p-2.5 text-start whitespace-nowrap">{t('mv.ledgerColStatus')}</th>
+                      <th className="p-2.5 text-end whitespace-nowrap">{t('mv.ledgerColAmount')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-sans text-[12px]">
+                    {ledger.map((row) => {
+                      const isCancelled = row.status === 'cancelled'
+                      const isNoShow = row.status === 'no_show'
+                      return (
+                        <tr key={row.id} className="border-t border-[#f1f5f9]">
+                          <td className="p-2.5 whitespace-nowrap ltr-num text-[#94a3b8]">{row.created_at.slice(0, 10)}</td>
+                          <td className="p-2.5 whitespace-nowrap ltr-num">{row.ticket_no ?? '—'}</td>
+                          <td className="p-2.5 whitespace-nowrap">
+                            {row.passenger_name}
+                            {row.passenger_mobile && <span className="text-[#94a3b8] ltr-num"> · {row.passenger_mobile}</span>}
+                          </td>
+                          <td className="p-2.5 whitespace-nowrap">
+                            {row.origin} → {row.destination}{row.return_leg_of && <span className="text-[#94a3b8]"> · {t('mv.returnLegTag')}</span>}
+                          </td>
+                          <td className="p-2.5 whitespace-nowrap ltr-num">{row.seats}{row.seat_numbers?.length ? ` (#${row.seat_numbers.join(', ')})` : ''}</td>
+                          <td className="p-2.5 whitespace-nowrap">{row.booked_by_name ?? '—'}</td>
+                          <td className="p-2.5 whitespace-nowrap">{t(`pp.method.${row.payment_method}`, row.payment_method)}</td>
+                          <td className="p-2.5 whitespace-nowrap">
+                            {isCancelled ? <FleetStatusPill tone="red">{t('mv.statusFilterCancelledOption')}</FleetStatusPill>
+                              : isNoShow ? <FleetStatusPill tone="red">{t('mv.noShowLabel')}</FleetStatusPill>
+                              : <FleetStatusPill tone="green">{t('mv.statusFilterConfirmedOption')}</FleetStatusPill>}
+                          </td>
+                          <td className="p-2.5 whitespace-nowrap text-end font-bold text-[#166534] ltr-num">₨{fmt(row.amount_pkr)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FleetPanelBody>
+        )}
+      </FleetPanel>
+
       {showStopPicker && selectedRoute && (
         <TerminalStopPicker stops={routeStops} value={boardStopId} onChange={setBoardStopId} originLabel={selectedRoute.origin} onClose={() => setShowStopPicker(false)} />
       )}
@@ -1665,10 +1775,20 @@ export default function FleetBookingsPage() {
           <div className="bg-white rounded-2xl max-w-[460px] w-full max-h-[85vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div ref={ticketRef}><ManualTicketDocument data={printedTicket} /></div>
             <div className="flex flex-col gap-2 p-4 pt-0">
+              {/* Real bug caught live, 2026-12-26: three flex-1 buttons
+                  shared one row -- "Send via WhatsApp" and "Print
+                  Ticket" are both long enough in Urdu that neither fit
+                  on one line at this modal's width, wrapping to two
+                  rows and making every button a different height.
+                  Print is the one actually needed every single time
+                  (a ticket is reprinted far more than it's emailed or
+                  WhatsApp'd), so it gets its own full-width row; Email
+                  and WhatsApp -- now just two items instead of three --
+                  get enough room each to stay on one line. */}
+              <button onClick={printTicket} className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer">
+                <Printer size={14} /> {t('mv.printTicketBtn')}
+              </button>
               <div className="flex gap-2">
-                <button onClick={printTicket} className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer">
-                  <Printer size={14} /> {t('mv.printTicketBtn')}
-                </button>
                 {printedTicket.passengerMobile && (
                   <button onClick={() => sendTicketWhatsapp(printedTicket)} className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#166534] text-[#166534] font-sans text-[12.5px] font-bold cursor-pointer">
                     <MessageCircle size={14} /> {t('mv.sendWhatsappBtn')}

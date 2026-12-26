@@ -7,7 +7,6 @@
 
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { DocumentHeader } from '@/components/admin/DocumentHeader'
 import { DocumentFooter } from '@/components/admin/DocumentFooter'
 import { fetchBrandingSettings } from '@/lib/branding'
 import { dt, type Lang } from '@/lib/docTranslations'
@@ -123,7 +122,18 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
 
   return (
     <div className="p-5 max-w-[420px] mx-auto bg-white text-[#1e293b]" dir={lang === 'ur' ? 'rtl' : 'ltr'} style={lang === 'ur' ? { fontFamily: 'var(--font-urdu), serif' } : undefined}>
-      <DocumentHeader title={dt(lang, 'ticketTitle')} subtitle={data.serviceCode ?? undefined} lang={lang} />
+      {/* Real bug caught live, 2026-12-26: this used DocumentHeader, a
+          shared component built for the platform committee's own
+          documents (bills, receipts, reports) -- it fetches and shows
+          the COMMITTEE's own name/logo, unrelated to the fleet whose
+          bus this ticket is actually for. The fleet's own identity
+          already renders in the block just below (serviceName/
+          serviceNameUr/logoUrl), so this is a plain document title,
+          not a branded header. */}
+      <div className="text-center mb-3 pb-3 border-b border-[#e5e2d0]">
+        <p className="font-sans text-[15px] font-bold">{dt(lang, 'ticketTitle')}</p>
+        {data.serviceCode && <p className="font-sans text-[12px] text-[#64748b] mt-0.5">{data.serviceCode}</p>}
+      </div>
 
       {(data.serviceName || data.serviceNameUr) && (
         <div className="flex items-center gap-2 mb-3 pb-2 border-b border-dashed border-[#e5e2d0]">
