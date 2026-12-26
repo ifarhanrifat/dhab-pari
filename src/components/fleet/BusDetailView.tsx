@@ -13,20 +13,25 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Bus, Camera, Fuel, Gauge, History, Phone, Receipt, User, Wallet, Wrench } from 'lucide-react'
+import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { MultiImageUpload } from '@/components/admin/MultiImageUpload'
+import { BusPhotoManager, type BusPhoto } from '@/components/fleet/BusPhotoManager'
 import type { MapPin } from '@/components/shared/LeafletMap'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
+
+const FEATURE_KEYS = ['reading_light', 'cctv', 'curtains', 'blanket', 'water_bottle', 'entertainment_screen', 'music_system', 'first_aid_kit']
 
 interface BusDetail {
   vehicle: {
     id: string; vehicle_number: string | null; vehicle_type: string; model: string | null; color: string | null
     total_seats: number | null; has_ac: boolean | null; is_sleeper: boolean | null; is_electric: boolean | null
-    owner_name: string; owner_mobile: string | null; photo_urls: string[]; fleet_id: string; fleet_name: string
+    has_charging: boolean | null; has_wifi: boolean | null; has_toilet: boolean | null; seat_layout: string | null; other_features: string[]
+    owner_name: string; owner_mobile: string | null; fleet_id: string; fleet_name: string
   }
+  photos: BusPhoto[]
   route: { id: string; origin: string; destination: string; departure_time: string | null; is_active: boolean } | null
   today: { state: string; delay_minutes: number | null; not_run: boolean; not_run_reason: string | null; started_at: string | null; ended_at: string | null } | null
   live_position: { lat: number; lng: number; updated_at: string } | null
@@ -52,21 +57,40 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
   const [detail, setDetail] = useState<BusDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [savingPhotos, setSavingPhotos] = useState(false)
+  const [editingAmenities, setEditingAmenities] = useState(false)
+  const [savingAmenities, setSavingAmenities] = useState(false)
+  const [amenityForm, setAmenityForm] = useState({ has_ac: false, has_charging: false, has_wifi: false, has_toilet: false, is_sleeper: false, seat_layout: '', other_features: [] as string[] })
 
   const load = async () => {
     const { data, error: err } = await supabase.rpc('fleet_bus_detail', { p_vehicle_id: vehicleId })
     if (err) { setError(err.message); setLoading(false); return }
-    setDetail(data as BusDetail)
+    const d = data as BusDetail
+    setDetail(d)
+    setAmenityForm({
+      has_ac: !!d.vehicle.has_ac, has_charging: !!d.vehicle.has_charging, has_wifi: !!d.vehicle.has_wifi,
+      has_toilet: !!d.vehicle.has_toilet, is_sleeper: !!d.vehicle.is_sleeper,
+      seat_layout: d.vehicle.seat_layout ?? '', other_features: d.vehicle.other_features ?? [],
+    })
     setLoading(false)
   }
   useEffect(() => { load() }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const savePhotos = async (urls: string[]) => {
-    setSavingPhotos(true)
-    await supabase.rpc('set_vehicle_photos', { p_vehicle_id: vehicleId, p_photo_urls: urls })
-    setDetail((d) => (d ? { ...d, vehicle: { ...d.vehicle, photo_urls: urls } } : d))
-    setSavingPhotos(false)
+  const saveAmenities = async () => {
+    setSavingAmenities(true)
+    const { error: err } = await supabase.rpc('set_vehicle_amenities', {
+      p_vehicle_id: vehicleId, p_has_ac: amenityForm.has_ac, p_has_charging: amenityForm.has_charging,
+      p_has_wifi: amenityForm.has_wifi, p_has_toilet: amenityForm.has_toilet, p_is_sleeper: amenityForm.is_sleeper,
+      p_seat_layout: amenityForm.seat_layout || null, p_other_features: amenityForm.other_features,
+    })
+    setSavingAmenities(false)
+    if (err) { toast.error(err.message); return }
+    toast.success(t('bd.amenitiesSaved'))
+    setEditingAmenities(false)
+    await load()
+  }
+
+  const toggleFeature = (key: string) => {
+    setAmenityForm((f) => ({ ...f, other_features: f.other_features.includes(key) ? f.other_features.filter((k) => k !== key) : [...f.other_features, key] }))
   }
 
   if (loading) return <div className="text-center py-12"><LoadingDots /></div>
@@ -74,7 +98,7 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
     return <div className="bg-white rounded-lg border border-dp-outline-variant p-8 text-center"><p className="font-sans text-[14px] text-dp-on-surface-variant">{error ?? t('bd.notFound')}</p></div>
   }
 
-  const { vehicle: v, route, today, live_position, driver, documents, trip_history, fuel_log, repairs, income } = detail
+  const { vehicle: v, photos, route, today, live_position, driver, documents, trip_history, fuel_log, repairs, income } = detail
   const mapPins: MapPin[] = live_position ? [{ lat: live_position.lat, lng: live_position.lng, emoji: '🚌', color: '#166534' }] : []
 
   return (
@@ -92,29 +116,72 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
       {/* Photos */}
       <section className="mb-5">
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><Camera size={13} /> {t('bd.photosHeading')}</h2>
-        {canEdit ? (
-          <MultiImageUpload bucket="images" onUpload={savePhotos} currentUrls={v.photo_urls} label={t('bd.photosHeading')} max={8} />
-        ) : v.photo_urls.length === 0 ? (
-          <p className="font-sans text-[13px] text-dp-on-surface-variant">{t('bd.noPhotos')}</p>
-        ) : (
-          <div className="grid grid-cols-3 gap-2">
-            {v.photo_urls.map((url, i) => (
-              <img key={i} src={url} alt="" className="aspect-square object-cover rounded-lg border border-dp-outline-variant" />
-            ))}
-          </div>
-        )}
-        {savingPhotos && <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1">{t('bd.savingPhotos')}</p>}
+        <BusPhotoManager vehicleId={vehicleId} photos={photos} canEdit={canEdit} onChange={(p) => setDetail((d) => (d ? { ...d, photos: p } : d))} />
       </section>
 
       {/* Seats / amenities */}
       <section className="mb-5 bg-white border border-dp-outline-variant rounded-xl p-3.5">
-        <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><Gauge size={13} /> {t('bd.amenitiesHeading')}</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t('bd.seatsLabel')}</span>}
-          {v.has_ac && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.acLabel')}</span>}
-          {v.is_sleeper && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.sleeperLabel')}</span>}
-          {v.is_electric && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.electricLabel')}</span>}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant flex items-center gap-1.5"><Gauge size={13} /> {t('bd.amenitiesHeading')}</h2>
+          {canEdit && !editingAmenities && (
+            <button type="button" onClick={() => setEditingAmenities(true)} className="font-sans text-[11.5px] font-bold text-dp-secondary">{t('bd.editAmenitiesBtn')}</button>
+          )}
         </div>
+
+        {!editingAmenities ? (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t('bd.seatsLabel')}</span>}
+              {v.seat_layout && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.seat_layout}</span>}
+              {v.has_ac && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.acLabel')}</span>}
+              {v.is_sleeper && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.sleeperLabel')}</span>}
+              {v.is_electric && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.electricLabel')}</span>}
+              {v.has_charging && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.chargingLabel')}</span>}
+              {v.has_wifi && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.wifiLabel')}</span>}
+              {v.has_toilet && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.toiletLabel')}</span>}
+            </div>
+            {v.other_features.length > 0 && (
+              <div className="mt-2.5 pt-2.5 border-t border-dp-outline-variant">
+                <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-1.5">{t('bd.otherFeaturesHeading')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {v.other_features.map((f) => (
+                    <span key={f} className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.feature.' + f)}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {([['has_ac', 'bd.acLabel'], ['is_sleeper', 'bd.sleeperLabel'], ['has_charging', 'bd.chargingLabel'], ['has_wifi', 'bd.wifiLabel'], ['has_toilet', 'bd.toiletLabel']] as const).map(([key, labelKey]) => (
+                <label key={key} className="flex items-center gap-1.5 font-sans text-[12.5px] text-dp-on-surface">
+                  <input type="checkbox" checked={amenityForm[key]} onChange={(e) => setAmenityForm((f) => ({ ...f, [key]: e.target.checked }))} className="accent-dp-secondary" /> {t(labelKey)}
+                </label>
+              ))}
+            </div>
+            <div>
+              <label className="font-sans text-[11px] font-bold text-dp-on-surface-variant block mb-1">{t('bd.seatLayoutLabel')}</label>
+              <input value={amenityForm.seat_layout} onChange={(e) => setAmenityForm((f) => ({ ...f, seat_layout: e.target.value }))} placeholder={t('bd.seatLayoutPlaceholder')}
+                className="w-full px-3 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[13px]" />
+            </div>
+            <div>
+              <p className="font-sans text-[11px] font-bold text-dp-on-surface-variant mb-1.5">{t('bd.otherFeaturesHeading')}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {FEATURE_KEYS.map((key) => (
+                  <label key={key} className="flex items-center gap-1.5 font-sans text-[12.5px] text-dp-on-surface">
+                    <input type="checkbox" checked={amenityForm.other_features.includes(key)} onChange={() => toggleFeature(key)} className="accent-dp-secondary" /> {t('bd.feature.' + key)}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button type="button" onClick={saveAmenities} disabled={savingAmenities}
+                className="px-3.5 py-1.5 rounded-lg bg-dp-secondary text-white font-sans text-[12.5px] font-bold disabled:opacity-60">{t('bd.saveAmenitiesBtn')}</button>
+              <button type="button" onClick={() => setEditingAmenities(false)} className="px-3.5 py-1.5 rounded-lg bg-dp-surface-container-low text-dp-on-surface-variant font-sans text-[12.5px] font-bold">{t('bd.cancelBtn')}</button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Today's trip + live position */}

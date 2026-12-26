@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
 import { AdminHeader } from '@/components/layout/AdminHeader'
 import { NotificationBell } from '@/components/layout/NotificationBell'
@@ -13,6 +14,15 @@ export default function AdminDashboardLayout({
   children: React.ReactNode
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const pathname = usePathname()
+  // Dec-26 relayed order, Part 3: /admin/transport moved in from its own
+  // standalone route (outside this shell entirely, like /portal/drive
+  // was) to get AdminSidebar like every other admin screen. It keeps its
+  // own TransportShell chrome (own top bar, own nav) -- same reasoning
+  // as portal's isMobility check (see (dashboard)/layout.tsx under
+  // /portal) -- so AdminHeader/AnnouncementBar must stay suppressed here
+  // or an admin sees two stacked top bars.
+  const isTransport = pathname.startsWith('/admin/transport')
 
   return (
     <div className="admin-shell flex min-h-screen bg-[#F5F8F6]">
@@ -38,14 +48,16 @@ export default function AdminDashboardLayout({
             primary on the strip matches AdminHeader's own color (and the
             status bar's theme-color tint) instead of leaving a mismatched
             gap. */}
-        <div className="sticky top-0 z-40 bg-dp-primary" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-          {/* Real ask, 2026-10-01: "make it appear on the portal account and
-              admin account as well" — same two-tier belt the public site and
-              portal already show. */}
-          <AnnouncementBar source="admin" />
-          <AdminHeader onMenuToggle={() => setMobileOpen(true)} />
-        </div>
-        <main className="p-6 md:p-10 max-w-[1400px] print:p-0 print:max-w-none">{children}</main>
+        {!isTransport && (
+          <div className="sticky top-0 z-40 bg-dp-primary" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+            {/* Real ask, 2026-10-01: "make it appear on the portal account and
+                admin account as well" — same two-tier belt the public site and
+                portal already show. */}
+            <AnnouncementBar source="admin" />
+            <AdminHeader onMenuToggle={() => setMobileOpen(true)} />
+          </div>
+        )}
+        <main className={isTransport ? '' : 'p-6 md:p-10 max-w-[1400px] print:p-0 print:max-w-none'}>{children}</main>
       </div>
     </div>
   )

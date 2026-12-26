@@ -181,10 +181,24 @@ export default function FleetChalanPage() {
         const { data: sched } = await supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: f.fleet_id })
         const rows = (sched ?? []) as { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; is_active: boolean; departure_time: string | null }[]
         const active = rows.filter((r) => r.is_active)
-        const opts: (RouteOption & { departure_time: string | null })[] = []
+        let opts: (RouteOption & { departure_time: string | null })[] = []
         for (const r of active) {
           const { data: vr } = await supabase.from('vehicle_routes').select('days_of_week, is_two_way').eq('id', r.route_id).single()
           opts.push({ route_id: r.route_id, origin: r.origin, destination: r.destination, owner_name: r.owner_name, vehicle_type: r.vehicle_type, vehicle_number: r.vehicle_number, vehicle_id: r.vehicle_id, days_of_week: vr?.days_of_week ?? [], is_two_way: !!vr?.is_two_way, departure_time: r.departure_time })
+        }
+        // Real ask, 2026-12-26: a terminal_staff member's vehicle picker
+        // here listed every bus in the whole fleet, including ones that
+        // never even stop at their own counter -- scoped to just the
+        // routes with a route_stops row at their counter, same table
+        // the P1b default-selection logic right below already reads.
+        // Not applied to accountant even though it may also carry a
+        // counter_id (migration 1204's own precedent: accountant gets
+        // fleet-wide access, only terminal_staff is counter-scoped), and
+        // not applied to owner/fleet_manager, who need the whole fleet.
+        if (staffCtx?.role === 'terminal_staff' && myCounter) {
+          const { data: myStops } = await supabase.from('route_stops').select('route_id').eq('counter_id', myCounter).in('route_id', opts.map((o) => o.route_id))
+          const myRouteIds = new Set((myStops ?? []).map((s: { route_id: string }) => s.route_id))
+          if (myRouteIds.size > 0) opts = opts.filter((o) => myRouteIds.has(o.route_id))
         }
         setRoutes(opts)
         // P1b, 2026-12-24: this used to always default to whichever route
@@ -192,17 +206,13 @@ export default function FleetChalanPage() {
         // on a bus that doesn't even stop at their own counter more
         // often than not. Prefers a route that actually serves their
         // counter, soonest-departing first; an owner/accountant (no
-        // counter) just gets the soonest-departing route overall.
+        // counter) just gets the soonest-departing route overall. opts
+        // is already counter-scoped for terminal_staff above, so this
+        // just needs the soonest departure within whatever opts holds.
         if (opts.length > 0) {
           const byDeparture = (a: { departure_time: string | null }, b: { departure_time: string | null }) =>
             (a.departure_time ?? '99:99').localeCompare(b.departure_time ?? '99:99')
-          let candidates = opts
-          if (myCounter) {
-            const { data: myStops } = await supabase.from('route_stops').select('route_id').eq('counter_id', myCounter).in('route_id', opts.map((o) => o.route_id))
-            const myRouteIds = new Set((myStops ?? []).map((s: { route_id: string }) => s.route_id))
-            if (myRouteIds.size > 0) candidates = opts.filter((o) => myRouteIds.has(o.route_id))
-          }
-          setRouteId([...candidates].sort(byDeparture)[0].route_id)
+          setRouteId([...opts].sort(byDeparture)[0].route_id)
         }
 
         const { data: ctrs } = await supabase.from('fleet_counters').select('id, name, city').eq('fleet_id', f.fleet_id)

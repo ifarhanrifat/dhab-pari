@@ -13,6 +13,7 @@
 // the group chat stay on the route's own page, one tap away.
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { Search, Clock, Users, ArrowRight, CalendarDays, Repeat, MapPinned, MapPin, ArrowRightLeft, X, Minus, Plus, Check, Pencil, Lock, Filter as FilterIcon, ChevronRight, Calendar as CalendarIcon, Users2 } from 'lucide-react'
@@ -28,7 +29,7 @@ import { OwnReturnLegSheet } from '@/components/mobility/OwnReturnLegSheet'
 import { friendlyError } from '@/lib/errors'
 
 interface VehicleLite {
-  owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
+  id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
   logo_url: string | null; fleet_id?: string | null
   fleets: { name: string; name_ur: string | null; logo_url: string | null; fleet_help_numbers: { phone: string; is_main: boolean }[] | null } | null
 }
@@ -136,6 +137,7 @@ export default function BusesPage() {
   const [booking, setBooking] = useState(false)
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [trips, setTrips] = useState<TripRow[]>([])
+  const [coverPhotoByVehicleId, setCoverPhotoByVehicleId] = useState<Map<string, string>>(new Map())
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [city, setCity] = useState<string | null>(null)
@@ -206,7 +208,7 @@ export default function BusesPage() {
     // migration 1203, just never applied to this, the actual public
     // booking page). vehicles!inner + a vehicles.is_active filter so the
     // parent route row drops out entirely instead of just nulling the embed.
-    const veh = 'vehicles!inner(owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
+    const veh = 'vehicles!inner(id, owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
     Promise.all([
       // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
       // for terminal_zone/stop_pair routes, which no real booking ever
@@ -224,6 +226,14 @@ export default function BusesPage() {
       if (fleetIds.length > 0) {
         const { data: fleetInfo } = await supabase.rpc('fleet_public_trip_card_info', { p_fleet_ids: fleetIds })
         for (const f of (fleetInfo ?? []) as FleetPublicInfo[]) fleetInfoById.set(f.fleet_id, f)
+      }
+      // Part 2 of the 2026-12-26 relayed order: cover photo on trip cards.
+      const vehicleIds = Array.from(new Set(
+        [...rawRoutes, ...rawTrips].map((row) => row.vehicles?.id).filter((id): id is string => !!id)
+      ))
+      if (vehicleIds.length > 0) {
+        const { data: coverPhotos } = await supabase.rpc('vehicle_cover_photos', { p_vehicle_ids: vehicleIds })
+        setCoverPhotoByVehicleId(new Map(Object.entries((coverPhotos ?? {}) as Record<string, string>)))
       }
       const serviceFor = (row: { vehicles: VehicleLite | null }) => {
         const info = row.vehicles?.fleet_id ? fleetInfoById.get(row.vehicles.fleet_id) : undefined
@@ -551,11 +561,26 @@ export default function BusesPage() {
   // or /portal/my-vehicle/vehicle for a standalone owner, built in 950)
   // — this card just never showed it. Falls back to the plain vehicle-
   // type emoji only when no photo has been uploaded yet.
-  const thumbnail = (logoUrl: string | null | undefined, vehicleType: string | undefined) => (
-    <span className="shrink-0 w-14 h-14 rounded-2xl bg-white border border-[#e5e7eb] flex items-center justify-center text-[28px] overflow-hidden">
-      {logoUrl ? <img src={logoUrl} alt="" className="w-full h-full object-cover" /> : emojiFor(vehicleType)}
-    </span>
-  )
+  // Part 2 of the 2026-12-26 relayed order: a bus's own cover photo (if
+  // the owner uploaded one) takes priority over the fleet logo, and the
+  // thumbnail becomes a tap target to the bus's public profile page --
+  // separate from the card's own tap target (which opens booking), so
+  // stopPropagation keeps the two from fighting each other.
+  const thumbnail = (logoUrl: string | null | undefined, vehicleType: string | undefined, vehicleId?: string) => {
+    const coverUrl = vehicleId ? coverPhotoByVehicleId.get(vehicleId) : undefined
+    const img = coverUrl ?? logoUrl
+    const body = (
+      <span className="shrink-0 w-14 h-14 rounded-2xl bg-white border border-[#e5e7eb] flex items-center justify-center text-[28px] overflow-hidden">
+        {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : emojiFor(vehicleType)}
+      </span>
+    )
+    if (!vehicleId) return body
+    return (
+      <Link href={`/portal/marketplace/buses/${vehicleId}`} onClick={(e) => e.stopPropagation()} className="shrink-0">
+        {body}
+      </Link>
+    )
+  }
   // Real bug reported live, 2026-11-26: browsing a recurring weekly
   // route (no single travel date yet — that's what the search form is
   // for) showed no schedule information at all after the day-of-week
@@ -603,7 +628,7 @@ export default function BusesPage() {
             {t('bus.departedBadge')}
           </span>
         )}
-        {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type)}
+        {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type, r.vehicles?.id)}
         <div className="min-w-0 flex-1">
           <p className="font-sans text-[14px] font-bold text-[#0f172a] flex items-center gap-1.5">
             <bdi className="truncate">{nm(r.origin, r.origin_ur)}</bdi>
@@ -667,7 +692,7 @@ export default function BusesPage() {
             {noTimeToday ? t('bus.noTimeTodayBadge') : t('bus.departedBadge')}
           </span>
         )}
-        {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type)}
+        {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type, r.vehicles?.id)}
         <div className="min-w-0 flex-1">
           <p className="font-sans text-[14px] font-bold text-[#0f172a] flex items-center gap-1.5">
             <bdi className="truncate">{nm(r.destination, r.destination_ur)}</bdi>
@@ -694,7 +719,7 @@ export default function BusesPage() {
   const renderTrip = (o: TripRow, legTab?: 'departure' | 'return', isBestChoice?: boolean) => (
     <div key={o.id} role="button" tabIndex={0} onClick={() => openTrip(o, legTab)} className="relative rounded-2xl bg-white border border-dashed border-[#94a3b8] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer">
       {isBestChoice && bestChoiceRibbon}
-      {thumbnail(o.service_logo_url, o.vehicles?.vehicle_type)}
+      {thumbnail(o.service_logo_url, o.vehicles?.vehicle_type, o.vehicles?.id)}
       <div className="min-w-0 flex-1">
         <p className="font-sans text-[10.5px] font-bold text-[#7c3aed] flex items-center gap-1"><CalendarDays size={11} /> {t('bus.oneOffTrip')} · <span className="ltr-num">{o.travel_date}</span> · {timeLabel(o.departure_time_estimate)}</p>
         <p className="font-sans text-[14px] font-bold text-[#0f172a] truncate mt-0.5"><bdi>{nm(o.origin, o.origin_ur)}</bdi> <ArrowRight size={13} className="inline shrink-0 rtl:rotate-180 text-[#94a3b8]" /> <bdi>{nm(o.destination, o.destination_ur)}</bdi></p>

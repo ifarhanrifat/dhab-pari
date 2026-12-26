@@ -50,9 +50,22 @@ interface TransportShellProps {
   userName?: string
   onLogout: () => void
   children: React.ReactNode
+  // Dec-26 relayed order, Part 3: /admin/transport moved from its own
+  // standalone route into admin/(dashboard), which already has its own
+  // real nav (AdminSidebar) -- rendering this shell's own desktop aside/
+  // phone drawer/bottom nav on top of that would be a second, redundant
+  // navigation system stacked next to the first. embedded=true keeps the
+  // .tr-shell token scope (page content below still reads var(--color-
+  // tr-*)) and the page's own TopBar, but skips every piece of this
+  // shell's OWN chrome; no TransportDrawerContext means TransportTopBar's
+  // hamburger correctly renders nothing (useTransportDrawer() returns
+  // null), since AdminSidebar's own hamburger already covers mobile nav.
+  // transport-preview (the design-system reference page) is NOT this and
+  // keeps the full standalone shell.
+  embedded?: boolean
 }
 
-export function TransportShell({ navItems, roleLabel, userName, onLogout, children }: TransportShellProps) {
+export function TransportShell({ navItems, roleLabel, userName, onLogout, children, embedded }: TransportShellProps) {
   const { isUrdu, t } = useLocale()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -96,6 +109,14 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
       <span className="font-sans tr-text-body font-bold truncate" style={{ color: 'var(--color-tr-text)' }}>{SITE.nameUrdu}</span>
     </div>
   )
+
+  if (embedded) {
+    return (
+      <div className="tr-shell" dir={dir} style={{ background: 'var(--color-tr-page-bg)' }}>
+        {children}
+      </div>
+    )
+  }
 
   return (
     <div className="tr-shell min-h-screen" dir={dir} style={{ background: 'var(--color-tr-page-bg)' }}>

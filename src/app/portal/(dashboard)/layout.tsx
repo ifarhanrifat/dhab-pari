@@ -64,6 +64,13 @@ function isMobilityRoute(pathname: string) {
   // my-vehicle above — same reason, suppress the generic PortalHeader/
   // AnnouncementBar here so the two chromes never stack.
   if (pathname.startsWith('/portal/fleet')) return true
+  // Dec-26 relayed order, Part 3: /portal/drive moved in from its own
+  // standalone route (outside this shell entirely) to get the sidebar
+  // every other role already has -- it keeps its own "tr-shell" Transport-
+  // design chrome (own top bar, own fixed bottom tab bar), same reasoning
+  // as my-vehicle/fleet above, so the generic PortalHeader must stay
+  // suppressed here too or the driver sees two stacked top bars.
+  if (pathname.startsWith('/portal/drive')) return true
   // 2026-11-24: the marketplace hub itself (no slug — bare /portal/
   // marketplace) moved into the (mobility) route group too, same reason
   // as every slug below: Next.js strips (mobility) from the URL, so

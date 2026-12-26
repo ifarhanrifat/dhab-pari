@@ -274,6 +274,7 @@ export default function FleetVehiclesPage() {
               <div className="flex items-center gap-1.5 mt-2">
                 <FleetStatusPill tone={DOC_TONE[docStateFor(v.id, docs)]}>{t(DOC_LABEL_KEY[docStateFor(v.id, docs)])}</FleetStatusPill>
                 <FleetStatusPill tone={AVAIL_TONE[availabilityFor(v.id, schedule, openMaintenance)]}>{t(AVAIL_LABEL_KEY[availabilityFor(v.id, schedule, openMaintenance)])}</FleetStatusPill>
+                <Link href={`/portal/fleet/bus/${v.id}`} className="ms-auto font-sans text-[11px] font-bold text-dp-secondary">{t('mv.viewBusPageLink')}</Link>
               </div>
               {drivers.length > 0 && (
                 canAdminister ? (

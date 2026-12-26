@@ -27,7 +27,7 @@ import {
   Bus, MapPin, Wallet, Plus, Minus, Clock, LogIn, LogOut, CheckCircle2, UserX, ClipboardCheck,
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
-  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X,
+  ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X, Menu,
   Wrench, Car, FileText, Info, ShieldCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -37,6 +37,7 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { usePortalMobileNavToggle } from '@/components/portal/PortalMobileNavContext'
 import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
 import { formatUrduDateShort, formatTime12, formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
@@ -261,6 +262,13 @@ function DriveOperationsPageInner() {
   // otherwise land on whichever one happens to load first.
   const requestedRouteId = useSearchParams().get('route')
   const { t, isUrdu, setLocale } = useLocale()
+  // Dec-26 relayed order, Part 3: this page moved into the (dashboard)
+  // shell but keeps its own top bar (isMobility suppresses the generic
+  // PortalHeader) -- same gap my-vehicle's MobilityHeader already hit
+  // and fixed the same way: PortalSidebar is hidden below md, so without
+  // its own hamburger a driver on a real phone would have no way to
+  // open it at all.
+  const openMobileNav = usePortalMobileNavToggle()
   // Design-brief fix (2026-12-23 recheck): route names were showing in
   // English even on the Urdu interface. vehicle_routes already carries
   // origin_ur/destination_ur (same bilingual-city convention the
@@ -1335,7 +1343,13 @@ function DriveOperationsPageInner() {
 
   return (
     <div
-      className="tr-shell flex flex-col gap-3 p-3 lg:w-full lg:max-w-[720px] lg:mx-auto"
+      // Dec-26 relayed order, Part 3: this page moved into the shared
+      // (dashboard) shell, whose <main> always carries its own
+      // p-4 sm:p-6 md:p-10 padding (unlike this page's own full-bleed
+      // "tr-shell" design, built to own the whole viewport). Same
+      // -m-4 sm:-m-6 md:-m-10 cancel-out my-vehicle/layout.tsx's Chrome
+      // already uses for exactly this reason.
+      className="tr-shell flex flex-col gap-3 p-3 lg:w-full lg:max-w-[720px] lg:mx-auto -m-4 sm:-m-6 md:-m-10"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
         // Reserve room for the fixed bottom nav below. Recheck, 2026-12-23:
@@ -1980,7 +1994,14 @@ function DriveOperationsPageInner() {
           than a real app's top bar. Same dp-primary token the public
           site's own BottomNav.tsx already uses, not a one-off hex. */}
       <div className="flex items-center justify-between gap-2 bg-dp-primary rounded-2xl px-3.5 py-3">
-        <h1 className="font-bold text-[20px] text-white flex items-center gap-2"><Bus size={19} /> {t('dr.appTitle')}</h1>
+        <div className="flex items-center gap-1.5 min-w-0">
+          {openMobileNav && (
+            <button type="button" onClick={openMobileNav} aria-label={t('g.toggleMenu')} className="md:hidden shrink-0 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer">
+              <Menu size={16} />
+            </button>
+          )}
+          <h1 className="font-bold text-[20px] text-white flex items-center gap-2 truncate"><Bus size={19} /> {t('dr.appTitle')}</h1>
+        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {/* SOS as a persistent top-bar button (design brief, step 1) --
               same setShowEmergency trigger the Quick Actions tile used to

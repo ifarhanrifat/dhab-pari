@@ -3,10 +3,18 @@
 // Job 8, 2026-12-24: the real admin Transport overview — same shared
 // design system proven on /admin/transport-preview with sample data
 // (TransportShell, KpiCard, NeedsAttentionPanel, ResponsiveTable), now
-// wired to real data. Deliberately outside admin/(dashboard) so it
-// renders TransportShell full-bleed instead of nested inside
-// AdminSidebar's own chrome — same reasoning as transport-preview's own
-// comment.
+// wired to real data.
+//
+// Dec-26 relayed order, Part 3: moved into admin/(dashboard) (this used
+// to live outside it, full-bleed with TransportShell's own nav, same
+// reasoning as transport-preview's own comment still describes) — a
+// real user, mid-use, hit this and the fleet owner's dashboard back to
+// back and couldn't tell which navigation was the real one. TransportShell
+// is now passed embedded, so it keeps the .tr-shell tokens and this
+// page's own TopBar but drops its own desktop aside/phone drawer/bottom
+// nav — AdminSidebar (from the dashboard layout) is the one real nav now.
+// transport-preview is untouched; it's sample data, not linked from
+// anywhere, kept as the design system's own reference page.
 //
 // Every number here comes from an existing RPC or a table this admin's
 // RLS already lets them read directly (admin_routes_not_started_today,
@@ -146,7 +154,7 @@ export default function AdminTransportOverviewPage() {
 
   if (loading || authorized === null) {
     return (
-      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout} embedded>
         <TransportTopBar title={t('ato.pageHeading')} />
         <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -160,7 +168,7 @@ export default function AdminTransportOverviewPage() {
 
   if (!authorized) {
     return (
-      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+      <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout} embedded>
         <TransportTopBar title={t('ato.pageHeading')} />
         <main className="p-4 md:p-6 max-w-[1100px] mx-auto" dir={isUrdu ? 'rtl' : 'ltr'}>
           <p className="font-sans tr-text-body text-center py-10" style={{ color: 'var(--color-tr-text-muted)' }}>{t('ato.notAuthorizedHint')}</p>
@@ -225,7 +233,7 @@ export default function AdminTransportOverviewPage() {
   ]
 
   return (
-    <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout}>
+    <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout} embedded>
       <TransportTopBar title={t('ato.pageHeading')} />
       <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
         <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
