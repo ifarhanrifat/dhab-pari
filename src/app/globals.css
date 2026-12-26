@@ -315,23 +315,31 @@ html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
    at 13px, the tile-label/secondary-text range goes to 14px, and the
    main reading-text range joins the existing text-[14px] rule at 15px --
    so the page keeps real size contrast between a caption and a body
-   line instead of collapsing back to one size. */
-html[lang='ur'] .tr-shell .status-pill { font-size: 13px !important; }
-html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 17px !important; line-height: 1.6 !important; }
-html[lang='ur'] .tr-shell .text-\[14px\] { font-size: 15px !important; line-height: 1.95 !important; }
+   line instead of collapsing back to one size.
+
+   Retuned, 2026-12-26: real complaint this time was the opposite end --
+   /portal/fleet/departures (same .tr-shell, denser card-list layout
+   than /portal/drive) read as oversized next to the rest of the portal
+   once it inherited this table. Notching every tier down by ~1px and
+   tightening line-height to match -- still above the raw declared size
+   (so the original "too small to read" legibility floor holds), just
+   less aggressive than the 2026-12-23 tuning. */
+html[lang='ur'] .tr-shell .status-pill { font-size: 12px !important; }
+html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 16px !important; line-height: 1.55 !important; }
+html[lang='ur'] .tr-shell .text-\[14px\] { font-size: 14px !important; line-height: 1.8 !important; }
 html[lang='ur'] .tr-shell .text-\[8px\],
 html[lang='ur'] .tr-shell .text-\[8\.5px\],
 html[lang='ur'] .tr-shell .text-\[9px\],
 html[lang='ur'] .tr-shell .text-\[9\.5px\],
 html[lang='ur'] .tr-shell .text-\[10px\],
-html[lang='ur'] .tr-shell .text-\[10\.5px\] { font-size: 13px !important; line-height: 1.9 !important; }
+html[lang='ur'] .tr-shell .text-\[10\.5px\] { font-size: 12px !important; line-height: 1.75 !important; }
 html[lang='ur'] .tr-shell .text-\[11px\],
 html[lang='ur'] .tr-shell .text-\[11\.5px\],
 html[lang='ur'] .tr-shell .text-\[12px\],
-html[lang='ur'] .tr-shell .text-\[12\.5px\] { font-size: 14px !important; line-height: 1.9 !important; }
+html[lang='ur'] .tr-shell .text-\[12\.5px\] { font-size: 13px !important; line-height: 1.75 !important; }
 html[lang='ur'] .tr-shell .text-\[13px\],
 html[lang='ur'] .tr-shell .text-\[13\.5px\],
-html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 15px !important; line-height: 1.95 !important; }
+html[lang='ur'] .tr-shell .text-\[14\.5px\] { font-size: 14px !important; line-height: 1.8 !important; }
 
 :root {
   /* --- The Urdu interface font stack -------------------------------------
