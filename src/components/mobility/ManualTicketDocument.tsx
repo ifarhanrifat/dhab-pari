@@ -126,21 +126,24 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
           shared component built for the platform committee's own
           documents (bills, receipts, reports) -- it fetches and shows
           the COMMITTEE's own name/logo, unrelated to the fleet whose
-          bus this ticket is actually for. The fleet's own identity
-          already renders in the block just below (serviceName/
-          serviceNameUr/logoUrl), so this is a plain document title,
-          not a branded header. */}
-      <div className="text-center mb-3 pb-3 border-b border-[#e5e2d0]">
-        <p className="font-sans text-[15px] font-bold">{dt(lang, 'ticketTitle')}</p>
-        {data.serviceCode && <p className="font-sans text-[12px] text-[#64748b] mt-0.5">{data.serviceCode}</p>}
-      </div>
-
+          bus this ticket is actually for. The fleet's own identity is
+          the real letterhead here -- real feedback, 2026-12-27: it was
+          rendering as a small afterthought below a generic title; a
+          ticket should lead with whose bus it is, the way a real bus
+          company's printed ticket does, then the "Bus Ticket" label
+          underneath it as a plain subtitle. */}
       {(data.serviceName || data.serviceNameUr) && (
-        <div className="flex items-center gap-2 mb-3 pb-2 border-b border-dashed border-[#e5e2d0]">
-          {data.logoUrl && <img src={data.logoUrl} alt="" className="w-8 h-8 rounded object-cover shrink-0" />}
-          <p className="font-sans text-[13px] font-bold text-[#1e293b]"><bdi>{lang === 'ur' ? (data.serviceNameUr || data.serviceName) : (data.serviceName || data.serviceNameUr)}</bdi></p>
+        <div className="flex items-center gap-3 mb-2">
+          {data.logoUrl && <img src={data.logoUrl} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0 border border-[#e5e2d0]" />}
+          <div className="min-w-0">
+            <p className="font-sans text-[16px] font-bold text-[#1e293b] truncate"><bdi>{lang === 'ur' ? (data.serviceNameUr || data.serviceName) : (data.serviceName || data.serviceNameUr)}</bdi></p>
+            {data.serviceCode && <p className="font-sans text-[11px] text-[#64748b] ltr-num">{data.serviceCode}</p>}
+          </div>
         </div>
       )}
+      <div className="text-center mb-3 pb-3 border-b border-[#e5e2d0]">
+        <p className="font-sans text-[11.5px] font-bold text-[#64748b] uppercase tracking-[0.08em]">{dt(lang, 'ticketTitle')}</p>
+      </div>
 
       {/* Shared passenger info — one passenger, both legs */}
       <div className="grid grid-cols-2 gap-2.5 text-[12.5px] mb-3">
@@ -173,10 +176,15 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             {data.pickupApprovalPending ? dt(lang, 'ticketPendingApproval') : dt(lang, 'ticketConfirmed')}
           </span>
         </div>
+        {/* Real feedback, 2026-12-27: "no indication like this from and
+            to destination" -- the route used to be buried as two small
+            grid cells among seven other fields. This is the one thing
+            a rider glances at the ticket to confirm. */}
+        <p className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
+          <bdi>{data.boardStopLabel ?? data.origin}</bdi> <span className="text-[#166534]">→</span> <bdi>{data.destination}</bdi>
+        </p>
         <div className="flex items-start justify-between gap-3">
           <div className="grid grid-cols-2 gap-2 text-[12px] flex-1">
-            <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'from')}</p><p className="font-semibold">{data.boardStopLabel ?? data.origin}</p></div>
-            <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'to')}</p><p className="font-semibold">{data.destination}</p></div>
             {/* Item 8, 2026-12-24: departureTime used to print the raw
                 "HH:MM:SS" db value straight through, seconds and all.
                 travelDate itself stays in English/ISO form -- dates are
@@ -203,10 +211,11 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
       {data.returnLeg && (
         <div className="mb-3 p-3 rounded-lg border-2 border-[#1d4ed8] bg-[#EFF6FF]">
           <p className="font-sans text-[10px] font-bold uppercase tracking-[0.08em] text-[#1d4ed8] mb-2">{dt(lang, 'ticketReturn')} · #{data.returnLeg.ticketNo}</p>
+          <p className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
+            <bdi>{data.returnLeg.origin}</bdi> <span className="text-[#1d4ed8]">→</span> <bdi>{data.returnLeg.destination}</bdi>
+          </p>
           <div className="flex items-start justify-between gap-3">
             <div className="grid grid-cols-2 gap-2 text-[12px] flex-1">
-              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'from')}</p><p className="font-semibold">{data.returnLeg.origin}</p></div>
-              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'to')}</p><p className="font-semibold">{data.returnLeg.destination}</p></div>
               <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketTravelDate')}</p><p className="font-semibold ltr-num">{data.returnLeg.travelDate}{data.returnLeg.departureTime ? ` · ${formatUrduTime12(data.returnLeg.departureTime)}` : ''}</p></div>
               <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketSeats')}</p><p className="font-semibold ltr-num">{data.returnLeg.seats}{data.returnLeg.seatNumbers?.length ? ` (#${data.returnLeg.seatNumbers.join(', ')})` : ''}</p></div>
               {data.returnLeg.amountPkr != null && (

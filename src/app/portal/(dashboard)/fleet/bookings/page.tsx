@@ -11,7 +11,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell } from 'lucide-react'
+import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell, ScanLine } from 'lucide-react'
+import { BarcodeScannerModal } from '@/components/shared/BarcodeScannerModal'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -249,6 +250,7 @@ export default function FleetBookingsPage() {
   // today's bookings" with zero query typed.
   const [searchDate, setSearchDate] = useState(today())
   const [searchQuery, setSearchQuery] = useState('')
+  const [showScanner, setShowScanner] = useState(false)
   // 2026-11-18: real gap from the button-by-button audit — the RPC
   // used to hard-filter to confirmed(+announced) bookings only, so a
   // cancelled or pending one could never be found or reviewed here at
@@ -508,6 +510,25 @@ export default function FleetBookingsPage() {
   }
 
   useEffect(() => { if (fleetId) runSearch() }, [fleetId, searchDate, statusFilter, tripOnly, routeId, monthMode, monthModeCounterId, monthModeAllTime]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 2026-12-27: real ask — the QR already printed on every ticket (874)
+  // encoded the ticket number but nothing ever read it back; checking a
+  // rider in meant typing the number out by hand. BarcodeScannerModal
+  // (built for the shop portal's barcode lookups) already does exactly
+  // this camera-decode loop, so this just feeds its result into the
+  // existing search instead of a new lookup path. Clearing the other
+  // filters (not just setting the query) is deliberate: a scanned
+  // ticket number is an exact, unambiguous match, and the same stale-
+  // date-filter trap that once hid a real JazzCash booking from a name
+  // search would just as easily hide it from a scan.
+  const handleScan = (code: string) => {
+    setShowScanner(false)
+    setSearchQuery(code)
+    setSearchDate('')
+    setStatusFilter('all')
+    setMonthMode(false)
+    setTripOnly(false)
+  }
 
   // Real bug fixed, 2026-11-12: rescheduling used to carry the booking's
   // old seat numbers straight onto the new date with no visibility into
@@ -1486,7 +1507,12 @@ export default function FleetBookingsPage() {
           <button onClick={runSearch} disabled={searching} className="px-3 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
             {searching ? t('action.loading') : t('mv.searchBtn')}
           </button>
+          <button type="button" onClick={() => setShowScanner(true)} title={t('mv.scanTicketQrBtn')}
+            className="px-3 py-2 rounded-lg border border-[#e5e2d0] text-[#166534] cursor-pointer">
+            <ScanLine size={16} />
+          </button>
         </div>
+        {showScanner && <BarcodeScannerModal onDetected={handleScan} onClose={() => setShowScanner(false)} />}
 
         {found.length === 0 ? (
           <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noBookingsFoundHint')}</p>
