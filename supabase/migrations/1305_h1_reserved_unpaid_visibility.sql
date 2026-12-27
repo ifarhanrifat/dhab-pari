@@ -565,3 +565,73 @@ BEGIN
   );
 END;
 $$;
+
+-- H8, overnight order Dec 28: "0/4 stops" showed with only 3 stops
+-- actually listed. route_stops has carried an explicit stop_order=0
+-- bookend row for the route's own origin since before this COUNT(*)+1
+-- was written (chalan/page.tsx's own 5.9/Dec-24-review S7 comment
+-- confirms route_stops "always carries the origin itself as a
+-- stop_order=0 bookend row" and filters it out of sequencedStops for
+-- exactly that reason) -- COUNT(*) already counts that bookend row,
+-- so the +1 double-counted the origin, always reporting one more
+-- total stop than this route actually has.
+CREATE OR REPLACE FUNCTION route_master_trip_challan(p_route_id uuid, p_travel_date date, p_direction varchar DEFAULT 'outbound') RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_route vehicle_routes%ROWTYPE; v_run route_runs%ROWTYPE;
+  v_revenue decimal; v_expenses decimal; v_advances decimal; v_handovers decimal;
+  v_result jsonb;
+BEGIN
+  SELECT * INTO v_route FROM vehicle_routes WHERE id = p_route_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Route not found.' USING ERRCODE = 'P0001'; END IF;
+  IF NOT can_manage_vehicle(v_route.vehicle_id) THEN RAISE EXCEPTION 'You do not manage this route.' USING ERRCODE = 'P0001'; END IF;
+
+  SELECT * INTO v_run FROM route_runs WHERE route_id = p_route_id AND direction = p_direction
+    AND (started_at AT TIME ZONE 'Asia/Karachi')::date = p_travel_date ORDER BY started_at DESC LIMIT 1;
+
+  SELECT
+    COALESCE((SELECT SUM(total_amount_pkr) FROM manual_ride_bookings
+      WHERE route_id = p_route_id AND travel_date = p_travel_date AND direction = p_direction AND status IN ('confirmed', 'no_show')), 0)
+    + COALESCE((SELECT SUM(total_amount_pkr) FROM ride_bookings
+      WHERE route_id = p_route_id AND travel_date = p_travel_date AND direction = p_direction AND status IN ('announced', 'confirmed') AND NOT is_mid_route_catch), 0)
+  INTO v_revenue;
+
+  SELECT COALESCE(SUM(amount_pkr), 0) INTO v_expenses FROM vehicle_expenses WHERE route_run_id = v_run.id;
+  SELECT COALESCE(SUM(driver_advance_pkr), 0) INTO v_advances FROM route_stop_challans WHERE route_id = p_route_id AND travel_date = p_travel_date AND direction = p_direction;
+  SELECT COALESCE(SUM(amount_pkr), 0) INTO v_handovers FROM route_driver_cash_handovers WHERE route_id = p_route_id AND travel_date = p_travel_date AND direction = p_direction AND status = 'confirmed';
+
+  SELECT jsonb_build_object(
+    'route_id', p_route_id, 'travel_date', p_travel_date, 'direction', p_direction,
+    'origin', v_route.origin, 'destination', v_route.destination,
+    'run_started_at', v_run.started_at, 'run_ended_at', v_run.ended_at,
+    'stop_challans', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'id', sc.id, 'stop_id', sc.stop_id, 'stop_label', rs.label, 'terminal_city', fc.city, 'terminal_name', fc.name,
+        'expected_count', sc.expected_count, 'boarded_count', sc.boarded_count, 'no_show_count', sc.no_show_count,
+        'cash_collected_pkr', sc.cash_collected_pkr, 'digital_collected_pkr', sc.digital_collected_pkr,
+        'driver_advance_pkr', sc.driver_advance_pkr, 'other_cash_pkr', sc.other_cash_pkr, 'note', sc.note, 'closed_at', sc.closed_at
+      ) ORDER BY COALESCE(rs.stop_order, -1)), '[]'::jsonb)
+      FROM route_stop_challans sc
+      LEFT JOIN route_stops rs ON rs.id = sc.stop_id
+      LEFT JOIN fleet_counters fc ON fc.id = rs.counter_id
+      WHERE sc.route_id = p_route_id AND sc.travel_date = p_travel_date AND sc.direction = p_direction
+    ),
+    'total_stops', (SELECT COUNT(*) FROM route_stops WHERE route_id = p_route_id),
+    'closed_stops', (SELECT COUNT(*) FROM route_stop_challans WHERE route_id = p_route_id AND travel_date = p_travel_date AND direction = p_direction),
+    'revenue_pkr', v_revenue,
+    'expenses_pkr', v_expenses,
+    'driver_advances_pkr', v_advances,
+    'driver_handovers_pkr', v_handovers,
+    'driver_cash_float_pkr', v_advances - v_handovers,
+    'net_result_pkr', v_revenue - v_expenses,
+    'handovers', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object('id', h.id, 'amount_pkr', h.amount_pkr, 'received_by_counter_id', h.received_by_counter_id,
+        'counter_city', fc.city, 'note', h.note, 'status', h.status, 'created_at', h.created_at) ORDER BY h.created_at), '[]'::jsonb)
+      FROM route_driver_cash_handovers h LEFT JOIN fleet_counters fc ON fc.id = h.received_by_counter_id
+      WHERE h.route_id = p_route_id AND h.travel_date = p_travel_date AND h.direction = p_direction
+    )
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;

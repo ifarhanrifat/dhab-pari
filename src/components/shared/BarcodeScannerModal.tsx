@@ -31,6 +31,12 @@ export function BarcodeScannerModal({ onDetected, onClose }: { onDetected: (code
   const videoRef = useRef<HTMLVideoElement>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // H8, overnight order Dec 28: sk.barcodeCameraUnavailable already
+  // says "type the barcode by hand instead" (and barcodeCameraDenied
+  // always has that same option too, once a driver walks over to
+  // settings and back) -- there was never actually a box to type it
+  // into, just the sentence saying one existed.
+  const [manualCode, setManualCode] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -89,7 +95,17 @@ export function BarcodeScannerModal({ onDetected, onClose }: { onDetected: (code
       </div>
       <div className="flex-1 relative flex items-center justify-center overflow-hidden">
         {error ? (
-          <p className="text-white/90 font-sans text-[13px] text-center px-8">{error}</p>
+          <div className="flex flex-col items-center gap-3 px-8 w-full max-w-[320px]">
+            <p className="text-white/90 font-sans text-[13px] text-center">{error}</p>
+            <form onSubmit={(e) => { e.preventDefault(); if (manualCode.trim()) onDetected(manualCode.trim()) }} className="w-full flex flex-col gap-2">
+              <input autoFocus value={manualCode} onChange={(e) => setManualCode(e.target.value)}
+                placeholder={t('sk.barcodeManualPlaceholder')}
+                className="w-full px-3 py-2.5 rounded-lg font-sans text-[14px] bg-white/10 border border-white/30 text-white placeholder:text-white/50 ltr-num" />
+              <button type="submit" disabled={!manualCode.trim()} className="w-full py-2.5 rounded-lg font-sans text-[13px] font-bold bg-white text-black disabled:opacity-40 cursor-pointer">
+                {t('sk.barcodeManualSubmitBtn')}
+              </button>
+            </form>
+          </div>
         ) : (
           <>
             <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />

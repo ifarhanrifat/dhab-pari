@@ -46,6 +46,12 @@ export default function FleetTerminalSchedulePage() {
   // P4a, 2026-12-24: terminals used to sort plain A-Z (Peshawar — this
   // staff's own terminal — turning up 6th). Own terminal pinned first.
   const [myTerminalKey, setMyTerminalKey] = useState<string | null>(null)
+  // H8, overnight order Dec 28: pinning first still listed every other
+  // terminal below it -- a terminal_staff member (locked to one
+  // counter everywhere else in this app, same as chalan/page.tsx's
+  // own isLockedToOwnTerminal) saw the whole fleet's schedule instead
+  // of just their own stop.
+  const [isLockedToOwnTerminal, setIsLockedToOwnTerminal] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -53,13 +59,16 @@ export default function FleetTerminalSchedulePage() {
       const { data: mine } = await supabase.rpc('my_managed_fleet')
       const f = mine as { fleet_id: string } | null
       if (f) {
-        const [{ data }, { data: counterData }] = await Promise.all([
+        const [{ data }, { data: counterData }, { data: ctx }] = await Promise.all([
           supabase.rpc('fleet_terminal_schedule', { p_fleet_id: f.fleet_id }),
           supabase.rpc('my_counter'),
+          supabase.rpc('my_fleet_staff_context', { p_fleet_id: f.fleet_id }),
         ])
         setRows((data ?? []) as ScheduleRow[])
         const myCounter = counterData as { city: string; name: string | null } | null
         setMyTerminalKey(myCounter ? `${myCounter.city}|${myCounter.name ?? ''}` : null)
+        const staffCtx = ctx as { role: string | null } | null
+        setIsLockedToOwnTerminal(staffCtx?.role === 'terminal_staff' && !!myCounter)
       }
       setLoading(false)
     }
@@ -74,11 +83,12 @@ export default function FleetTerminalSchedulePage() {
     || r.terminal_city.toLowerCase().includes(q) || (r.terminal_name ?? '').toLowerCase().includes(q)
     || r.origin.toLowerCase().includes(q) || r.destination.toLowerCase().includes(q))
 
-  const terminalKeys = Array.from(new Set(filtered.map((r) => `${r.terminal_city}|${r.terminal_name ?? ''}`))).sort((a, b) => {
+  const allTerminalKeys = Array.from(new Set(filtered.map((r) => `${r.terminal_city}|${r.terminal_name ?? ''}`))).sort((a, b) => {
     if (a === myTerminalKey) return -1
     if (b === myTerminalKey) return 1
     return a.localeCompare(b)
   })
+  const terminalKeys = isLockedToOwnTerminal && myTerminalKey ? allTerminalKeys.filter((k) => k === myTerminalKey) : allTerminalKeys
 
   return (
     <div className="flex flex-col gap-3">

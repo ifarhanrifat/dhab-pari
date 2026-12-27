@@ -347,8 +347,17 @@ export default function FleetChalanPage() {
   // own origin) -- without this filter it showed up a second time
   // right under the synthetic "Origin · Peshawar" entry below.
   const sequencedStops = (direction === 'return' ? [...stops].reverse() : stops).filter((s) => s.stop_order !== 0)
+  // H8, overnight order Dec 28: this always hardcoded the origin
+  // option's counterId to null, so a terminal_staff member actually
+  // stationed at the route's own origin counter could never match it
+  // in visibleStopOptions' filter below -- they saw 0 stops at all
+  // ("this route doesn't pass through your terminal") despite being
+  // right at its first stop. The real origin counter_id already
+  // exists on the stop_order=0 row filtered out of sequencedStops
+  // just above -- pull it from there instead of hardcoding it away.
+  const originStopRow = stops.find((s) => s.stop_order === 0)
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
-    { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: null },
+    { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: originStopRow?.counter_id ?? null },
     ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label, counterId: s.counter_id })),
   ]
   const visibleStopOptions = isLockedToOwnTerminal
@@ -818,6 +827,26 @@ export default function FleetChalanPage() {
                     <FleetStat label={t('mv.driverCashFloatLabel')} value={`₨${fmt(masterChallan.driver_cash_float_pkr)}`} valueClassName={masterChallan.driver_cash_float_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'} />
                     <FleetStat label={t('mv.netResultLabel')} value={`₨${fmt(masterChallan.net_result_pkr)}`} valueClassName={masterChallan.net_result_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
                   </FleetKpiRow>
+                )}
+                {/* H8, overnight order Dec 28: master_trip_challan's own
+                    handovers[] already carried each individual handover
+                    (amount, counter, note, time) -- only the aggregate
+                    driver_handovers_pkr total above ever rendered, so a
+                    driver's handed-over cash showed as one bare number
+                    with no way to see which handover it was, who
+                    received it, or any note attached. */}
+                {isOwner && masterChallan.handovers.length > 0 && (
+                  <div className="flex flex-col gap-1.5 mt-1 pt-2 border-t border-[#f1f5f9]">
+                    <p className="font-sans text-[10.5px] font-bold text-[#94a3b8] uppercase tracking-wide">{t('mv.handoverReceiptsHeading')}</p>
+                    {masterChallan.handovers.map((h) => (
+                      <div key={h.id} className="text-[12px]">
+                        <p className="font-sans font-semibold text-[#1e293b] truncate">
+                          <span className="ltr-num">₨{fmt(h.amount_pkr)}</span>{h.counter_city ? ` · ${t('mv.handoverReceivedAtLabel')}: ${h.counter_city}` : ''}
+                        </p>
+                        {h.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{h.note}</p>}
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {isOwner && (
                   showHandoverForm ? (
