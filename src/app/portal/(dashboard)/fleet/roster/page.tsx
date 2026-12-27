@@ -33,6 +33,7 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface RosterRow {
   route_id: string; origin: string; destination: string; departure_time: string | null
@@ -50,7 +51,7 @@ const LONG_DUTY_HOURS = 12
 interface LeaveRow { fleet_staff_id: string; driver_name: string; leave_date: string; reason: string | null }
 interface DriverOption { id: string; full_name: string }
 
-function today() { return new Date().toISOString().slice(0, 10) }
+function today() { return pktToday() }
 function addDays(dateStr: string, n: number) {
   const d = new Date(dateStr + 'T00:00:00')
   d.setDate(d.getDate() + n)

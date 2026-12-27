@@ -18,6 +18,7 @@ import { Bus, Search, Users, ArrowRightLeft, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -25,7 +26,6 @@ interface RouteRow {
 }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
-function today() { return new Date().toISOString().slice(0, 10) }
 
 export default function PublicTransportSearchPage() {
   const { t, isUrdu } = useLocale()
@@ -58,17 +58,21 @@ export default function PublicTransportSearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routes, isUrdu])
 
+  const isDeparted = (r: RouteRow) => date === today() && !!r.departure_time && r.departure_time <= pktNowTimeHHMM()
+
   const results = useMemo(() => {
     if (!searched) return []
-    return routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity)
-  }, [routes, searched, fromCity, toCity])
+    return routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && !isDeparted(r))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routes, searched, fromCity, toCity, date])
 
   const search = async () => {
+    if (date < today()) setDate(today())
     setSearched(true)
     setSeatsLoading(true)
     const entries = await Promise.all(
       routes
-        .filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity)
+        .filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && !isDeparted(r))
         .map(async (r) => {
           const { data } = await supabase.rpc('route_seats_available', { p_route_id: r.id, p_travel_date: date })
           return [r.id, (data as number | null) ?? 0] as const

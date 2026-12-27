@@ -231,6 +231,7 @@ export default function FleetBookingsPage() {
   const [returnBoardStopId, setReturnBoardStopId] = useState<string | null>(null)
   const [showReturnStopPicker, setShowReturnStopPicker] = useState(false)
   const [returnAmount, setReturnAmount] = useState('')
+  const [returnFareOverrideReason, setReturnFareOverrideReason] = useState('')
   const [returnTakenSeats, setReturnTakenSeats] = useState<number[]>([])
   const [returnSelectedSeats, setReturnSelectedSeats] = useState<number[]>([])
   // 2026-11-27: real asks — a real month calendar (colored by seat
@@ -581,6 +582,7 @@ export default function FleetBookingsPage() {
   const returnDiscountPct = returnDiscountMode === 'pct' ? Math.min(100, Math.max(0, Number(returnDiscountAmount) || 0)) : 0
   const returnDiscountValue = returnDiscountMode === 'value' ? Math.max(0, Number(returnDiscountAmount) || 0) : 0
   const netSuggestedReturnFare = Math.max(0, Math.round(baseReturnFare * (1 - returnDiscountPct / 100) - returnDiscountValue))
+  const returnFareIsOverridden = isReturn && returnAmount.trim() !== '' && Math.abs((Number(returnAmount) || 0) - netSuggestedReturnFare) > 1
 
   // Item 6, 2026-12-24: real fare for terminal_zone/stop_pair routes
   // only exists once both stops are chosen — fetched from the same
@@ -652,6 +654,7 @@ export default function FleetBookingsPage() {
     // minimal fix — informs without blocking the genuine walk-up case.
     if (!counterId && !confirm(t('mv.confirmNoCounterWalkupHint'))) return
     if (fareIsOverridden && !fareOverrideReason.trim()) { toast.error(t('mv.fareOverrideReasonRequiredError')); return }
+    if (returnFareIsOverridden && !returnFareOverrideReason.trim()) { toast.error(t('mv.fareOverrideReasonRequiredError')); return }
     setRecording(true)
     const passengers = showPassengers
       ? [
@@ -692,6 +695,7 @@ export default function FleetBookingsPage() {
         p_board_stop_id: returnBoardStopId, p_seat_numbers: seating?.isVanKind ? returnSelectedSeats : null,
         p_emergency_contact_phone: emergencyPhone || null, p_passengers: passengers, p_outbound_leg_of: outboundId,
         p_discount_pct: returnDiscountPct, p_discount_value: returnDiscountValue,
+        p_override_reason: returnFareIsOverridden ? returnFareOverrideReason.trim() : null,
       })
       if (returnError) {
         // Real bug hit live, 2026-12-26: outbound and return are two
@@ -1413,7 +1417,11 @@ export default function FleetBookingsPage() {
                       <button type="button" onClick={() => setReturnAmount(String(netSuggestedReturnFare))} className="font-sans text-[11px] font-bold text-[#166534] cursor-pointer">{t('mv.useThisFareBtn')}</button>
                     </div>
                     <input type="number" value={returnAmount} onChange={(e) => setReturnAmount(e.target.value)} placeholder={t('mv.returnFareAutoPlaceholder')}
-                      className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                      className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
+                    {returnFareIsOverridden && (
+                      <input value={returnFareOverrideReason} onChange={(e) => setReturnFareOverrideReason(e.target.value)} placeholder={t('mv.fareOverrideReasonPlaceholder')}
+                        className="w-full px-3 py-2 border border-amber-400 bg-amber-50 rounded-lg font-sans text-[13px] mb-2" />
+                    )}
                     <div className="flex items-center gap-2">
                       <Percent size={13} className="text-[#64748b] shrink-0" />
                       <div className="flex gap-1 shrink-0">

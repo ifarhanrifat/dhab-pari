@@ -169,16 +169,25 @@ test('L17: a confirmed counter remittance shows who recorded it and who confirme
 const PK_ROUTE_PESHAWAR_KHI = '6ffbb14e-ff87-4087-b9ad-d97928c3a8a4'
 
 test('L2: a counter sale must match the route\'s real zone fare, not its bare per-seat default', async () => {
+  const { data: route } = await admin.from('vehicle_routes').select('days_of_week').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
+  const runDays = route!.days_of_week as number[]
+  let travelDate = ''
+  for (let i = 1; i < 15; i++) {
+    const d = new Date(Date.now() + i * 86400000)
+    if (runDays.includes(d.getUTCDay())) { travelDate = d.toISOString().slice(0, 10); break }
+  }
+  expect(travelDate).toBeTruthy()
+
   const fleetManager = await clientForPortalUsername('qastaffrawalpindi')
   const { error: wrongErr } = await fleetManager.rpc('record_manual_booking', {
-    p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: travelDate,
     p_seats: 1, p_passenger_name: 'L2 Test', p_total_amount_pkr: 4200,
   })
   expect(wrongErr).toBeTruthy()
   expect(wrongErr?.message).toMatch(/differs from the route's usual fare/i)
 
   const { data: ok, error: okErr } = await fleetManager.rpc('record_manual_booking', {
-    p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: travelDate,
     p_seats: 1, p_passenger_name: 'L2 Test', p_total_amount_pkr: 3800, p_seat_numbers: [1],
   })
   expect(okErr).toBeFalsy()
@@ -195,14 +204,20 @@ test('L3/L4: an unpaid pay-at-boarding booking is excluded from cash totals, and
   expect(insErr).toBeFalsy()
 
   try {
-    const fleetManager = await clientForPortalUsername('qastaffrawalpindi')
-    const { data: channels, error: chErr } = await fleetManager.rpc('fleet_collection_channels', { p_fleet_id: PK_FLEET_ID, p_date: today })
+    // M6, Dec 27 fix order: fleet_collection_channels is now gated
+    // server-side to staff with the fleet's 'cash' permission --
+    // qastaffrawalpindi (fleet_manager) no longer has it; qastaffpeshawar
+    // (terminal_staff, cash-permitted) is this suite's established
+    // cash-capable account (see security-batch3b.spec.ts's own M6 tests).
+    const cashStaff = await clientForPortalUsername('qastaffpeshawar')
+    const { data: channels, error: chErr } = await cashStaff.rpc('fleet_collection_channels', { p_fleet_id: PK_FLEET_ID, p_date: today })
     expect(chErr).toBeFalsy()
     // Can't assert an exact total (other real bookings may exist for
     // today), just that this specific unpaid fare isn't folded in --
     // checked by cancelling it next and confirming no refund was owed.
     expect(typeof (channels as { online_pkr: number }).online_pkr).toBe('number')
 
+    const fleetManager = await clientForPortalUsername('qastaffrawalpindi')
     const { error: cancelErr } = await fleetManager.rpc('cancel_ride_booking', { p_booking_id: booking!.id, p_reason: 'L4 test' })
     expect(cancelErr).toBeFalsy()
     const { data: after } = await admin.from('ride_bookings').select('refund_pct, refund_amount_pkr, status').eq('id', booking!.id).single()

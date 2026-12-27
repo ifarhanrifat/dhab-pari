@@ -23,6 +23,7 @@ import { DocumentFooter } from '@/components/admin/DocumentFooter'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { today as pktToday, monthStart as pktMonthStart } from '@/lib/dateRangePresets'
 
 type ReportType = 'pl' | 'bookings' | 'expenses' | 'commission' | 'remittances' | 'salaries'
 
@@ -47,8 +48,8 @@ function fmt(n: number) {
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB')
 }
-function monthStart() { const d = new Date(); d.setDate(1); return d.toISOString().slice(0, 10) }
-function today() { return new Date().toISOString().slice(0, 10) }
+function monthStart() { return pktMonthStart() }
+function today() { return pktToday() }
 
 export default function FleetReportsPage() {
   const { t, isUrdu } = useLocale()

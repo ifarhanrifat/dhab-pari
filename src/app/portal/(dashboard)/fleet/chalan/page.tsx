@@ -39,6 +39,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 type Direction = 'outbound' | 'return'
 
@@ -75,7 +76,7 @@ interface MasterChallan {
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
-function today() { return new Date().toISOString().slice(0, 10) }
+function today() { return pktToday() }
 
 function nextScheduledDate(daysOfWeek: number[], afterDate: string): string {
   const d = new Date(afterDate + 'T00:00:00')

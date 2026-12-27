@@ -22,6 +22,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface ScheduleRow {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; total_seats: number
@@ -120,7 +121,7 @@ export default function FleetDispatchPage() {
     // Dashboard's Vehicles Requiring Attention panel — only for
     // today's actual departures (small, already-filtered set).
     const entries = await Promise.all(todays.map((r) =>
-      supabase.rpc('route_departure_chalan', { p_route_id: r.route_id, p_travel_date: new Date().toISOString().slice(0, 10) })
+      supabase.rpc('route_departure_chalan', { p_route_id: r.route_id, p_travel_date: pktToday() })
         .then(({ data }) => [r.route_id, (data as { total_confirmed_count?: number } | null)?.total_confirmed_count ?? 0] as const)
     ))
     setChalan(Object.fromEntries(entries))

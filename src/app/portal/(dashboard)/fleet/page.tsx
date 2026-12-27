@@ -32,6 +32,7 @@ import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } 
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatMinutesDuration } from '@/lib/urduFormat'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -75,7 +76,7 @@ function fmtTime(t: string | null) {
   const hour = Number(h); const ampm = hour >= 12 ? 'PM' : 'AM'; const h12 = hour % 12 === 0 ? 12 : hour % 12
   return `${h12}:${m} ${ampm}`
 }
-function today() { return new Date().toISOString().slice(0, 10) }
+function today() { return pktToday() }
 // 941: minutes from now until today's departure_time ("HH:MM:SS"),
 // in Asia/Karachi (the site's one operating timezone, same as every
 // other travel_date/departure_time comparison in this codebase) —
@@ -188,7 +189,7 @@ export default function FleetDashboardPage() {
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string; name: string; is_owner: boolean; role?: string | null } | null
+    const f = mine as { fleet_id: string; name: string; is_owner: boolean; role?: string | null; can_edit_cash?: boolean } | null
     setFleetId(f?.fleet_id ?? null)
     setFleetName(f?.name ?? '')
     setIsOwner(f?.is_owner ?? false)
@@ -210,7 +211,13 @@ export default function FleetDashboardPage() {
         supabase.rpc('fleet_dashboard_summary'),
         supabase.rpc('fleet_departure_stats', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_document_alerts', { p_fleet_id: f.fleet_id }),
-        supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
+        // M6, Dec 27 fix order: fleet_collection_channels is now gated
+        // server-side to staff with the fleet's 'cash' permission -- a
+        // fleet_manager without it used to see this fine; now the RPC
+        // itself rejects them, so skip the call here too instead of
+        // letting it 400 the whole dashboard load. can_edit_cash is the
+        // exact same owner-or-cash-permission check the RPC itself uses.
+        f.can_edit_cash ? supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_vehicle_locations', { p_fleet_id: f.fleet_id }),
         loadSchedule(f.fleet_id, scheduleDate),
         isFullView ? supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }) : skip,

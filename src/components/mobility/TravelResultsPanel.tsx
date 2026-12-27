@@ -53,6 +53,7 @@ import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { fetchRoadRoute } from '@/lib/roadRoute'
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh'
 import type { MapPin as LeafletPin } from '@/components/shared/LeafletMap'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -173,7 +174,7 @@ export function TravelResultsPanel({ toId, fromLat, fromLng, fromName, onBack }:
   // offers and routes_to_destination are now date-aware; this screen
   // owns the date itself (defaulting to today) so the upstream search
   // step doesn't need a matching change.
-  const [travelDate, setTravelDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [travelDate, setTravelDate] = useState(() => pktToday())
 
   // Real ask, 2026-10-27: "no regular rides are listed like catagory
   // wise list... when user will chose one catagory then the request
@@ -455,7 +456,7 @@ export function TravelResultsPanel({ toId, fromLat, fromLng, fromName, onBack }:
 
           {/* 863: "select the date then the all busses will be appear
               under that with there seat avaialblity details" */}
-          <input type="date" value={travelDate} min={new Date().toISOString().slice(0, 10)}
+          <input type="date" value={travelDate} min={pktToday()}
             onChange={(e) => setTravelDate(e.target.value)}
             className="px-3 py-2 border border-[#e5e2d0] rounded-xl font-sans text-[13px] ltr-num" />
 

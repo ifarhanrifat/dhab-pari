@@ -27,6 +27,7 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { OwnReturnLegSheet } from '@/components/mobility/OwnReturnLegSheet'
 import { friendlyError } from '@/lib/errors'
+import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 
 interface VehicleLite {
   id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
@@ -166,7 +167,7 @@ export default function BusesPage() {
   const [toCity, setToCity] = useState('')
   const [sortBy, setSortBy] = useState<'price' | 'time'>('price')
   const [tripType, setTripType] = useState<'oneway' | 'roundtrip'>('oneway')
-  const [departDate, setDepartDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [departDate, setDepartDate] = useState(() => pktToday())
   const [returnDate, setReturnDate] = useState('')
   const [seatsWanted, setSeatsWanted] = useState(1)
   const [serviceClassFilter, setServiceClassFilter] = useState<string | null>(null)
@@ -199,7 +200,7 @@ export default function BusesPage() {
   useEffect(() => {
     if (!user) return
     const supabase = createClient()
-    const today = new Date().toISOString().slice(0, 10)
+    const today = pktToday()
     // Real bug found live, 2026-12-26: a route stays is_active=true on its
     // own flag even after the vehicle running it is retired
     // (vehicles.is_active=false) -- found via QA-922-TEST, a deactivated
@@ -478,7 +479,7 @@ export default function BusesPage() {
   }, [legResults.routes, legReturnMatches, legDate])
 
   const resetSearch = () => {
-    setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(new Date().toISOString().slice(0, 10)); setReturnDate('')
+    setFromCity(''); setToCity(''); setTripType('oneway'); setDepartDate(pktToday()); setReturnDate('')
     setSeatsWanted(1); setServiceClassFilter(null); setSearched(false); setActiveTab('departure')
     setDepartureBooked(false); setReturnBooked(false); setLegFares({}); setRoundTripGroupId(null)
   }
@@ -601,10 +602,8 @@ export default function BusesPage() {
   // been asked about for a specific day.
   const hasDepartedToday = (date: string | undefined, timeStr: string | null) => {
     if (!date || !timeStr) return false
-    if (date !== new Date().toISOString().slice(0, 10)) return false
-    const [h, m] = timeStr.split(':').map(Number)
-    const target = new Date(); target.setHours(h, m, 0, 0)
-    return Date.now() > target.getTime()
+    if (date !== pktToday()) return false
+    return timeStr.slice(0, 5) <= pktNowTimeHHMM()
   }
   const scheduleOrDateLine = (r: RouteRow, legTab?: 'departure' | 'return') => {
     if (legTab) {
@@ -671,7 +670,7 @@ export default function BusesPage() {
   // two-way badge's own other half).
   const renderOwnReturnLeg = (r: RouteRow, isBestChoice?: boolean, legTab?: 'departure' | 'return') => {
     const effDate = (legTab ?? 'return') === 'return' ? returnDate : departDate
-    const isToday = effDate === new Date().toISOString().slice(0, 10)
+    const isToday = effDate === pktToday()
     // Real bug reported live, 2026-11-27 — this route's own
     // return_departure_time was never set, so hasDepartedToday (which
     // needs a real time to compare against) could never flag it, no
@@ -836,7 +835,7 @@ export default function BusesPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <label className="flex items-center gap-1 font-sans text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#94a3b8] mb-1"><CalendarDays size={10} /> {t('bus.departDateLabel')}</label>
-                <input type="date" value={departDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDepartDate(e.target.value)} className="w-full font-sans text-[13px] font-bold text-[#0f172a] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2 h-[34px]" />
+                <input type="date" value={departDate} min={pktToday()} onChange={(e) => setDepartDate(e.target.value)} className="w-full font-sans text-[13px] font-bold text-[#0f172a] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2 h-[34px]" />
               </div>
             </div>
 
@@ -848,7 +847,7 @@ export default function BusesPage() {
               tripType === 'roundtrip' ? (
                 <div className="flex-1 min-w-0">
                   <label className="block font-sans text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#94a3b8] mb-1">{t('bus.returnDateLabel')}</label>
-                  <input type="date" value={returnDate} min={departDate || new Date().toISOString().slice(0, 10)} onChange={(e) => setReturnDate(e.target.value)} className="w-full font-sans text-[13px] font-bold text-[#0f172a] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2 py-1.5" />
+                  <input type="date" value={returnDate} min={departDate || pktToday()} onChange={(e) => setReturnDate(e.target.value)} className="w-full font-sans text-[13px] font-bold text-[#0f172a] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2 py-1.5" />
                 </div>
               ) : (
                 <p className="flex items-center gap-1.5 font-sans text-[11px] text-[#94a3b8] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2.5 py-2">
@@ -950,7 +949,7 @@ export default function BusesPage() {
 
           <div className="flex items-center gap-2 flex-wrap">
             <input type="date" value={activeTab === 'return' ? returnDate : departDate}
-              min={activeTab === 'return' ? (departDate || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10)}
+              min={activeTab === 'return' ? (departDate || pktToday()) : pktToday()}
               onChange={(e) => (activeTab === 'return' ? setReturnDate(e.target.value) : setDepartDate(e.target.value))}
               className="font-sans text-[12.5px] font-bold text-[#0f172a] bg-[#f8fafc] border border-[#e5e7eb] rounded-lg px-2 py-1.5" />
             <div className="flex gap-1 bg-[#f1f5f9] rounded-full p-0.5 shrink-0">
@@ -1030,7 +1029,7 @@ export default function BusesPage() {
               ) : (
                 <div>
                   <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('bus.travelDateLabel')}</label>
-                  <input type="date" value={bookDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setBookDate(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                  <input type="date" value={bookDate} min={pktToday()} onChange={(e) => setBookDate(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                 </div>
               )
             )}

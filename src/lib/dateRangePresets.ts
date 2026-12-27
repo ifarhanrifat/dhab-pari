@@ -19,9 +19,12 @@ export type DateRangePreset = 'today' | 'week' | 'month' | '3m' | '6m' | 'custom
 // a second time on top — keeps this file in agreement with the database
 // regardless of what timezone the admin's own device happens to be set to.
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000
-function pktNow() { return new Date(Date.now() + PKT_OFFSET_MS) }
+export function pktNow() { return new Date(Date.now() + PKT_OFFSET_MS) }
 
 export const today = () => toStr(pktNow())
+// "HH:MM" in PKT, for comparing against a route's departure_time
+// (stored "HH:MM:SS") to tell whether today's trip has already left.
+export const pktNowTimeHHMM = () => pktNow().toISOString().slice(11, 16)
 
 function toStr(d: Date) {
   return d.toISOString().slice(0, 10)

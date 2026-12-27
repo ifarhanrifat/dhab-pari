@@ -1199,20 +1199,21 @@ function DriveOperationsPageInner() {
     // then showed up on the departure manifest instead. fleet/bookings'
     // counter-sale screen already branched on direction correctly —
     // this walk-up form just never did.
-    // record_manual_return_booking has no p_alight_stop_id/
-    // p_override_reason params at all -- only attach them for the
-    // outbound RPC, which does.
+    // record_manual_return_booking has no p_alight_stop_id param --
+    // only attach that for the outbound RPC, which does. It got its
+    // own p_override_reason param in the Dec 27 fix order (M3), so
+    // that one's now sent on both branches.
     const baseParams = {
       p_route_id: routeId, p_travel_date: today(), p_seats: seats,
       p_passenger_name: walkupName, p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
       p_board_stop_id: isOriginSelected ? null : selectedStopKey, p_seat_numbers: seatNumbers,
+      p_override_reason: walkupOverrideReason.trim() || null,
     }
     const { error } = direction === 'return'
       ? await supabase.rpc('record_manual_return_booking', baseParams)
       : await supabase.rpc('record_manual_booking', {
           ...baseParams,
           p_alight_stop_id: stops.length > 0 ? stops[stops.length - 1].id : null,
-          p_override_reason: walkupOverrideReason.trim() || null,
         })
     setSavingWalkup(false)
     if (error) { toast.error(friendlyError(error)); return }

@@ -34,6 +34,7 @@ import { CityReturnDemandCard } from '@/components/mobility/CityReturnDemandCard
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { TicketBoardSheet } from '@/components/mobility/TicketBoardSheet'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
+import { today as pktToday, pktNow } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -271,11 +272,11 @@ export default function MyVehicleRoutesPage() {
 
       const activeRoutes = (rts as Route[]).filter((r) => r.is_active && !r.is_monthly_fixed)
       const seatEntries = await Promise.all(activeRoutes.map(async (r) => {
-        const today = new Date()
+        const todayPkt = pktNow()
         let nextDate: string | null = null
         for (let i = 0; i < 7; i++) {
-          const d = new Date(today.getTime() + i * 86400000)
-          if (r.days_of_week.includes(d.getDay())) { nextDate = d.toISOString().slice(0, 10); break }
+          const d = new Date(todayPkt.getTime() + i * 86400000)
+          if (r.days_of_week.includes(d.getUTCDay())) { nextDate = d.toISOString().slice(0, 10); break }
         }
         if (!nextDate) return [r.id, null] as const
         const { data: seats } = await supabase.rpc('route_seats_available', { p_route_id: r.id, p_travel_date: nextDate })
@@ -705,7 +706,7 @@ export default function MyVehicleRoutesPage() {
     setManualBookingRouteId(routeId)
     setManualCounterId(''); setManualPassengerName(''); setManualPassengerMobile(''); setManualSeats(1); setManualAmount(''); setManualMethod('cash'); setManualSeatNumbers([])
     if (isVanKindRoute) {
-      const { data } = await supabase.rpc('route_seat_status', { p_route_id: routeId, p_travel_date: new Date().toISOString().slice(0, 10), p_direction: 'outbound' })
+      const { data } = await supabase.rpc('route_seat_status', { p_route_id: routeId, p_travel_date: pktToday(), p_direction: 'outbound' })
       setManualTakenSeats((data as number[]) ?? [])
     }
   }
@@ -714,7 +715,7 @@ export default function MyVehicleRoutesPage() {
     if (isVanKindRoute && manualSeatNumbers.length !== manualSeats) { toast.error(t('mv.pickASeatError')); return }
     setRecordingManual(true)
     const { data, error } = await supabase.rpc('record_manual_booking', {
-      p_route_id: manualBookingRouteId, p_travel_date: new Date().toISOString().slice(0, 10), p_seats: manualSeats,
+      p_route_id: manualBookingRouteId, p_travel_date: pktToday(), p_seats: manualSeats,
       p_passenger_name: manualPassengerName, p_total_amount_pkr: Number(manualAmount),
       p_counter_id: manualCounterId || null, p_passenger_mobile: manualPassengerMobile || null, p_payment_method: manualMethod,
       p_seat_numbers: isVanKindRoute ? manualSeatNumbers : null,
@@ -735,7 +736,7 @@ export default function MyVehicleRoutesPage() {
     if (!luggageRouteId || !senderName.trim() || !receiverName.trim() || !receiverMobile.trim() || !luggageDescription.trim()) { toast.error(t('mv.fillLuggageError')); return }
     setRecordingLuggage(true)
     const { error } = await supabase.rpc('record_luggage_booking', {
-      p_route_id: luggageRouteId, p_travel_date: new Date().toISOString().slice(0, 10),
+      p_route_id: luggageRouteId, p_travel_date: pktToday(),
       p_sender_name: senderName, p_receiver_name: receiverName, p_receiver_mobile: receiverMobile, p_description: luggageDescription,
       p_fare_pkr: Number(luggageFare) || 0, p_counter_id: luggageCounterId || null, p_sender_mobile: senderMobile || null, p_payment_method: luggageMethod,
     })
@@ -1143,7 +1144,7 @@ export default function MyVehicleRoutesPage() {
           {recurrence === 'once' && !form.is_monthly_fixed && !isFleetRouteForm ? (
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.oneOffDateLabel')}</label>
-              <input type="date" value={oneOffDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setOneOffDate(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] w-full ltr-num" />
+              <input type="date" value={oneOffDate} min={pktToday()} onChange={(e) => setOneOffDate(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] w-full ltr-num" />
             </div>
           ) : (
             <div>
@@ -1348,7 +1349,7 @@ export default function MyVehicleRoutesPage() {
             ))}
           </div>} />
         {(() => {
-          const todayStr = new Date().toISOString().slice(0, 10)
+          const todayStr = pktToday()
           const isActive = (b: Booking) => ['announced', 'confirmed'].includes(b.status) && b.travel_date >= todayStr
           const shown = bookings.filter((b) => (bookingsSeg === 'active' ? isActive(b) : !isActive(b)))
           return shown.length === 0 ? (

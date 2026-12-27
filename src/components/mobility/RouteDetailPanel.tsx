@@ -35,6 +35,7 @@ import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { estimateArrivalTime, estimateReturnArrivalTime, haversineKm, type EtaEstimate } from '@/lib/roadRoute'
 import { useLiveLocation, getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import type { LeafletMapHandle, MapPin as LeafletMapPin } from '@/components/shared/LeafletMap'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -89,7 +90,7 @@ function fmt(n: number) {
   return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
 function todayStr() {
-  return new Date().toISOString().slice(0, 10)
+  return pktToday()
 }
 // P27, 2026-12-24: a raw "14:00:00" (departure_time's own DB format, or
 // an estimateArrivalTime "HH:MM") with a clock emoji in front of it,
