@@ -107,7 +107,10 @@ export default function AdminPaymentsPayoutsPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input-field sm:max-w-[160px] ltr-num" />
+        <label className="flex items-center gap-1.5 sm:max-w-[200px]">
+          <span className="font-sans text-[11px] font-semibold text-dp-on-surface-variant whitespace-nowrap">{t('th.bookingDateLabel')}</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input-field ltr-num" />
+        </label>
         <div className="relative flex-1">
           <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-dp-on-surface-variant" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} placeholder={t('th.searchBookingsPlaceholder')} className="input-field ps-9" />

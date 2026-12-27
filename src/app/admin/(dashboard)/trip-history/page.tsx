@@ -297,8 +297,14 @@ export default function AdminTripHistoryPage() {
       {activeTab === 'runs' ? (
         <>
           <div className="flex gap-2 mb-4">
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field max-w-[180px] ltr-num" />
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+            <label className="flex flex-col gap-0.5">
+              <span className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-dp-on-surface-variant">{t('th.fromDateLabel')}</span>
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+            </label>
+            <label className="flex flex-col gap-0.5">
+              <span className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-dp-on-surface-variant">{t('th.toDateLabel')}</span>
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input-field max-w-[180px] ltr-num" />
+            </label>
           </div>
 
           {loading ? (
@@ -311,7 +317,7 @@ export default function AdminTripHistoryPage() {
                 <button key={r.id} onClick={() => openRun(r.id)} className="w-full text-start bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-dp-secondary">
                   <div className="min-w-0">
                     <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_type}</span></p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.origin} → {r.destination} · {r.direction}</p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.origin} → {r.destination} · {r.direction === 'return' ? t('mv.directionReturnTab') : t('mv.directionOutboundTab')}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">{fmtDateTime(r.started_at)}{r.ended_at ? ` – ${fmtDateTime(r.ended_at)}` : ` · ${t('th.inProgressLabel')}`}</p>
                   </div>
                 </button>
@@ -326,7 +332,10 @@ export default function AdminTripHistoryPage() {
               <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-dp-on-surface-variant" />
               <input value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && searchBookings()} placeholder={t('th.searchBookingsPlaceholder')} className="input-field ps-9" />
             </div>
-            <input type="date" value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} className="input-field sm:max-w-[160px] ltr-num" />
+            <label className="flex items-center gap-1.5 sm:max-w-[200px]">
+              <span className="font-sans text-[11px] font-semibold text-dp-on-surface-variant whitespace-nowrap">{t('th.bookingDateLabel')}</span>
+              <input type="date" value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} className="input-field ltr-num" />
+            </label>
             <select value={bookingStatus} onChange={(e) => setBookingStatus(e.target.value)} className="input-field sm:w-auto">
               <option value="">{t('th.bookingStatusAll')}</option>
               <option value="confirmed">{t('th.bookingStatusConfirmed')}</option>

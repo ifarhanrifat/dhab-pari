@@ -214,7 +214,12 @@ export default function AdminTransportOverviewPage() {
       return {
         id: `doc-${d.vehicle_id}-${d.document_type}`,
         icon: FileWarning,
-        text: (expired ? t('ato.docExpiredText') : t('ato.docExpiringText')).replace('{vehicle}', label).replace('{doc}', d.document_type),
+        // H9, overnight order Dec 28: {doc} spliced in the raw internal
+        // key (e.g. "fitness_certificate") -- mv.docType.* already maps
+        // every one of the 4 possible document_type values to a real
+        // display name, used elsewhere (my-vehicle/documents) but never
+        // here.
+        text: (expired ? t('ato.docExpiredText') : t('ato.docExpiringText')).replace('{vehicle}', label).replace('{doc}', t(`mv.docType.${d.document_type}`)),
         href: `/admin/vehicles?vehicle=${d.vehicle_id}`,
         tone: (expired ? 'error' : 'warning') as 'error' | 'warning',
       }
