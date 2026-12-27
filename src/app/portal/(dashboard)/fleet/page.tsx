@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction, Settings, History } from 'lucide-react'
+import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction, Settings, History, Phone } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -41,9 +41,9 @@ interface ScheduleCard {
   route_id: string; origin: string; destination: string; service_code: string | null
   is_active: boolean; departure_time: string | null; return_departure_time: string | null; return_wait_minutes: number | null
   is_two_way: boolean; days_of_week: number[]; return_days_of_week: number[] | null; runs_today: boolean; state: string
-  current_driver_name: string; covered_by_substitute: boolean
+  current_driver_name: string; current_driver_phone: string | null; covered_by_substitute: boolean
   delay_minutes: number | null; delay_note: string | null; delay_auto_detected: boolean; total_seats: number | null
-  not_run_reason: string | null
+  not_run_reason: string | null; not_run_reason_ur: string | null
   // 941: today's driver-readiness signal (checked in at their home
   // terminal yet?) — the real gap: this "Today's Schedule" card's own
   // state only ever changes once a run has already started, so there
@@ -788,11 +788,31 @@ export default function FleetDashboardPage() {
                       {s.current_driver_name}{s.covered_by_substitute ? ` (${t('mv.scheduleSubstituteLabel')})` : ''}
                     </span>
                   </div>
+                  {/* C3, Dec 27 fix order: once the ghost-departure sweep
+                      has actually flagged a trip overdue past its grace
+                      period (ghost_delayed), a GPS-distance/ETA estimate
+                      reads as if the vehicle is already en route when it
+                      demonstrably is not -- a call-driver action is the
+                      useful thing to offer here instead. The live-GPS
+                      readiness block below stays only for not_started
+                      (still within the normal pre-departure window). */}
+                  {s.runs_today && s.state === 'ghost_delayed' && (
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] flex-1">
+                        {t('mv.scheduleNotStarted')}{(isUrdu ? s.not_run_reason_ur : s.not_run_reason) ? ` — ${isUrdu ? s.not_run_reason_ur : s.not_run_reason}` : ''}
+                      </p>
+                      {s.current_driver_phone && (
+                        <a href={`tel:${s.current_driver_phone}`} className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg bg-[#166534] text-white font-sans text-[10.5px] font-bold">
+                          <Phone size={11} /> {t('vp.callBtn')}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   {/* 941: real-time driver readiness — only meaningful
                       in the window before a run actually starts; once
                       it's in progress/completed the lifecycle state
                       above already covers it. */}
-                  {s.runs_today && (s.state === 'not_started' || s.state === 'ghost_delayed') && (() => {
+                  {s.runs_today && s.state === 'not_started' && (() => {
                     // 944: live GPS distance is its own independent
                     // signal from check-in/home-terminal — surfaced
                     // first and regardless of whether a home terminal
@@ -905,10 +925,17 @@ export default function FleetDashboardPage() {
                       <div className="mt-2 pt-2 border-t border-[#f1f5f9] flex flex-col gap-1">
                         {s.state === 'not_run' ? (
                           <>
-                            {s.not_run_reason && <p className="font-sans text-[11px] text-[#64748b]">{s.not_run_reason}</p>}
-                            <button onClick={() => clearNotRun(s)} disabled={savingNotRun} className="self-start text-[11px] font-sans font-semibold text-[#166534] cursor-pointer disabled:opacity-50">
-                              {t('mv.clearNotRunBtn')}
-                            </button>
+                            {(isUrdu ? s.not_run_reason_ur : s.not_run_reason) && <p className="font-sans text-[11px] text-[#64748b]">{isUrdu ? s.not_run_reason_ur : s.not_run_reason}</p>}
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => clearNotRun(s)} disabled={savingNotRun} className="text-[11px] font-sans font-semibold text-[#166534] cursor-pointer disabled:opacity-50">
+                                {t('mv.clearNotRunBtn')}
+                              </button>
+                              {s.current_driver_phone && (
+                                <a href={`tel:${s.current_driver_phone}`} className="flex items-center gap-1 text-[11px] font-sans font-semibold text-[#64748b]">
+                                  <Phone size={11} /> {t('vp.callBtn')}
+                                </a>
+                              )}
+                            </div>
                           </>
                         ) : (
                           <button onClick={() => openNotRun(s)} className="self-start text-[11px] font-sans font-semibold text-[#1f2937] cursor-pointer">

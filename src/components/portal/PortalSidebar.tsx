@@ -57,6 +57,7 @@ import {
   Package,
   Tags,
   MessageCircleQuestion,
+  Banknote,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -199,6 +200,23 @@ const menuItems: MenuEntry[] = [
     ],
   },
   { href: '/portal/notification-preferences', label: 'Notification Preferences', tKey: 'np.pageTitle', icon: Bell },
+  { href: '/portal/profile', label: 'My Profile', tKey: 'portal.profile', icon: UserCog },
+]
+
+// C4, Dec 27 fix order: a driver's sidebar was the full generic consumer
+// menu (Giving & Welfare, Community & Education, Marketplace, Buy & Sell,
+// Get Involved...) with just one "My Driving Job" link bolted on, since
+// fleetChildrenForRole intentionally returns [] for role === 'driver'
+// (their real workspace, /portal/drive, is a separate nav entry entirely
+// — see that function's own comment) and nothing ever replaced the rest
+// of the generic list for them. Real complaint, confirmed live: a driver
+// has no use for any of that on shift. Five items, deep-linking straight
+// into /portal/drive's own existing tab state via ?tab=.
+const DRIVER_MENU: LeafItem[] = [
+  { href: '/portal/drive', activeMatch: '/portal/drive', label: 'My Duty', tKey: 'portal.driverDutyLabel', icon: Home },
+  { href: '/portal/drive?tab=trip', label: 'Trips', tKey: 'portal.driverTripsLabel', icon: Route },
+  { href: '/portal/drive?tab=cash', label: 'Cash', tKey: 'portal.driverCashLabel', icon: Wallet },
+  { href: '/portal/drive?tab=pay', label: 'Salary', tKey: 'portal.driverSalaryLabel', icon: Banknote },
   { href: '/portal/profile', label: 'My Profile', tKey: 'portal.profile', icon: UserCog },
 ]
 
@@ -536,7 +554,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // English fleets.name, even in Urdu mode -- fleets.name_ur exists,
   // fetched above as fleetNameUr, just never preferred here.
   const displayFleetName = (isUrdu && fleetNameUr) || fleetName
-  const visibleMenuItems: MenuEntry[] = menuItems
+  const visibleMenuItems: MenuEntry[] = (fleetRole === 'driver' ? DRIVER_MENU : menuItems)
     .map((entry) => {
       // 860: a fleet owner/staff member with no personal vehicle of their
       // own gets sent straight to the new separate fleet shell, never

@@ -306,7 +306,12 @@ export default function MyVehicleRoutesPage() {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('vehicles').select('id, commission_mode, total_seats').eq('portal_user_id', user.id).maybeSingle().then(async ({ data }) => {
+    // C1, Dec 27 fix order: same gap as my-vehicle/layout.tsx -- a
+    // retired (is_active = false) personal vehicle was still picked up
+    // here as the default "own vehicle", so a fleet owner whose personal
+    // vehicle had been retired got its routes loaded instead of their
+    // fleet's. Found live via QA-922-TEST wired to a fleet owner account.
+    supabase.from('vehicles').select('id, commission_mode, total_seats').eq('portal_user_id', user.id).eq('is_active', true).maybeSingle().then(async ({ data }) => {
       if (data) {
         setVehicleId(data.id); setCommissionMode(data.commission_mode); setTotalSeats(data.total_seats); setSelectedVehicleId(data.id)
         await reload(data.id)

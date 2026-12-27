@@ -103,7 +103,12 @@ export default function MyVehicleLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!user) return
     if (catalogByIdVehicleId) { setLoading(false); return }
-    supabase.from('vehicles').select(VEHICLE_FIELDS).eq('portal_user_id', user.id).maybeSingle().then(async ({ data: own }) => {
+    // C1, Dec 27 fix order: a retired (is_active = false) personal vehicle
+    // was still picked up here as "the owner's vehicle" -- found live via a
+    // real stray QA fixture wired to a fleet owner's own account, which put
+    // them on this single-vehicle chrome for a dead vehicle instead of
+    // /portal/fleet. A retired vehicle counts as no personal vehicle.
+    supabase.from('vehicles').select(VEHICLE_FIELDS).eq('portal_user_id', user.id).eq('is_active', true).maybeSingle().then(async ({ data: own }) => {
       // 860: this used to fall back to "the fleet's first vehicle" for an
       // owner/staff member with no vehicle of their own, which is the bug
       // that got reported — it put the fleet OWNER inside the single-

@@ -118,6 +118,7 @@ const ADDA_EXACT: Record<string, string> = {
   'This adda is not available.': 'یہ اڈا دستیاب نہیں ہے۔',
   'This vehicle is not available.': 'یہ گاڑی دستیاب نہیں ہے۔',
   'You do not manage this vehicle.': 'آپ اس گاڑی کے منتظم نہیں ہیں۔',
+  "You do not manage this booking's vehicle.": 'آپ اس بکنگ کی گاڑی کے منتظم نہیں ہیں۔',
   "This vehicle's wallet balance is too low to join the queue — top up first.": 'اس گاڑی کے والٹ میں قطار میں شامل ہونے کے لیے کافی رقم نہیں ہے — پہلے بیلنس بھریں۔',
   'Top up your wallet before checking in — an adda slot needs a positive balance.': 'چیک ان سے پہلے اپنا والٹ بھریں — اڈے کی جگہ کے لیے مثبت بیلنس ضروری ہے۔',
   "Turn on your location to check in — we need to confirm you're at the adda.": 'چیک ان کے لیے اپنی لوکیشن آن کریں — ہمیں تصدیق کرنی ہے کہ آپ اڈے پر موجود ہیں۔',

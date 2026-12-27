@@ -261,6 +261,11 @@ function DriveOperationsPageInner() {
   // effect (below) fires — a driver with more than one route would
   // otherwise land on whichever one happens to load first.
   const requestedRouteId = useSearchParams().get('route')
+  // C4, Dec 27 fix order: the sidebar never had a driver-specific menu
+  // at all (it only hid the fleet-ops section for role === 'driver',
+  // leaving the full generic consumer menu as the only thing a driver
+  // ever saw) -- now links in with ?tab=, same ?route= precedent above.
+  const requestedTab = useSearchParams().get('tab')
   const { t, isUrdu, setLocale } = useLocale()
   // Dec-26 relayed order, Part 3: this page moved into the (dashboard)
   // shell but keeps its own top bar (isMobility suppresses the generic
@@ -299,7 +304,7 @@ function DriveOperationsPageInner() {
   const supabase = createClient()
 
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<Tab>('home')
+  const [tab, setTab] = useState<Tab>((requestedTab === 'trip' || requestedTab === 'cash' || requestedTab === 'pay') ? requestedTab : 'home')
   const [fleetId, setFleetId] = useState<string | null>(null)
   // Which of this driver's OWN routes (could be more than one — own
   // vehicle + co-driver routes) currently has a live run -- real gap
@@ -395,8 +400,17 @@ function DriveOperationsPageInner() {
   // (is_route_owner → can_manage_vehicle) already covers fleet_staff
   // fine; this was purely a missing frontend action, not a backend gate.
   const [startingRoute, setStartingRoute] = useState(false)
+  // C4 / L22, Dec 27 fix order: "too early" was already gated client-side
+  // (comment above) but a trip hours past its scheduled departure still
+  // started with one plain tap, no prompt, no record of why, and no
+  // owner notification beyond the automatic ghost-departure sweep (which
+  // stops nagging the moment a run actually starts). start_route_run
+  // (1301) now takes an optional delay reason and requires one once the
+  // real overdue minutes pass the same grace period the sweep uses.
+  const [showLateStartForm, setShowLateStartForm] = useState(false)
+  const [lateStartReasonInput, setLateStartReasonInput] = useState('')
   const [startStakeInfo, setStartStakeInfo] = useState<{ applies: boolean; stake_pkr: number; balance_pkr: number; can_afford: boolean } | null>(null)
-  const [routeLateness, setRouteLateness] = useState<{ state: string; delay_minutes: number | null; not_run_reason: string | null } | null>(null)
+  const [routeLateness, setRouteLateness] = useState<{ state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null } | null>(null)
 
   // Trip-scoped chat (938) — a new, route+date-scoped chat, separate
   // from the village-carpool system's route_chat_messages (deliberately
@@ -931,12 +945,22 @@ function DriveOperationsPageInner() {
     loadChat(routeId)
   }
 
-  const startRoute = async () => {
+  const startRoute = async (reason?: string) => {
     if (!routeId) return
+    if (!reason && routeLateness?.state === 'ghost_delayed') {
+      setLateStartReasonInput(''); setShowLateStartForm(true); return
+    }
     setStartingRoute(true)
-    const { error } = await supabase.rpc('start_route_run', { p_route_id: routeId, p_direction: direction })
+    const { error } = await supabase.rpc('start_route_run', { p_route_id: routeId, p_direction: direction, p_delay_reason: reason ?? null })
     setStartingRoute(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) {
+      // Defensive fallback — routeLateness may not have loaded yet (it's
+      // its own separate fetch), so the server's own grace check is the
+      // real source of truth; this just catches that same case reactively.
+      if (!reason && /enter a reason before starting/i.test(error.message ?? '')) { setLateStartReasonInput(''); setShowLateStartForm(true); return }
+      toast.error(friendlyError(error)); return
+    }
+    setShowLateStartForm(false)
     toast.success(t('dr.routeStartedToast'))
     reload(routeId, direction)
   }
@@ -1043,8 +1067,8 @@ function DriveOperationsPageInner() {
   useEffect(() => {
     if (!fleetId || !routeId || (chalan?.run_started_at && !chalan?.run_ended_at)) { setRouteLateness(null); return }
     supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: fleetId }).then(({ data }) => {
-      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null }[] | null)?.find((r) => r.route_id === routeId)
-      setRouteLateness(row ? { state: row.state, delay_minutes: row.delay_minutes, not_run_reason: row.not_run_reason } : null)
+      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null }[] | null)?.find((r) => r.route_id === routeId)
+      setRouteLateness(row ? { state: row.state, delay_minutes: row.delay_minutes, not_run_reason: row.not_run_reason, not_run_reason_ur: row.not_run_reason_ur } : null)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fleetId, routeId, chalan?.run_started_at, chalan?.run_ended_at])
@@ -1930,7 +1954,7 @@ function DriveOperationsPageInner() {
                             only disabling after a failed attempt. Only
                             gates "too early", never "too late" --
                             start_route_run has no late-side cutoff. */}
-                        <button onClick={startRoute} disabled={startingRoute || tooEarlyToStart || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
                           <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
                         </button>
                         {tooEarlyToStart && (
@@ -2337,7 +2361,7 @@ function DriveOperationsPageInner() {
                 <div className="flex flex-col gap-1.5">
                   {routeLateness?.state === 'not_run' ? (
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1.5 bg-[#1f2937] text-white font-semibold">
-                      {t('mv.scheduleNotRun')}{routeLateness.not_run_reason ? ` — ${routeLateness.not_run_reason}` : ''}
+                      {t('mv.scheduleNotRun')}{(isUrdu ? routeLateness.not_run_reason_ur : routeLateness.not_run_reason) ? ` — ${isUrdu ? routeLateness.not_run_reason_ur : routeLateness.not_run_reason}` : ''}
                     </p>
                   ) : routeLateness?.delay_minutes != null && (
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1 bg-rose-50 text-rose-700 font-semibold">
@@ -2351,7 +2375,7 @@ function DriveOperationsPageInner() {
                   )}
                   {/* L22, Dec 27 fix order: see tooEarlyToStart's own
                       comment above -- same fix, same caveat (outbound only). */}
-                  <button onClick={startRoute} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
                     className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
                     <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
                   </button>
@@ -2744,6 +2768,28 @@ function DriveOperationsPageInner() {
               <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => setShowEndTripConfirm(false)} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer" style={{ background: '#fff', border: '1px solid #e2ded0', color: '#16221c' }}>{t('action.cancel')}</button>
                 <button onClick={endTripNow} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showLateStartForm && (
+        <div className="fixed inset-0 bg-black/60 z-[96] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowLateStartForm(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#b45309' }}>
+              <p className="font-sans text-[14px] font-bold text-white">{t('dr.lateStartConfirmHeading')}</p>
+              <button onClick={() => setShowLateStartForm(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3">
+              <p className="font-sans text-[12.5px]" style={{ color: '#4a564e' }}>
+                {t('dr.lateStartConfirmHint').replace('{reason}', (isUrdu ? routeLateness?.not_run_reason_ur : routeLateness?.not_run_reason) ?? '')}
+              </p>
+              <textarea value={lateStartReasonInput} onChange={(e) => setLateStartReasonInput(e.target.value)} placeholder={t('dr.lateStartReasonPlaceholder')} rows={3}
+                className="w-full px-3 py-2 border border-[#e2ded0] rounded-lg font-sans text-[12.5px]" />
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => setShowLateStartForm(false)} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer" style={{ background: '#fff', border: '1px solid #e2ded0', color: '#16221c' }}>{t('action.cancel')}</button>
+                <button onClick={() => startRoute(lateStartReasonInput.trim())} disabled={startingRoute || !lateStartReasonInput.trim()} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</button>
               </div>
             </div>
           </div>

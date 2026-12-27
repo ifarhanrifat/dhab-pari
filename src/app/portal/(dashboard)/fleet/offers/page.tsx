@@ -54,10 +54,14 @@ export default function FleetOffersPage() {
         // for terminal_zone/stop_pair routes, which real bookings never
         // actually charge off it. route_headline_fare_per_seat computes
         // the real end-to-end fare the same way a booking would.
+        // C2, Dec 27 fix order: real bug found live — a route's own
+        // is_active flag never followed its vehicle's. A retired test
+        // vehicle (vehicles.is_active = false) with its route left at
+        // true kept showing up here as if the fleet still ran it.
         const { data } = await supabase
           .from('vehicle_routes')
-          .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr:route_headline_fare_per_seat, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id)')
-          .eq('vehicle.fleet_id', f.fleet_id)
+          .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr:route_headline_fare_per_seat, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id, is_active)')
+          .eq('vehicle.fleet_id', f.fleet_id).eq('vehicle.is_active', true)
         setRoutes(((data ?? []) as unknown[]).map((r) => r as unknown as RouteOffer))
       }
       setLoading(false)

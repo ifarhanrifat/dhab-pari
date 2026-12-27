@@ -643,6 +643,13 @@ export default function FleetBookingsPage() {
     // that out loud.
     if (!routeId) { toast.error(t('mv.fillManualBookingErrorRoute')); return }
     if (!passengerName.trim()) { toast.error(t('mv.fillManualBookingErrorName')); return }
+    // C4, Dec 27 fix order: real gap -- mobile was optional at the
+    // counter, so a rider who called in or walked up with a question
+    // later could never be looked up by phone (fleet_passenger_history,
+    // used just above, depends entirely on it). Counter sales always
+    // have the passenger in front of staff, so asking for it is no
+    // real burden.
+    if (!passengerMobile.trim()) { toast.error(t('mv.fillManualBookingErrorMobile')); return }
     if (!amount) { toast.error(t('mv.fillManualBookingErrorFare')); return }
     if (seating?.isVanKind && selectedSeats.length !== seats) { toast.error(t('mv.pickASeatError')); return }
     if (pickupMode === 'map' && (pickupLat == null || pickupLng == null)) { toast.error(t('mv.pickPickupPinError')); return }
@@ -1222,7 +1229,7 @@ export default function FleetBookingsPage() {
             <div className="flex gap-2 mb-2">
               <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerNamePlaceholder')}
                 className="flex-1 min-w-0 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-              <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerMobileOptionalPlaceholder')}
+              <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerMobilePlaceholder')}
                 className="flex-1 min-w-0 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </div>
             {passengerHistory && (
