@@ -94,6 +94,15 @@ export default function AdminTransportOverviewPage() {
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [bookings, setBookings] = useState<BookingRow[]>([])
   const [manualBookings, setManualBookings] = useState<BookingRow[]>([])
+  // H6, overnight order Dec 28: cashToday used to come from a raw
+  // ride_bookings/manual_ride_bookings reduce keyed on travel_date --
+  // fleet_collection_channels (the fleet owner's own "today's gross
+  // collections" figure, 1232) moved to the actual collection date
+  // and a richer status/refund rule specifically because travel_date
+  // made same-day reconciliation useless; this page's own figure
+  // silently kept using the old approach, so it could disagree with
+  // what a fleet owner sees for their own fleet on the same day.
+  const [fleetCash, setFleetCash] = useState<Record<string, number>>({})
   const [staleRoutes, setStaleRoutes] = useState<StaleRoute[]>([])
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
   const [runningNow, setRunningNow] = useState<RouteRun[]>([])
@@ -123,10 +132,12 @@ export default function AdminTransportOverviewPage() {
       supabase.from('fleets').select('id, name').order('name'),
       supabase.rpc('admin_vehicles_list'),
       supabase.from('vehicle_routes').select('id, vehicle_id, is_active'),
-      // Matches fleet_departure_stats/fleet_collection_channels' own
-      // row set exactly — same two tables, same travel_date/status
-      // filters — so this page's counts can't drift from what a fleet
-      // owner sees on their own dashboard for the same day.
+      // Matches fleet_departure_stats' own row set for the bookings
+      // COUNT specifically -- same two tables, same travel_date/status
+      // filters, so "how many trips were booked for today" can't drift
+      // from the fleet owner's own dashboard. Cash is a different
+      // figure (see fleetCash below): it's keyed on when money actually
+      // came in, not which day the trip is for.
       supabase.from('ride_bookings').select('id, route_id, total_amount_pkr').eq('travel_date', today).in('status', ['announced', 'confirmed']),
       supabase.from('manual_ride_bookings').select('id, route_id, total_amount_pkr').eq('travel_date', today).eq('status', 'confirmed'),
       supabase.rpc('admin_routes_not_started_today'),
@@ -142,6 +153,20 @@ export default function AdminTransportOverviewPage() {
     setStaleRoutes((staleData ?? []) as StaleRoute[])
     setDocAlerts(((docsData ?? []) as DocAlert[]).filter((d) => d.status !== 'valid'))
     setRunningNow(((runsData ?? []) as RouteRun[]).filter((r) => !r.ended_at))
+
+    // H6, overnight order Dec 28: one RPC call per fleet, same canonical
+    // source the fleet owner's own dashboard/cash/reports pages already
+    // call -- see the fleetCash state comment above for why the old
+    // raw-table reduce could disagree with it.
+    const cashRows = await Promise.all(
+      ((fleetsData ?? []) as FleetRow[]).map((f) => supabase.rpc('fleet_collection_channels', { p_fleet_id: f.id, p_date: today }))
+    )
+    const cashByFleet: Record<string, number> = {}
+    ;((fleetsData ?? []) as FleetRow[]).forEach((f, i) => {
+      const row = cashRows[i].data as { total_pkr: number } | null
+      cashByFleet[f.id] = Number(row?.total_pkr ?? 0)
+    })
+    setFleetCash(cashByFleet)
     setLoading(false)
   }
 
@@ -213,7 +238,7 @@ export default function AdminTransportOverviewPage() {
     const fleetBookings = bookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
     const fleetManualBookings = manualBookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
     const bookingsToday = fleetBookings.length + fleetManualBookings.length
-    const cashToday = [...fleetBookings, ...fleetManualBookings].reduce((sum, b) => sum + Number(b.total_amount_pkr || 0), 0)
+    const cashToday = fleetCash[f.id] ?? 0
     const openIssues = docAlerts.filter((d) => fleetVehicleIds.has(d.vehicle_id)).length
       + staleRoutes.filter((s) => fleetVehicleIds.has(s.vehicle_id)).length
     return { id: f.id, name: f.name, vehicleCount: fleetVehicleIds.size, activeRouteCount, bookingsToday, cashToday, openIssues }
@@ -240,7 +265,7 @@ export default function AdminTransportOverviewPage() {
           <KpiCard label={t('ato.kpiRoutesFleetsLabel')} value={`${activeRoutesCount} / ${fleets.length}`} icon={Route} tone="accent" />
           <KpiCard label={t('ato.kpiRunningNowLabel')} value={String(runningNow.length)} icon={Bus} />
           <KpiCard label={t('ato.kpiBookingsTodayLabel')} value={String(bookings.length + manualBookings.length)} icon={Ticket} />
-          <KpiCard label={t('ato.kpiCashTodayLabel')} value={`₨${fmtPkr([...bookings, ...manualBookings].reduce((sum, b) => sum + Number(b.total_amount_pkr || 0), 0))}`} icon={Wallet} />
+          <KpiCard label={t('ato.kpiCashTodayLabel')} value={`₨${fmtPkr(Object.values(fleetCash).reduce((sum, n) => sum + n, 0))}`} icon={Wallet} />
           <KpiCard label={t('ato.kpiOpenIssuesLabel')} value={String(staleRoutes.length + docAlerts.length)} icon={AlertTriangle} tone={staleRoutes.length + docAlerts.length > 0 ? 'warning' : 'default'} />
         </section>
 
