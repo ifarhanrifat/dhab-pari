@@ -148,6 +148,10 @@ export default function FleetVehiclesPage() {
   // This creates the vehicle directly, right now, owner-authored.
   const createBus = async () => {
     if (!busForm.category_id || !busForm.total_seats) { toast.error(t('mv.busCategorySeatsRequiredError')); return }
+    // D, Dec 27 fix order: registration number was optional here even
+    // though the table already enforces it's unique (mig 1131) -- a
+    // bus with no plate on file couldn't be told apart from another.
+    if (!busForm.vehicle_number.trim()) { toast.error(t('mv.busVehicleNumberRequiredError')); return }
     setSavingBus(true)
     const { error } = await supabase.rpc('create_fleet_vehicle_direct', {
       p_fleet_id: fleetId, p_category_id: busForm.category_id, p_model: busForm.model || null, p_color: busForm.color || null,
@@ -364,7 +368,7 @@ export default function FleetVehiclesPage() {
             <FleetFormField label={t('vr.colorPlaceholder')}>
               <input value={busForm.color} onChange={(e) => setBusForm({ ...busForm, color: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('vr.vehicleNumberPlaceholder')}>
+            <FleetFormField label={`${t('vr.vehicleNumberPlaceholder')} *`}>
               <input value={busForm.vehicle_number} onChange={(e) => setBusForm({ ...busForm, vehicle_number: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
             <FleetFormField label={t('mv.modelYearLabel')}>
@@ -381,9 +385,19 @@ export default function FleetVehiclesPage() {
             <FleetFormField label={t('mv.primaryDriverLabel')} full>
               <select value={busForm.primary_driver_fleet_staff_id} onChange={(e) => setBusForm({ ...busForm, primary_driver_fleet_staff_id: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                 <option value="">{t('mv.noDriverYetOption')}</option>
-                {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name} · {driverWhereLabel(d, t)}</option>)}
+                {/* D, Dec 27 fix order: this picker listed every driver,
+                    including those already primary on another vehicle --
+                    picking one here silently left their real bus
+                    driverless. A new bus can only start with a driver
+                    who isn't already running one; reassigning an
+                    existing vehicle's driver is still the separate
+                    control above (line ~301), which intentionally shows
+                    everyone. */}
+                {drivers.filter((d) => !d.primary_vehicle_number).map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
               </select>
-              <p className="font-sans text-[10px] text-[#94a3b8] mt-1">{t('mv.addDriverFirstHint')}</p>
+              {drivers.filter((d) => !d.primary_vehicle_number).length === 0 && (
+                <p className="font-sans text-[10px] text-[#94a3b8] mt-1">{t('mv.addDriverFirstHint')}</p>
+              )}
             </FleetFormField>
             <button onClick={createBus} disabled={savingBus} className="col-span-2 w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
               {savingBus ? t('action.saving') : t('action.save')}

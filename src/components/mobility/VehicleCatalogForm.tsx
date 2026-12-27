@@ -25,7 +25,7 @@ interface Vehicle {
   shadi_full_day_rate_pkr: number | null; shadi_vehicle_class: string | null
   rental_tier: string | null
   total_seats: number | null; vehicle_categories: { vehicle_kind: string } | null
-  ladies_seat_numbers: number[] | null
+  ladies_seat_numbers: number[] | null; fleet_id: string | null
 }
 interface Photo { id: string; url: string; is_cover: boolean }
 interface ShadiClass { class_key: string; name_en: string; name_ur: string }
@@ -85,7 +85,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
   useEffect(() => {
     if (!vehicleId) return
     setLoading(true)
-    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind), ladies_seat_numbers')
+    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind), ladies_seat_numbers, fleet_id')
       .eq('id', vehicleId).maybeSingle().then(async ({ data }) => {
         setVehicle(data as unknown as Vehicle)
         if (data) {
@@ -262,6 +262,14 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
         </div>
       </div>
 
+      {/* D, Dec 27 fix order: a fleet-owned bus/coaster (scheduled
+          routes only) shouldn't offer ad-hoc hourly/rental/wedding
+          services at all -- this component is shared verbatim with the
+          solo car/van rental owner's own catalog page (see the file
+          comment above), where these three genuinely apply. fleet_id
+          set is the real signal: only a fleet vehicle runs scheduled
+          routes here. */}
+      {!vehicle?.fleet_id && (
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
         {fareGuide ? (
           <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#f1f5f9]">
@@ -280,7 +288,9 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
           <span className="font-sans text-[13.5px] text-[#1e293b]">{t('mv.offersHourlyLabel')}</span>
         </label>
       </div>
+      )}
 
+      {!vehicle?.fleet_id && (
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
         {fareGuide ? (
           <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#f1f5f9]">
@@ -303,6 +313,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
           <p className="font-sans text-[11px] text-[#64748b] mt-1">{t('vp.rentalTierCommitteeSetNote')} {t('mv.rateFromCategoryNote')}</p>
         </div>
       </div>
+      )}
 
       {vehicle?.vehicle_categories?.vehicle_kind === 'van' && (vehicle.total_seats ?? 0) >= 10 && (
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
@@ -326,6 +337,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
         </div>
       )}
 
+      {!vehicle?.fleet_id && (
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
         {hasShadiRate ? (
           <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#f1f5f9]">
@@ -350,6 +362,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
           <p className="font-sans text-[11px] text-[#64748b] mt-1">{t('vp.fleetClassLockedToVehicleNote').replace('{vehicleType}', vehicle?.vehicle_type ?? '')}</p>
         </div>
       </div>
+      )}
 
       {/* 881: real gap — vehicle_registration_requests only ever
           captured documents once, at approval, with no expiry date
