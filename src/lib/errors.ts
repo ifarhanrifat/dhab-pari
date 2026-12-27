@@ -170,6 +170,10 @@ const ADDA_EXACT: Record<string, string> = {
   'Pay-at-boarding holds are limited to 4 seats — pay online or book at the terminal for more.': 'سوار ہوتے وقت ادائیگی کے ساتھ زیادہ سے زیادہ 4 نشستیں بک کی جا سکتی ہیں — زیادہ کے لیے آن لائن ادائیگی کریں یا ٹرمینل سے بکنگ کروائیں۔',
   'You already have 2 unpaid seat holds open — pay or cancel one before reserving another.': 'آپ کی پہلے سے 2 غیر ادا شدہ نشستیں محفوظ ہیں — نئی محفوظ کرنے سے پہلے ایک کی ادائیگی کریں یا اسے منسوخ کریں۔',
   'You already have an unpaid seat hold on this trip.': 'اس سفر پر آپ کی پہلے سے ایک غیر ادا شدہ نشست محفوظ ہے۔',
+  // H2, overnight order Dec 28: the account-less ticket+mobile lookup
+  // (1257) — no portal session here, so an English-only error stood
+  // out against an otherwise bilingual screen.
+  'No booking found for that ticket number and mobile number.': 'اس ٹکٹ نمبر اور موبائل نمبر کے لیے کوئی بکنگ نہیں ملی۔',
 }
 
 const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> = [
