@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createHash } from 'crypto'
 
 // Dec 27 security review, batch 1 (S1-S10) -- each test proves a real
 // attack confirmed live against the pre-fix schema now fails. Signs in
@@ -144,4 +145,73 @@ test('S7: a driver cannot record a vehicle cash remittance on their own vehicle'
   })
   expect(error).toBeTruthy()
   expect(error?.message).toMatch(/owner, fleet manager or accountant/i)
+})
+
+test('S3: an unrelated signed-in rider cannot download another applicant\'s vehicle-registration document', async () => {
+  const rider = await clientForPortalUsername('qatestrider')
+  const { data, error } = await rider.storage.from('vehicle_registration_documents').download('1794298872196_75519.png')
+  expect(data).toBeFalsy()
+  expect(error).toBeTruthy()
+})
+
+test('S4: a password-reset code locks out after 5 wrong attempts, even the real code', async () => {
+  const QA_ADMIN_ID = '2df768d9-f9c0-4c92-a5fc-9eac75f39299' // qa-admin-dhabpari@qa.dhabpari.local
+  const realCode = '482913'
+  const codeHash = createHash('sha256').update(realCode).digest('hex')
+
+  await admin.from('verification_codes').delete().eq('purpose', 'password_reset').eq('account_id', QA_ADMIN_ID)
+  await admin.from('verification_codes').insert({
+    purpose: 'password_reset', account_type: 'admin_user', account_id: QA_ADMIN_ID,
+    code_hash: codeHash, expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+  })
+
+  try {
+    let lastBody: { error?: string } = {}
+    for (let i = 0; i < 5; i++) {
+      const res = await fetch('https://www.dhabpari.com/api/admin/reset-password-with-code', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'qa-admin-dhabpari@qa.dhabpari.local', code: '000000', newPassword: 'Wont-Matter-1!' }),
+      })
+      lastBody = await res.json()
+      expect(lastBody.error).toMatch(/wrong or has expired/i)
+    }
+
+    const { data: row } = await admin.from('verification_codes').select('attempts').eq('purpose', 'password_reset').eq('account_id', QA_ADMIN_ID).single()
+    expect(row?.attempts).toBe(5)
+
+    // Even the real code is rejected once the attempt cap is hit.
+    const res = await fetch('https://www.dhabpari.com/api/admin/reset-password-with-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'qa-admin-dhabpari@qa.dhabpari.local', code: realCode, newPassword: 'Wont-Matter-1!' }),
+    })
+    const body = await res.json()
+    expect(body.error).toMatch(/wrong or has expired/i)
+  } finally {
+    await admin.from('verification_codes').delete().eq('purpose', 'password_reset').eq('account_id', QA_ADMIN_ID)
+  }
+})
+
+test('S8/S9: a terminal_staff member cannot cancel or board a ticket sold at a different counter', async () => {
+  const OTHER_COUNTER_ID = '6e854cd7-f8d1-4a68-b66b-af1a35cc84bf' // Faisalabad General Bus Stand, same fleet as qastaffpeshawar's GT Road Terminal
+  const { data: recorder } = await admin.from('portal_users').select('id').ilike('username', 'qastaffpeshawar').single()
+  const { data: booking, error: insertErr } = await admin.from('manual_ride_bookings').insert({
+    route_id: PK_ROUTE_RWP_KHI, counter_id: OTHER_COUNTER_ID, travel_date: '2027-06-15', seats: 1,
+    passenger_name: 'S8/S9 security test', total_amount_pkr: 100, payment_method: 'cash', status: 'confirmed',
+    ticket_no: 'DP-S8S9TEST', recorded_by_portal_user_id: recorder!.id,
+  }).select('id').single()
+  expect(insertErr).toBeFalsy()
+
+  try {
+    const staffAtOtherCounter = await clientForPortalUsername('qastaffpeshawar')
+
+    const { error: boardErr } = await staffAtOtherCounter.rpc('board_manual_ticket', { p_id: booking!.id })
+    expect(boardErr).toBeTruthy()
+    expect(boardErr?.message).toMatch(/your own terminal/i)
+
+    const { error: cancelErr } = await staffAtOtherCounter.rpc('cancel_manual_booking', { p_id: booking!.id, p_reason: 'security test' })
+    expect(cancelErr).toBeTruthy()
+    expect(cancelErr?.message).toMatch(/your own counter/i)
+  } finally {
+    await admin.from('manual_ride_bookings').delete().eq('id', booking!.id)
+  }
 })

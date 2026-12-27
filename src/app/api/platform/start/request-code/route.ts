@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { platformSignupVerificationEmail } from '@/lib/email/platformSignupVerificationEmail'
 import { validatePlatformSignupFields, checkPlatformSignupAvailability, type PlatformSignupBody } from '@/lib/platformSignup'
+import { getRequestIp } from '@/lib/clientIp'
+import { randomInt } from 'crypto'
 
 const CODE_TTL_MS = 15 * 60_000
 
@@ -26,14 +28,14 @@ function rateLimited(ip: string): boolean {
 }
 
 function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
+  return String(randomInt(100000, 1000000))
 }
 
 // Step 1 of 2 — see confirm-code for step 2. Same "don't persist the
 // form, just email+code+expiry" shape as /api/portal/signup/request-code
 // (migration 516's reasoning applies identically here).
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? 'unknown'
+  const ip = getRequestIp(req) ?? 'unknown'
   if (rateLimited(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Please wait a minute and try again.' }, { status: 429 })
   }

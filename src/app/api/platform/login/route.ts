@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestIp } from '@/lib/clientIp'
 
 // Same rate-limit shape as /api/admin/login — this panel has cross-tenant
 // privilege, so it's at least as sensitive a target, not less.
@@ -10,11 +11,7 @@ const LOCKOUT_MS = 15 * 60 * 1000
 const WINDOW_MS = 10 * 60 * 1000
 
 function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    req.headers.get('x-real-ip') ??
-    'unknown'
-  )
+  return getRequestIp(req) ?? 'unknown'
 }
 
 function getRateLimitState(ip: string) {

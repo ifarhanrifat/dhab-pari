@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { adminInviteCodeEmail } from '@/lib/email/adminInviteCodeEmail'
 import { getTenantName, getTenantSlug } from '@/lib/tenant'
 import { issueVerificationCode } from '@/lib/verificationCodes'
+import { getRequestIp } from '@/lib/clientIp'
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin', admin: 'Admin', accountant: 'Accountant',
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const ip = getRequestIp(req)
   const code = await issueVerificationCode(admin, 'admin_invite', 'admin_user', adminUserId, ip)
   if (!code) {
     return NextResponse.json({ error: 'Too many invite codes requested for this account recently. Please wait and try again.' }, { status: 429 })

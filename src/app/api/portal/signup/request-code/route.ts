@@ -4,11 +4,32 @@ import { sendEmail } from '@/lib/email/resend'
 import { portalSignupVerificationEmail } from '@/lib/email/portalSignupVerificationEmail'
 import { validateSignupFields, checkSignupDuplicates, resolveSignupTenantId } from '@/lib/portalSignup'
 import { getCookieTenantId, getTenantName } from '@/lib/tenant'
+import { getRequestIp } from '@/lib/clientIp'
+import { randomInt } from 'crypto'
 
 const CODE_TTL_MS = 15 * 60_000
 
+// A3, Dec 27 deep retest: this route had no rate limit at all. Same
+// in-memory per-IP shape as /api/admin/login, /api/platform/login and
+// /api/platform/start/request-code — this creates a real account, a
+// sensitive enough surface for the same brute-force protection.
+const attempts = new Map<string, { count: number; windowStart: number }>()
+const WINDOW_MS = 60_000
+const MAX_REQ = 5
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now()
+  const state = attempts.get(ip)
+  if (!state || now - state.windowStart > WINDOW_MS) {
+    attempts.set(ip, { count: 1, windowStart: now })
+    return false
+  }
+  state.count += 1
+  return state.count > MAX_REQ
+}
+
 function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
+  return String(randomInt(100000, 1000000))
 }
 
 // Step 1 of 2 — see /api/portal/signup/confirm-code for step 2, and
@@ -19,6 +40,11 @@ function generateCode() {
 // the account itself is only ever created in confirm-code, after the
 // code comes back.
 export async function POST(req: NextRequest) {
+  const ip = getRequestIp(req) ?? 'unknown'
+  if (rateLimited(ip)) {
+    return NextResponse.json({ error: 'Too many attempts. Please wait a minute and try again.' }, { status: 429 })
+  }
+
   let body: Parameters<typeof validateSignupFields>[0] & { tenant_id?: string }
   try {
     body = await req.json()

@@ -36,6 +36,9 @@ export default function TrackTicketPage() {
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const [codeRequested, setCodeRequested] = useState(false)
+  const [requestingCode, setRequestingCode] = useState(false)
+  const [cancelCode, setCancelCode] = useState('')
 
   const lookup = async () => {
     if (!ticketNo.trim() || !mobile.trim()) return
@@ -51,19 +54,31 @@ export default function TrackTicketPage() {
     setConfirming(false)
   }
 
+  const requestCancelCode = async () => {
+    if (!result) return
+    setRequestingCode(true)
+    await fetch('/api/transport/track/request-cancel-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_no: result.ticket_no, mobile: mobile.trim() }),
+    })
+    setRequestingCode(false)
+    setCodeRequested(true)
+    toast.success(t('tl.cancelCodeSentToast'))
+  }
+
   const cancel = async () => {
     if (!result) return
     setCancelling(true)
     const res = await fetch('/api/transport/track/cancel', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticket_no: result.ticket_no, mobile: mobile.trim(), reason: reason.trim() || null }),
+      body: JSON.stringify({ ticket_no: result.ticket_no, mobile: mobile.trim(), reason: reason.trim() || null, code: cancelCode.trim() }),
     })
     const body = await res.json()
     setCancelling(false)
     if (!res.ok) { toast.error(friendlyError({ message: body.error }, undefined, isUrdu)); return }
     const result_ = body.data as { refund_pct: number | null }
     toast.success(t('tl.cancelSuccessTitle'))
-    setConfirming(false)
+    setConfirming(false); setCodeRequested(false); setCancelCode('')
     setResult((prev) => (prev ? { ...prev, status: 'cancelled', refund_pct: result_.refund_pct, can_cancel: false } : prev))
   }
 
@@ -124,16 +139,32 @@ export default function TrackTicketPage() {
             <button onClick={() => setConfirming(true)} className="w-full mt-2 border border-dp-error text-dp-error py-2.5 rounded-lg font-sans text-[13px] font-bold cursor-pointer">{t('tl.cancelBtn')}</button>
           )}
 
-          {result.can_cancel && confirming && (
+          {result.can_cancel && confirming && !codeRequested && (
+            <div className="border border-dp-outline-variant rounded-lg p-3 mt-2 flex flex-col gap-2">
+              <p className="font-sans text-[12.5px] text-dp-on-surface-variant">{t('tl.cancelCodeExplain')}</p>
+              <div className="flex gap-2">
+                <button onClick={() => setConfirming(false)} className="flex-1 border border-dp-outline-variant py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">{t('tl.cancelBackBtn')}</button>
+                <button onClick={requestCancelCode} disabled={requestingCode} className="flex-1 bg-dp-error disabled:opacity-50 text-white py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer">
+                  {requestingCode ? t('tl.cancelling') : t('tl.cancelSendCodeBtn')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {result.can_cancel && confirming && codeRequested && (
             <div className="border border-dp-outline-variant rounded-lg p-3 mt-2 flex flex-col gap-2">
               <p className="font-sans text-[13px] font-bold">{t('tl.cancelConfirmTitle')}</p>
+              <div>
+                <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('tl.cancelCodeLabel')}</label>
+                <input value={cancelCode} onChange={(e) => setCancelCode(e.target.value)} placeholder={t('tl.cancelCodePlaceholder')} className="input-field w-full" inputMode="numeric" />
+              </div>
               <div>
                 <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('tl.cancelReasonLabel')}</label>
                 <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('tl.cancelReasonPlaceholder')} className="input-field w-full" />
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setConfirming(false)} className="flex-1 border border-dp-outline-variant py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">{t('tl.cancelBackBtn')}</button>
-                <button onClick={cancel} disabled={cancelling} className="flex-1 bg-dp-error disabled:opacity-50 text-white py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer">
+                <button onClick={() => { setConfirming(false); setCodeRequested(false); setCancelCode('') }} className="flex-1 border border-dp-outline-variant py-2 rounded-lg font-sans text-[12.5px] font-semibold cursor-pointer">{t('tl.cancelBackBtn')}</button>
+                <button onClick={cancel} disabled={cancelling || !cancelCode.trim()} className="flex-1 bg-dp-error disabled:opacity-50 text-white py-2 rounded-lg font-sans text-[12.5px] font-bold cursor-pointer">
                   {cancelling ? t('tl.cancelling') : t('tl.cancelConfirmBtn')}
                 </button>
               </div>

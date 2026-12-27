@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { portalEmailChangeCodeEmail } from '@/lib/email/portalEmailChangeEmail'
 import { getTenantName } from '@/lib/tenant'
 import { issueVerificationCode } from '@/lib/verificationCodes'
+import { getRequestIp } from '@/lib/clientIp'
 
 const COOLDOWN_MS = 60_000
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This email is already used by another account.' }, { status: 400 })
   }
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const ip = getRequestIp(req)
   const code = await issueVerificationCode(admin, 'email_change', 'portal_user', portalUser.id, ip)
   if (!code) {
     return NextResponse.json({ error: 'Too many codes requested recently. Please wait and try again.' }, { status: 429 })

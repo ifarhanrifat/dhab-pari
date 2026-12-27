@@ -32,6 +32,7 @@ export default async function AdminDashboardPage() {
   let displayName = 'there'
   let showWater = false
   let showDonor = false
+  let tenantId: string | null = null
   if (user) {
     // Ask the database the same question its RLS policies ask, instead of
     // re-deriving it from role names here. The hand-rolled version below this
@@ -39,7 +40,7 @@ export default async function AdminDashboardPage() {
     // from their second role saw an empty dashboard while every other screen
     // worked.
     const [{ data: profile }, { data: canWater }, { data: canDonor }] = await Promise.all([
-      supabase.from('admin_users').select('role, full_name').eq('auth_user_id', user.id).single(),
+      supabase.from('admin_users').select('role, full_name, tenant_id').eq('auth_user_id', user.id).single(),
       supabase.rpc('can_access_system', { p_system: 'water_supply' }),
       supabase.rpc('can_access_system', { p_system: 'donors_projects' }),
     ])
@@ -47,6 +48,7 @@ export default async function AdminDashboardPage() {
     displayName = profile?.full_name ?? 'there'
     showWater = !!canWater
     showDonor = !!canDonor
+    tenantId = profile?.tenant_id ?? null
   }
 
   // Computed once, up here, so both the billing-analytics queries below and
@@ -86,7 +88,12 @@ export default async function AdminDashboardPage() {
     // with transport nowhere on it despite /admin/transport already
     // existing as a full overview page. Three headline numbers, same
     // RLS-gated reads/RPC that page itself uses, link straight to it.
-    showDonor ? supabase.from('vehicles').select('id', { count: 'exact', head: true }) : Promise.resolve({ count: 0 }),
+    // vehicles' own base RLS SELECT policy is deliberately broad (dozens of
+    // legitimate cross-village single-vehicle reads depend on it — see
+    // migration 1213), so an unscoped bulk count here returns every
+    // village's vehicles, not just this admin's own. Scope by tenant_id
+    // explicitly, the same fix already applied to every other tile here.
+    showDonor && tenantId ? supabase.from('vehicles').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId) : Promise.resolve({ count: 0 }),
     showDonor ? supabase.from('ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).in('status', ['announced', 'confirmed']) : Promise.resolve({ count: 0 }),
     showDonor ? supabase.from('manual_ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).eq('status', 'confirmed') : Promise.resolve({ count: 0 }),
     showDonor ? supabase.rpc('admin_routes_not_started_today') : Promise.resolve({ data: [] as unknown[] }),

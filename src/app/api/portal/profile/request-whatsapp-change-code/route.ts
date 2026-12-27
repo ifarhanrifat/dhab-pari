@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { portalWhatsappChangeCodeEmail } from '@/lib/email/portalWhatsappChangeEmail'
 import { getTenantName } from '@/lib/tenant'
 import { issueVerificationCode } from '@/lib/verificationCodes'
+import { getRequestIp } from '@/lib/clientIp'
 
 const COOLDOWN_MS = 60_000
 
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This WhatsApp number is already registered to another account — use a different number.' }, { status: 400 })
   }
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const ip = getRequestIp(req)
   const code = await issueVerificationCode(admin, 'whatsapp_change', 'portal_user', portalUser.id, ip)
   if (!code) {
     return NextResponse.json({ error: 'Too many codes requested recently. Please wait and try again.' }, { status: 429 })

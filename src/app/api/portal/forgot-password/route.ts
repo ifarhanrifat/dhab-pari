@@ -4,6 +4,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { portalPasswordResetCodeEmail } from '@/lib/email/portalPasswordResetEmail'
 import { getTenantName } from '@/lib/tenant'
 import { issueVerificationCode } from '@/lib/verificationCodes'
+import { getRequestIp } from '@/lib/clientIp'
 
 const COOLDOWN_MS = 60_000
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const requestIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
+  const requestIp = getRequestIp(req)
   const code = await issueVerificationCode(admin, 'password_reset', 'portal_user', portalUser.id, requestIp)
   if (!code) {
     // Rate-limited — same generic response, no new code sent.

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createHash } from 'crypto'
+import { createHash, randomInt } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
+import { getRequestIp } from '@/lib/clientIp'
 
 const CODE_TTL_MS = 10 * 60_000
 const MAX_CODES_PER_ACCOUNT_WINDOW = 5
@@ -10,11 +11,11 @@ const MAX_CODES_PER_IP_WINDOW = 20
 const IP_WINDOW_MS = 60 * 60_000
 
 function getClientIp(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? 'unknown'
+  return getRequestIp(req) ?? 'unknown'
 }
 
 function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
+  return String(randomInt(100000, 1000000))
 }
 
 function hashCode(code: string) {

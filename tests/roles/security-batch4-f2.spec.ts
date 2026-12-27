@@ -17,7 +17,6 @@ const ANON_KEY = requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
 const SERVICE_ROLE_KEY = requireEnv('SUPABASE_SERVICE_ROLE_KEY')
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
-const anon = createClient(SUPABASE_URL, ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
 
 const clientCache = new Map<string, Promise<SupabaseClient>>()
 
@@ -48,12 +47,18 @@ async function clientForPortalUsername(username: string): Promise<SupabaseClient
 
 // QA Peshawar-Karachi Coaches fixtures (real, long-standing QA fleet).
 // PK_ROUTE_RWP_KHI runs every day of the week with no route_refund_
-// tiers of its own, so "tomorrow" (always >2h before its 08:00
-// departure, at any time of day this suite runs) deterministically
+// tiers of its own, so any day a couple out (always >2h before its
+// 08:00 departure, at any time of day this suite runs) deterministically
 // hits the flat 100%-refund branch of cancel_ride_booking_by_ticket.
+//
+// +2 days, not +1: migration 1288's "1 open unpaid hold per trip"
+// cap is keyed on (rider, route, travel_date) regardless of which
+// file places the hold -- security-batch3b.spec.ts's M1 test uses
+// qatestrider on this same route for "tomorrow" (+1), and the two
+// files run concurrently in different workers.
 const PK_VEHICLE_A = '328512ec-3c53-4c71-96f4-063ba9e36a3c'
 const PK_ROUTE_RWP_KHI = '1004334c-33d6-4847-a7b7-4d884ee6d4de'
-const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
 const TEST_MOBILE = '03001112222'
 
 async function withPerOrderCommission<T>(vehicleId: string, fn: () => Promise<T>): Promise<T> {
@@ -82,10 +87,18 @@ test('F2: a ticket lookup with the wrong mobile number is rejected', async () =>
       const bookingId = (result as { booking_id: string }).booking_id
       try {
         const { data: row } = await admin.from('ride_bookings').select('ticket_no').eq('id', bookingId).single()
-        const { error: lookupErr } = await anon.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: '03009998888' })
+        // A2, Dec 27 deep retest, migration 1296: these two RPCs are no
+        // longer anon/authenticated-callable at all (that was the exposed-
+        // RPC gap it closed) -- the only legitimate caller now is the
+        // service-role-backed /api/transport/track/* routes, which have
+        // their own dedicated tests in security-a2-ticket-security.spec.ts.
+        // Calling as service_role here still exercises this RPC's own
+        // business logic (the thing F2 cares about), just not anon's
+        // (lack of) access to it.
+        const { error: lookupErr } = await admin.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: '03009998888' })
         expect(lookupErr).toBeTruthy()
         expect(lookupErr?.message).toMatch(/no booking found/i)
-        const { error: cancelErr } = await anon.rpc('cancel_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: '03009998888', p_reason: null })
+        const { error: cancelErr } = await admin.rpc('cancel_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: '03009998888', p_reason: null })
         expect(cancelErr).toBeTruthy()
         expect(cancelErr?.message).toMatch(/no booking found/i)
       } finally {
@@ -113,18 +126,26 @@ test('F2: a correct ticket+mobile lookup shows the booking, and cancelling it ap
         p_passenger_mobile: TEST_MOBILE,
       })
       expect(error).toBeFalsy()
-      expect((result as { status: string }).status).toBe('confirmed')
+      // A1, Dec 27 deep retest, migrations 1287-1290: pay_at_boarding is
+      // now a reserved_unpaid hold (this QA fleet opted in) until
+      // mark_fare_collected_at_boarding runs -- that's what now does the
+      // real confirm + sets fare_collected_at, replacing the raw admin
+      // write this test used to do to fake "fare already collected".
+      expect((result as { status: string }).status).toBe('reserved_unpaid')
       const bookingId = (result as { booking_id: string }).booking_id
       try {
-        const { data: row } = await admin.from('ride_bookings').select('ticket_no, total_amount_pkr').eq('id', bookingId).single()
-        // Mark the fare as already collected so cancel_ride_booking_by_
-        // ticket's v_had_payment is true and refund_pct actually lands
-        // on the row (mirrors cancel_ride_booking's own "nothing paid
-        // yet, nothing to refund" gate) -- same setup-only admin write
-        // pattern the M4/M5 tests in security-batch3b.spec.ts already use.
-        await admin.from('ride_bookings').update({ fare_collected_at: new Date().toISOString() }).eq('id', bookingId)
+        const { data: vehicleRow } = await admin.from('vehicles').select('portal_user_id').eq('id', PK_VEHICLE_A).single()
+        const { data: ownerRow } = await admin.from('portal_users').select('username').eq('id', vehicleRow!.portal_user_id).single()
+        const owner = await clientForPortalUsername(ownerRow!.username)
+        const { error: markErr } = await owner.rpc('mark_fare_collected_at_boarding', { p_booking_id: bookingId })
+        expect(markErr).toBeFalsy()
 
-        const { data: lookupData, error: lookupErr } = await anon.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE })
+        const { data: row } = await admin.from('ride_bookings').select('ticket_no, total_amount_pkr').eq('id', bookingId).single()
+
+        // A2, Dec 27 deep retest, migration 1296: anon/authenticated can
+        // no longer call these RPCs directly -- see the comment on the
+        // other F2 test above.
+        const { data: lookupData, error: lookupErr } = await admin.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE })
         expect(lookupErr).toBeFalsy()
         const looked = lookupData as { status: string; can_cancel: boolean; refund_pct_if_cancelled_now: number; seats: number }
         expect(looked.status).toBe('confirmed')
@@ -135,7 +156,7 @@ test('F2: a correct ticket+mobile lookup shows the booking, and cancelling it ap
         // flat-fallback branch of the policy is 100%.
         expect(looked.refund_pct_if_cancelled_now).toBe(100)
 
-        const { data: cancelData, error: cancelErr } = await anon.rpc('cancel_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE, p_reason: 'F2 test cancel' })
+        const { data: cancelData, error: cancelErr } = await admin.rpc('cancel_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE, p_reason: 'F2 test cancel' })
         expect(cancelErr).toBeFalsy()
         expect((cancelData as { refund_pct: number }).refund_pct).toBe(100)
 
@@ -146,7 +167,7 @@ test('F2: a correct ticket+mobile lookup shows the booking, and cancelling it ap
         expect(after?.cancellation_reason).toBe('F2 test cancel')
 
         // Already cancelled -- a second lookup must say so, not re-offer cancel.
-        const { data: secondLookup } = await anon.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE })
+        const { data: secondLookup } = await admin.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: row!.ticket_no, p_mobile: TEST_MOBILE })
         expect((secondLookup as { can_cancel: boolean }).can_cancel).toBe(false)
       } finally {
         const { data: v } = await admin.from('ride_bookings').select('commission_voucher_id, gross_voucher_id').eq('id', bookingId).single()

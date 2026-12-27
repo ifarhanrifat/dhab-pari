@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { adminInviteCodeEmail } from '@/lib/email/adminInviteCodeEmail'
 import { getTenantName, getTenantSlug } from '@/lib/tenant'
 import { issueVerificationCode } from '@/lib/verificationCodes'
+import { getRequestIp } from '@/lib/clientIp'
 
 const VALID_ROLES = ['super_admin', 'admin', 'accountant', 'water_accountant', 'donor_accountant', 'publisher', 'viewer']
 
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: upsertError?.message ?? 'Could not create the invite.' }, { status: 500 })
   }
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const ip = getRequestIp(req)
   const code = await issueVerificationCode(admin, 'admin_invite', 'admin_user', inviteRow.id, ip)
   if (!code) {
     return NextResponse.json({ error: 'Too many invite codes requested for this account recently. Please wait and try again.' }, { status: 429 })

@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { getPublicSiteContext } from '@/lib/publicSite'
 import { getCookieTenantId } from '@/lib/tenant'
+import { getRequestIp } from '@/lib/clientIp'
 
 // Mirrors src/app/api/admin/login/route.ts's rate-limit shape exactly, but
 // for portal_users — entirely separate in-memory limiter/table, no shared
@@ -18,7 +19,7 @@ const LOCKOUT_MS = 15 * 60 * 1000
 const WINDOW_MS = 10 * 60 * 1000
 
 function getClientIp(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? 'unknown'
+  return getRequestIp(req) ?? 'unknown'
 }
 
 function getRateLimitState(ip: string) {

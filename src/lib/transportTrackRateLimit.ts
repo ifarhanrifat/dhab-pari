@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { getRequestIp } from './clientIp'
 
 // Shared by /api/transport/track/lookup and /api/transport/track/cancel
 // (F2's no-account ticket lookup/cancel). Two separate sliding windows,
@@ -14,7 +15,7 @@ const MAX_ATTEMPTS_PER_IP_WINDOW = 30
 const IP_WINDOW_MS = 60 * 60_000
 
 export function getClientIp(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? 'unknown'
+  return getRequestIp(req) ?? 'unknown'
 }
 
 // Returns true when the request is allowed to proceed. Checked BEFORE

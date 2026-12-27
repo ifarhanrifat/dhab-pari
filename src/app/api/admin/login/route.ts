@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestIp } from '@/lib/clientIp'
 
 // In-memory rate limiter — resets on cold start, fine for low-traffic admin portal
 const attempts = new Map<string, { count: number; lockedUntil: number; lastAttempt: number }>()
@@ -9,11 +10,7 @@ const LOCKOUT_MS = 15 * 60 * 1000  // 15 minutes
 const WINDOW_MS  = 10 * 60 * 1000  // reset count after 10 min of no attempts
 
 function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    req.headers.get('x-real-ip') ??
-    'unknown'
-  )
+  return getRequestIp(req) ?? 'unknown'
 }
 
 function getRateLimitState(ip: string) {

@@ -163,6 +163,12 @@ const ADDA_EXACT: Record<string, string> = {
   "Your vehicle's class is not enabled for rides — ask the committee.": 'آپ کی گاڑی کی قسم کو سواری کے لیے اجازت نہیں — کمیٹی سے پوچھیں۔',
   "Your vehicle's class is not enabled for intercity delivery — ask the committee.": 'آپ کی گاڑی کی قسم کو انٹرسٹی ڈیلیوری کے لیے اجازت نہیں — کمیٹی سے پوچھیں۔',
   'You already have an active route posted — close it before posting a new one.': 'آپ کا پہلے سے ایک فعال روٹ پوسٹ ہے — نیا روٹ پوسٹ کرنے سے پہلے اسے بند کریں۔',
+  // A1, Dec 27 retest: place_ride_booking/book_standalone_return_seat's
+  // new reserved_unpaid gating (migrations 1288/1289).
+  'Pay at boarding is not available on this route. Pay online, or book at the terminal instead.': 'اس روٹ پر سوار ہوتے وقت ادائیگی دستیاب نہیں ہے۔ آن لائن ادائیگی کریں، یا ٹرمینل سے بکنگ کروائیں۔',
+  'Pay-at-boarding holds are limited to 4 seats — pay online or book at the terminal for more.': 'سوار ہوتے وقت ادائیگی کے ساتھ زیادہ سے زیادہ 4 نشستیں بک کی جا سکتی ہیں — زیادہ کے لیے آن لائن ادائیگی کریں یا ٹرمینل سے بکنگ کروائیں۔',
+  'You already have 2 unpaid seat holds open — pay or cancel one before reserving another.': 'آپ کی پہلے سے 2 غیر ادا شدہ نشستیں محفوظ ہیں — نئی محفوظ کرنے سے پہلے ایک کی ادائیگی کریں یا اسے منسوخ کریں۔',
+  'You already have an unpaid seat hold on this trip.': 'اس سفر پر آپ کی پہلے سے ایک غیر ادا شدہ نشست محفوظ ہے۔',
 }
 
 const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> = [

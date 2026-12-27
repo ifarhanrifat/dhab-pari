@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { portalUsernameReminderEmail } from '@/lib/email/portalUsernameReminderEmail'
 import { getTenantName } from '@/lib/tenant'
+import { getRequestIp } from '@/lib/clientIp'
 
 // New self-service flow, 2026-12-10: real report -- only "forgot
 // password" existed, nothing helped someone who forgot the username
@@ -19,7 +20,7 @@ const MAX_PER_WINDOW = 5
 const WINDOW_MS = 10 * 60 * 1000
 
 function getClientIp(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? 'unknown'
+  return getRequestIp(req) ?? 'unknown'
 }
 
 function rateLimited(ip: string): boolean {

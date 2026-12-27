@@ -92,11 +92,21 @@ test('B5/M1: approving a bank-transfer booking confirms it and posts platform co
   })
 })
 
-test('M1: a pay-at-boarding app booking posts platform commission immediately', async () => {
+test('M1: a pay-at-boarding app booking holds unpaid, then posts platform commission once the fare is marked collected', async () => {
+  // A1, Dec 27 deep retest, migrations 1287-1290: pay_at_boarding used
+  // to confirm the seat and post commission immediately, for zero
+  // money actually changing hands -- this test used to assert exactly
+  // that bug as intended behavior. Now it's a reserved_unpaid hold
+  // (gated behind fleets.allow_pay_at_boarding, which this session
+  // turned on for the QA fleet only) until mark_fare_collected_at_
+  // boarding runs, which is what now does the real confirm + posts
+  // commission.
   await withPerOrderCommission(PK_VEHICLE_A, async () => {
     const acctId = (await admin.rpc('ensure_vehicle_account', { p_vehicle_id: PK_VEHICLE_A })).data as string
     const { data: acctBefore } = await admin.from('accounts').select('opening_balance').eq('id', acctId).single()
     await admin.from('accounts').update({ opening_balance: 1000000 }).eq('id', acctId)
+    const { data: vehicle } = await admin.from('vehicles').select('portal_user_id').eq('id', PK_VEHICLE_A).single()
+    const { data: ownerRow } = await admin.from('portal_users').select('username').eq('id', vehicle!.portal_user_id).single()
 
     try {
       const rider = await clientForPortalUsername('qatestrider')
@@ -105,12 +115,24 @@ test('M1: a pay-at-boarding app booking posts platform commission immediately', 
         p_method: 'pay_at_boarding', p_proof_url: null, p_seat_numbers: [9],
       })
       expect(error).toBeFalsy()
-      expect((result as { status: string }).status).toBe('confirmed')
+      expect((result as { status: string }).status).toBe('reserved_unpaid')
       const bookingId = (result as { booking_id: string }).booking_id
 
       try {
+        // Held unpaid: not yet confirmed, no commission posted yet.
+        const { data: held } = await admin.from('ride_bookings')
+          .select('status, confirmed_at, commission_voucher_id').eq('id', bookingId).single()
+        expect(held?.status).toBe('reserved_unpaid')
+        expect(held?.confirmed_at).toBeFalsy()
+        expect(held?.commission_voucher_id).toBeFalsy()
+
+        const owner = await clientForPortalUsername(ownerRow!.username)
+        const { error: markErr } = await owner.rpc('mark_fare_collected_at_boarding', { p_booking_id: bookingId })
+        expect(markErr).toBeFalsy()
+
         const { data: after } = await admin.from('ride_bookings')
-          .select('confirmed_at, commission_voucher_id').eq('id', bookingId).single()
+          .select('status, confirmed_at, commission_voucher_id').eq('id', bookingId).single()
+        expect(after?.status).toBe('confirmed')
         expect(after?.confirmed_at).toBeTruthy()
         expect(after?.commission_voucher_id).toBeTruthy()
         const { data: voucher } = await admin.from('vouchers').select('amount_pkr').eq('id', after!.commission_voucher_id).single()
@@ -119,6 +141,7 @@ test('M1: a pay-at-boarding app booking posts platform commission immediately', 
         const { data: v } = await admin.from('ride_bookings').select('commission_voucher_id').eq('id', bookingId).single()
         if (v?.commission_voucher_id) await admin.from('vouchers').delete().eq('id', v.commission_voucher_id)
         await admin.from('ride_booking_seat_numbers').delete().eq('ride_booking_id', bookingId)
+        await admin.from('route_participants').delete().eq('route_id', PK_ROUTE_RWP_KHI).eq('portal_user_id', (await admin.from('portal_users').select('id').ilike('username', 'qatestrider').single()).data!.id)
         await admin.from('ride_bookings').delete().eq('id', bookingId)
       }
     } finally {

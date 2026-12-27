@@ -469,7 +469,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       p_passenger_genders: isSeatNumbered ? selectedSeats.map((sn) => selectedSeatGenders[sn] || null) : null,
     })
     setSubmitting(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     // Real bug reported live, 2026-11-22: "I booked a bus right now,
     // status is unconfirmed, but the popup appeared waiting for the
     // driver approval — the popup should only appear for a bus that's
@@ -495,7 +495,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // immediately -- the ticket and notification both said "confirmed"
     // while the toast claimed it was still pending. Match the toast to
     // the real outcome.
-    toast.success(bookedData.status === 'confirmed' ? t('mp.seatConfirmedToast') : t('mp.bookingPlacedToast'))
+    toast.success(bookedData.status === 'confirmed' ? t('mp.seatConfirmedToast') : bookedData.status === 'reserved_unpaid' ? t('mp.seatHeldUnpaidToast') : t('mp.bookingPlacedToast'))
     setTicketView({
       bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, ticketNo: bookedData.ticket_no,
       origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
