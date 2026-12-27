@@ -103,6 +103,12 @@ export interface RideTicketInfo {
   // left undefined elsewhere just hides this row, same pattern as the
   // other optional fields above.
   durationMin?: number | null
+  // F7, Dec 27 fix order: boarding rules the ticket never mentioned at
+  // all -- luggage allowance, how early to report, and whether a CNIC
+  // is required. Same optional-field convention as durationMin above.
+  luggageAllowance?: string | null
+  reportingMinutes?: number | null
+  cnicRequired?: boolean | null
 }
 
 interface CompanyCounter { city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
@@ -141,6 +147,16 @@ function arrivalFromDeparture(departureTime: string, durationMin: number, isUrdu
   const total = totalMin % (24 * 60)
   const hhmm = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
   return { time: isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`)), dayOffset }
+}
+
+// F7, Dec 27 fix order: reporting time is a derived "arrive by" clock
+// time, the same subtraction mv.reportByLabel implies -- mirrors
+// arrivalFromDeparture's day-math exactly, just going backwards.
+function reportByFromDeparture(departureTime: string, reportingMin: number, isUrdu: boolean): string {
+  const [h, m] = departureTime.slice(0, 5).split(':').map(Number)
+  const total = (((h * 60 + m - reportingMin) % (24 * 60)) + 24 * 60) % (24 * 60)
+  const hhmm = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+  return isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`))
 }
 
 // Mirrors ghost_departure_escalation_minutes' seeded default (968) —
@@ -278,6 +294,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     ? t('mv.busDepartsMessage').replace('{destination}', info.destination).replace('{date}', info.travelDate).replace('{time}', departureTime12)
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
   const arrival = info.departureTime && info.durationMin != null ? arrivalFromDeparture(info.departureTime, info.durationMin, isUrdu) : null
+  const reportBy = info.departureTime && info.reportingMinutes != null ? reportByFromDeparture(info.departureTime, info.reportingMinutes, isUrdu) : null
 
   return (
     <>
@@ -341,6 +358,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                   const counter = payInfo.counters.find((c) => c.city === info.boardLabel || c.city === info.origin)
                   return counter && (counter.address || counter.address_ur) ? (
                     <p className="font-sans text-[10.5px] text-[#64748b] truncate"><bdi>{isUrdu ? (counter.address_ur || counter.address) : (counter.address || counter.address_ur)}</bdi></p>
+                  ) : null
+                })()}
+                {/* F7, Dec 27 fix order: the terminal's own phone number
+                    (already returned by vehicle_payment_info alongside
+                    its address) never actually reached the ticket. */}
+                {(() => {
+                  const counter = payInfo.counters.find((c) => c.city === info.boardLabel || c.city === info.origin)
+                  return counter?.phone ? (
+                    <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.boardingPhoneLabel')}: <span className="ltr-num">{counter.phone}</span></p>
                   ) : null
                 })()}
               </div>
@@ -430,6 +456,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <div><p className="text-[#64748b] text-[10.5px]">{t('mk.seatsLabel')}</p><p className="font-semibold ltr-num">{info.seats}{info.seatNumbers?.length ? ` (#${info.seatNumbers.join(', ')})` : ''}</p></div>
             {arrival && (
               <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}{info.durationMin != null ? ` · ${fmtDuration(info.durationMin)}` : ''}</p></div>
+            )}
+            {/* F7, Dec 27 fix order: luggage allowance, reporting time
+                and the CNIC rule never appeared on the ticket at all. */}
+            {reportBy && <div><p className="text-[#64748b] text-[10.5px]">{t('mv.reportByLabel')}</p><p className="font-semibold ltr-num">{reportBy}</p></div>}
+            {info.luggageAllowance && <div><p className="text-[#64748b] text-[10.5px]">{t('mv.luggageLabel')}</p><p className="font-semibold"><bdi>{info.luggageAllowance}</bdi></p></div>}
+            {info.cnicRequired && (
+              <div className="col-span-2"><p className="font-sans text-[11px] font-semibold text-[#92400e] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2.5 py-1.5">{t('mv.cnicRequiredNote')}</p></div>
             )}
 
             <div className="col-span-2 flex items-center justify-between pt-2 mt-1 border-t border-[#e5e2d0]">

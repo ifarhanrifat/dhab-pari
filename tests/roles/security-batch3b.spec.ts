@@ -387,11 +387,21 @@ test('M4: a standalone return seat on a stop_pair route is priced by distance, n
     const { data, error } = await rider.rpc('book_standalone_return_seat', {
       p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: returnDate, p_method: 'pay_at_boarding', p_seat_number: 3,
     })
-    expect(error).toBeFalsy()
-    expect((data as { total: number }).total).toBe(expectedFare)
-    expect((data as { total: number }).total).toBeGreaterThan(0)
-    await admin.from('ride_booking_seat_numbers').delete().eq('ride_booking_id', (data as { booking_id: string }).booking_id)
-    await admin.from('ride_bookings').delete().eq('id', (data as { booking_id: string }).booking_id)
+    try {
+      expect(error).toBeFalsy()
+      expect((data as { total: number }).total).toBe(expectedFare)
+      expect((data as { total: number }).total).toBeGreaterThan(0)
+    } finally {
+      // A booking was created above regardless of whether the
+      // assertions pass -- clean it up even on failure, so a bad
+      // assertion (or a transient DB hiccup) doesn't leak a real
+      // seat hold that blocks the next run.
+      const bookingId = (data as { booking_id: string } | null)?.booking_id
+      if (bookingId) {
+        await admin.from('ride_booking_seat_numbers').delete().eq('ride_booking_id', bookingId)
+        await admin.from('ride_bookings').delete().eq('id', bookingId)
+      }
+    }
   } finally {
     await admin.from('vehicle_routes').update(before!).eq('id', PK_ROUTE_PESHAWAR_KHI)
   }

@@ -19,6 +19,10 @@ import { OnlineUsersBadge } from './OnlineUsersBadge'
 // Committee are universal, everything else bundles under donors_projects.
 const navLinks: { href: string; label: string; tKey: string; system?: 'water_supply' | 'donors_projects' }[] = [
   { href: '/', label: 'Home', tKey: 'site.home' },
+  // F1, Dec 27 fix order: /transport (search buses without signing in)
+  // already existed and worked, but wasn't linked from anywhere -- a
+  // visitor had no way to discover it short of typing the URL.
+  { href: '/transport', label: 'Bus Tickets', tKey: 'site.transport' },
   { href: '/water', label: 'Water Bill', tKey: 'site.waterBill', system: 'water_supply' },
   // High in the list on purpose: someone looking for this is looking for it in
   // an emergency, and will not hunt through a sidebar card to find it.

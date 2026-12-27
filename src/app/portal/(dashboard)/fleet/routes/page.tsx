@@ -16,17 +16,22 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Milestone, Search, Receipt, Plus } from 'lucide-react'
+import { ChevronLeft, Milestone, Search, Receipt, Plus, Luggage } from 'lucide-react'
+import { toast } from 'sonner'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { friendlyError } from '@/lib/errors'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 interface RouteRow {
   id: string; vehicle_id: string; origin: string; destination: string; is_active: boolean
   fare_mode: string; fare_per_seat_pkr: number; total_fare_pkr: number | null; is_two_way: boolean
+  // F7, Dec 27 fix order: boarding rules shown on the ticket, editable
+  // right here since this page is the fleet-wide route list.
+  luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean
 }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
@@ -43,6 +48,12 @@ export default function FleetRoutesPage() {
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [stopCounts, setStopCounts] = useState<Record<string, number>>({})
   const [searchQuery, setSearchQuery] = useState('')
+  // F7, Dec 27 fix order: inline per-route boarding-rules editor.
+  const [editingRouteId, setEditingRouteId] = useState<string | null>(null)
+  const [luggageDraft, setLuggageDraft] = useState('')
+  const [reportingDraft, setReportingDraft] = useState('')
+  const [cnicDraft, setCnicDraft] = useState(false)
+  const [savingRules, setSavingRules] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -61,7 +72,7 @@ export default function FleetRoutesPage() {
       const vehicleIds = fleetVehicles.map((x) => x.id)
       if (vehicleIds.length > 0) {
         const { data: r } = await supabase.from('vehicle_routes')
-          .select('id, vehicle_id, origin, destination, is_active, fare_mode, fare_per_seat_pkr, total_fare_pkr, is_two_way')
+          .select('id, vehicle_id, origin, destination, is_active, fare_mode, fare_per_seat_pkr, total_fare_pkr, is_two_way, luggage_allowance, reporting_minutes, cnic_required')
           .in('vehicle_id', vehicleIds)
         const routeRows = (r ?? []) as RouteRow[]
         setRoutes(routeRows)
@@ -84,6 +95,25 @@ export default function FleetRoutesPage() {
   }
 
   const vehicleFor = (id: string) => vehicles.find((v) => v.id === id)
+  const openRulesEditor = (r: RouteRow) => {
+    setEditingRouteId(r.id)
+    setLuggageDraft(r.luggage_allowance ?? '')
+    setReportingDraft(r.reporting_minutes != null ? String(r.reporting_minutes) : '')
+    setCnicDraft(r.cnic_required)
+  }
+  const saveRulesEditor = async () => {
+    if (!editingRouteId) return
+    setSavingRules(true)
+    const reportingMinutes = reportingDraft.trim() ? Number(reportingDraft) : null
+    const { error } = await supabase.rpc('set_route_boarding_rules', {
+      p_route_id: editingRouteId, p_luggage_allowance: luggageDraft.trim() || null, p_reporting_minutes: reportingMinutes, p_cnic_required: cnicDraft,
+    })
+    setSavingRules(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    setRoutes((rs) => rs.map((r) => r.id === editingRouteId ? { ...r, luggage_allowance: luggageDraft.trim() || null, reporting_minutes: reportingMinutes, cnic_required: cnicDraft } : r))
+    setEditingRouteId(null)
+    toast.success(t('action.saved'))
+  }
   const q = searchQuery.trim().toLowerCase()
   const filteredRoutes = routes.filter((r) => !q || r.origin.toLowerCase().includes(q) || r.destination.toLowerCase().includes(q) || (vehicleFor(r.vehicle_id)?.vehicle_number ?? '').toLowerCase().includes(q))
   const fixedCount = routes.filter((r) => r.fare_mode === 'fixed').length
@@ -139,7 +169,35 @@ export default function FleetRoutesPage() {
                   <p className="font-sans text-[11px] text-[#166534] font-semibold mt-0.5 ltr-num">
                     {r.fare_mode === 'flex' ? `${t('mp.flexModeLabel')} · ₨${fmt(r.total_fare_pkr ?? 0)} ${t('mp.totalSuffix')}` : `₨${fmt(r.fare_per_seat_pkr)} ${t('mk.perSeat')}`}
                   </p>
-                  <Link href={`/portal/my-vehicle/routes?vehicle=${r.vehicle_id}&route=${r.id}`} className="font-sans text-[10.5px] font-semibold text-[#166534] mt-1.5 inline-block">{t('mv.manageRouteLink')} →</Link>
+                  <div className="flex items-center gap-3 mt-1.5">
+                    <Link href={`/portal/my-vehicle/routes?vehicle=${r.vehicle_id}&route=${r.id}`} className="font-sans text-[10.5px] font-semibold text-[#166534] inline-block">{t('mv.manageRouteLink')} →</Link>
+                    <button type="button" onClick={() => editingRouteId === r.id ? setEditingRouteId(null) : openRulesEditor(r)}
+                      className="font-sans text-[10.5px] font-semibold text-[#64748b] flex items-center gap-1 cursor-pointer">
+                      <Luggage size={11} /> {t('mv.boardingRulesLabel')}
+                    </button>
+                  </div>
+                  {/* F7, Dec 27 fix order: luggage allowance, reporting
+                      time, CNIC rule -- nowhere to set these before. */}
+                  {editingRouteId === r.id && (
+                    <div className="mt-2 p-2.5 rounded-lg bg-[#f8f6ee] border border-[#e5e2d0] flex flex-col gap-2">
+                      <input value={luggageDraft} onChange={(e) => setLuggageDraft(e.target.value)} placeholder={t('mv.luggageAllowancePlaceholder')}
+                        className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]" />
+                      <div className="flex items-center gap-2">
+                        <input type="number" min={0} value={reportingDraft} onChange={(e) => setReportingDraft(e.target.value)} placeholder={t('mv.reportingMinutesPlaceholder')}
+                          className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]" />
+                        <label className="flex items-center gap-1.5 font-sans text-[11px] text-[#1e293b] shrink-0">
+                          <input type="checkbox" checked={cnicDraft} onChange={(e) => setCnicDraft(e.target.checked)} /> {t('mv.cnicRequiredLabel')}
+                        </label>
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={saveRulesEditor} disabled={savingRules}
+                          className="flex-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50">
+                          {savingRules ? t('action.loading') : t('action.save')}
+                        </button>
+                        <button type="button" onClick={() => setEditingRouteId(null)} className="flex-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             })}

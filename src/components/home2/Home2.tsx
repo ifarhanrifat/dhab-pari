@@ -182,6 +182,13 @@ export function Home2(props: Home2Props) {
   const marketplaceHub = [
     { key: 'mp_shops', emoji: '🏪', title: t('mp.shopsPillarTitle', 'Shops & Market'), sub: t('mp.shopsPillarHint', 'Order from village shops or from the city'), chip: ub('Shops', 'دکانیں'), tags: [], bg: 'linear-gradient(to right,#005A36,#166534)', href: '/portal/marketplace/shops' },
     { key: 'mp_adda', emoji: '🚐', title: t('af.addaBoardPageTitle', 'Adda Board'), sub: t('af.addaBoardCardHint', 'Live queue, timings and seats for the village-to-city stands'), chip: ub('Live', 'لائیو'), tags: [], bg: 'linear-gradient(to right,#033a22,#005A36)', href: '/portal/marketplace/adda' },
+    // F1, Dec 27 fix order: the scheduled intercity bus search/booking
+    // feature had no tile anywhere on this carousel -- every other
+    // mobility feature (adda, shared ride, shadi) was discoverable from
+    // the home page except this one. Points at /transport (not the
+    // /portal/.../travel screen) since that's the no-sign-in-required
+    // search entry point this same fix order added a header link for.
+    { key: 'mp_bus_tickets', emoji: '🚌', title: t('vp.busTicketsTileTitle', 'Bus Tickets'), sub: t('vp.busTicketsTileSub', 'Search scheduled routes and book a seat, no sign-in needed to search'), chip: ub('Live', 'لائیو'), tags: [], bg: 'linear-gradient(to right,#1e3a8a,#1d4ed8)', href: '/transport' },
     {
       // Real conflict found live, 2026-12-05: this tile and the next one
       // both answer "I need something bought/brought from the city," and

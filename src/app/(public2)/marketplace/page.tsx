@@ -166,7 +166,13 @@ export default function MarketplaceLandingPage() {
             </div>
             <ChevronRight size={20} className="shrink-0 text-slate-400 rtl:rotate-180" />
           </button>
-          <button onClick={() => goTo('/portal/marketplace/travel')}
+          {/* F1, Dec 27 fix order: this used to route through goTo(), which
+              sends a signed-out visitor to /portal/login first -- but
+              /transport exists specifically so a visitor can search
+              buses with no sign-in at all (its own header comment: "Search
+              buses without signing in"). Linking straight there instead,
+              same as this fix order's new header/home tiles. */}
+          <Link href="/transport"
             className="text-start flex items-center gap-4 rounded-2xl p-5 text-white cursor-pointer transition-all"
             style={{ backgroundImage: 'linear-gradient(135deg,#166534,#15803d)' }}>
             <span className="shrink-0 w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center"><Bus size={26} /></span>
@@ -175,7 +181,7 @@ export default function MarketplaceLandingPage() {
               <p className="font-sans text-[13.5px] text-white/80 mt-0.5">{gt('mp.travelPillarHint')}</p>
             </div>
             <ChevronRight size={20} className="shrink-0 text-white/70 rtl:rotate-180" />
-          </button>
+          </Link>
         </div>
       )}
     </div>

@@ -49,6 +49,11 @@ interface Route {
   seat_override: number | null
   service_class: string | null
   amenities: string[]
+  // F7, Dec 27 fix order: boarding rules shown on the ticket. Null
+  // luggage_allowance/reporting_minutes just hides that row.
+  luggage_allowance: string | null
+  reporting_minutes: number | null
+  cnic_required: boolean
 }
 interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
@@ -482,6 +487,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       paymentConfirmed: bookedData.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
       seatType: bookedData.seat_type, paymentHoldExpiresAt: bookedData.payment_hold_expires_at,
       durationMin: route.route_duration_min,
+      luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
     })
     setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile(''); setSeatType('')
     loadMyBookings()
@@ -866,6 +872,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
                     durationMin: route.route_duration_min,
+                    luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
                   })
                 }} className="mt-1.5 font-sans text-[11px] font-bold text-dp-secondary underline cursor-pointer">
                   {t('mv.viewTicketBtn')}

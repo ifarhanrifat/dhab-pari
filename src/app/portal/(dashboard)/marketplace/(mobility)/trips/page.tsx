@@ -123,7 +123,7 @@ export default function TripsPage() {
       // Filtered to the signed-in rider: ride_bookings' keeper policy also
       // lets a driver read every booking on their own routes, which landed
       // other people's seats in the driver's own "My Bookings".
-      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
       supabase.rpc('my_shadi_events'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_rental_bookings'),
@@ -156,6 +156,7 @@ export default function TripsPage() {
     const rideRows = (ride.data ?? []) as unknown as Array<{
       id: string; route_id: string | null; status: string; seats: number; total_amount_pkr: number; travel_date: string; direction: string; announced_proof_url: string | null; boarded_at: string | null; dropped_off_at: string | null
       ticket_no: string | null; seat_accepted_at: string | null; seat_type: string | null; payment_hold_expires_at: string | null
+      refund_pct: number | null; refund_amount_pkr: number | null
       vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
     }>
     const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean; not_run: boolean; not_run_reason: string | null }>
@@ -199,8 +200,18 @@ export default function TripsPage() {
       // this list never did, so it showed "Confirmed" for a seat that's
       // genuinely still pending.
       const rideStatus = b.dropped_off_at ? 'completed' : (b.status === 'announced' && !b.seat_accepted_at) ? 'pending' : mapStatus(b.status)
+      // F5, Dec 27 fix order: refund_pct/refund_amount_pkr were already
+      // computed and stored by cancel_ride_booking on every cancellation,
+      // but never shown anywhere in the rider's own bookings list --
+      // reuses the existing generic `note` pill every other row type
+      // already has.
+      const refundNote = rideStatus === 'cancelled' && b.refund_pct != null
+        ? (b.refund_pct <= 0 ? t('mb.refundNone') : b.refund_pct >= 100
+            ? t('mb.refundFull').replace('{amount}', fmt(b.refund_amount_pkr ?? 0))
+            : t('mb.refundPartial').replace('{pct}', String(Math.round(b.refund_pct))).replace('{amount}', fmt(b.refund_amount_pkr ?? 0)))
+        : undefined
       out.push({
-        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url,
+        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url, note: refundNote,
         isLiveRoute: isLive,
         // Real gap found 2026-12-22: a completed booking (dropped_off_at
         // set) was excluded here entirely, so tapping it fell through to

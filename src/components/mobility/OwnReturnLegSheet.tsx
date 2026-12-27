@@ -23,6 +23,7 @@ import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
+import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
 interface RouteInfo {
@@ -291,6 +292,13 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               ) : (
                 <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
               )}
+
+              {/* F5, Dec 27 fix order: this sheet books a real seat on
+                  the route (book_standalone_return_seat) but never showed
+                  the route's own cancellation/refund policy before payment
+                  -- every other seat-booking surface (RouteDetailPanel)
+                  already does via the same card. */}
+              <div className="mt-3"><FarePolicyCard service="seat" routeId={route?.id ?? null} defaultOpen={false} /></div>
 
               <button
                 onClick={isRoundTripReturn && outboundSummary && !showSummary ? () => setShowSummary(true) : submit}

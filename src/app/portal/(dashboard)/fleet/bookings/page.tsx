@@ -36,7 +36,7 @@ interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; v
 // vehicle running the SAME route_id back — there is no separate
 // reverse-direction route row to search for, which is the wrong
 // model the old Return flow was built on.
-interface Route { id: string; origin: string; destination: string; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null }
+interface Route { id: string; origin: string; destination: string; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null; luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean }
 // 2026-11-17: real gap confirmed by deep audit and the user directly —
 // "what if there will be 100+ buses and hundreds of routes, how would
 // we book the manual ride as per the demand and search of the rider?"
@@ -341,7 +341,7 @@ export default function FleetBookingsPage() {
         const vehicleIds = loadedVehicles.map((lv) => lv.id)
         if (vehicleIds.length > 0) {
           const [{ data: r }, { data: vDetails }] = await Promise.all([
-            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr, service_code, is_two_way, fare_mode, route_duration_min').in('vehicle_id', vehicleIds).eq('is_active', true),
+            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
             supabase.from('vehicles').select('id, total_seats, is_sleeper, vehicle_categories(vehicle_kind)').in('id', vehicleIds),
           ])
           const seatingById = new Map((vDetails ?? []).map((d: unknown) => {
@@ -386,7 +386,7 @@ export default function FleetBookingsPage() {
     setSeating(null)
     if (!vid) { setRoutes([]); setRouteId(''); return }
     const [{ data: r }, { data: v }] = await Promise.all([
-      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr, is_two_way, fare_mode, route_duration_min').eq('vehicle_id', vid).eq('is_active', true),
+      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
       supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind)').eq('id', vid).single(),
     ])
     const loadedRoutes = (r ?? []) as Route[]
@@ -735,6 +735,7 @@ export default function FleetBookingsPage() {
         pickupLat: pickupMode === 'map' ? pickupLat : null, pickupLng: pickupMode === 'map' ? pickupLng : null,
         discountPct: discountPct || undefined, discountValue: discountValue || undefined,
         estimatedDurationMinutes: selectedRoute.route_duration_min,
+        luggageAllowance: selectedRoute.luggage_allowance, reportingMinutes: selectedRoute.reporting_minutes, cnicRequired: selectedRoute.cnic_required,
         returnLeg: returnTicketNo && selectedRoute ? {
           // Real two-way model: the return leg is the SAME route,
           // travelled in reverse — origin/destination swap for display.
@@ -742,6 +743,7 @@ export default function FleetBookingsPage() {
           departureTime: null, seats, seatNumbers: seating?.isVanKind ? returnSelectedSeats : null, amountPkr: returnTotal,
           discountPct: returnDiscountPct || undefined, discountValue: returnDiscountValue || undefined,
           estimatedDurationMinutes: selectedRoute.route_duration_min,
+          luggageAllowance: selectedRoute.luggage_allowance, reportingMinutes: selectedRoute.reporting_minutes, cnicRequired: selectedRoute.cnic_required,
         } : null,
       })
     }
@@ -792,6 +794,7 @@ export default function FleetBookingsPage() {
       boardStopLabel: b.board_stop_label, paymentMethod: b.payment_method ?? 'cash',
       discountPct: b.discount_pct ?? undefined, discountValue: b.discount_value ?? undefined, returnLeg: null,
       estimatedDurationMinutes: route?.route_duration_min ?? null,
+      luggageAllowance: route?.luggage_allowance ?? null, reportingMinutes: route?.reporting_minutes ?? null, cnicRequired: route?.cnic_required ?? false,
     })
   }
 

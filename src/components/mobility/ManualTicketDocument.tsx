@@ -25,6 +25,11 @@ export interface ManualTicketLeg {
   discountPct?: number
   discountValue?: number
   estimatedDurationMinutes?: number | null
+  // F7, Dec 27 fix order: same optional-field convention as
+  // estimatedDurationMinutes above -- left unset just hides the row.
+  luggageAllowance?: string | null
+  reportingMinutes?: number | null
+  cnicRequired?: boolean
 }
 
 export interface ManualTicketData {
@@ -63,6 +68,11 @@ export interface ManualTicketData {
   discountPct?: number
   discountValue?: number
   estimatedDurationMinutes?: number | null
+  // F7, Dec 27 fix order: same optional-field convention as
+  // estimatedDurationMinutes above -- left unset just hides the row.
+  luggageAllowance?: string | null
+  reportingMinutes?: number | null
+  cnicRequired?: boolean
   returnLeg?: ManualTicketLeg | null
 }
 
@@ -89,6 +99,18 @@ function durationLabel(lang: Lang, minutes?: number | null) {
   if (h) parts.push(lang === 'ur' ? `${h} گھنٹے` : `${h}h`)
   if (m) parts.push(lang === 'ur' ? `${m} منٹ` : `${m}m`)
   return parts.join(' ')
+}
+
+// F7, Dec 27 fix order: reporting time printed as a derived "report by"
+// clock time, mirroring departureTime's own formatUrduTime12 call
+// above (this document calls it regardless of lang, an existing
+// pre-F7 pattern, not something this feature changes).
+function reportByLabel(departureTime: string | null, reportingMin?: number | null): string | null {
+  if (!departureTime || reportingMin == null) return null
+  const [h, m] = departureTime.slice(0, 5).split(':').map(Number)
+  const total = (((h * 60 + m - reportingMin) % (24 * 60)) + 24 * 60) % (24 * 60)
+  const hhmm = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+  return formatUrduTime12(hhmm)
 }
 
 // Item 8, 2026-12-24: the raw db value ("cash", "easypaisa"...) used to
@@ -228,9 +250,18 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             {discountLabel(lang, data.discountPct, data.discountValue) && (
               <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{discountLabel(lang, data.discountPct, data.discountValue)}</bdi></p></div>
             )}
+            {reportByLabel(data.departureTime, data.reportingMinutes) && (
+              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketReportBy')}</p><p className="font-semibold ltr-num">{reportByLabel(data.departureTime, data.reportingMinutes)}</p></div>
+            )}
+            {data.luggageAllowance && (
+              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketLuggage')}</p><p className="font-semibold"><bdi>{data.luggageAllowance}</bdi></p></div>
+            )}
           </div>
           {qr && <img src={qr} alt="Departure QR" width={78} height={78} className="shrink-0" />}
         </div>
+        {data.cnicRequired && (
+          <p className="mt-2 pt-2 border-t border-[#166534]/20 font-sans text-[10.5px] font-semibold text-[#92400e]">{dt(lang, 'ticketCnicRequired')}</p>
+        )}
         {mapUrl && (
           <div className="mt-2 pt-2 border-t border-[#166534]/20">
             <p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketPickupGpsPin')}</p>
@@ -262,9 +293,18 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
               {discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue) && (
                 <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue)}</bdi></p></div>
               )}
+              {reportByLabel(data.returnLeg.departureTime, data.returnLeg.reportingMinutes) && (
+                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketReportBy')}</p><p className="font-semibold ltr-num">{reportByLabel(data.returnLeg.departureTime, data.returnLeg.reportingMinutes)}</p></div>
+              )}
+              {data.returnLeg.luggageAllowance && (
+                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketLuggage')}</p><p className="font-semibold"><bdi>{data.returnLeg.luggageAllowance}</bdi></p></div>
+              )}
             </div>
             {returnQr && <img src={returnQr} alt="Return QR" width={78} height={78} className="shrink-0" />}
           </div>
+          {data.returnLeg.cnicRequired && (
+            <p className="mt-2 pt-2 border-t border-[#1d4ed8]/20 font-sans text-[10.5px] font-semibold text-[#92400e]">{dt(lang, 'ticketCnicRequired')}</p>
+          )}
           {/* 2026-11-19: real gap — "Fare Paid" above only ever showed
               the outbound leg's amount; the return leg's own fare sat
               right below it with no combined total anywhere on the
