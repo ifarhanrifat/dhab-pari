@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { adminInviteCodeEmail } from '@/lib/email/adminInviteCodeEmail'
 import { getTenantName, getTenantSlug } from '@/lib/tenant'
+import { issueVerificationCode } from '@/lib/verificationCodes'
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin', admin: 'Admin', accountant: 'Accountant',
@@ -12,12 +13,7 @@ const ROLE_LABELS: Record<string, string> = {
   publisher: 'Publisher', viewer: 'Viewer',
 }
 
-const CODE_TTL_MS = 60 * 60_000
 const COOLDOWN_MS = 60_000
-
-function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
-}
 
 // Real gap, 2026-09-28: an invite that never arrived (landed in spam, or
 // the address was mistyped and corrected) had no way to be re-sent —
@@ -93,8 +89,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const code = generateCode()
-  const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString()
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const code = await issueVerificationCode(admin, 'admin_invite', 'admin_user', adminUserId, ip)
+  if (!code) {
+    return NextResponse.json({ error: 'Too many invite codes requested for this account recently. Please wait and try again.' }, { status: 429 })
+  }
   const roleLabel = ROLE_LABELS[target.role] ?? target.role
 
   try {
@@ -114,8 +113,6 @@ export async function POST(req: NextRequest) {
 
   await admin.from('admin_users').update({
     auth_user_id: null,
-    invite_code: code,
-    invite_code_expires_at: expiresAt,
     invited_at: new Date().toISOString(),
   }).eq('id', adminUserId)
 

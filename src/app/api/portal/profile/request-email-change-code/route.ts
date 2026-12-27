@@ -5,13 +5,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { portalEmailChangeCodeEmail } from '@/lib/email/portalEmailChangeEmail'
 import { getTenantName } from '@/lib/tenant'
+import { issueVerificationCode } from '@/lib/verificationCodes'
 
 const COOLDOWN_MS = 60_000
-const CODE_TTL_MS = 15 * 60_000
-
-function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
-}
 
 // Same code-not-link shape as request-whatsapp-change-code, sent to the NEW
 // address instead of the current one — see migration 523's own comment for
@@ -59,8 +55,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This email is already used by another account.' }, { status: 400 })
   }
 
-  const code = generateCode()
-  const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString()
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const code = await issueVerificationCode(admin, 'email_change', 'portal_user', portalUser.id, ip)
+  if (!code) {
+    return NextResponse.json({ error: 'Too many codes requested recently. Please wait and try again.' }, { status: 429 })
+  }
 
   try {
     const tenantName = await getTenantName(supabase, portalUser.tenant_id)
@@ -75,8 +74,6 @@ export async function POST(req: NextRequest) {
   }
 
   await supabase.from('portal_users').update({
-    email_change_code: code,
-    email_change_code_expires_at: expiresAt,
     email_change_requested_at: new Date().toISOString(),
     pending_email: newEmail,
   }).eq('id', portalUser.id)

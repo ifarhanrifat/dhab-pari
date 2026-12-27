@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { passwordMeetsPolicy } from '@/lib/passwordPolicy'
+import { verifyAndConsumeCode } from '@/lib/verificationCodes'
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin', admin: 'Admin', accountant: 'Accountant',
@@ -40,22 +41,24 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient()
   const { data: row } = await admin.from('admin_users')
-    .select('id, full_name, role, secondary_role, invite_code, invite_code_expires_at, invite_accepted_at, auth_user_id')
+    .select('id, full_name, role, secondary_role, invite_accepted_at, auth_user_id')
     .ilike('email', email)
     .maybeSingle()
 
   // Same generic failure for "no such invite", "already accepted", "stale
-  // pre-migration row waiting on a resend", "wrong code" and "expired
-  // code" — no reason to tell anyone which one it was.
+  // pre-migration row waiting on a resend" and "wrong or expired code" —
+  // no reason to tell anyone which one it was. This used to compare
+  // against a plaintext invite_code column with no attempt limit at all
+  // (S4, Dec 27 security review) — an anonymous caller who knew or guessed
+  // an invited email could brute-force a 6-digit code within its 1-hour
+  // window. verifyAndConsumeCode is hashed and capped at 5 attempts.
   const invalid = { error: 'That code is wrong or has expired. Ask your administrator to resend the invite.' }
 
-  if (!row || row.invite_accepted_at || row.auth_user_id || !row.invite_code) {
+  if (!row || row.invite_accepted_at || row.auth_user_id) {
     return NextResponse.json(invalid, { status: 400 })
   }
-  if (row.invite_code !== code) {
-    return NextResponse.json(invalid, { status: 400 })
-  }
-  if (!row.invite_code_expires_at || new Date(row.invite_code_expires_at).getTime() < Date.now()) {
+  const codeOk = await verifyAndConsumeCode(admin, 'admin_invite', 'admin_user', row.id, code)
+  if (!codeOk) {
     return NextResponse.json(invalid, { status: 400 })
   }
 

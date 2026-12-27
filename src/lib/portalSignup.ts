@@ -47,6 +47,15 @@ export function validateSignupFields(body: SignupBody): { error: string } | { ok
   if (!/^[a-zA-Z0-9_]{6,30}$/.test(username)) {
     return { error: 'Username must be 6-30 characters: letters, numbers, and underscores only.' }
   }
+  // S13, Dec 27 security review: mobile/whatsapp get interpolated as raw
+  // text into a PostgREST .or() filter string in createSignupAccount
+  // (matching against consumers) -- a value containing that syntax's own
+  // metacharacters (',', '.', '(', ')') could break out of the intended
+  // filter. Restricting to digits (plus an optional leading +) here closes
+  // that off at the source rather than trying to escape it later.
+  if (!/^\+?[0-9]{7,15}$/.test(mobile) || !/^\+?[0-9]{7,15}$/.test(whatsapp)) {
+    return { error: 'Enter mobile and WhatsApp numbers using digits only (7-15 digits, optional leading +).' }
+  }
   if (donorType === 'overseas' && !country) {
     return { error: 'Please enter your country.' }
   }

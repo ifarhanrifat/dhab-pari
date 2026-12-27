@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { adminInviteCodeEmail } from '@/lib/email/adminInviteCodeEmail'
 import { getTenantName, getTenantSlug } from '@/lib/tenant'
+import { issueVerificationCode } from '@/lib/verificationCodes'
 
 const VALID_ROLES = ['super_admin', 'admin', 'accountant', 'water_accountant', 'donor_accountant', 'publisher', 'viewer']
 
@@ -16,12 +17,6 @@ const ROLE_LABELS: Record<string, string> = {
   donor_accountant: 'Donor Accountant',
   publisher: 'Publisher',
   viewer: 'Viewer',
-}
-
-const CODE_TTL_MS = 60 * 60_000
-
-function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
 }
 
 export async function POST(req: NextRequest) {
@@ -99,31 +94,14 @@ export async function POST(req: NextRequest) {
   // clicks it, which is exactly what happened to this app's own admin
   // invites). The admin_users row below is created in a genuinely pending
   // state (auth_user_id null); the real auth user is only created once
-  // the invitee types this code back in at /admin/accept-invite.
-  const code = generateCode()
-  const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString()
-
-  try {
-    const [tenantName, tenantSlug] = await Promise.all([
-      getTenantName(admin, caller!.tenant_id),
-      getTenantSlug(admin, caller!.tenant_id),
-    ])
-    await sendEmail({
-      to: email,
-      subject: `Your ${tenantName} admin invite code`,
-      html: adminInviteCodeEmail(code, fullName, roleLabel, tenantName, tenantSlug),
-    })
-  } catch (err) {
-    console.error('admin invite: email send failed', err)
-    return NextResponse.json({ error: 'Could not send the invite email. Please try again.' }, { status: 500 })
-  }
-
-  const { error: upsertError } = await admin.from('admin_users').upsert({
+  // the invitee types this code back in at /admin/accept-invite. The row
+  // has to exist first so the code (S4, Dec 27) can be hashed/attempt-capped
+  // against its id in verification_codes, rather than stored in plaintext
+  // on this row the way the old invite_code column did.
+  const { data: inviteRow, error: upsertError } = await admin.from('admin_users').upsert({
     email, full_name: fullName, role, secondary_role: secondaryRole, is_active: true,
     tenant_id: caller!.tenant_id,
     auth_user_id: null,
-    invite_code: code,
-    invite_code_expires_at: expiresAt,
     can_post_transactions: !!body.can_post_transactions,
     can_edit_transactions: !!body.can_edit_transactions,
     can_delete_transactions: !!body.can_delete_transactions,
@@ -155,10 +133,31 @@ export async function POST(req: NextRequest) {
     access_donors_projects: !!body.access_donors_projects,
     access_marketplace: !!body.access_marketplace,
     invited_at: new Date().toISOString(),
-  }, { onConflict: 'email' })
+  }, { onConflict: 'email' }).select('id').single()
 
-  if (upsertError) {
-    return NextResponse.json({ error: upsertError.message }, { status: 500 })
+  if (upsertError || !inviteRow) {
+    return NextResponse.json({ error: upsertError?.message ?? 'Could not create the invite.' }, { status: 500 })
+  }
+
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? null
+  const code = await issueVerificationCode(admin, 'admin_invite', 'admin_user', inviteRow.id, ip)
+  if (!code) {
+    return NextResponse.json({ error: 'Too many invite codes requested for this account recently. Please wait and try again.' }, { status: 429 })
+  }
+
+  try {
+    const [tenantName, tenantSlug] = await Promise.all([
+      getTenantName(admin, caller!.tenant_id),
+      getTenantSlug(admin, caller!.tenant_id),
+    ])
+    await sendEmail({
+      to: email,
+      subject: `Your ${tenantName} admin invite code`,
+      html: adminInviteCodeEmail(code, fullName, roleLabel, tenantName, tenantSlug),
+    })
+  } catch (err) {
+    console.error('admin invite: email send failed', err)
+    return NextResponse.json({ error: 'Could not send the invite email. Please try again.' }, { status: 500 })
   }
 
   return NextResponse.json({ success: true })
