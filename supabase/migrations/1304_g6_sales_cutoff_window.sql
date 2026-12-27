@@ -427,24 +427,22 @@ $function$;
 -- (could book one second before departure), and the same
 -- already-passed-departure check wrongly blocked a later-stop
 -- booking too (only origin boarding should ever be judged against the
--- route's own departure time). New trailing param -> old signature
--- must be dropped first (PostgREST overload hazard, confirmed
--- repeatedly this session) -- but this migration adds no new param,
--- so CREATE OR REPLACE alone is enough; signature is unchanged from
--- 1283.
-create or replace function place_ride_booking(
-  p_route_id uuid, p_travel_date date, p_seats integer, p_method character varying, p_proof_url text,
-  p_board_stop_id uuid default null::uuid, p_alight_stop_id uuid default null::uuid, p_seat_numbers integer[] default null::integer[],
-  p_board_lat numeric default null::numeric, p_board_lng numeric default null::numeric,
-  p_passenger_name character varying default null::character varying, p_passenger_mobile character varying default null::character varying,
-  p_trip_group_id uuid default null::uuid, p_seat_type character varying default null::character varying,
-  p_passenger_genders character varying[] default null::character varying[]
-)
- returns jsonb
- language plpgsql
- security definer
- set search_path to 'public'
-as $function$
+-- route's own departure time).
+--
+-- IMPORTANT: this function was last redefined by 1299 (B6 ladies-seat
+-- warn-not-block), which itself builds on 1288 (A1 reserved_unpaid).
+-- The body below is 1299's in full, with ONLY the departure-time check
+-- changed -- reproducing from 1283 here would have silently reverted
+-- both of those features. New trailing param -> old signature must be
+-- dropped first (PostgREST overload hazard, confirmed repeatedly this
+-- session) -- but this migration adds no new param, so CREATE OR
+-- REPLACE alone is enough; signature is unchanged from 1299.
+CREATE OR REPLACE FUNCTION public.place_ride_booking(p_route_id uuid, p_travel_date date, p_seats integer, p_method character varying, p_proof_url text, p_board_stop_id uuid DEFAULT NULL::uuid, p_alight_stop_id uuid DEFAULT NULL::uuid, p_seat_numbers integer[] DEFAULT NULL::integer[], p_board_lat numeric DEFAULT NULL::numeric, p_board_lng numeric DEFAULT NULL::numeric, p_passenger_name character varying DEFAULT NULL::character varying, p_passenger_mobile character varying DEFAULT NULL::character varying, p_trip_group_id uuid DEFAULT NULL::uuid, p_seat_type character varying DEFAULT NULL::character varying, p_passenger_genders character varying[] DEFAULT NULL::character varying[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 DECLARE
   v_portal_user_id uuid := current_portal_user_id();
   v_route vehicle_routes%ROWTYPE;
@@ -475,6 +473,8 @@ DECLARE
   v_pair_fare numeric; v_mid_rate numeric; v_is_round_trip boolean := false; v_discount_pct numeric := 0;
   v_not_run_reason text;
   v_conflict record; v_my_seat int; v_my_portal_user_id uuid; v_other_seat int; v_other_portal_user_id uuid;
+  v_fleet_allows_unpaid boolean; v_open_unpaid_count int;
+  v_ladies_warning_seats int[] := '{}'::int[];
 BEGIN
   IF v_portal_user_id IS NULL THEN RAISE EXCEPTION 'Sign in first.' USING ERRCODE = 'P0001'; END IF;
 
@@ -630,7 +630,21 @@ BEGIN
   v_ticket_no := generate_ticket_no();
 
   IF p_method = 'pay_at_boarding' THEN
-    v_status := 'confirmed'; v_seat_accepted_at := now(); v_hold_expires_at := NULL;
+    SELECT allow_pay_at_boarding INTO v_fleet_allows_unpaid FROM fleets WHERE id = v_vehicle.fleet_id;
+    IF NOT COALESCE(v_fleet_allows_unpaid, false) THEN
+      RAISE EXCEPTION 'Pay at boarding is not available on this route. Pay online, or book at the terminal instead.' USING ERRCODE = 'P0001';
+    END IF;
+    IF p_seats > 4 THEN
+      RAISE EXCEPTION 'Pay-at-boarding holds are limited to 4 seats — pay online or book at the terminal for more.' USING ERRCODE = 'P0001';
+    END IF;
+    SELECT count(*) INTO v_open_unpaid_count FROM ride_bookings WHERE portal_user_id = v_portal_user_id AND status = 'reserved_unpaid';
+    IF v_open_unpaid_count >= 2 THEN
+      RAISE EXCEPTION 'You already have 2 unpaid seat holds open — pay or cancel one before reserving another.' USING ERRCODE = 'P0001';
+    END IF;
+    IF EXISTS (SELECT 1 FROM ride_bookings WHERE portal_user_id = v_portal_user_id AND route_id = p_route_id AND travel_date = p_travel_date AND status = 'reserved_unpaid') THEN
+      RAISE EXCEPTION 'You already have an unpaid seat hold on this trip.' USING ERRCODE = 'P0001';
+    END IF;
+    v_status := 'reserved_unpaid'; v_seat_accepted_at := NULL; v_hold_expires_at := NULL;
   ELSIF p_proof_url IS NOT NULL THEN
     v_status := 'announced'; v_seat_accepted_at := NULL;
     v_hold_expires_at := GREATEST(now() + interval '10 minutes', LEAST(
@@ -639,6 +653,18 @@ BEGIN
     ));
   ELSE
     v_status := 'announced'; v_seat_accepted_at := NULL; v_hold_expires_at := NULL;
+  END IF;
+
+  IF p_seat_numbers IS NOT NULL THEN
+    v_i := 0;
+    FOREACH v_sn IN ARRAY p_seat_numbers LOOP
+      v_i := v_i + 1;
+      v_gender := CASE WHEN p_passenger_genders IS NOT NULL AND v_i <= array_length(p_passenger_genders, 1)
+        THEN nullif(trim(p_passenger_genders[v_i]), '') ELSE NULL END;
+      IF ladies_seat_violation(v_vehicle.id, v_sn, v_gender) THEN
+        v_ladies_warning_seats := array_append(v_ladies_warning_seats, v_sn);
+      END IF;
+    END LOOP;
   END IF;
 
   INSERT INTO ride_bookings (route_id, portal_user_id, travel_date, seats, total_amount_pkr, status, announced_amount_pkr, announced_method, announced_proof_url, announced_at, board_stop_id, alight_stop_id, is_mid_route_catch, catch_request_expires_at, ticket_no, passenger_name, passenger_mobile, trip_group_id, seat_accepted_at, payment_hold_expires_at, confirmed_at, seat_type)
@@ -676,6 +702,15 @@ BEGIN
       RETURNING id INTO v_commission_voucher_id;
       UPDATE ride_bookings SET commission_voucher_id = v_commission_voucher_id WHERE id = v_booking_id;
     END IF;
+  END IF;
+
+  IF array_length(v_ladies_warning_seats, 1) > 0 THEN
+    INSERT INTO portal_notifications (portal_user_id, event_type, title, title_ur, body, body_ur, link, tenant_id)
+    SELECT rec.portal_user_id, 'ladies_seat_warning', 'Ladies seat booked by another gender', 'خواتین کی نشست پر دوسری جنس کی بکنگ',
+      'Seat(s) ' || array_to_string(v_ladies_warning_seats, ', ') || ' on ' || v_route.origin || ' → ' || v_route.destination || ' (' || to_char(p_travel_date, 'DD Mon') || ') are marked ladies-only but were booked for a different gender. Not blocked — just a heads-up.',
+      to_char(p_travel_date, 'DD Mon') || ' کو ' || COALESCE(v_route.origin_ur, v_route.origin) || ' سے ' || COALESCE(v_route.destination_ur, v_route.destination) || ' پر نشست(یں) ' || array_to_string(v_ladies_warning_seats, '، ') || ' خواتین کے لیے مخصوص ہیں لیکن دوسری جنس کے لیے بک ہوئیں۔ روکا نہیں گیا — صرف اطلاع ہے۔',
+      '/portal/fleet/bookings?route=' || p_route_id, v_vehicle.tenant_id
+    FROM fleet_ops_recipients(p_route_id) rec;
   END IF;
 
   IF p_seat_numbers IS NOT NULL AND p_passenger_genders IS NOT NULL THEN
@@ -717,14 +752,16 @@ BEGIN
   IF v_vehicle.portal_user_id IS NOT NULL THEN
     INSERT INTO portal_notifications (portal_user_id, event_type, title, title_ur, body, body_ur, link)
     VALUES (v_vehicle.portal_user_id,
-      CASE WHEN v_is_catch THEN 'route_catch_request' WHEN v_status = 'confirmed' THEN 'route_seat_booked_pay_at_boarding' ELSE 'route_seat_booked' END,
-      CASE WHEN v_is_catch THEN 'Someone is trying to catch your ride' WHEN v_status = 'confirmed' THEN 'New seat booked — pay at boarding' ELSE 'New seat booked — confirm once paid' END,
-      CASE WHEN v_is_catch THEN 'کوئی آپ کا سفر پکڑنا چاہتا ہے' WHEN v_status = 'confirmed' THEN 'نئی نشست بک ہوئی — سوار ہوتے وقت ادائیگی' ELSE 'نئی نشست بک ہوئی — تصدیق کریں' END,
+      CASE WHEN v_is_catch THEN 'route_catch_request' WHEN v_status = 'reserved_unpaid' THEN 'route_seat_held_unpaid' WHEN v_status = 'confirmed' THEN 'route_seat_booked_pay_at_boarding' ELSE 'route_seat_booked' END,
+      CASE WHEN v_is_catch THEN 'Someone is trying to catch your ride' WHEN v_status = 'reserved_unpaid' THEN 'Seat held — unpaid' WHEN v_status = 'confirmed' THEN 'New seat booked — pay at boarding' ELSE 'New seat booked — confirm once paid' END,
+      CASE WHEN v_is_catch THEN 'کوئی آپ کا سفر پکڑنا چاہتا ہے' WHEN v_status = 'reserved_unpaid' THEN 'نشست محفوظ — ادائیگی باقی' WHEN v_status = 'confirmed' THEN 'نئی نشست بک ہوئی — سوار ہوتے وقت ادائیگی' ELSE 'نئی نشست بک ہوئی — تصدیق کریں' END,
       (CASE WHEN v_is_catch THEN p_seats || ' seat(s) requested near your current position — view their live location before accepting.'
+        WHEN v_status = 'reserved_unpaid' THEN p_seats || ' seat(s) held for ' || to_char(p_travel_date, 'DD Mon') || ' — Rs ' || round(v_total) || '. Not yet paid — this hold releases automatically if unpaid 30 minutes before departure.'
         WHEN v_status = 'confirmed' THEN p_seats || ' seat(s) for ' || to_char(p_travel_date, 'DD Mon') || ' — Rs ' || round(v_total) || '. They''ll pay at boarding — mark it collected once you have the fare.'
         ELSE p_seats || ' seat(s) for ' || to_char(p_travel_date, 'DD Mon') || ' — Rs ' || round(v_total) || '. Confirm their seat once they''ve paid you directly, to add them to your ride group.' END)
         || ' Ticket ' || v_ticket_no || '.',
       (CASE WHEN v_is_catch THEN p_seats || ' نشست(یں) آپ کی موجودہ پوزیشن کے قریب درخواست کی گئیں — قبول کرنے سے پہلے ان کی براہ راست لوکیشن دیکھیں۔'
+        WHEN v_status = 'reserved_unpaid' THEN p_seats || ' نشست(یں) ' || to_char(p_travel_date, 'DD Mon') || ' کے لیے محفوظ — روپے ' || round(v_total) || '۔ ابھی ادائیگی نہیں ہوئی — روانگی سے 30 منٹ پہلے تک ادا نہ ہونے پر یہ خودکار طور پر خالی ہو جائے گی۔'
         WHEN v_status = 'confirmed' THEN p_seats || ' نشست(یں) ' || to_char(p_travel_date, 'DD Mon') || ' کے لیے — روپے ' || round(v_total) || '۔ سوار ہوتے وقت ادائیگی ہوگی — رقم ملنے پر وصول شدہ نشان لگائیں۔'
         ELSE p_seats || ' نشست(یں) ' || to_char(p_travel_date, 'DD Mon') || ' کے لیے — روپے ' || round(v_total) || '۔ براہ راست ادائیگی ملنے پر ان کی نشست کی تصدیق کریں تاکہ وہ آپ کے سفری گروپ میں شامل ہو جائیں۔' END)
         || ' ٹکٹ ' || v_ticket_no || '۔',
@@ -742,21 +779,23 @@ BEGIN
 
   INSERT INTO portal_notifications (portal_user_id, event_type, title, title_ur, body, body_ur, link)
   VALUES (v_portal_user_id,
-    CASE WHEN v_status = 'confirmed' THEN 'ride_booking_confirmed' ELSE 'ride_booking_pending' END,
-    CASE WHEN v_status = 'confirmed' THEN 'Seat confirmed — pay at boarding' ELSE 'Seat booked — not confirmed yet' END,
-    CASE WHEN v_status = 'confirmed' THEN 'نشست کنفرم — سوار ہوتے وقت ادائیگی' ELSE 'نشست بک — ابھی کنفرم نہیں ہوئی' END,
+    CASE WHEN v_status = 'confirmed' THEN 'ride_booking_confirmed' WHEN v_status = 'reserved_unpaid' THEN 'ride_booking_held_unpaid' ELSE 'ride_booking_pending' END,
+    CASE WHEN v_status = 'confirmed' THEN 'Seat confirmed — pay at boarding' WHEN v_status = 'reserved_unpaid' THEN 'Seat held — payment due at boarding' ELSE 'Seat booked — not confirmed yet' END,
+    CASE WHEN v_status = 'confirmed' THEN 'نشست کنفرم — سوار ہوتے وقت ادائیگی' WHEN v_status = 'reserved_unpaid' THEN 'نشست محفوظ — ادائیگی باقی — سوار ہوتے وقت ادا کریں' ELSE 'نشست بک — ابھی کنفرم نہیں ہوئی' END,
     (CASE WHEN v_status = 'confirmed' THEN 'Your seat is confirmed. Pay the fare when you board — live map, chat and boarding are already open.'
+      WHEN v_status = 'reserved_unpaid' THEN 'Your seat is held, not yet confirmed. Pay the fare when you board to confirm it — the live map, chat and QR unlock once paid or boarded. This hold releases automatically if still unpaid 30 minutes before departure.'
       WHEN p_proof_url IS NOT NULL THEN 'Your transfer is awaiting the owner or accountant''s approval — usually within 2 hours, and always before 3 hours ahead of departure. You''ll be notified either way.'
       ELSE 'Pay the driver directly to confirm this seat. Until the driver confirms your payment, another paying rider could take it, and you won''t yet see the live map/chat/group for this ride.' END)
       || ' Ticket ' || v_ticket_no || '.'
       || (CASE WHEN p_seat_type IS NOT NULL THEN ' Seat preference: ' || p_seat_type || '.' ELSE '' END),
     (CASE WHEN v_status = 'confirmed' THEN 'آپ کی نشست کنفرم ہو گئی ہے۔ سوار ہوتے وقت کرایہ ادا کریں — لائیو نقشہ، چیٹ اور بورڈنگ پہلے سے کھلے ہیں۔'
+      WHEN v_status = 'reserved_unpaid' THEN 'آپ کی نشست محفوظ ہے، ابھی کنفرم نہیں ہوئی۔ سوار ہوتے وقت کرایہ ادا کر کے اسے کنفرم کریں — ادائیگی یا سوار ہونے کے بعد لائیو نقشہ، چیٹ اور QR کھلیں گے۔ روانگی سے 30 منٹ پہلے تک ادا نہ ہونے پر یہ خودکار طور پر خالی ہو جائے گی۔'
       WHEN p_proof_url IS NOT NULL THEN 'آپ کی ٹرانسفر مالک یا اکاؤنٹنٹ کی منظوری کا انتظار کر رہی ہے — عام طور پر 2 گھنٹے میں، اور روانگی سے 3 گھنٹے پہلے تک ضرور۔ ہر صورت میں آپ کو مطلع کیا جائے گا۔'
       ELSE 'یہ نشست پکی کرنے کے لیے ڈرائیور کو براہ راست ادائیگی کریں۔ جب تک ڈرائیور آپ کی ادائیگی کی تصدیق نہ کرے، کوئی اور ادائیگی کرنے والا مسافر یہ نشست لے سکتا ہے، اور آپ کو ابھی اس سفر کا لائیو نقشہ/چیٹ/گروپ نظر نہیں آئے گا۔' END)
       || ' ٹکٹ ' || v_ticket_no || '۔'
       || (CASE WHEN p_seat_type = 'window' THEN ' نشست کی ترجیح: کھڑکی۔' WHEN p_seat_type = 'aisle' THEN ' نشست کی ترجیح: راہداری۔' WHEN p_seat_type = 'ladies' THEN ' نشست کی ترجیح: خواتین کی نشست۔' WHEN p_seat_type IS NOT NULL THEN ' نشست کی ترجیح: ' || p_seat_type || '۔' ELSE '' END),
     '/portal/marketplace/trips');
 
-  RETURN jsonb_build_object('booking_id', v_booking_id, 'total', v_total, 'is_mid_route_catch', v_is_catch, 'ticket_no', v_ticket_no, 'status', v_status, 'round_trip_discount_applied', v_is_round_trip, 'seat_type', p_seat_type, 'payment_hold_expires_at', v_hold_expires_at);
+  RETURN jsonb_build_object('booking_id', v_booking_id, 'total', v_total, 'is_mid_route_catch', v_is_catch, 'ticket_no', v_ticket_no, 'status', v_status, 'round_trip_discount_applied', v_is_round_trip, 'seat_type', p_seat_type, 'payment_hold_expires_at', v_hold_expires_at, 'ladies_seat_warning_seats', to_jsonb(v_ladies_warning_seats));
 END;
 $function$;
