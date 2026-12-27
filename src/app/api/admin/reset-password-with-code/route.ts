@@ -4,6 +4,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { passwordChangedEmail } from '@/lib/email/passwordChangedEmail'
 import { passwordMeetsPolicy } from '@/lib/passwordPolicy'
 import { getTenantName, getTenantWhatsapp } from '@/lib/tenant'
+import { verifyAndConsumeCode } from '@/lib/verificationCodes'
 
 // Pairs with /api/admin/forgot-password's code — this is the only place
 // that ever consumes it. Runs entirely server-side via the admin API
@@ -30,19 +31,17 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient()
   const { data: adminUser } = await admin.from('admin_users')
-    .select('id, auth_user_id, full_name, tenant_id, password_reset_code, password_reset_code_expires_at')
+    .select('id, auth_user_id, full_name, tenant_id')
     .ilike('email', email)
     .maybeSingle()
 
   const invalid = { error: 'That code is wrong or has expired. Request a new one.' }
 
-  if (!adminUser || !adminUser.auth_user_id || !adminUser.password_reset_code) {
+  if (!adminUser || !adminUser.auth_user_id) {
     return NextResponse.json(invalid, { status: 400 })
   }
-  if (adminUser.password_reset_code !== code) {
-    return NextResponse.json(invalid, { status: 400 })
-  }
-  if (!adminUser.password_reset_code_expires_at || new Date(adminUser.password_reset_code_expires_at).getTime() < Date.now()) {
+  const codeOk = await verifyAndConsumeCode(admin, 'password_reset', 'admin_user', adminUser.id, code)
+  if (!codeOk) {
     return NextResponse.json(invalid, { status: 400 })
   }
 
@@ -50,10 +49,6 @@ export async function POST(req: NextRequest) {
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 400 })
   }
-
-  // One-time use — clear it immediately so this exact code can't be
-  // replayed even within its own expiry window.
-  await admin.from('admin_users').update({ password_reset_code: null, password_reset_code_expires_at: null }).eq('id', adminUser.id)
 
   try {
     const tenantName = await getTenantName(admin, adminUser.tenant_id)

@@ -3,13 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { portalPasswordResetCodeEmail } from '@/lib/email/portalPasswordResetEmail'
 import { getTenantName } from '@/lib/tenant'
+import { issueVerificationCode } from '@/lib/verificationCodes'
 
 const COOLDOWN_MS = 60_000
-const CODE_TTL_MS = 15 * 60_000
-
-function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
-}
 
 // Real gap, 2026-09-26, switched to a code 2026-09-27: no portal-side
 // password recovery existed at all. First built as a Supabase magic-link
@@ -62,8 +58,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const code = generateCode()
-  const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString()
+  const requestIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
+  const code = await issueVerificationCode(admin, 'password_reset', 'portal_user', portalUser.id, requestIp)
+  if (!code) {
+    // Rate-limited — same generic response, no new code sent.
+    return NextResponse.json({ success: true })
+  }
 
   try {
     const tenantName = await getTenantName(admin, portalUser.tenant_id)
@@ -78,8 +78,6 @@ export async function POST(req: NextRequest) {
   }
 
   await admin.from('portal_users').update({
-    password_reset_code: code,
-    password_reset_code_expires_at: expiresAt,
     password_reset_requested_at: new Date().toISOString(),
   }).eq('id', portalUser.id)
 

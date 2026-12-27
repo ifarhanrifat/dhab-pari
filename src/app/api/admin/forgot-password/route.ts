@@ -3,13 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { portalPasswordResetCodeEmail } from '@/lib/email/portalPasswordResetEmail'
 import { getTenantName } from '@/lib/tenant'
+import { issueVerificationCode } from '@/lib/verificationCodes'
 
 const COOLDOWN_MS = 60_000
-const CODE_TTL_MS = 15 * 60_000
-
-function generateCode() {
-  return String(Math.floor(100000 + Math.random() * 900000))
-}
 
 // Replaces supabase.auth.resetPasswordForEmail()'s clickable magic link —
 // see /api/portal/forgot-password's comment for the full story (a link
@@ -53,8 +49,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const code = generateCode()
-  const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString()
+  const requestIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
+  const code = await issueVerificationCode(admin, 'password_reset', 'admin_user', adminUser.id, requestIp)
+  if (!code) {
+    return NextResponse.json({ success: true })
+  }
 
   try {
     const tenantName = await getTenantName(admin, adminUser.tenant_id)
@@ -69,8 +68,6 @@ export async function POST(req: NextRequest) {
   }
 
   await admin.from('admin_users').update({
-    password_reset_code: code,
-    password_reset_code_expires_at: expiresAt,
     password_reset_requested_at: new Date().toISOString(),
   }).eq('id', adminUser.id)
 
