@@ -56,6 +56,9 @@ interface Live {
   // the "pay now to confirm" prompt only shows once, and flips to a
   // "sent, waiting on the driver" note once it has.
   proofUrl?: string | null
+  // F3, Dec 27 fix order: when the seat was booked, so the "pay within
+  // X or it's released" countdown can be computed against it.
+  createdAt?: string | null
 }
 
 const TABLE: Record<WaitingKind, string> = { hourly: 'hourly_bookings', rental: 'rental_bookings', equipment: 'equipment_bookings', seat: 'ride_bookings' }
@@ -91,9 +94,9 @@ function phaseOf(kind: WaitingKind, status: string, seatAccepted?: boolean): Pha
 async function loadLive(kind: WaitingKind, id: string): Promise<Live | null> {
   const supabase = createClient()
   if (kind === 'seat') {
-    const { data } = await supabase.from('ride_bookings').select('status, rejected_reason, cancellation_reason, seat_accepted_at, announced_proof_url').eq('id', id).maybeSingle()
+    const { data } = await supabase.from('ride_bookings').select('status, rejected_reason, cancellation_reason, seat_accepted_at, announced_proof_url, created_at').eq('id', id).maybeSingle()
     if (!data) return null
-    return { phase: phaseOf(kind, data.status, !!data.seat_accepted_at), reason: data.rejected_reason ?? data.cancellation_reason ?? null, pin: null, driverName: null, driverMobile: null, proofUrl: data.announced_proof_url }
+    return { phase: phaseOf(kind, data.status, !!data.seat_accepted_at), reason: data.rejected_reason ?? data.cancellation_reason ?? null, pin: null, driverName: null, driverMobile: null, proofUrl: data.announced_proof_url, createdAt: data.created_at }
   }
   const rpc = kind === 'hourly' ? 'my_hourly_bookings' : kind === 'rental' ? 'my_rental_bookings' : 'my_equipment_bookings'
   const { data } = await supabase.rpc(rpc)
@@ -163,6 +166,17 @@ export function RequestWaitingSheet({ kind, bookingId, summary, since, onClose, 
   const [submittingProof, setSubmittingProof] = useState(false)
   const [startedAt] = useState(() => (since ? new Date(since).getTime() : Date.now()))
   const [now, setNow] = useState(() => Date.now())
+  // F3, Dec 27 fix order: same setting run_ride_booking_response_sweep
+  // reads server-side (994/1273) — fetched once so the countdown shown
+  // here always matches what will actually cancel the booking.
+  const [holdMinutes, setHoldMinutes] = useState(10)
+  useEffect(() => {
+    if (kind !== 'seat') return
+    createClient().from('site_settings').select('value').eq('key', 'ride_booking_response_minutes').maybeSingle().then(({ data }) => {
+      const n = parseInt(data?.value ?? '', 10)
+      if (!Number.isNaN(n)) setHoldMinutes(n)
+    })
+  }, [kind])
 
   const reload = useCallback(() => {
     loadLive(kind, bookingId).then((l) => { if (l) setLive(l) })
@@ -220,6 +234,14 @@ export function RequestWaitingSheet({ kind, bookingId, summary, since, onClose, 
   const Icon = ICON[kind]
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000))
   const elapsedText = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
+  // F3, Dec 27 fix order: only meaningful while still 'announced' with
+  // no proof sent yet -- once proof is sent payment_hold_expires_at
+  // takes over (submit_booking_payment_proof) and this sweep no longer
+  // applies (994's WHERE excludes payment_hold_expires_at IS NOT NULL).
+  const holdRemaining = live?.createdAt && !live.proofUrl
+    ? Math.max(0, Math.floor((new Date(live.createdAt).getTime() + holdMinutes * 60000 - now) / 1000))
+    : null
+  const holdLabel = holdRemaining != null ? `${Math.floor(holdRemaining / 60)}:${String(holdRemaining % 60).padStart(2, '0')}` : null
   const driver = live?.driverName ?? summary.driverName ?? null
   const chatRefType = CHAT_REF_TYPE[kind]
   const chatUnread = useChatUnread(chatRefType ?? 'hourly_booking', chatRefType ? bookingId : null)
@@ -337,6 +359,15 @@ export function RequestWaitingSheet({ kind, bookingId, summary, since, onClose, 
             <div className="rounded-2xl bg-[#fffbeb] border border-[#fde68a] p-3.5">
               <p className="font-sans text-[13px] font-bold text-[#92400e]">{t('rw.seatNotConfirmedHeading')}</p>
               <p className="font-sans text-[12px] text-[#92400e]/80 leading-snug mt-1">{t('rw.seatNotConfirmedHint')}</p>
+
+              {/* F3, Dec 27 fix order: the seat-hold countdown — the
+                  same ride_booking_response_minutes window
+                  run_ride_booking_response_sweep auto-cancels on. */}
+              {!isPerOrder && holdLabel && !live?.proofUrl && (
+                <p className="font-sans text-[12px] font-bold text-[#b45309] bg-white/60 rounded-lg px-2.5 py-2 mt-2.5 ltr-num">
+                  {t('rw.seatHoldCountdownNote').replace('{time}', holdLabel)}
+                </p>
+              )}
 
               {/* Real fix, 2026-11-12: paying is now a deliberate, separate
                   step taken here, after reading the notice above — not a

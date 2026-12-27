@@ -476,6 +476,9 @@ function DriveOperationsPageInner() {
   const [walkupName, setWalkupName] = useState('')
   const [walkupSeats, setWalkupSeats] = useState('1')
   const [walkupAmount, setWalkupAmount] = useState('')
+  // F4: optional per-seat gender, same manual_ride_booking_passengers.
+  // gender column fleet/bookings' counter-sale screen already fills.
+  const [walkupGenders, setWalkupGenders] = useState<string[]>([''])
   // 3.6, Dec 24 review: "fare prefilled from route_fare_quote, reason
   // for any change." Prefilled whenever the board stop/seats change;
   // walkupAmountTouched flips once the driver edits it away from the
@@ -1213,6 +1216,7 @@ function DriveOperationsPageInner() {
       p_passenger_name: walkupName, p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
       p_board_stop_id: isOriginSelected ? null : selectedStopKey, p_seat_numbers: seatNumbers,
       p_override_reason: walkupOverrideReason.trim() || null,
+      p_passengers: Array.from({ length: seats }, (_, i) => ({ gender: walkupGenders[i] || null, is_free_child: false })),
     }
     const { error } = direction === 'return'
       ? await supabase.rpc('record_manual_return_booking', baseParams)
@@ -1223,7 +1227,7 @@ function DriveOperationsPageInner() {
     setSavingWalkup(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.walkupRecordedToast'))
-    setWalkupName(''); setWalkupSeats('1'); setWalkupAmount(''); setWalkupAmountTouched(false); setWalkupOverrideReason('')
+    setWalkupName(''); setWalkupSeats('1'); setWalkupAmount(''); setWalkupAmountTouched(false); setWalkupOverrideReason(''); setWalkupGenders([''])
     reload(routeId, direction)
   }
 
@@ -2421,7 +2425,23 @@ function DriveOperationsPageInner() {
                       <input value={walkupName} onChange={(e) => setWalkupName(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                     </FleetFormField>
                     <FleetFormField label={t('mv.seatsSuffix')}>
-                      <input type="number" min={1} value={walkupSeats} onChange={(e) => setWalkupSeats(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                      <input type="number" min={1} value={walkupSeats} onChange={(e) => {
+                        setWalkupSeats(e.target.value)
+                        const n = Number(e.target.value) || 1
+                        setWalkupGenders((prev) => Array.from({ length: n }, (_, i) => prev[i] || ''))
+                      }} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                    </FleetFormField>
+                    <FleetFormField label={t('mv.seatGenderPromptLabel')} full>
+                      <div className="flex flex-col gap-1.5">
+                        {walkupGenders.map((g, i) => (
+                          <select key={i} value={g} onChange={(e) => setWalkupGenders((prev) => prev.map((x, j) => j === i ? e.target.value : x))}
+                            className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                            <option value="">{t('mv.genderPlaceholder')} — {t('mv.seatsSuffix')} {i + 1}</option>
+                            <option value="male">{t('mv.genderMale')}</option>
+                            <option value="female">{t('mv.genderFemale')}</option>
+                          </select>
+                        ))}
+                      </div>
                     </FleetFormField>
                     <FleetFormField label={t('mv.cashCollectedLabel')}>
                       <input type="number" value={walkupAmount} onChange={(e) => { setWalkupAmount(e.target.value); setWalkupAmountTouched(true) }} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />

@@ -123,7 +123,7 @@ export default function TripsPage() {
       // Filtered to the signed-in rider: ride_bookings' keeper policy also
       // lets a driver read every booking on their own routes, which landed
       // other people's seats in the driver's own "My Bookings".
-      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, created_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
       supabase.rpc('my_shadi_events'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_rental_bookings'),
@@ -156,7 +156,7 @@ export default function TripsPage() {
     const rideRows = (ride.data ?? []) as unknown as Array<{
       id: string; route_id: string | null; status: string; seats: number; total_amount_pkr: number; travel_date: string; direction: string; announced_proof_url: string | null; boarded_at: string | null; dropped_off_at: string | null
       ticket_no: string | null; seat_accepted_at: string | null; seat_type: string | null; payment_hold_expires_at: string | null
-      refund_pct: number | null; refund_amount_pkr: number | null
+      refund_pct: number | null; refund_amount_pkr: number | null; created_at: string
       vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
     }>
     const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean; not_run: boolean; not_run_reason: string | null }>
@@ -229,6 +229,7 @@ export default function TripsPage() {
           boardedAt: b.boarded_at, droppedOffAt: b.dropped_off_at,
           delayMinutes: delay?.delay_minutes ?? null, delayNote: delay?.delay_note ?? null, delayAutoDetected: delay?.auto_detected ?? false,
           seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,
+          createdAt: b.created_at, proofUrl: b.announced_proof_url,
           notRun: delay?.not_run ?? false, notRunReason: delay?.not_run_reason ?? null,
         } : undefined,
       })

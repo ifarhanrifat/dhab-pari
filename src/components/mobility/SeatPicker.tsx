@@ -28,6 +28,20 @@ interface SeatPickerProps {
   selected: number[]
   onChange: (seats: number[]) => void
   isSleeper?: boolean
+  // F4: optional, non-blocking gender-awareness -- takenSeatGenders
+  // colours an already-taken seat by who's in it; selectedGenders/
+  // onGenderChange lets the rider optionally say who THEY are, per
+  // newly-picked seat. Every caller that omits these behaves exactly
+  // as before.
+  takenSeatGenders?: Record<number, string>
+  selectedGenders?: Record<number, string>
+  onGenderChange?: (seatNumber: number, gender: string) => void
+}
+
+function genderTint(gender: string | undefined) {
+  if (gender === 'male') return '#3b82f6'
+  if (gender === 'female') return '#ec4899'
+  return undefined
 }
 
 function seatColor(isTaken: boolean, isSelected: boolean) {
@@ -36,13 +50,14 @@ function seatColor(isTaken: boolean, isSelected: boolean) {
   return { fg: '#475569', bg: '#fff', border: '#cbd5e1' }
 }
 
-function SeatButton({ pos, isTaken, isSelected, onTap }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void }) {
+function SeatButton({ pos, isTaken, isSelected, onTap, gender }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void; gender?: string }) {
   const c = seatColor(isTaken, isSelected)
+  const tint = isTaken ? genderTint(gender) : undefined
   return (
     <button type="button" disabled={isTaken} onClick={onTap} aria-label={String(pos.seatNumber)}
       className="relative w-11 h-11 rounded-lg cursor-pointer disabled:cursor-not-allowed flex flex-col items-center justify-center border transition-colors"
-      style={{ background: c.bg, borderColor: c.border }}>
-      <Armchair size={20} strokeWidth={2} style={{ color: c.fg }} />
+      style={{ background: c.bg, borderColor: tint ?? c.border }}>
+      <Armchair size={20} strokeWidth={2} style={{ color: tint ?? c.fg }} />
       <span className="absolute bottom-0.5 inset-x-0 text-center font-sans text-[8px] font-bold leading-none" style={{ color: c.fg }}>
         {pos.seatNumber}
       </span>
@@ -62,7 +77,7 @@ function BerthButton({ pos, isTaken, isSelected, onTap, label }: { pos: SeatPosi
   )
 }
 
-export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected, onChange, isSleeper = false }: SeatPickerProps) {
+export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected, onChange, isSleeper = false, takenSeatGenders, selectedGenders, onGenderChange }: SeatPickerProps) {
   const { t } = useLocale()
   const taken = new Set(takenSeatNumbers)
   const layout = resolveSeatLayout(totalSeats, isSleeper)
@@ -110,7 +125,7 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
                     )
                   }
                   const s = seatAt(row, 'left', slot)
-                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} /> : <div key={slot} className="w-11 h-11" />
+                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} /> : <div key={slot} className="w-11 h-11" />
                 })}
               </div>
               {/* Aisle */}
@@ -128,7 +143,7 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
                     )
                   }
                   const s = seatAt(row, 'right', slot)
-                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} /> : <div key={slot} className="w-11 h-11" />
+                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} /> : <div key={slot} className="w-11 h-11" />
                 })}
               </div>
             </div>
@@ -140,7 +155,32 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: seatColor(false, false).fg }} /> {t('mv.seatFreeLabel')}</span>
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: '#166534' }} /> {t('mv.seatSelectedLabel')}</span>
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: '#94a3b8' }} /> {t('mv.seatTakenLabel')}</span>
+        {takenSeatGenders && Object.keys(takenSeatGenders).length > 0 && (
+          <>
+            <span className="flex items-center gap-1"><Armchair size={13} style={{ color: genderTint('male') }} /> {t('mv.genderMale')}</span>
+            <span className="flex items-center gap-1"><Armchair size={13} style={{ color: genderTint('female') }} /> {t('mv.genderFemale')}</span>
+          </>
+        )}
       </div>
+
+      {/* F4: optional, per newly-picked seat -- asked after selection
+          so it never blocks a rider who doesn't want to answer. */}
+      {onGenderChange && selected.length > 0 && (
+        <div className="flex flex-col gap-1.5 pt-1 border-t border-[#e5e2d0]">
+          <p className="font-sans text-[10.5px] font-semibold text-[#64748b]">{t('mv.seatGenderPromptLabel')}</p>
+          {[...selected].sort((a, b) => a - b).map((sn) => (
+            <div key={sn} className="flex items-center gap-2">
+              <span className="font-sans text-[11.5px] font-bold text-[#475569] w-16">#{sn}</span>
+              <select value={selectedGenders?.[sn] ?? ''} onChange={(e) => onGenderChange(sn, e.target.value)}
+                className="flex-1 border border-[#e5e2d0] rounded-lg px-2 py-1.5 font-sans text-[12px] text-[#334155] bg-white">
+                <option value="">{t('mv.genderPlaceholder')}</option>
+                <option value="male">{t('mv.genderMale')}</option>
+                <option value="female">{t('mv.genderFemale')}</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

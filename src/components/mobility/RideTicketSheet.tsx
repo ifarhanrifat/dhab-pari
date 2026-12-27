@@ -109,9 +109,18 @@ export interface RideTicketInfo {
   luggageAllowance?: string | null
   reportingMinutes?: number | null
   cnicRequired?: boolean | null
+  // F3, Dec 27 fix order: until proof is sent there is no
+  // paymentHoldExpiresAt yet at all (place_ride_booking only sets one
+  // once proof exists) -- createdAt + the same
+  // ride_booking_response_minutes run_ride_booking_response_sweep
+  // reads is what actually governs this seat, so that's what the
+  // "pay within X" countdown here needs instead. proofUrl gates it off
+  // once sent (payInfo's own countdown takes over at that point).
+  createdAt?: string | null
+  proofUrl?: string | null
 }
 
-interface CompanyCounter { city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
+interface CompanyCounter { id?: string; city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
 interface PaymentInfo {
   service_name: string; service_name_ur: string | null; logo_url: string | null; bank_account_title: string | null; bank_name: string | null; bank_account_number: string | null
   easypaisa_number: string | null; easypaisa_account_title: string | null; jazzcash_number: string | null; jazzcash_account_title: string | null; has_payment_info: boolean
@@ -194,12 +203,30 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
   // 4.6: ticks the hold countdown below while this sheet stays open,
   // so "expiring" doesn't just freeze at whatever it read on open.
+  // F3, Dec 27 fix order: also ticks for the no-proof-yet seat-hold
+  // countdown below, which has no paymentHoldExpiresAt to key off of.
   const [, setHoldTick] = useState(0)
   useEffect(() => {
-    if (!info.paymentHoldExpiresAt) return
+    if (!info.paymentHoldExpiresAt && (info.proofUrl || !info.createdAt)) return
     const id = setInterval(() => setHoldTick((n) => n + 1), 30000)
     return () => clearInterval(id)
-  }, [info.paymentHoldExpiresAt])
+  }, [info.paymentHoldExpiresAt, info.proofUrl, info.createdAt])
+
+  // F3: same setting run_ride_booking_response_sweep reads server-side
+  // (994/1273) -- fetched once so this matches what will actually
+  // cancel the booking.
+  const [seatHoldMinutes, setSeatHoldMinutes] = useState(10)
+  useEffect(() => {
+    if (info.paymentHoldExpiresAt || info.proofUrl || !info.createdAt) return
+    supabase.from('site_settings').select('value').eq('key', 'ride_booking_response_minutes').maybeSingle().then(({ data }) => {
+      const n = parseInt(data?.value ?? '', 10)
+      if (!Number.isNaN(n)) setSeatHoldMinutes(n)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info.paymentHoldExpiresAt, info.proofUrl, info.createdAt])
+  const seatHoldCountdown = (!info.paymentHoldExpiresAt && !info.proofUrl && info.createdAt)
+    ? holdCountdown(new Date(new Date(info.createdAt).getTime() + seatHoldMinutes * 60000).toISOString())
+    : null
 
   const openPay = async () => {
     setShowPay(true)
@@ -341,6 +368,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 ⏳ {t('mv.paymentHoldCountdownLabel')}: {holdCountdown(info.paymentHoldExpiresAt)}
               </p>
             )}
+            {/* F3, Dec 27 fix order: before proof is even sent, this is
+                the countdown that actually governs the seat --
+                run_ride_booking_response_sweep auto-cancels once
+                createdAt + ride_booking_response_minutes passes. */}
+            {!info.paymentConfirmed && seatHoldCountdown && (
+              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: {seatHoldCountdown}
+              </p>
+            )}
           </div>
 
           {/* Part 2, 2026-12-25 follow-up: company identity + help
@@ -356,9 +392,19 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 )}
                 {(() => {
                   const counter = payInfo.counters.find((c) => c.city === info.boardLabel || c.city === info.origin)
-                  return counter && (counter.address || counter.address_ur) ? (
-                    <p className="font-sans text-[10.5px] text-[#64748b] truncate"><bdi>{isUrdu ? (counter.address_ur || counter.address) : (counter.address || counter.address_ur)}</bdi></p>
-                  ) : null
+                  if (!counter || !(counter.address || counter.address_ur)) return null
+                  const addressText = <bdi>{isUrdu ? (counter.address_ur || counter.address) : (counter.address || counter.address_ur)}</bdi>
+                  // F8, Dec 27 fix order: this address was plain text
+                  // with no way to reach the terminal's own page (map
+                  // pin, phone, hours) -- now links there when the
+                  // counter has an id (every counter does; left
+                  // optional only for callers that pre-date this).
+                  return counter.id ? (
+                    <a href={`/transport/terminal/${counter.id}`} target="_blank" rel="noopener noreferrer"
+                      className="font-sans text-[10.5px] text-[#64748b] truncate underline decoration-dotted">{addressText}</a>
+                  ) : (
+                    <p className="font-sans text-[10.5px] text-[#64748b] truncate">{addressText}</p>
+                  )
                 })()}
                 {/* F7, Dec 27 fix order: the terminal's own phone number
                     (already returned by vehicle_payment_info alongside

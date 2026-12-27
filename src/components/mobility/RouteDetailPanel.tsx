@@ -61,7 +61,7 @@ interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: num
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
 interface DepositPreview { monthly_fee_pkr: number; deposit_pkr: number; days_remaining: number; days_total: number }
 interface AttendanceRow { run_date: string; present: boolean; marked_at: string }
-interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string; announced_proof_url: string | null }
+interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string; announced_proof_url: string | null; created_at: string }
 
 // Approximate only — interpolated proportionally along the driver's
 // own chosen road path using its real OSRM duration, not a live ETA.
@@ -107,6 +107,18 @@ function fmtHHMM(hhmm: string, isUrdu: boolean): string {
   return isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`))
 }
 
+// F8, Dec 27 fix order: the origin/destination header was plain text
+// with no way to reach either terminal's own page -- best-effort city
+// match against the fleet's own counters (same imprecise match
+// RideTicketSheet/matchTerminal already use elsewhere; a route's
+// stops aren't necessarily one-to-one with a counter by id).
+function terminalLink(counters: { id: string; city: string }[], city: string, label: string) {
+  const counter = counters.find((c) => c.city === city)
+  return counter ? (
+    <a href={`/transport/terminal/${counter.id}`} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">{label}</a>
+  ) : label
+}
+
 export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked, compact, tripGroupId }: { routeId: string; initialDate?: string; initialSeats?: number; onBooked?: () => void; compact?: boolean; tripGroupId?: string | null }) {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
@@ -118,6 +130,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // name on the header ("QA Driver Bus Two") -- a rider wants the
   // company/service name and the actual bus number, not who owns it.
   const [companyName, setCompanyName] = useState<{ name: string | null; name_ur: string | null } | null>(null)
+  // F8, Dec 27 fix order: vehicle_payment_info's counters[] (now
+  // carrying an id, 1278) is already fetched for the company-name
+  // strip above -- reused here to link the origin/destination header
+  // to each terminal's own page, matched by city same as
+  // RideTicketSheet's own counter lookup.
+  const [terminalCounters, setTerminalCounters] = useState<{ id: string; city: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [travelDate, setTravelDate] = useState(initialDate ?? '')
   const [available, setAvailable] = useState<number | null>(null)
@@ -144,6 +162,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [vehicleKind, setVehicleKind] = useState<string | null>(null)
   const [takenSeats, setTakenSeats] = useState<number[]>([])
   const [selectedSeats, setSelectedSeats] = useState<number[]>([])
+  const [takenSeatGenders, setTakenSeatGenders] = useState<Record<number, string>>({})
+  const [selectedSeatGenders, setSelectedSeatGenders] = useState<Record<number, string>>({})
   const isSeatNumbered = vehicleKind === 'van'
   const [submitting, setSubmitting] = useState(false)
   const [ticketView, setTicketView] = useState<RideTicketInfo | null>(null)
@@ -236,7 +256,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // moves off 'announced'/'confirmed' for a route booking (that
     // dimension only tracks payment, not the physical trip), so
     // dropped_off_at is the real "this trip is over" signal.
-    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction, announced_proof_url')
+    const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction, announced_proof_url, created_at')
       .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
     setMyBookings((data ?? []) as MyBooking[])
   }
@@ -254,8 +274,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         setVehicle(v)
         setBookable(bk !== false)
         setStops(st ?? [])
-        const payInfo = pay as { service_name: string | null; service_name_ur: string | null } | null
+        const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[] } | null
         setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
+        setTerminalCounters(payInfo?.counters ?? [])
         if (v?.category_id) {
           supabase.from('vehicle_categories').select('vehicle_kind').eq('id', v.category_id).single()
             .then(({ data: vc }) => setVehicleKind(vc?.vehicle_kind ?? null))
@@ -318,10 +339,13 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // 845: which seat numbers are already held for this date, so the
   // picker greys them out before the rider even tries to tap one.
   useEffect(() => {
-    setSelectedSeats([])
-    if (!isSeatNumbered || !travelDate || !route || wrongDay) { setTakenSeats([]); return }
+    setSelectedSeats([]); setSelectedSeatGenders({})
+    if (!isSeatNumbered || !travelDate || !route || wrongDay) { setTakenSeats([]); setTakenSeatGenders({}); return }
     supabase.rpc('route_seat_status', { p_route_id: route.id, p_travel_date: travelDate, p_direction: 'outbound' }).then(({ data }) => {
       setTakenSeats((data as number[]) ?? [])
+    })
+    supabase.rpc('route_seat_genders', { p_route_id: route.id, p_travel_date: travelDate, p_direction: 'outbound' }).then(({ data }) => {
+      setTakenSeatGenders((data as Record<number, string>) ?? {})
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [travelDate, route?.id, wrongDay, isSeatNumbered])
@@ -442,6 +466,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
       p_trip_group_id: tripGroupId ?? null,
       p_seat_type: seatType || null,
+      p_passenger_genders: isSeatNumbered ? selectedSeats.map((sn) => selectedSeatGenders[sn] || null) : null,
     })
     setSubmitting(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -732,8 +757,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // dp-error, rounded-lg/-full, .input-field), so nothing else here
     // needed to change.
     <div dir={isUrdu ? 'rtl' : 'ltr'}>
-      <h1 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2">
-        <MapPin size={19} className="text-dp-secondary shrink-0" /> {isUrdu && route.origin_ur ? route.origin_ur : route.origin} → {isUrdu && route.destination_ur ? route.destination_ur : route.destination}
+      <h1 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2 flex-wrap">
+        <MapPin size={19} className="text-dp-secondary shrink-0" />
+        <bdi>{terminalLink(terminalCounters, route.origin, isUrdu && route.origin_ur ? route.origin_ur : route.origin)}</bdi>
+        {' → '}
+        <bdi>{terminalLink(terminalCounters, route.destination, isUrdu && route.destination_ur ? route.destination_ur : route.destination)}</bdi>
       </h1>
       {vehicle && (
         <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1">
@@ -871,6 +899,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     travelDate: b.travel_date, departureTime: isReturnLeg ? route.return_departure_time : route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
+                    createdAt: b.created_at, proofUrl: b.announced_proof_url,
                     durationMin: route.route_duration_min,
                     luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
                   })
@@ -1239,7 +1268,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
 
                 {isSeatNumbered && vehicle && (
                   <div className="mt-3">
-                    <SeatPickerField totalSeats={effectiveSeatsForDate ?? vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper} />
+                    <SeatPickerField totalSeats={effectiveSeatsForDate ?? vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper}
+                      takenSeatGenders={takenSeatGenders} selectedGenders={selectedSeatGenders}
+                      onGenderChange={(sn, g) => setSelectedSeatGenders((prev) => ({ ...prev, [sn]: g }))} />
                   </div>
                 )}
 

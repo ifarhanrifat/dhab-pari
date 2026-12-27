@@ -11,7 +11,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Ticket, Loader2, Search } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 
@@ -28,7 +27,6 @@ function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maxi
 
 export default function TrackTicketPage() {
   const { t, isUrdu } = useLocale()
-  const supabase = createClient()
   const nm = (en: string, ur: string | null) => (isUrdu && ur ? ur : en)
 
   const [ticketNo, setTicketNo] = useState('')
@@ -42,23 +40,31 @@ export default function TrackTicketPage() {
   const lookup = async () => {
     if (!ticketNo.trim() || !mobile.trim()) return
     setLooking(true)
-    const { data, error } = await supabase.rpc('lookup_ride_booking_by_ticket', { p_ticket_no: ticketNo.trim(), p_mobile: mobile.trim() })
+    const res = await fetch('/api/transport/track/lookup', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_no: ticketNo.trim(), mobile: mobile.trim() }),
+    })
+    const body = await res.json()
     setLooking(false)
-    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); setResult(null); return }
-    setResult(data as LookupResult)
+    if (!res.ok) { toast.error(friendlyError({ message: body.error }, undefined, isUrdu)); setResult(null); return }
+    setResult(body.data as LookupResult)
     setConfirming(false)
   }
 
   const cancel = async () => {
     if (!result) return
     setCancelling(true)
-    const { data, error } = await supabase.rpc('cancel_ride_booking_by_ticket', { p_ticket_no: result.ticket_no, p_mobile: mobile.trim(), p_reason: reason.trim() || null })
+    const res = await fetch('/api/transport/track/cancel', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_no: result.ticket_no, mobile: mobile.trim(), reason: reason.trim() || null }),
+    })
+    const body = await res.json()
     setCancelling(false)
-    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    const res = data as { refund_pct: number | null }
+    if (!res.ok) { toast.error(friendlyError({ message: body.error }, undefined, isUrdu)); return }
+    const result_ = body.data as { refund_pct: number | null }
     toast.success(t('tl.cancelSuccessTitle'))
     setConfirming(false)
-    setResult({ ...result, status: 'cancelled', refund_pct: res.refund_pct, can_cancel: false })
+    setResult((prev) => (prev ? { ...prev, status: 'cancelled', refund_pct: result_.refund_pct, can_cancel: false } : prev))
   }
 
   return (

@@ -87,6 +87,8 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   const [passengerMobile, setPassengerMobile] = useState('')
   const [takenSeats, setTakenSeats] = useState<number[]>([])
   const [selectedSeats, setSelectedSeats] = useState<number[]>([])
+  const [takenSeatGenders, setTakenSeatGenders] = useState<Record<number, string>>({})
+  const [selectedSeatGenders, setSelectedSeatGenders] = useState<Record<number, string>>({})
   const [available, setAvailable] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -122,8 +124,9 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   }, [routeId, travelDate, availableOverride])
 
   useEffect(() => {
-    if (!isSeatNumbered) { setTakenSeats([]); return }
+    if (!isSeatNumbered) { setTakenSeats([]); setTakenSeatGenders({}); return }
     supabase.rpc('route_seat_status', { p_route_id: routeId, p_travel_date: travelDate, p_direction: 'return' }).then(({ data }) => setTakenSeats((data as number[]) ?? []))
+    supabase.rpc('route_seat_genders', { p_route_id: routeId, p_travel_date: travelDate, p_direction: 'return' }).then(({ data }) => setTakenSeatGenders((data as Record<number, string>) ?? {}))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, travelDate, isSeatNumbered])
 
@@ -178,6 +181,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
         p_seat_number: isSeatNumbered ? selectedSeats[i] : null,
         p_passenger_name: passengerName.trim() || null, p_passenger_mobile: passengerMobile.trim() || null,
         p_trip_group_id: tripGroupId ?? null,
+        p_passenger_gender: isSeatNumbered ? (selectedSeatGenders[selectedSeats[i]] || null) : null,
       })
       if (error) { setSubmitting(false); toast.error(friendlyError(error, undefined, isUrdu)); return }
       lastResult = data as BookResult
@@ -253,7 +257,9 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
 
               {isSeatNumbered && vehicle && (
                 <div className="mt-3">
-                  <SeatPickerField totalSeats={vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seatsWanted} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper} />
+                  <SeatPickerField totalSeats={vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seatsWanted} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper}
+                    takenSeatGenders={takenSeatGenders} selectedGenders={selectedSeatGenders}
+                    onGenderChange={(sn, g) => setSelectedSeatGenders((prev) => ({ ...prev, [sn]: g }))} />
                 </div>
               )}
 

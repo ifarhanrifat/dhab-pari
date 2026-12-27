@@ -46,6 +46,7 @@ type Direction = 'outbound' | 'return'
 interface RouteOption { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; days_of_week: number[]; is_two_way: boolean }
 interface Passenger {
   id: string; source: 'manual' | 'app'; passenger_name: string; passenger_mobile: string | null; seats: number; seat_numbers: number[] | null
+  seat_genders: (string | null)[] | null
   amount: number; payment_method: string | null; is_confirmed: boolean
   boarded_at: string | null; dropped_off_at: string | null; status: string; counter_id: string | null
 }
@@ -56,6 +57,7 @@ interface Chalan {
   total_confirmed_count: number; total_unconfirmed_count: number; cash_collected_pkr: number
   by_source: { source: 'manual' | 'app'; seats: number }[]
   by_counter: { counter_id: string | null; counter_name: string | null; city: string | null; seats: number }[]
+  adjacency_warnings: { seat_a: number; seat_b: number }[]
 }
 interface StopRow {
   id: string; label: string; stop_order: number; counter_id: string | null
@@ -604,6 +606,21 @@ export default function FleetChalanPage() {
               <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[#1e293b]" />
             </FleetPanelBody>
           </FleetPanel>
+
+          {/* F4: heads-up only, never a block — a single-traveller seat
+              next to a different single-traveller of the opposite
+              gender. Staff decide whether it's worth offering to move
+              anyone; riders get the same heads-up via notification. */}
+          {chalan.adjacency_warnings.length > 0 && (
+            <div className="flex flex-col gap-1 px-3 py-2.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A]">
+              <p className="font-sans text-[12px] font-bold text-[#92400e]">{t('mv.adjacencyWarningHeading')}</p>
+              {chalan.adjacency_warnings.map((w, i) => (
+                <p key={i} className="font-sans text-[11.5px] text-[#92400e]">
+                  {t('mv.adjacencyWarningBody').replace('{a}', String(w.seat_a)).replace('{b}', String(w.seat_b))}
+                </p>
+              ))}
+            </div>
+          )}
 
           {/* 924: ordered stop sequence as a real terminal timeline —
               which terminal, when it's scheduled, and whether its stop
