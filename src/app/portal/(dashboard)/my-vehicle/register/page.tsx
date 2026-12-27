@@ -160,6 +160,12 @@ export default function VehicleRegisterPage() {
   // machine — self-service machinery vehicles never set them either
   // (create_fleet_vehicle_direct hardcodes seats=1 for this category group).
   const isEquipmentCategory = ['machinery', 'tractor', 'loader'].includes(selectedCategory?.key ?? '')
+  // D, Dec 27 fix order: a Bus or Coaster registered solo through this
+  // page (no fleet yet) could still check wedding/hourly/out-of-city/
+  // night-booking/delivery -- real ad-hoc ride-hailing concepts for a
+  // car or rental van, meaningless for a scheduled multi-seat route
+  // vehicle.
+  const isScheduledBusCategory = ['bus', 'coaster'].includes(selectedCategory?.key ?? '')
 
   const submit = async () => {
     const hasSimplePick = !form.vehicle_kind && !!form.category_id
@@ -426,7 +432,7 @@ export default function VehicleRegisterPage() {
           passenger-or-goods ride-hailing concepts — a crane or tractor
           offers none of them; it has its own separate equipment-booking
           system entirely. */}
-      {!isEquipmentCategory && (
+      {!isEquipmentCategory && !isScheduledBusCategory && (
         <>
           <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.05em] mb-2">{t('vr.servicesHeading')}</p>
           <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 mb-6 flex flex-col gap-2.5">
