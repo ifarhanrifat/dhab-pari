@@ -99,6 +99,12 @@ export default function FleetStaffPage() {
   const [pendingRoleChange, setPendingRoleChange] = useState<{ fleetStaffId: string; role: string; name: string } | null>(null)
   const [pendingCounterChange, setPendingCounterChange] = useState<{ portalUserId: string; counterId: string; name: string } | null>(null)
   const [pendingRemoveStaff, setPendingRemoveStaff] = useState<{ portalUserId: string; name: string } | null>(null)
+  // H3, overnight order Dec 28: home terminal, duty handover and end-
+  // shift all acted the instant the dropdown/button was touched -- same
+  // class of risk role/counter/remove-staff above already guard against.
+  const [pendingHomeTerminalChange, setPendingHomeTerminalChange] = useState<{ portalUserId: string; terminalId: string; name: string } | null>(null)
+  const [pendingHandover, setPendingHandover] = useState<{ fleetStaffId: string; shiftId: string; toFleetStaffId: string; fromName: string; toName: string } | null>(null)
+  const [pendingEndShift, setPendingEndShift] = useState<{ shiftId: string; name: string } | null>(null)
   const [salaryDraft, setSalaryDraft] = useState<Record<string, string>>({})
   const [paymentDraft, setPaymentDraft] = useState<Record<string, string>>({})
   const [commissionDraft, setCommissionDraft] = useState<Record<string, string>>({})
@@ -388,6 +394,28 @@ export default function FleetStaffPage() {
     load()
     if (showRoster) loadRoster()
   }
+  const confirmHomeTerminalChange = async () => {
+    if (!pendingHomeTerminalChange) return
+    await assignHomeTerminal(pendingHomeTerminalChange.portalUserId, pendingHomeTerminalChange.terminalId)
+    setPendingHomeTerminalChange(null)
+  }
+  const confirmHandoverAction = async () => {
+    if (!pendingHandover) return
+    const { fleetStaffId, shiftId, toFleetStaffId } = pendingHandover
+    setPendingHandover(null)
+    setHandoverDraft((m) => ({ ...m, [fleetStaffId]: '' }))
+    await handover(shiftId, toFleetStaffId)
+  }
+  const cancelHandoverAction = () => {
+    if (pendingHandover) setHandoverDraft((m) => ({ ...m, [pendingHandover.fleetStaffId]: '' }))
+    setPendingHandover(null)
+  }
+  const confirmEndShiftAction = async () => {
+    if (!pendingEndShift) return
+    const { shiftId } = pendingEndShift
+    setPendingEndShift(null)
+    await endShift(shiftId)
+  }
 
   const toggleRoster = () => {
     const next = !showRoster
@@ -577,7 +605,7 @@ export default function FleetStaffPage() {
                   {s.role === 'driver' && counters.length > 0 && (
                     <div className="mt-1.5">
                       <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.homeTerminalLabel')}</p>
-                      <select value={s.home_terminal_id ?? ''} onChange={(e) => assignHomeTerminal(s.portal_user_id, e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
+                      <select value={s.home_terminal_id ?? ''} onChange={(e) => setPendingHomeTerminalChange({ portalUserId: s.portal_user_id, terminalId: e.target.value, name: s.full_name })} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
                         <option value="">{t('mv.noCounterOption')}</option>
                         {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
                       </select>
@@ -789,8 +817,14 @@ export default function FleetStaffPage() {
                         <Clock size={11} /> {t('mv.onDutySinceLabel')}: {new Date(s.on_duty_since).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <div className="flex gap-1.5 shrink-0">
-                        <button onClick={() => s.on_duty_shift_id && endShift(s.on_duty_shift_id)} className="px-2 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-semibold text-[#b91c1c] cursor-pointer">{t('mv.endShiftBtn')}</button>
-                        <select value={handoverDraft[s.id] ?? ''} onChange={(e) => { setHandoverDraft((m) => ({ ...m, [s.id]: e.target.value })); if (e.target.value && s.on_duty_shift_id) handover(s.on_duty_shift_id, e.target.value) }}
+                        <button onClick={() => s.on_duty_shift_id && setPendingEndShift({ shiftId: s.on_duty_shift_id, name: s.full_name })} className="px-2 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-semibold text-[#b91c1c] cursor-pointer">{t('mv.endShiftBtn')}</button>
+                        <select value={handoverDraft[s.id] ?? ''} onChange={(e) => {
+                            setHandoverDraft((m) => ({ ...m, [s.id]: e.target.value }))
+                            if (e.target.value && s.on_duty_shift_id) {
+                              const toName = driverStaff.find((d) => d.id === e.target.value)?.full_name ?? ''
+                              setPendingHandover({ fleetStaffId: s.id, shiftId: s.on_duty_shift_id, toFleetStaffId: e.target.value, fromName: s.full_name, toName })
+                            }
+                          }}
                           className="px-1.5 py-1 border border-[#e5e2d0] rounded-lg font-sans text-[10.5px]">
                           <option value="">{t('mv.handoverToLabel')}</option>
                           {driverStaff.filter((d) => d.id !== s.id && !d.on_duty_since).map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
@@ -945,6 +979,13 @@ export default function FleetStaffPage() {
       <ConfirmDialog open={!!pendingRemoveStaff} title={pendingRemoveStaff?.name ?? t('action.confirm')}
         message={`${t('mv.confirmRemoveStaffHint')} ${t('mv.confirmRemoveStaffDetail')}`}
         confirmLabel={t('action.remove')} onConfirm={confirmRemoveStaff} onCancel={() => setPendingRemoveStaff(null)} />
+      <ConfirmDialog open={!!pendingHomeTerminalChange} title={pendingHomeTerminalChange?.name ?? t('action.confirm')} message={t('mv.confirmHomeTerminalChangeHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmHomeTerminalChange} onCancel={() => setPendingHomeTerminalChange(null)} />
+      <ConfirmDialog open={!!pendingHandover} title={pendingHandover?.fromName ?? t('action.confirm')}
+        message={pendingHandover ? t('mv.confirmHandoverHint').replace('{to}', pendingHandover.toName) : ''}
+        confirmLabel={t('action.confirm')} onConfirm={confirmHandoverAction} onCancel={cancelHandoverAction} />
+      <ConfirmDialog open={!!pendingEndShift} title={pendingEndShift?.name ?? t('action.confirm')} message={t('mv.confirmEndShiftHint')}
+        confirmLabel={t('mv.endShiftBtn')} onConfirm={confirmEndShiftAction} onCancel={() => setPendingEndShift(null)} />
     </div>
   )
 }

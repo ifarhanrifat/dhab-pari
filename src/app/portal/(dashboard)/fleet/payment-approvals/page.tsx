@@ -36,6 +36,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
+import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { FleetNoAccess } from '@/components/portal/FleetPanel'
 
 interface Claim {
@@ -80,6 +81,10 @@ export default function FleetPaymentApprovalsPage() {
   const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
   const [claimsHistory, setClaimsHistory] = useState<ClaimHistoryItem[]>([])
   const [actingId, setActingId] = useState<string | null>(null)
+  // H3, overnight order Dec 28: Approve/Reject used to fire straight off
+  // the click — this holds the pending choice until the confirm sheet's
+  // own button is pressed.
+  const [pendingAction, setPendingAction] = useState<{ claim: Claim; approve: boolean } | null>(null)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -256,10 +261,10 @@ export default function FleetPaymentApprovalsPage() {
               <ImageIcon size={14} />
             </a>
           )}
-          <button onClick={() => act(c, false)} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fef2f2', color: '#b91c1c' }}>
+          <button onClick={() => setPendingAction({ claim: c, approve: false })} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fef2f2', color: '#b91c1c' }}>
             {t('pa.rejectBtn')}
           </button>
-          <button onClick={() => act(c, true)} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+          <button onClick={() => setPendingAction({ claim: c, approve: true })} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
             {actingId === c.id ? t('action.loading') : t('pa.approveBtn')}
           </button>
         </div>
@@ -333,6 +338,27 @@ export default function FleetPaymentApprovalsPage() {
           </section>
         </>
       )}
+
+      <ActionConfirmSheet
+        open={!!pendingAction}
+        title={pendingAction?.approve ? t('pa.confirmApproveTitle') : t('pa.confirmRejectTitle')}
+        fields={pendingAction ? [
+          { label: t('pa.confirmFieldPassenger'), value: pendingAction.claim.passenger_name },
+          { label: t('pa.confirmFieldAmount'), value: `₨${fmt(pendingAction.claim.amount_pkr)}` },
+          { label: t('pa.confirmFieldRoute'), value: `${pendingAction.claim.origin} → ${pendingAction.claim.destination}` },
+        ] : []}
+        resultText={pendingAction?.approve ? t('pa.confirmApproveResult') : t('pa.confirmRejectResult')}
+        confirmLabel={pendingAction?.approve ? t('pa.approveBtn') : t('pa.rejectBtn')}
+        confirmTone={pendingAction?.approve ? 'success' : 'danger'}
+        busy={!!pendingAction && actingId === pendingAction.claim.id}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={() => {
+          if (!pendingAction) return
+          const { claim, approve } = pendingAction
+          setPendingAction(null)
+          act(claim, approve)
+        }}
+      />
     </div>
   )
 }

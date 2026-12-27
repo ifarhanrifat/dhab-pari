@@ -51,6 +51,10 @@ export default function FleetMaintenancePage() {
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([])
   const [orders, setOrders] = useState<MaintenanceOrder[]>([])
+  // H3, overnight order Dec 28: this used to write the moment the
+  // dropdown changed -- now it's a draft until Save is pressed.
+  const [statusDraft, setStatusDraft] = useState<Record<string, string>>({})
+  const [savingStatusId, setSavingStatusId] = useState<string | null>(null)
   const [fuelLog, setFuelLog] = useState<FuelEntry[]>([])
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
 
@@ -107,8 +111,11 @@ export default function FleetMaintenancePage() {
   }
 
   const setStatus = async (id: string, status: string) => {
+    setSavingStatusId(id)
     const { error } = await supabase.rpc('set_maintenance_order_status', { p_id: id, p_status: status })
+    setSavingStatusId(null)
     if (error) { toast.error(friendlyError(error)); return }
+    setStatusDraft((d) => { const next = { ...d }; delete next[id]; return next })
     load()
   }
 
@@ -205,12 +212,20 @@ export default function FleetMaintenancePage() {
                     {o.workshop ? `${o.workshop} · ` : ''}{o.estimate_pkr ? `₨${o.estimate_pkr.toLocaleString()} · ` : ''}{o.due_date ? <span className="ltr-num">{o.due_date}</span> : ''}
                   </p>
                 </div>
-                <select value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} className="shrink-0 px-2 py-1 border border-[#e5e2d0] rounded-lg font-sans text-[10.5px]">
-                  <option value="scheduled">{t('mv.status.scheduled')}</option>
-                  <option value="in_progress">{t('mv.status.in_progress')}</option>
-                  <option value="hold">{t('mv.status.hold')}</option>
-                  <option value="completed">{t('mv.status.completed')}</option>
-                </select>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <select value={statusDraft[o.id] ?? o.status} onChange={(e) => setStatusDraft((d) => ({ ...d, [o.id]: e.target.value }))} className="px-2 py-1 border border-[#e5e2d0] rounded-lg font-sans text-[10.5px]">
+                    <option value="scheduled">{t('mv.status.scheduled')}</option>
+                    <option value="in_progress">{t('mv.status.in_progress')}</option>
+                    <option value="hold">{t('mv.status.hold')}</option>
+                    <option value="completed">{t('mv.status.completed')}</option>
+                  </select>
+                  {statusDraft[o.id] != null && statusDraft[o.id] !== o.status && (
+                    <button onClick={() => setStatus(o.id, statusDraft[o.id])} disabled={savingStatusId === o.id}
+                      className="px-2 py-1 rounded-lg bg-[#166534] text-white font-sans text-[10.5px] font-bold cursor-pointer disabled:opacity-50">
+                      {savingStatusId === o.id ? t('action.loading') : t('action.save')}
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

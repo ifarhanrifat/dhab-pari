@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -90,6 +91,11 @@ export default function FleetCashPage() {
   const [confirmingHandoverId, setConfirmingHandoverId] = useState<string | null>(null)
   const [pendingAdvances, setPendingAdvances] = useState<PendingAdvance[]>([])
   const [reviewingAdvanceId, setReviewingAdvanceId] = useState<string | null>(null)
+  // H3, overnight order Dec 28: none of these three money/record actions
+  // fired on click anymore — each now opens a confirm sheet first.
+  const [pendingHandoverConfirm, setPendingHandoverConfirm] = useState<PendingHandover | null>(null)
+  const [pendingAdvanceReview, setPendingAdvanceReview] = useState<{ advance: PendingAdvance; approve: boolean; note: string | null } | null>(null)
+  const [pendingRemittanceConfirm, setPendingRemittanceConfirm] = useState<PendingRemittance | null>(null)
   const [canEditExpenses, setCanEditExpenses] = useState(false)
   const [remittanceHistory, setRemittanceHistory] = useState<RemittanceHistoryRow[]>([])
   const [counterExpenses, setCounterExpenses] = useState<CounterExpense[]>([])
@@ -143,11 +149,11 @@ export default function FleetCashPage() {
     setLoading(false)
   }
 
-  const reviewAdvance = async (id: string, approve: boolean) => {
+  const reviewAdvance = async (id: string, approve: boolean, note: string | null = null) => {
     setReviewingAdvanceId(id)
     const { error } = approve
       ? await supabase.rpc('approve_driver_advance', { p_id: id })
-      : await supabase.rpc('flag_driver_advance', { p_id: id, p_note: window.prompt(t('mv.flagAdvanceNotePrompt')) || null })
+      : await supabase.rpc('flag_driver_advance', { p_id: id, p_note: note })
     setReviewingAdvanceId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(approve ? t('mv.advanceApprovedToast') : t('mv.advanceFlaggedToast'))
@@ -366,7 +372,7 @@ export default function FleetCashPage() {
                   </p>
                   {h.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{h.note}</p>}
                 </div>
-                <button onClick={() => confirmHandover(h.id)} disabled={confirmingHandoverId === h.id}
+                <button onClick={() => setPendingHandoverConfirm(h)} disabled={confirmingHandoverId === h.id}
                   className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
                   {confirmingHandoverId === h.id ? t('action.loading') : t('mv.confirmHandoverBtn')}
                 </button>
@@ -393,11 +399,17 @@ export default function FleetCashPage() {
                   {a.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{a.note}</p>}
                 </div>
                 <div className="shrink-0 flex items-center gap-1.5">
-                  <button onClick={() => reviewAdvance(a.id, false)} disabled={reviewingAdvanceId === a.id}
+                  <button
+                    onClick={() => {
+                      const note = window.prompt(t('mv.flagAdvanceNotePrompt'))
+                      if (note === null) return
+                      setPendingAdvanceReview({ advance: a, approve: false, note: note.trim() || null })
+                    }}
+                    disabled={reviewingAdvanceId === a.id}
                     className="px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">
                     {t('mv.flagAdvanceBtn')}
                   </button>
-                  <button onClick={() => reviewAdvance(a.id, true)} disabled={reviewingAdvanceId === a.id}
+                  <button onClick={() => setPendingAdvanceReview({ advance: a, approve: true, note: null })} disabled={reviewingAdvanceId === a.id}
                     className="px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
                     {reviewingAdvanceId === a.id ? t('action.loading') : t('mv.approveAdvanceBtn')}
                   </button>
@@ -488,7 +500,7 @@ export default function FleetCashPage() {
                   <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{formatUrduDateShort(new Date(r.created_at), false, true)}</span></p>
                   {r.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{r.note}</p>}
                 </div>
-                <button onClick={() => confirmRemittance(r.id)} disabled={confirmingRemittanceId === r.id}
+                <button onClick={() => setPendingRemittanceConfirm(r)} disabled={confirmingRemittanceId === r.id}
                   className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
                   {confirmingRemittanceId === r.id ? t('action.loading') : t('mv.confirmRemittanceBtn')}
                 </button>
@@ -644,6 +656,70 @@ export default function FleetCashPage() {
           </FleetPanelBody>
         </FleetPanel>
       )}
+
+      <ActionConfirmSheet
+        open={!!pendingHandoverConfirm}
+        title={t('mv.confirmReceiveHandoverTitle')}
+        fields={pendingHandoverConfirm ? [
+          { label: t('mv.confirmFieldDriver'), value: pendingHandoverConfirm.driver_name ?? '—' },
+          { label: t('mv.confirmFieldAmount'), value: `₨${fmt(pendingHandoverConfirm.amount_pkr)}` },
+          { label: t('mv.confirmFieldRoute'), value: pendingHandoverConfirm.route_label },
+        ] : []}
+        resultText={t('mv.confirmReceiveHandoverResult')}
+        confirmLabel={t('mv.confirmHandoverBtn')}
+        confirmTone="success"
+        busy={!!pendingHandoverConfirm && confirmingHandoverId === pendingHandoverConfirm.id}
+        onCancel={() => setPendingHandoverConfirm(null)}
+        onConfirm={() => {
+          if (!pendingHandoverConfirm) return
+          const h = pendingHandoverConfirm
+          setPendingHandoverConfirm(null)
+          confirmHandover(h.id)
+        }}
+      />
+
+      <ActionConfirmSheet
+        open={!!pendingAdvanceReview}
+        title={pendingAdvanceReview?.approve ? t('mv.confirmApproveAdvanceTitle') : t('mv.confirmFlagAdvanceTitle')}
+        fields={pendingAdvanceReview ? [
+          { label: t('mv.confirmFieldDriver'), value: pendingAdvanceReview.advance.closed_by_name ?? '—' },
+          { label: t('mv.confirmFieldAmount'), value: `₨${fmt(pendingAdvanceReview.advance.amount_pkr)}` },
+          { label: t('mv.confirmFieldRoute'), value: pendingAdvanceReview.advance.route_label },
+          ...(pendingAdvanceReview.note ? [{ label: t('mv.flagAdvanceBtn'), value: pendingAdvanceReview.note }] : []),
+        ] : []}
+        resultText={pendingAdvanceReview?.approve ? t('mv.confirmApproveAdvanceResult') : t('mv.confirmFlagAdvanceResult')}
+        confirmLabel={pendingAdvanceReview?.approve ? t('mv.approveAdvanceBtn') : t('mv.flagAdvanceBtn')}
+        confirmTone={pendingAdvanceReview?.approve ? 'success' : 'danger'}
+        busy={!!pendingAdvanceReview && reviewingAdvanceId === pendingAdvanceReview.advance.id}
+        onCancel={() => setPendingAdvanceReview(null)}
+        onConfirm={() => {
+          if (!pendingAdvanceReview) return
+          const { advance, approve, note } = pendingAdvanceReview
+          setPendingAdvanceReview(null)
+          reviewAdvance(advance.id, approve, note)
+        }}
+      />
+
+      <ActionConfirmSheet
+        open={!!pendingRemittanceConfirm}
+        title={t('mv.confirmReceiveRemittanceTitle')}
+        fields={pendingRemittanceConfirm ? [
+          { label: t('mv.confirmFieldFrom'), value: pendingRemittanceConfirm.recorded_by_name ?? '—' },
+          { label: t('mv.confirmFieldAmount'), value: `₨${fmt(pendingRemittanceConfirm.amount_pkr)}` },
+          { label: t('mv.confirmFieldCounter'), value: pendingRemittanceConfirm.counter_label },
+        ] : []}
+        resultText={t('mv.confirmReceiveRemittanceResult')}
+        confirmLabel={t('mv.confirmRemittanceBtn')}
+        confirmTone="success"
+        busy={!!pendingRemittanceConfirm && confirmingRemittanceId === pendingRemittanceConfirm.id}
+        onCancel={() => setPendingRemittanceConfirm(null)}
+        onConfirm={() => {
+          if (!pendingRemittanceConfirm) return
+          const r = pendingRemittanceConfirm
+          setPendingRemittanceConfirm(null)
+          confirmRemittance(r.id)
+        }}
+      />
     </div>
   )
 }
