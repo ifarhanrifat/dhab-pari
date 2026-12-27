@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetNoAccess } from '@/components/portal/FleetPanel'
 
 interface Terminal { id: string; name: string; city: string }
 interface DutyShift { vehicle_number: string | null; route_label: string | null; shift_start: string; shift_end: string | null }
@@ -32,7 +32,7 @@ function fmtPKT(iso: string | null) {
 const LICENSE_COLOR: Record<string, string> = { expired: '#b91c1c', expiring_soon: '#b45309', valid: '#166534', none: '#94a3b8' }
 
 export default function DriverProfilePage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { fleetStaffId } = useParams<{ fleetStaffId: string }>()
   const supabase = createClient()
 
@@ -40,6 +40,12 @@ export default function DriverProfilePage() {
   const [terminals, setTerminals] = useState<Terminal[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // H4, overnight order Dec 28: the Edit button used to show for any
+  // fleet_staff viewer who could reach this page, even though the save
+  // RPC (set_fleet_driver_profile) only ever accepted owner/fleet_
+  // manager -- anyone else saw an Edit control that errors the moment
+  // they press Save.
+  const [canEdit, setCanEdit] = useState(false)
   const [editing, setEditing] = useState(false)
   const [licenseNumber, setLicenseNumber] = useState('')
   const [licenseExpiry, setLicenseExpiry] = useState('')
@@ -49,13 +55,14 @@ export default function DriverProfilePage() {
 
   const load = async () => {
     const { data, error: err } = await supabase.rpc('fleet_driver_profile', { p_fleet_staff_id: fleetStaffId })
-    if (err) { setError(err.message); setLoading(false); return }
+    if (err) { setError(friendlyError(err, undefined, isUrdu)); setLoading(false); return }
     const p = data as DriverProfile
     setProfile(p)
     setLicenseNumber(p.license_number ?? ''); setLicenseExpiry(p.license_expiry ?? '')
     setCnicNumber(p.cnic_number ?? ''); setHomeTerminalId(p.home_terminal?.id ?? '')
     const { data: mine } = await supabase.rpc('my_managed_fleet')
-    const f = mine as { fleet_id: string } | null
+    const f = mine as { fleet_id: string; is_owner: boolean; role: string | null } | null
+    setCanEdit(!!f && (f.is_owner || f.role === 'fleet_manager'))
     if (f) {
       const { data: fc } = await supabase.from('fleet_counters').select('id, name, city').eq('fleet_id', f.fleet_id).order('city')
       setTerminals((fc ?? []) as Terminal[])
@@ -78,7 +85,7 @@ export default function DriverProfilePage() {
   }
 
   if (loading) return <div className="text-center py-12"><LoadingDots /></div>
-  if (error || !profile) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{error ?? t('dp.notFound')}</p>
+  if (error || !profile) return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={error ?? t('dp.notFound')} backHref="/portal/fleet/drivers" backLabel={t('mv.backToBoardBtn')} />
 
   return (
     <div className="flex flex-col gap-3 max-w-xl">
@@ -96,7 +103,7 @@ export default function DriverProfilePage() {
 
       <FleetPanel>
         <FleetPanelHead icon={<IdCard size={14} />} title={t('dp.licenseCnicHeading')}
-          action={<button onClick={() => setEditing((v) => !v)} className="font-sans text-[11.5px] font-bold text-[#166534]">{editing ? t('w.cancel') : t('w.edit')}</button>} />
+          action={canEdit ? <button onClick={() => setEditing((v) => !v)} className="font-sans text-[11.5px] font-bold text-[#166534]">{editing ? t('w.cancel') : t('w.edit')}</button> : null} />
         {editing ? (
           <div className="p-3.5">
             <FleetFormGrid>

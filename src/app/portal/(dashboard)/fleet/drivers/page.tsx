@@ -30,7 +30,7 @@ import { normalizePakPhone } from '@/lib/receiptExport'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
-import { FleetPanel, FleetPanelHead, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 
 interface RosterRow {
   vehicle_id: string; vehicle_number: string | null; owner_name: string; owner_mobile: string | null; vehicle_type: string
@@ -48,14 +48,21 @@ export default function FleetDriversPage() {
   const [loading, setLoading] = useState(true)
   const [fleetId, setFleetId] = useState<string | null>(null)
   const [roster, setRoster] = useState<RosterRow[]>([])
+  // H4, overnight order Dec 28: the full roster used to load for any
+  // fleet_staff row at all (terminal_staff, accountant, driver
+  // included) -- fleet_driver_roster is now owner/fleet_manager only,
+  // so this tracks whether the viewer should even see the attempt.
+  const [canView, setCanView] = useState(false)
 
   useEffect(() => {
     if (!user) return
     (async () => {
       const { data: mine } = await supabase.rpc('my_managed_fleet')
-      const f = mine as { fleet_id: string } | null
+      const f = mine as { fleet_id: string; is_owner: boolean; role: string | null } | null
       setFleetId(f?.fleet_id ?? null)
-      if (f) {
+      const viewAllowed = !!f && (f.is_owner || f.role === 'fleet_manager')
+      setCanView(viewAllowed)
+      if (f && viewAllowed) {
         const { data } = await supabase.rpc('fleet_driver_roster', { p_fleet_id: f.fleet_id })
         setRoster((data ?? []) as RosterRow[])
       }
@@ -66,6 +73,7 @@ export default function FleetDriversPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
+  if (!canView) return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.driverRosterNoAccessHint')} backLabel={t('mv.backToBoardBtn')} />
 
   return (
     <div className="flex flex-col gap-3">

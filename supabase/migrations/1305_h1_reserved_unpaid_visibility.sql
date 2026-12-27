@@ -73,6 +73,96 @@ as $function$
       ), 0);
 $function$;
 
+-- H4, overnight order Dec 28: fleet_driver_roster/fleet_driver_profile
+-- (1183) only ever checked "is this caller ANY fleet_staff row in this
+-- fleet at all" -- terminal_staff and accountant passed that just as
+-- easily as the owner or a fleet_manager, so any terminal's staff
+-- could open the full driver roster for the whole fleet and any other
+-- driver's profile. set_fleet_driver_profile (the write side, same
+-- migration) already correctly required fleet_viewer_is_owner_or_
+-- fleet_manager -- only the two READ RPCs needed tightening. A driver
+-- can now also read their own profile (not anyone else's, and not the
+-- roster list), matching what the detail page's Edit button is about
+-- to be hidden for everyone else anyway.
+CREATE OR REPLACE FUNCTION public.fleet_driver_roster(p_fleet_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $function$
+DECLARE v_result jsonb;
+BEGIN
+  IF NOT fleet_viewer_is_owner_or_fleet_manager(p_fleet_id) THEN
+    RAISE EXCEPTION 'Only the fleet owner or manager can view the driver roster.' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(row ORDER BY row->>'vehicle_number'), '[]'::jsonb) INTO v_result FROM (
+    SELECT jsonb_build_object(
+      'vehicle_id', v.id, 'vehicle_number', v.vehicle_number, 'owner_name', v.owner_name, 'owner_mobile', v.owner_mobile, 'vehicle_type', v.vehicle_type,
+      'fleet_staff_id', fs.id,
+      'status', CASE WHEN active.id IS NOT NULL THEN 'on_trip' ELSE 'free' END,
+      'active_route', CASE WHEN active.id IS NOT NULL THEN jsonb_build_object('origin', avr.origin, 'destination', avr.destination, 'started_at', active.started_at) ELSE NULL END,
+      'free_at_station', CASE WHEN active.id IS NULL THEN COALESCE(last_run.city, home.origin) ELSE NULL END
+    ) AS row
+    FROM vehicles v
+    LEFT JOIN fleet_staff fs ON fs.portal_user_id = v.portal_user_id AND fs.fleet_id = p_fleet_id
+    LEFT JOIN LATERAL (
+      SELECT rr.id, rr.started_at, rr.route_id FROM route_runs rr JOIN vehicle_routes vr2 ON vr2.id = rr.route_id
+      WHERE vr2.vehicle_id = v.id AND rr.ended_at IS NULL ORDER BY rr.started_at DESC LIMIT 1
+    ) active ON true
+    LEFT JOIN vehicle_routes avr ON avr.id = active.route_id
+    LEFT JOIN LATERAL (
+      SELECT CASE WHEN rr.direction = 'outbound' THEN vr3.destination ELSE vr3.origin END AS city
+      FROM route_runs rr JOIN vehicle_routes vr3 ON vr3.id = rr.route_id
+      WHERE vr3.vehicle_id = v.id AND rr.ended_at IS NOT NULL ORDER BY rr.ended_at DESC LIMIT 1
+    ) last_run ON true
+    LEFT JOIN LATERAL (
+      SELECT origin FROM vehicle_routes WHERE vehicle_id = v.id AND is_active ORDER BY created_at LIMIT 1
+    ) home ON true
+    WHERE v.fleet_id = p_fleet_id
+  ) rows;
+  RETURN v_result;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.fleet_driver_profile(p_fleet_staff_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_fleet_id uuid; v_portal_user_id uuid; v_is_owner boolean; v_today date := (now() AT TIME ZONE 'Asia/Karachi')::date;
+  v_result jsonb;
+BEGIN
+  SELECT fleet_id, portal_user_id INTO v_fleet_id, v_portal_user_id FROM fleet_staff WHERE id = p_fleet_staff_id;
+  IF v_fleet_id IS NULL THEN RAISE EXCEPTION 'Driver not found.' USING ERRCODE = 'P0001'; END IF;
+  IF NOT (fleet_viewer_is_owner_or_fleet_manager(v_fleet_id) OR v_portal_user_id = current_portal_user_id()) THEN
+    RAISE EXCEPTION 'You can only view your own driver profile.' USING ERRCODE = 'P0001';
+  END IF;
+  v_is_owner := EXISTS (SELECT 1 FROM fleets f WHERE f.id = v_fleet_id AND f.owning_portal_user_id = current_portal_user_id());
+
+  SELECT jsonb_build_object(
+    'full_name', pu.full_name, 'mobile', pu.mobile, 'photo_url', fs.photo_url,
+    'license_number', fs.license_number, 'license_expiry', fs.license_expiry,
+    'license_status', CASE
+      WHEN fs.license_expiry IS NULL THEN 'none'
+      WHEN fs.license_expiry < v_today THEN 'expired'
+      WHEN fs.license_expiry <= v_today + 30 THEN 'expiring_soon'
+      ELSE 'valid' END,
+    'cnic_number', CASE WHEN v_is_owner THEN fs.cnic_number ELSE NULL END,
+    'home_terminal', (SELECT jsonb_build_object('id', fc.id, 'name', fc.name, 'city', fc.city) FROM fleet_counters fc WHERE fc.id = fs.home_terminal_id),
+    'rating', (SELECT jsonb_build_object('average', round(avg(stars), 1), 'count', count(*)) FROM ratings WHERE target_party_type = 'portal_user' AND target_party_id = v_portal_user_id),
+    'duty_shifts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+      'vehicle_number', v.vehicle_number, 'route_label', vr.origin || ' → ' || vr.destination,
+      'shift_start', ds.shift_start, 'shift_end', ds.shift_end
+    ) ORDER BY ds.shift_start DESC) FROM (
+      SELECT * FROM driver_duty_shifts WHERE fleet_staff_id = p_fleet_staff_id ORDER BY shift_start DESC LIMIT 15
+    ) ds LEFT JOIN vehicles v ON v.id = ds.vehicle_id LEFT JOIN vehicle_routes vr ON vr.id = ds.route_id), '[]'::jsonb),
+    'duty_hours_this_month', COALESCE((
+      SELECT round(sum(extract(epoch FROM (COALESCE(shift_end, now()) - shift_start)) / 3600)::numeric, 1)
+      FROM driver_duty_shifts WHERE fleet_staff_id = p_fleet_staff_id AND shift_start >= date_trunc('month', v_today)
+    ), 0),
+    'trips_count', (SELECT count(*) FROM driver_duty_shifts WHERE fleet_staff_id = p_fleet_staff_id AND shift_end IS NOT NULL)
+  ) INTO v_result
+  FROM fleet_staff fs JOIN portal_users pu ON pu.id = fs.portal_user_id
+  WHERE fs.id = p_fleet_staff_id;
+
+  RETURN v_result;
+END;
+$$;
+
 -- H2, overnight order Dec 28: lookup_ride_booking_by_ticket/cancel_
 -- ride_booking_by_ticket (1257) only ever matched ride_bookings.
 -- passenger_mobile, which place_ride_booking only ever populates for a
