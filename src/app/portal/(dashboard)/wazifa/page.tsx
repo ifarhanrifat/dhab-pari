@@ -801,10 +801,14 @@ export default function PortalWazifaPage() {
         let mottoUr = '', motto = '', tone = 'bg-dp-primary'
         if (soonest) {
           tone = overdueCount > 0 ? 'bg-amber-700' : 'bg-dp-primary'
+          // E, Dec 27 fix order: a bare toLocaleDateString() renders
+          // MM/DD/YYYY under an en-US device locale -- en-GB gives the
+          // DD/MM/YYYY order this app uses everywhere else, in English
+          // digits.
           mottoUr = t('pwz.mood.dueUr')
-            .replace('{amt}', fmt(soonest.amount)).replace('{date}', new Date(soonest.due_on).toLocaleDateString())
+            .replace('{amt}', fmt(soonest.amount)).replace('{date}', new Date(soonest.due_on).toLocaleDateString('en-GB'))
           motto = t('pwz.mood.due')
-            .replace('{amt}', fmt(soonest.amount)).replace('{date}', new Date(soonest.due_on).toLocaleDateString())
+            .replace('{amt}', fmt(soonest.amount)).replace('{date}', new Date(soonest.due_on).toLocaleDateString('en-GB'))
         } else if (hasActiveAward) {
           mottoUr = t('pwz.mood.activeUr'); motto = t('pwz.mood.active')
         } else if (pendingDecision) {

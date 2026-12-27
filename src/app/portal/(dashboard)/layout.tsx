@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { PortalSidebar } from '@/components/portal/PortalSidebar'
 import { PortalHeader } from '@/components/portal/PortalHeader'
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
@@ -83,12 +84,17 @@ export default function PortalDashboardLayout({ children }: { children: React.Re
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
   const isMobility = isMobilityRoute(pathname)
+  const { isUrdu } = useLocale()
 
   return (
     <div className="portal-shell flex min-h-screen bg-dp2-surface">
       <WelcomeTour />
       <PortalSidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
-      <div className="flex-1 min-w-0 md:ml-[210px] print:ml-0">
+      {/* E, Dec 27 fix order: the fixed sidebar now sits on the right
+          under Urdu (PortalSidebar.tsx) -- this offset has to flip with
+          it, or content either overlaps the sidebar or leaves a dead
+          gap on the wrong side. */}
+      <div className={`flex-1 min-w-0 print:ml-0 ${isUrdu ? 'md:mr-[210px]' : 'md:ml-[210px]'}`}>
         {/* Real ask, live on device: "the news belt still runs under the
             language toggle and profile, it should display at the top of
             everything" — the public site renders AnnouncementBar BEFORE

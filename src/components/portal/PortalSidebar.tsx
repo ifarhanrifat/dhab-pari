@@ -874,8 +874,11 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
 
   return (
     <>
+      {/* E, Dec 27 fix order: this fixed-position sidebar hardcoded
+          left: 0, so under Urdu's RTL layout it still sat on the left
+          instead of the right. */}
       <aside className="hidden md:flex flex-col h-screen py-6 bg-dp2-primary border-e border-dp2-card-border w-[210px] z-50 print:hidden"
-        style={{ position: "fixed", top: 0, left: 0, right: "auto" }}>
+        style={isUrdu ? { position: "fixed", top: 0, right: 0, left: "auto" } : { position: "fixed", top: 0, left: 0, right: "auto" }}>
         <div className="px-4 mb-6">{profileBlock}</div>
         {renderSidebarNav(visibleMenuItems)}
       </aside>
@@ -900,10 +903,9 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         style={{
           position: 'fixed',
           top: 0,
-          left: 0,
-          right: 'auto',
+          ...(isUrdu ? { right: 0, left: 'auto' } : { left: 0, right: 'auto' }),
           paddingTop: 'env(safe-area-inset-top, 0px)',
-          transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
+          transform: mobileOpen ? 'translateX(0)' : (isUrdu ? 'translateX(100%)' : 'translateX(-100%)'),
         }}
         className="h-screen w-[260px] bg-dp2-primary z-[10001] md:hidden flex flex-col py-6 transition-transform duration-300 ease-in-out"
       >
