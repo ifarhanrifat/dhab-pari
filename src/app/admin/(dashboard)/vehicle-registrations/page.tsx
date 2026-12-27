@@ -49,6 +49,8 @@ export default function AdminVehicleRegistrationsPage() {
   const [loading, setLoading] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [docUrls, setDocUrls] = useState<Record<string, string>>({})
+  const [docsLoading, setDocsLoading] = useState(false)
+  const [cnicRevealed, setCnicRevealed] = useState(false)
   const [isVillageResident, setIsVillageResident] = useState(true)
   const [rejectReason, setRejectReason] = useState('')
   const [rejectingId, setRejectingId] = useState<string | null>(null)
@@ -65,7 +67,8 @@ export default function AdminVehicleRegistrationsPage() {
 
   const expand = async (r: Request) => {
     if (expandedId === r.id) { setExpandedId(null); return }
-    setExpandedId(r.id); setIsVillageResident(true); setRejectingId(null)
+    setExpandedId(r.id); setIsVillageResident(true); setRejectingId(null); setCnicRevealed(false)
+    setDocUrls({}); setDocsLoading(true)
     const urls: Record<string, string> = {}
     await Promise.all(DOC_FIELDS.map(async ([which]) => {
       const { data: path } = await supabase.rpc('admin_vehicle_registration_document_path', { p_request_id: r.id, p_which: which })
@@ -75,6 +78,24 @@ export default function AdminVehicleRegistrationsPage() {
       }
     }))
     setDocUrls(urls)
+    setDocsLoading(false)
+  }
+
+  // L25, Dec 27 signed-in test run: Approve was enabled the instant a
+  // row expanded, before any scan had even started loading -- an admin
+  // could create the vehicle off a request whose documents never
+  // resolved (broken link, deleted storage object) without ever seeing
+  // one. All six are mandatory at submission (submit_vehicle_
+  // registration rejects a request missing any of them), so a real
+  // pending request always has all six once its signed URLs load.
+  const docsReady = DOC_FIELDS.every(([which]) => !!docUrls[which])
+
+  // 12345-1234567-1, masked to the last 4 digits until revealed.
+  const formatCnic = (raw: string, revealed: boolean) => {
+    const digits = raw.replace(/\D/g, '')
+    if (digits.length !== 13) return raw
+    if (revealed) return `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`
+    return `•••••-•••${digits.slice(9, 12)}-${digits.slice(12)}`
   }
 
   const approve = async (r: Request) => {
@@ -127,6 +148,17 @@ export default function AdminVehicleRegistrationsPage() {
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div>
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.category_emoji ? `${r.category_emoji} ` : ''}{isUrdu && r.category_name_ur ? r.category_name_ur : (r.category_name ?? r.vehicle_type)}{r.vehicle_number ? ` · ${r.vehicle_number}` : ''}</span></p>
+                  {/* L25, Dec 27 signed-in test run: category is a
+                      driver-picked marketplace classification, free of
+                      any link to the vehicle_type they typed elsewhere
+                      on the same form -- nothing stops "Bus"/32 seats
+                      here next to a "Van" category pick. Surface the
+                      mismatch instead of only ever showing the category
+                      label, which otherwise hides what was actually
+                      declared. */}
+                  {r.category_name && !r.vehicle_type.toLowerCase().includes((r.category_vehicle_kind ?? r.category_key ?? '').toLowerCase()) && (
+                    <p className="font-sans text-[11px] font-semibold text-dp-error mt-0.5">{t('vreg.declaredTypeMismatchLabel')}: {r.vehicle_type} · {r.total_seats} {t('vr.totalSeatsPlaceholder')}</p>
+                  )}
                   <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{t('vreg.submittedByLabel')}: {r.submitter_name}{r.submitter_mobile ? ` · ${r.submitter_mobile}` : ''}</p>
                   <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-0.5">{new Date(r.created_at).toLocaleDateString('en-GB')}</p>
                 </div>
@@ -137,7 +169,7 @@ export default function AdminVehicleRegistrationsPage() {
             {expandedId === r.id && (
               <div className="mt-3 pt-3 border-t border-dp-outline-variant space-y-3">
                 <div className="grid grid-cols-2 gap-2 font-sans text-[12.5px]">
-                  <p><span className="text-dp-on-surface-variant">{t('vr.cnicPlaceholder')}:</span> <span className="font-semibold ltr-num">{r.cnic_number}</span></p>
+                  <p><span className="text-dp-on-surface-variant">{t('vr.cnicPlaceholder')}:</span> <span className="font-semibold ltr-num">{formatCnic(r.cnic_number, cnicRevealed)}</span> <button onClick={() => setCnicRevealed((v) => !v)} className="font-sans text-[11px] font-semibold text-dp-secondary cursor-pointer underline">{cnicRevealed ? t('vreg.cnicHideBtn') : t('vreg.cnicShowBtn')}</button></p>
                   {r.father_husband_name && <p><span className="text-dp-on-surface-variant">{t('vr.fatherHusbandPlaceholder')}:</span> <span className="font-semibold">{r.father_husband_name}</span></p>}
                   <p className="col-span-2"><span className="text-dp-on-surface-variant">{t('vr.addressPlaceholder')}:</span> <span className="font-semibold">{r.address}</span></p>
                   <p><span className="text-dp-on-surface-variant">{t('vr.modelPlaceholder')}:</span> <span className="font-semibold">{r.model ?? '—'}</span></p>
@@ -226,7 +258,7 @@ export default function AdminVehicleRegistrationsPage() {
                     )}
 
                     <div className="flex gap-2">
-                      <button onClick={() => approve(r)} disabled={saving} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50"><CheckCircle2 size={15} /> {t('vreg.approveBtn')}</button>
+                      <button onClick={() => approve(r)} disabled={saving || docsLoading || !docsReady} title={!docsLoading && !docsReady ? t('vreg.docsNotLoadedHint') : undefined} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50"><CheckCircle2 size={15} /> {t('vreg.approveBtn')}</button>
                       <button onClick={() => setRejectingId(rejectingId === r.id ? null : r.id)} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 border border-dp-error text-dp-error rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-red-50"><XCircle size={15} /> {t('vreg.rejectBtn')}</button>
                     </div>
                     {rejectingId === r.id && (

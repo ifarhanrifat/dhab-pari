@@ -45,6 +45,7 @@ interface Claim {
   payment_hold_expires_at: string | null; origin: string; destination: string; travel_date: string | null; seats: number
 }
 interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
+interface PendingRemittance { id: string; amount_pkr: number; note: string | null; created_at: string; counter_label: string; recorded_by_name: string | null }
 // 3.4, Dec 24 review: "approved/declined, amount, method, decider,
 // time" -- fleet_payment_claims_history returns exactly this, reading
 // off the same fleet_audit_log entries accept/decline_ride_booking_seat
@@ -76,6 +77,7 @@ export default function FleetPaymentApprovalsPage() {
   const [claims, setClaims] = useState<Claim[]>([])
   const [todaysCollections, setTodaysCollections] = useState(0)
   const [pendingHandovers, setPendingHandovers] = useState<PendingHandover[]>([])
+  const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
   const [claimsHistory, setClaimsHistory] = useState<ClaimHistoryItem[]>([])
   const [actingId, setActingId] = useState<string | null>(null)
 
@@ -95,17 +97,25 @@ export default function FleetPaymentApprovalsPage() {
     setFleetId(f?.fleet_id ?? null)
     setCanReview(isReviewer)
     if (f?.fleet_id && isReviewer) {
-      const [{ data: claimsData, error }, { data: chData }, { data: handoverData }, { data: historyData }] = await Promise.all([
+      const [{ data: claimsData, error }, { data: chData }, { data: handoverData }, { data: historyData }, { data: remittanceData }] = await Promise.all([
         supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_payment_claims_history', { p_fleet_id: f.fleet_id }),
+        // Item 17, 2026-12-27: this page's "needs your attention" queue
+        // skipped pending counter remittances (bank/JazzCash/EasyPaisa
+        // deposits awaiting the owner/accountant's confirmation) entirely
+        // -- they only showed up on the Cash tab, so the two pages
+        // disagreed on how much is actually still pending. Same RPC the
+        // Cash tab already uses, just also surfaced here.
+        supabase.rpc('fleet_pending_counter_remittances', { p_fleet_id: f.fleet_id }),
       ])
       if (error) { toast.error(friendlyError(error, undefined, isUrdu)); setLoading(false); return }
       setClaims((claimsData ?? []) as Claim[])
       setTodaysCollections((chData as { total_pkr: number } | null)?.total_pkr ?? 0)
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
       setClaimsHistory((historyData ?? []) as ClaimHistoryItem[])
+      setPendingRemittances((remittanceData ?? []) as PendingRemittance[])
     }
     setLoading(false)
   }
@@ -181,6 +191,13 @@ export default function FleetPaymentApprovalsPage() {
       id: `handover-${h.id}`,
       icon: HandCoins,
       text: t('pa.naHandoverText').replace('{amount}', fmt(h.amount_pkr)).replace('{driver}', h.driver_name ?? h.vehicle_number ?? '—'),
+      href: '/portal/fleet/cash',
+      tone: 'warning' as const,
+    })),
+    ...pendingRemittances.map((r) => ({
+      id: `remittance-${r.id}`,
+      icon: HandCoins,
+      text: t('pa.naRemittanceText').replace('{amount}', fmt(r.amount_pkr)).replace('{counter}', r.counter_label),
       href: '/portal/fleet/cash',
       tone: 'warning' as const,
     })),
@@ -274,6 +291,7 @@ export default function FleetPaymentApprovalsPage() {
             <KpiCard label={t('pa.kpiWaitingLabel')} value={String(claims.length)} icon={ShieldCheck} tone={claims.length > 0 ? 'warning' : 'default'} />
             <KpiCard label={t('pa.kpiCollectionsLabel')} value={`₨${fmt(todaysCollections)}`} icon={Wallet} tone="accent" />
             <KpiCard label={t('pa.kpiHandoversLabel')} value={String(pendingHandovers.length)} icon={HandCoins} tone={pendingHandovers.length > 0 ? 'warning' : 'default'} />
+            <KpiCard label={t('pa.kpiRemittancesLabel')} value={String(pendingRemittances.length)} icon={HandCoins} tone={pendingRemittances.length > 0 ? 'warning' : 'default'} />
           </section>
 
           {needsAttention.length > 0 && (

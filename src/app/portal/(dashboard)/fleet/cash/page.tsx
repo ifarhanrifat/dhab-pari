@@ -37,7 +37,7 @@ interface PendingRemittance { id: string; amount_pkr: number; note: string | nul
 // when (pendingRemittances above only ever shows status='pending' rows,
 // and only to the receiver/owner/accountant, never the sender). This
 // covers both statuses, visible to whoever sent or received each one.
-interface RemittanceHistoryRow { id: string; amount_pkr: number; note: string | null; status: string; created_at: string; confirmed_at: string | null; counter_label: string; recorded_by_name: string | null; received_by_name: string | null }
+interface RemittanceHistoryRow { id: string; amount_pkr: number; note: string | null; status: string; created_at: string; confirmed_at: string | null; counter_label: string; recorded_by_name: string | null; received_by_name: string | null; confirmed_by_name: string | null }
 // 2026-12-26: real QA report -- there was no way to record a cost
 // incurred AT a terminal itself (rent, electricity, a sweeper's wage),
 // only per-vehicle fuel/maintenance (fleet/expenses, which explicitly
@@ -509,8 +509,8 @@ export default function FleetCashPage() {
             {remittanceHistory.map((r) => (
               <div key={r.id} className="px-3.5 py-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{r.recorded_by_name ?? '—'} · <span className="ltr-num">₨{fmt(r.amount_pkr)}</span></p>
-                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate">{r.counter_label} · <span className="ltr-num">{formatUrduDateShort(new Date(r.created_at), false, true)}</span>{r.received_by_name ? ` · ${r.received_by_name}` : ''}</p>
+                  <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate"><span className="ltr-num">₨{fmt(r.amount_pkr)}</span> · {r.counter_label}</p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8] truncate"><span className="ltr-num">{formatUrduDateShort(new Date(r.created_at), false, true)}</span> · {t('mv.recordedByLabel')}: {r.recorded_by_name ?? '—'}{r.status === 'confirmed' ? ` · ${t('mv.confirmedByLabel')}: ${r.confirmed_by_name ?? '—'}` : ''}</p>
                   {r.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{r.note}</p>}
                 </div>
                 <FleetStatusPill tone={r.status === 'confirmed' ? 'green' : 'amber'} className="shrink-0">

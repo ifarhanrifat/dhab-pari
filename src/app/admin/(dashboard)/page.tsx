@@ -138,11 +138,19 @@ export default async function AdminDashboardPage() {
       if (acc.type === 'income') buckets[key].income += Number(row.total_credit) - Number(row.total_debit)
       else if (acc.type === 'expense') buckets[key].expense += Number(row.total_debit) - Number(row.total_credit)
     })
+    if (system === 'donors_projects') {
+      (donorsData ?? []).forEach((d) => {
+        if (!d.is_verified) return
+        const dd = new Date(d.date)
+        const key = `${dd.getFullYear()}-${dd.getMonth()}`
+        if (key in buckets) buckets[key].income += Number(d.amount_pkr)
+      })
+    }
     return months.map((m) => ({ month: m.label, income: Math.max(0, buckets[m.key].income), expense: Math.max(0, buckets[m.key].expense) }))
   }
 
   const waterStats = showWater ? systemStats('water_supply') : null
-  const donorStats = showDonor ? systemStats('donors_projects') : null
+  let donorStats = showDonor ? systemStats('donors_projects') : null
   const waterTrend = showWater ? monthlyTrend('water_supply') : []
   const donorTrend = showDonor ? monthlyTrend('donors_projects') : []
 
@@ -183,6 +191,15 @@ export default async function AdminDashboardPage() {
   // derived Cash in Hand shown right next to it on this same page.
   const donationsAnnounced = (donorsData ?? []).length
   const donationsReceived = (donorsData ?? []).filter((d) => d.is_verified).reduce((s, d) => s + Number(d.amount_pkr), 0)
+  // A donation posts to the donor's own account (type='donor'), never to
+  // an 'income'-type account (see the Reports page's income_expense tab),
+  // so systemStats('donors_projects')'s income/profit above never
+  // actually included real donations at all -- fold the same verified
+  // total in here too, or Net Profit understates every period's real
+  // surplus by the full amount actually given.
+  if (donorStats) {
+    donorStats = { ...donorStats, income: donorStats.income + donationsReceived, grossProfit: donorStats.grossProfit + donationsReceived, netProfit: donorStats.netProfit + donationsReceived }
+  }
 
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
   const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })

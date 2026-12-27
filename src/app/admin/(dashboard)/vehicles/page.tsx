@@ -274,11 +274,12 @@ function AdminVehiclesInner() {
 
   const load = async () => {
     setLoading(true)
-    const { data } = await supabase.from('vehicles_masked').select('*').order('owner_name')
+    const { data: rawData } = await supabase.rpc('admin_vehicles_list')
+    const data = (rawData ?? []) as Vehicle[]
     // 5.5, Dec 24 review (AD1): this list sorted owner_name only, so buses
     // sat scattered among bikes/rickshaws/cars instead of leading — this is
     // the admin's main transport fleet list, buses are the point of it.
-    const sorted = [...(data ?? [])].sort((a, b) => {
+    const sorted = [...data].sort((a, b) => {
       const aBus = a.vehicle_type === 'bus' ? 0 : 1
       const bBus = b.vehicle_type === 'bus' ? 0 : 1
       return aBus - bBus

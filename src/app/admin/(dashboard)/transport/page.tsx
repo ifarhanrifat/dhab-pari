@@ -121,7 +121,7 @@ export default function AdminTransportOverviewPage() {
       { data: staleData }, { data: docsData }, { data: runsData },
     ] = await Promise.all([
       supabase.from('fleets').select('id, name').order('name'),
-      supabase.from('vehicles').select('id, fleet_id, vehicle_type, vehicle_number'),
+      supabase.rpc('admin_vehicles_list'),
       supabase.from('vehicle_routes').select('id, vehicle_id, is_active'),
       // Matches fleet_departure_stats/fleet_collection_channels' own
       // row set exactly — same two tables, same travel_date/status

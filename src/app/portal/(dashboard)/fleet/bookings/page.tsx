@@ -1679,7 +1679,16 @@ export default function FleetBookingsPage() {
                         </button>
                       )}
                       <button onClick={() => { setRescheduling(b); setRescheduleDate(b.travel_date); setRescheduleSeats(b.seat_numbers ?? []) }} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer">{t('mv.rescheduleBtn')}</button>
-                      <button onClick={() => openCancelDialog(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+                      {/* L5, Dec 27 signed-in test run: an app booking is
+                          the rider's own self-service seat, same reason
+                          as the correction button below -- terminal
+                          staff only ever cancels a counter sale they
+                          themselves sold, never a rider's own app
+                          booking (the server refuses it too, see
+                          cancel_ride_booking). */}
+                      {(staffContext?.role !== 'terminal_staff' || b.source === 'manual') && (
+                        <button onClick={() => openCancelDialog(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('action.cancel')}</button>
+                      )}
                     </div>
                     {/* 1161-item-3: "available until boarding" -- same
                         !b.boarded_at guard the Board button above uses.
