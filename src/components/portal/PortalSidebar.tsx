@@ -309,9 +309,13 @@ const ACCOUNTANT_ALLOWED_HREFS = new Set(['/portal/fleet', '/portal/fleet/paymen
 // unread count got broadcast onto all ~18 fleet nav items at once ("every
 // fleet link shows the same 90 new"). Mirrors that migration's new
 // "fleet/<subpage>" bucketing so each link only shows its own count.
+// L14, Dec 27 fix order: the exact same bug existed for every
+// /portal/marketplace/* item (seen live as "the same '103 new' badge
+// on every marketplace item") -- portal_sidebar_badges() (1254) now
+// buckets marketplace sub-pages the same way fleet's already were.
 const badgeKeyFor = (href: string) => {
   const segs = href.split('/')
-  return segs[2] === 'fleet' && segs[3] ? `fleet/${segs[3]}` : (segs[2] ?? '')
+  return (segs[2] === 'fleet' || segs[2] === 'marketplace') && segs[3] ? `${segs[2]}/${segs[3]}` : (segs[2] ?? '')
 }
 // Item 12, 2026-12-24: `role` starts out null (the async fleet_staff/
 // fleet_owner lookup hasn't resolved yet) and 'owner' falls through the
@@ -353,6 +357,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   const [hasOwnVehicle, setHasOwnVehicle] = useState(false)
   const [hasFleet, setHasFleet] = useState(false)
   const [fleetName, setFleetName] = useState('')
+  const [fleetNameUr, setFleetNameUr] = useState('')
   const [fleetRoleLabel, setFleetRoleLabel] = useState('')
   // 'owner' | 'fleet_manager' | 'terminal_staff' | 'accountant' | 'driver' | null
   // -- drives which fleetChildren links render at all (second fix-list
@@ -445,7 +450,9 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       setHasOwnVehicle(ownsVehicle)
       setHasFleet(inFleet)
       setHasVehicle(ownsVehicle || inFleet)
-      setFleetName((managed.data as { name?: string } | null)?.name ?? '')
+      const managedFleet = managed.data as { name?: string; name_ur?: string } | null
+      setFleetName(managedFleet?.name ?? '')
+      setFleetNameUr(managedFleet?.name_ur ?? '')
       // 2026-11-17: real complaint — "how to know if i am online by
       // staff, admin or officer after login?" There was no role
       // indicator anywhere in the app's own chrome.
@@ -525,6 +532,10 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // Partner" (ungated, links to the same /my-vehicle/register form) is
   // the one real discovery path for this now, so My Vehicle goes back to
   // simply being hidden via requiresVehicleKeeper until a vehicle exists.
+  // D3, Dec 27 fix order: the fleet name shown here was always the
+  // English fleets.name, even in Urdu mode -- fleets.name_ur exists,
+  // fetched above as fleetNameUr, just never preferred here.
+  const displayFleetName = (isUrdu && fleetNameUr) || fleetName
   const visibleMenuItems: MenuEntry[] = menuItems
     .map((entry) => {
       // 860: a fleet owner/staff member with no personal vehicle of their
@@ -534,13 +545,23 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
       // Labeled with the real fleet name now (real ask: "the naming of
       // fleet from where admin and fleet manager can navigate to there
       // dashboard"), not a generic "My Fleet".
+      // L23, Dec 27 fix order: a fleet employee-driver has hasOwnVehicle
+      // = true too (vehicles.portal_user_id is them, same column a solo
+      // owner uses) — so this sidebar's "My Vehicle" link pointed them
+      // at /portal/my-vehicle, which my-vehicle/layout.tsx's own guard
+      // immediately bounces a non-owner driver away from, straight to
+      // /portal/drive. Real clutter: a link whose only behavior is to
+      // redirect somewhere else. Points directly at the real page now.
+      if (!isGroup(entry) && entry.href === '/portal/my-vehicle' && fleetRole === 'driver') {
+        return { ...entry, href: '/portal/drive', label: 'My Driving Job', tKey: 'portal.myDrivingJob' }
+      }
       if (!isGroup(entry) && entry.href === '/portal/my-vehicle' && hasFleet && !hasOwnVehicle) {
         // 2026-11-16: was a single dead-end link to the dashboard; every
         // other fleet module (Routes/Terminals/Staff/Bookings/Cash/
         // Reports) only ever lived on scattered quick-link cards with
         // no path here at all. Now a real expandable group, same
         // mechanism the other nav groups already use.
-        const group: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink) }
+        const group: GroupItem = { groupKey: 'fleet', label: displayFleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, displayFleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink) }
         return group
       }
       return isGroup(entry) ? { ...entry, children: entry.children.filter(isLeafVisible) } : entry
@@ -553,9 +574,14 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // one extra, generically-labeled tap away. Inserted right after "My
   // Vehicle" rather than overloading that one slot, so both stay
   // independently visible.
-  if (hasFleet && hasOwnVehicle) {
+  // L23, Dec 27 fix order: fleetChildrenForRole returns [] for a plain
+  // driver (and would for any future role with no fleet-admin access) —
+  // this used to splice the group in regardless, so a driver saw an
+  // expandable "<Fleet Name>" section that opened to nothing at all.
+  const fleetEntryChildren = fleetChildrenForRole(fleetRole, displayFleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink)
+  if (hasFleet && hasOwnVehicle && fleetEntryChildren.length > 0) {
     const myVehicleIdx = visibleMenuItems.findIndex((e) => !isGroup(e) && e.href === '/portal/my-vehicle')
-    const fleetEntry: GroupItem = { groupKey: 'fleet', label: fleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink) }
+    const fleetEntry: GroupItem = { groupKey: 'fleet', label: displayFleetName || t('mv.myFleetFallbackLabel'), tKey: 'portal.myFleetNamed', icon: Users2, children: fleetEntryChildren }
     if (myVehicleIdx >= 0) visibleMenuItems.splice(myVehicleIdx + 1, 0, fleetEntry)
     else visibleMenuItems.push(fleetEntry)
   }
@@ -644,8 +670,12 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               browser's own truncate ellipsis clips from the visual left
               instead of the right ("f Karachi Counter" missing its own
               "Staf" prefix). Forcing ltr on just these two lines fixes
-              that without touching the row's own icon/spacing mirroring. */}
-          <p dir="ltr" className="text-white text-[14px] font-sans font-semibold truncate text-left">{user?.full_name ?? t('action.loading')}</p>
+              that without touching the row's own icon/spacing mirroring.
+              D3, Dec 27 fix order: that LTR-forcing assumed full_name is
+              always the only name available -- when name_ur holds a real
+              Urdu-script name, it's itself RTL content, so the dir/align
+              here now follow whichever name is actually being shown. */}
+          <p dir={isUrdu && user?.name_ur ? 'rtl' : 'ltr'} className={`text-white text-[14px] font-sans font-semibold truncate ${isUrdu && user?.name_ur ? 'text-right' : 'text-left'}`}>{(isUrdu && user?.name_ur) || user?.full_name || t('action.loading')}</p>
           <p dir="ltr" className="text-white/60 text-[12px] font-sans text-left">{user?.mobile ?? ''}</p>
           {fleetRoleLabel && <p className="text-dp2-gold text-[10.5px] font-sans font-bold mt-0.5">{t(fleetRoleLabel)}</p>}
         </div>
@@ -675,7 +705,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                 English literal -- resolved to the same translated
                 mv.myFleetFallbackLabel the group label above already
                 uses, before it ever reaches fleetChildren. */}
-            {fleetChildrenForRole(fleetRole, fleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink).map((item, idx) => {
+            {fleetChildrenForRole(fleetRole, displayFleetName || t('mv.myFleetFallbackLabel'), fleetHasRouteVehicles, fleetHasEquipment, fleetHelpLink).map((item, idx) => {
               const Icon = item.icon
               const isActive = item.href === activeHref
               const count = badges[badgeKeyFor(item.href)] ?? 0

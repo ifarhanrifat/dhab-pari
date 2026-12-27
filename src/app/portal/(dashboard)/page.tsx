@@ -100,6 +100,13 @@ export default function PortalDashboardPage() {
   // accounts() returns empty), this tile just never checked the same
   // thing before deciding to show itself.
   const [hasCredit, setHasCredit] = useState(false)
+  // L14, Dec 27 fix order: the redirect below only fires once this RPC
+  // round-trip resolves, but nothing stopped the donor dashboard's own
+  // content underneath from rendering in the meantime -- terminal staff
+  // (and every other fleet role) saw a real, if brief, flash of the
+  // donor home before being sent on to their own landing page. Gates
+  // the render the same way the existing `loading` check below does.
+  const [checkingFleetRole, setCheckingFleetRole] = useState(true)
 
   useEffect(() => {
     if (!user) return
@@ -113,7 +120,8 @@ export default function PortalDashboardPage() {
       const dest = FLEET_LANDING_PATH[data as string]
       if (dest) { router.replace(dest); return }
       createClient().rpc('my_managed_fleet').then(({ data: fleet }) => {
-        if (fleet) router.replace('/portal/fleet')
+        if (fleet) { router.replace('/portal/fleet'); return }
+        setCheckingFleetRole(false)
       })
     })
   }, [user, router])
@@ -214,7 +222,7 @@ export default function PortalDashboardPage() {
       })
   }, [user])
 
-  if (loading) return <div className="text-center py-12 text-slate-500 font-sans"><LoadingDots /></div>
+  if (loading || (user && checkingFleetRole)) return <div className="text-center py-12 text-slate-500 font-sans"><LoadingDots /></div>
   if (!user) return <div className="text-center py-12 text-slate-500 font-sans">{t('p.couldNotLoad')}</div>
 
   const cards = [

@@ -140,11 +140,19 @@ function fmtTime(t: string | null, isUrdu: boolean) {
 // time on each card — route_duration_min is the only arrival signal
 // vehicle_routes carries, so the arrival clock time is just departure
 // + duration, formatted the same way as the departure time already is.
-function arrivalTime(departureTime: string | null, durationMin: number | null | undefined) {
+// L7, Dec 27 fix order: this used to wrap the arrival clock time with
+// % (24*60), silently dropping which day it lands on -- an overnight
+// run showed the same clock time as its own departure with no way to
+// tell it arrives tomorrow. Route detail's own per-stop ETAs already
+// carry a dayOffset (see fmtEta/EtaEstimate in RouteDetailPanel.tsx) --
+// this now does the same for the result-card summary time.
+function arrivalTime(departureTime: string | null, durationMin: number | null | undefined): { hhmm: string; dayOffset: number } | null {
   if (!departureTime || durationMin == null) return null
   const [h, m] = departureTime.split(':').map(Number)
-  const total = (h * 60 + m + durationMin) % (24 * 60)
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`
+  const totalMin = h * 60 + m + durationMin
+  const dayOffset = Math.floor(totalMin / (24 * 60))
+  const total = totalMin % (24 * 60)
+  return { hhmm: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`, dayOffset }
 }
 
 // Real ask, 2026-11-02: "when we click find a ride then the screen
@@ -489,7 +497,7 @@ export function TravelResultsPanel({ toId, fromLat, fromLng, fromName, onBack }:
                 <TripCard key={trip.id} trip={trip} busy={busyId === trip.id} onBook={bookTrip} onBookReturnOnly={bookReturnOnly} nm={nm} t={t} isUrdu={isUrdu} />
               ))}
               {routes.map((r) => (
-                <RouteResultCard key={r.id} route={r} nm={nm} t={t} isUrdu={isUrdu} />
+                <RouteResultCard key={r.id} route={r} nm={nm} t={t} isUrdu={isUrdu} travelDate={travelDate} />
               ))}
             </div>
           )}
@@ -766,8 +774,8 @@ export function TravelResultsPanel({ toId, fromLat, fromLng, fromName, onBack }:
 // Rebuilt to the same visual weight as TripCard (fare first and
 // biggest, a seats-left pill, a real departure time), since both card
 // types now sit in the same results list and should feel consistent.
-function RouteResultCard({ route: r, nm, t, isUrdu }: {
-  route: RouteRow; nm: (en: string, ur: string | null) => string; t: (k: string) => string; isUrdu: boolean
+function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
+  route: RouteRow; nm: (en: string, ur: string | null) => string; t: (k: string) => string; isUrdu: boolean; travelDate: string
 }) {
   // routes_to_destination (863) only ever returns routes that actually
   // run on the picked day, with that day's real seat count — so these
@@ -775,10 +783,14 @@ function RouteResultCard({ route: r, nm, t, isUrdu }: {
   // optional field (null for one-way-only routes).
   const depTime = fmtTime(r.departure_time, isUrdu)
   const retTime = fmtTime(r.return_departure_time, isUrdu)
-  const arrTime = fmtTime(arrivalTime(r.departure_time, r.route_duration_min), isUrdu)
+  const arrival = arrivalTime(r.departure_time, r.route_duration_min)
+  const arrTime = arrival ? fmtTime(arrival.hhmm, isUrdu) : null
   const full = r.seats_available <= 0
   return (
-    <Link href={`/portal/marketplace/route/${r.id}`} className="bg-white border border-[#e5e2d0] rounded-2xl p-3 space-y-2 block">
+    // L10, Dec 27 fix order: this used to drop the searched date
+    // entirely -- the detail page's own date box came up empty, a
+    // rider could silently book a different day than they searched.
+    <Link href={`/portal/marketplace/route/${r.id}?date=${travelDate}`} className="bg-white border border-[#e5e2d0] rounded-2xl p-3 space-y-2 block">
       <div className="flex items-start justify-between gap-2">
         <div className="shrink-0">
           <p className="font-sans text-[18px] font-extrabold text-[#166534] ltr-num leading-none">{fmt(r.fare_per_seat_pkr)}</p>
@@ -798,7 +810,7 @@ function RouteResultCard({ route: r, nm, t, isUrdu }: {
             {depTime && (
               <p className="text-[10.5px] text-[#64748b] flex items-center gap-1 mt-0.5 justify-end">
                 <Clock size={10} /> {t('vp.departureLabel')} <span className="ltr-num font-semibold text-[#1e293b]">{depTime}</span>
-                {arrTime && <span className="ltr-num"> · {t('vp.arrivesLabel')} {arrTime}</span>}
+                {arrTime && <span className="ltr-num"> · {t('vp.arrivesLabel')} {arrTime}{arrival && arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}</span>}
                 {r.is_two_way && retTime && <span className="ltr-num"> · {t('mv.scheduleWaitLabel')} {retTime}</span>}
               </p>
             )}

@@ -77,6 +77,25 @@ function fmtTime(t: string | null) {
   return `${h12}:${m} ${ampm}`
 }
 function today() { return pktToday() }
+// L20, Dec 27 fix order: this card's "wait X hours" readout assumed the
+// return always departs the same calendar day as the outbound leg --
+// true for most routes, but a long route can have return_days_of_week
+// set to an entirely different day (e.g. the far-terminal departure the
+// next day), where "wait 5 hours" between a 2 PM departure and a 3 PM
+// return is nonsense. Finds the nearest day on/after travelDate that's
+// in return_days_of_week (or null when the return really is same-day).
+const WEEKDAY_EN_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+function returnDayOffset(travelDate: string, daysOfWeek: number[], returnDaysOfWeek: number[] | null): number | null {
+  if (!returnDaysOfWeek || returnDaysOfWeek.length === 0) return null
+  const sortedOutbound = [...daysOfWeek].sort()
+  const sortedReturn = [...returnDaysOfWeek].sort()
+  if (JSON.stringify(sortedOutbound) === JSON.stringify(sortedReturn)) return null
+  const startWeekday = new Date(`${travelDate}T00:00:00`).getUTCDay()
+  for (let offset = 0; offset < 7; offset++) {
+    if (returnDaysOfWeek.includes((startWeekday + offset) % 7)) return offset
+  }
+  return null
+}
 // 941: minutes from now until today's departure_time ("HH:MM:SS"),
 // in Asia/Karachi (the site's one operating timezone, same as every
 // other travel_date/departure_time comparison in this codebase) —
@@ -754,8 +773,16 @@ export default function FleetDashboardPage() {
                           departs after its own wait at the far end), so
                           they're labeled instead of arrow-joined. */}
                       {t('mv.departureShortLabel')} {fmtTime(s.departure_time)}
-                      {s.is_two_way && s.return_departure_time ? ` · ${t('mv.returnShortLabel')} ${fmtTime(s.return_departure_time)}` : ''}
-                      {s.return_wait_minutes ? ` · ${t('mv.scheduleWaitLabel')} ${formatMinutesDuration(s.return_wait_minutes, t)}` : ''}
+                      {(() => {
+                        if (!s.is_two_way || !s.return_departure_time) return ''
+                        const dayOffset = returnDayOffset(scheduleDate, s.days_of_week, s.return_days_of_week)
+                        if (dayOffset === null) {
+                          return ` · ${t('mv.returnShortLabel')} ${fmtTime(s.return_departure_time)}`
+                            + (s.return_wait_minutes ? ` · ${t('mv.scheduleWaitLabel')} ${formatMinutesDuration(s.return_wait_minutes, t)}` : '')
+                        }
+                        const returnWeekday = WEEKDAY_EN_SHORT[(new Date(`${scheduleDate}T00:00:00`).getUTCDay() + dayOffset) % 7]
+                        return ` · ${t('mv.returnShortLabel')} ${returnWeekday} ${fmtTime(s.return_departure_time)}`
+                      })()}
                     </span>
                     <span className="font-sans text-[11px] font-semibold" style={{ color: s.covered_by_substitute ? '#b45309' : '#1e293b' }}>
                       {s.current_driver_name}{s.covered_by_substitute ? ` (${t('mv.scheduleSubstituteLabel')})` : ''}

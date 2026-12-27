@@ -118,7 +118,7 @@ export default function FleetVehiclesPage() {
     // link and see every fleet vehicle, driver and document -- only
     // the write buttons (add/reassign/settings) were ever hidden.
     // Skip the data entirely for this role.
-    if (f && f.role !== 'terminal_staff') {
+    if (f && f.role !== 'terminal_staff' && f.role !== 'driver' && f.role !== 'accountant') {
       const [{ data: v }, { data: cats }, { data: drv }, { data: sched }, { data: maint }, { data: docRows }] = await Promise.all([
         supabase.rpc('my_fleet_vehicles'),
         supabase.from('vehicle_categories').select('id, name').eq('is_active', true).in('name', ['Bus', 'Coaster']),
@@ -189,6 +189,14 @@ export default function FleetVehiclesPage() {
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
   if (staffRole === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoVehiclesAccessHint')} backLabel={t('mv.backToBoardBtn')} />
+  // D5, Dec 27 fix order: driver and accountant could still open this
+  // page by link and see every fleet vehicle, driver and document --
+  // neither role has this link in their own nav (ACCOUNTANT_ALLOWED_
+  // HREFS/fleetChildrenForRole in PortalSidebar.tsx), only the write
+  // buttons were gated via canAdminister below.
+  if (staffRole === 'driver' || staffRole === 'accountant') {
+    return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.noVehiclesAccessHint')} backLabel={t('mv.backToBoardBtn')} />
+  }
 
   // S1 fix, 2026-12-24: zero role gating existed on this page — a
   // terminal_staff could trigger "Add a bus," reassign any vehicle's

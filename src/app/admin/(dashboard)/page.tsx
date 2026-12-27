@@ -201,8 +201,11 @@ export default async function AdminDashboardPage() {
     donorStats = { ...donorStats, income: donorStats.income + donationsReceived, grossProfit: donorStats.grossProfit + donationsReceived, netProfit: donorStats.netProfit + donationsReceived }
   }
 
-  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
-  const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  // L12, Dec 27 fix order: with no timeZone given, this followed the
+  // viewing browser/device's own local zone (UTC for an admin outside
+  // Pakistan) instead of the country this app actually runs in.
+  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Karachi' })
+  const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Karachi' })
 
   return (
     <>

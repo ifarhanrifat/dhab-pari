@@ -49,7 +49,7 @@ interface SearchableRoute extends Route {
   total_seats: number; is_van_kind: boolean; is_sleeper: boolean
 }
 interface VehicleSeating { totalSeats: number; isVanKind: boolean; isSleeper: boolean }
-interface Counter { id: string; city: string; name: string | null }
+interface Counter { id: string; city: string; city_ur: string | null; name: string | null; name_ur: string | null }
 interface StaffContext { is_owner: boolean; role: string | null; counter_id: string | null; bookings_unlocked: boolean }
 interface PassengerHistory { trip_count: number; last_full_name?: string; last_travel_date?: string; last_origin?: string; last_destination?: string }
 interface FoundBooking {
@@ -118,7 +118,7 @@ function minutesUntilNextDeparture(departureTime: string | null): number {
 }
 
 export default function FleetBookingsPage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
   // 2026-11-17: deep-linked from the Routes page's "Record walk-up" —
@@ -747,7 +747,7 @@ export default function FleetBookingsPage() {
     }
     setPassengerName(''); setPassengerMobile(''); setSeats(1); setAmount(''); setSelectedSeats([])
     setEmergencyPhone(''); setPaidPassengers([{ full_name: '', gender: '', type: 'adult' }]); setFreeChildren([]); setShowPassengers(false)
-    setBoardStopId(null); setAlightStopId(null); setZoneQuoteFare(null); setFareOverrideReason(''); lastAutoFareRef.current = null
+    setBoardStopId(null); setAlightStopId(null); setZoneQuoteFare(null); setFareOverrideReason(''); setReturnFareOverrideReason(''); lastAutoFareRef.current = null
     setPickupMode('stop'); setPickupLat(null); setPickupLng(null); setPickupPoint('')
     setIsReturn(false); setReturnDate(''); setReturnBoardStopId(null); setReturnAmount(''); setReturnSelectedSeats([])
     setDiscountMode('pct'); setDiscountAmount(''); setReturnDiscountMode('pct'); setReturnDiscountAmount('')
@@ -1134,10 +1134,17 @@ export default function FleetBookingsPage() {
                 weren't stopped from picking a different one. Owner/
                 manager/accountant keep the override. */}
             {counters.length > 0 && staffContext?.role !== 'terminal_staff' && (
-              <select value={counterId} onChange={(e) => setCounterId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2">
-                <option value="">{t('mv.noCounterOption')}</option>
-                {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
-              </select>
+              <>
+                <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.counterLabel')}</label>
+                <select value={counterId} onChange={(e) => setCounterId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2">
+                  <option value="">{t('mv.noCounterOption')}</option>
+                  {counters.map((c) => {
+                    const city = isUrdu && c.city_ur ? c.city_ur : c.city
+                    const name = isUrdu && c.name_ur ? c.name_ur : c.name
+                    return <option key={c.id} value={c.id}>{city}{name ? ` · ${name}` : ''}</option>
+                  })}
+                </select>
+              </>
             )}
             {routeStops.length > 0 && selectedRoute && (
               <>
@@ -1264,7 +1271,9 @@ export default function FleetBookingsPage() {
 
             {/* Real ask, 2026-11-27: "make the discount section for
                 ticket booking too" — nothing like this existed before.
-                Both % and flat Rs, staff picks per sale. */}
+                Both % and flat Rs, staff picks per sale.
+                D2, Dec 27 fix order: this row had no label at all. */}
+            <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.discountLabel')}</label>
             <div className="flex items-center gap-2 mb-2">
               <Percent size={13} className="text-[#64748b] shrink-0" />
               <div className="flex gap-1 shrink-0">
@@ -1422,6 +1431,7 @@ export default function FleetBookingsPage() {
                       <input value={returnFareOverrideReason} onChange={(e) => setReturnFareOverrideReason(e.target.value)} placeholder={t('mv.fareOverrideReasonPlaceholder')}
                         className="w-full px-3 py-2 border border-amber-400 bg-amber-50 rounded-lg font-sans text-[13px] mb-2" />
                     )}
+                    <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.discountLabel')}</label>
                     <div className="flex items-center gap-2">
                       <Percent size={13} className="text-[#64748b] shrink-0" />
                       <div className="flex gap-1 shrink-0">

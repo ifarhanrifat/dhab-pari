@@ -50,7 +50,7 @@ interface Route {
   service_class: string | null
   amenities: string[]
 }
-interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean }
+interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
@@ -109,6 +109,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
 
   const [route, setRoute] = useState<Route | null>(null)
   const [vehicle, setVehicle] = useState<Vehicle | null>(null)
+  // L10, Dec 27 fix order: this used to show the owner's own personal
+  // name on the header ("QA Driver Bus Two") -- a rider wants the
+  // company/service name and the actual bus number, not who owns it.
+  const [companyName, setCompanyName] = useState<{ name: string | null; name_ur: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
   const [travelDate, setTravelDate] = useState(initialDate ?? '')
   const [available, setAvailable] = useState<number | null>(null)
@@ -236,14 +240,17 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     supabase.from('vehicle_routes').select('*').eq('id', routeId).single().then(async ({ data: r }) => {
       setRoute(r)
       if (r) {
-        const [{ data: v }, { data: bk }, { data: st }] = await Promise.all([
-          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id').eq('id', r.vehicle_id).single(),
+        const [{ data: v }, { data: bk }, { data: st }, { data: pay }] = await Promise.all([
+          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number').eq('id', r.vehicle_id).single(),
           supabase.rpc('vehicle_bookable', { p_vehicle_id: r.vehicle_id }),
           supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order').eq('route_id', r.id).order('stop_order'),
+          supabase.rpc('vehicle_payment_info', { p_vehicle_id: r.vehicle_id }),
         ])
         setVehicle(v)
         setBookable(bk !== false)
         setStops(st ?? [])
+        const payInfo = pay as { service_name: string | null; service_name_ur: string | null } | null
+        setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
         if (v?.category_id) {
           supabase.from('vehicle_categories').select('vehicle_kind').eq('id', v.category_id).single()
             .then(({ data: vc }) => setVehicleKind(vc?.vehicle_kind ?? null))
@@ -450,9 +457,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // direct payment yet is still shown, non-blocking, right on the
     // "My Bookings" card below (seatPendingDriverNote / seatConfirmed-
     // InGroupNote), exactly as before.
-    toast.success(t('mp.bookingPlacedToast'))
     const boardStop = boardStopId ? stops.find((s) => s.id === boardStopId) : null
     const bookedData = placed as { booking_id: string; ticket_no: string; status: string; seat_type: string | null; payment_hold_expires_at: string | null }
+    // L6, Dec 27 fix order: this toast used to always say "the driver
+    // will confirm once your payment is checked" even though this call
+    // always books pay_at_boarding, which place_ride_booking confirms
+    // immediately -- the ticket and notification both said "confirmed"
+    // while the toast claimed it was still pending. Match the toast to
+    // the real outcome.
+    toast.success(bookedData.status === 'confirmed' ? t('mp.seatConfirmedToast') : t('mp.bookingPlacedToast'))
     setTicketView({
       bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, ticketNo: bookedData.ticket_no,
       origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
@@ -468,6 +481,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       // exact same booking.
       paymentConfirmed: bookedData.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
       seatType: bookedData.seat_type, paymentHoldExpiresAt: bookedData.payment_hold_expires_at,
+      durationMin: route.route_duration_min,
     })
     setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile(''); setSeatType('')
     loadMyBookings()
@@ -715,7 +729,13 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       <h1 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2">
         <MapPin size={19} className="text-dp-secondary shrink-0" /> {isUrdu && route.origin_ur ? route.origin_ur : route.origin} → {isUrdu && route.destination_ur ? route.destination_ur : route.destination}
       </h1>
-      {vehicle && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1"><Bus size={13} /> {vehicle.owner_name} · {vehicle.vehicle_type}</p>}
+      {vehicle && (
+        <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1">
+          <Bus size={13} />
+          {companyName ? (isUrdu && companyName.name_ur ? companyName.name_ur : companyName.name ?? companyName.name_ur) : vehicle.owner_name}
+          {vehicle.vehicle_number ? <span className="ltr-num"> · {vehicle.vehicle_number}</span> : ` · ${vehicle.vehicle_type}`}
+        </p>
+      )}
       <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
         {route.departure_time ? fmtHHMM(route.departure_time.slice(0, 5), isUrdu) : t('mk.noFixedTime')}
         {route.return_departure_time && ` · ↩️ ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
@@ -845,6 +865,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     travelDate: b.travel_date, departureTime: isReturnLeg ? route.return_departure_time : route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
+                    durationMin: route.route_duration_min,
                   })
                 }} className="mt-1.5 font-sans text-[11px] font-bold text-dp-secondary underline cursor-pointer">
                   {t('mv.viewTicketBtn')}

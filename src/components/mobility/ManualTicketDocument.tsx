@@ -195,7 +195,15 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             to destination" -- the route used to be buried as two small
             grid cells among seven other fields. This is the one thing
             a rider glances at the ticket to confirm. */}
-        <p className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
+        {/* L9, Dec 27 fix order: the per-city <bdi> tags only isolate
+            each name's own internal letter order -- they don't stop
+            an RTL document from reordering the three SIBLINGS (origin,
+            arrow, destination) themselves, which is what actually
+            flipped this to "Karachi → Peshawar" in Urdu. An explicit
+            dir="ltr" on the row fixes the sibling order; the per-city
+            bdi stays so an Urdu city name's own letters still render
+            correctly within that fixed left-to-right slot. */}
+        <p dir="ltr" className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
           <bdi>{data.boardStopLabel ?? data.origin}</bdi> <span className="text-[#166534]">→</span> <bdi>{data.destination}</bdi>
         </p>
         <div className="flex items-start justify-between gap-3">
@@ -207,11 +215,18 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketTravelDate')}</p><p className="font-semibold ltr-num">{data.travelDate}{data.departureTime ? ` · ${formatUrduTime12(data.departureTime)}` : ''}</p></div>
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketSeats')}</p><p className="font-semibold ltr-num">{data.seats}{data.seatNumbers?.length ? ` (#${data.seatNumbers.join(', ')})` : ''}</p></div>
             <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketFare')}</p><p className="font-semibold ltr-num">₨{fmt(data.amountPkr)}</p></div>
+            {/* L9, Dec 27 fix order: durationLabel/discountLabel mix a
+                digit run with an Urdu suffix word ("24 گھنٹے") in one
+                string -- .ltr-num's unicode-bidi: embed alone let the
+                browser's bidi algorithm auto-detect this as an RTL run
+                (first strong char is Urdu) and flip it to "گھنٹے 24".
+                An explicit dir="ltr" bdi forces the embedded run's own
+                base direction instead of leaving it to auto-detection. */}
             {durationLabel(lang, data.estimatedDurationMinutes) && (
-              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num">{durationLabel(lang, data.estimatedDurationMinutes)}</p></div>
+              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{durationLabel(lang, data.estimatedDurationMinutes)}</bdi></p></div>
             )}
             {discountLabel(lang, data.discountPct, data.discountValue) && (
-              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num">{discountLabel(lang, data.discountPct, data.discountValue)}</p></div>
+              <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{discountLabel(lang, data.discountPct, data.discountValue)}</bdi></p></div>
             )}
           </div>
           {qr && <img src={qr} alt="Departure QR" width={78} height={78} className="shrink-0" />}
@@ -229,7 +244,9 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
       {data.returnLeg && (
         <div className="mb-3 p-3 rounded-lg border-2 border-[#1d4ed8] bg-[#EFF6FF]">
           <p className="font-sans text-[10px] font-bold uppercase tracking-[0.08em] text-[#1d4ed8] mb-2">{dt(lang, 'ticketReturn')} · #{data.returnLeg.ticketNo}</p>
-          <p className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
+          {/* L9, Dec 27 fix order: same sibling-order fix as the
+              outbound route line above. */}
+          <p dir="ltr" className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
             <bdi>{data.returnLeg.origin}</bdi> <span className="text-[#1d4ed8]">→</span> <bdi>{data.returnLeg.destination}</bdi>
           </p>
           <div className="flex items-start justify-between gap-3">
@@ -240,10 +257,10 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
                 <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketFare')}</p><p className="font-semibold ltr-num">₨{fmt(data.returnLeg.amountPkr)}</p></div>
               )}
               {durationLabel(lang, data.returnLeg.estimatedDurationMinutes) && (
-                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num">{durationLabel(lang, data.returnLeg.estimatedDurationMinutes)}</p></div>
+                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'ticketDuration')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{durationLabel(lang, data.returnLeg.estimatedDurationMinutes)}</bdi></p></div>
               )}
               {discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue) && (
-                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num">{discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue)}</p></div>
+                <div><p className="text-[#64748b] text-[10px]">{dt(lang, 'discount')}</p><p className="font-semibold ltr-num"><bdi dir="ltr">{discountLabel(lang, data.returnLeg.discountPct, data.returnLeg.discountValue)}</bdi></p></div>
               )}
             </div>
             {returnQr && <img src={returnQr} alt="Return QR" width={78} height={78} className="shrink-0" />}

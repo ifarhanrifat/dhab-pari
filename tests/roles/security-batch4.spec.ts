@@ -1,0 +1,104 @@
+import { test, expect } from '@playwright/test'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+
+// Dec 27 fix order, batch 4 -- L11 (phone number leaking onto a public
+// search card) and L22 (return-leg start-trip cutoff). Same
+// direct-Supabase sign-in technique as the other security spec files.
+
+function requireEnv(name: string): string {
+  const v = process.env[name]
+  if (!v) throw new Error(`security-batch4: ${name} is not set — run via "npm run test:roles".`)
+  return v
+}
+
+const SUPABASE_URL = requireEnv('NEXT_PUBLIC_SUPABASE_URL')
+const ANON_KEY = requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
+const SERVICE_ROLE_KEY = requireEnv('SUPABASE_SERVICE_ROLE_KEY')
+
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
+
+const clientCache = new Map<string, Promise<SupabaseClient>>()
+
+async function clientForAuthUser(authUserId: string): Promise<SupabaseClient> {
+  const cached = clientCache.get(authUserId)
+  if (cached) return cached
+  const promise = (async () => {
+    const { data: authUser, error: auErr } = await admin.auth.admin.getUserById(authUserId)
+    if (auErr || !authUser?.user?.email) throw new Error(`security-batch4: could not resolve auth email for ${authUserId}: ${auErr?.message}`)
+    const { data: link, error: linkErr } = await admin.auth.admin.generateLink({ type: 'magiclink', email: authUser.user.email })
+    if (linkErr || !link?.properties?.hashed_token) throw new Error(`security-batch4: generateLink failed for ${authUserId}: ${linkErr?.message}`)
+    const plain = createClient(SUPABASE_URL, ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
+    const { data: verified, error: verifyErr } = await plain.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: 'magiclink' })
+    if (verifyErr || !verified?.session) throw new Error(`security-batch4: verifyOtp failed for ${authUserId}: ${verifyErr?.message}`)
+    const client = createClient(SUPABASE_URL, ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
+    await client.auth.setSession(verified.session)
+    return client
+  })()
+  clientCache.set(authUserId, promise)
+  return promise
+}
+
+async function clientForPortalUsername(username: string): Promise<SupabaseClient> {
+  const { data: row, error } = await admin.from('portal_users').select('auth_user_id').ilike('username', username).maybeSingle()
+  if (error || !row) throw new Error(`security-batch4: portal_users "${username}" not found: ${error?.message}`)
+  return clientForAuthUser(row.auth_user_id)
+}
+
+// No-fleet QA vehicle with an always-active route, used to reproduce
+// the "owner_name free-text field surfaces on a public search card"
+// bug (L11) without touching any real operator's data.
+const NOFLEET_VEHICLE_ID = '36d09b57-7365-4ad0-b174-40150b7442e0'
+const NOFLEET_ROUTE_ID = 'b5a4182f-46fd-4277-a4bd-575bdb6c3d33'
+
+test('L11: a vehicle whose owner_name looks like a phone number never surfaces it as the search card business name', async () => {
+  const rider = await clientForPortalUsername('qatestrider')
+  const { data: before } = await admin.from('vehicles').select('owner_name').eq('id', NOFLEET_VEHICLE_ID).single()
+  await admin.from('vehicles').update({ owner_name: '03001234567' }).eq('id', NOFLEET_VEHICLE_ID)
+  try {
+    const { data, error } = await rider.rpc('routes_to_destination', { p_city_name: 'Rawalpindi' })
+    expect(error).toBeFalsy()
+    const row = (data as Array<{ id: string; service_name: string }>).find((r) => r.id === NOFLEET_ROUTE_ID)
+    expect(row).toBeTruthy()
+    expect(row!.service_name).toBe('TEST-002')
+    expect(row!.service_name).not.toBe('03001234567')
+  } finally {
+    await admin.from('vehicles').update({ owner_name: before!.owner_name }).eq('id', NOFLEET_VEHICLE_ID)
+  }
+})
+
+// Peshawar-Karachi QA route: driver qadrivercoaster3 operates it,
+// return_departure_time is real and non-null, used to reproduce the
+// "return leg had no start-time cutoff at all" bug (L22).
+const PK_ROUTE_PESHAWAR_KHI = '6ffbb14e-ff87-4087-b9ad-d97928c3a8a4'
+
+test('L22: the return leg cannot be started more than 2 hours before its own return_departure_time', async () => {
+  const driver = await clientForPortalUsername('qadrivercoaster3')
+  const { data: before } = await admin.from('vehicle_routes').select('return_departure_time').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
+
+  // Push return_departure_time safely into the future (same calendar
+  // day) so "now" is guaranteed more than 120 minutes early.
+  const now = new Date()
+  const minutesLeftToday = 24 * 60 - (now.getHours() * 60 + now.getMinutes())
+  const offsetMinutes = Math.min(180, Math.max(121, minutesLeftToday - 10))
+  const target = new Date(now.getTime() + offsetMinutes * 60_000)
+  const farReturnTime = `${String(target.getHours()).padStart(2, '0')}:${String(target.getMinutes()).padStart(2, '0')}:00`
+  await admin.from('vehicle_routes').update({ return_departure_time: farReturnTime }).eq('id', PK_ROUTE_PESHAWAR_KHI)
+
+  // Record today's outbound run as already completed, as setup only
+  // (a plain insert, not a real start_route_run/end_route_run call --
+  // no ride-stake charge), so the function reaches the cutoff check
+  // we're actually testing instead of rejecting on "finish the
+  // outbound run first."
+  const { data: syntheticRun } = await admin.from('route_runs')
+    .insert({ route_id: PK_ROUTE_PESHAWAR_KHI, direction: 'outbound', started_at: new Date().toISOString(), ended_at: new Date().toISOString() })
+    .select('id').single()
+
+  try {
+    const { error } = await driver.rpc('start_route_run', { p_route_id: PK_ROUTE_PESHAWAR_KHI, p_direction: 'return' })
+    expect(error).toBeTruthy()
+    expect(error?.message).toMatch(/too early to start the return/i)
+  } finally {
+    await admin.from('route_runs').delete().eq('id', syntheticRun!.id)
+    await admin.from('vehicle_routes').update({ return_departure_time: before!.return_departure_time }).eq('id', PK_ROUTE_PESHAWAR_KHI)
+  }
+})

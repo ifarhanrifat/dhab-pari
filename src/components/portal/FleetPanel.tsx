@@ -148,8 +148,14 @@ export function FleetStatusPill({ tone, children, className = '' }: { tone: keyo
  * reason, and a back-to-the-board button — replacing the separate
  * plain-text-only no-access copy that Expenses, Reports, Staff and
  * Payment Approvals had each written on their own (no heading, no way
- * back except the browser). */
-export function FleetNoAccess({ heading, reason, backHref = '/portal/fleet/departures', backLabel }: {
+ * back except the browser).
+ * L26, Dec 27 fix order: every call site's backLabel reads "Back to
+ * board" (mv.backToBoardBtn), but this default sent every role to
+ * /portal/fleet/departures -- a specific sub-page, not the board, and
+ * one some roles can't even open either. settings/page.tsx was the
+ * only site passing the right backHref explicitly; this default now
+ * matches what the label already promised everywhere else. */
+export function FleetNoAccess({ heading, reason, backHref = '/portal/fleet', backLabel }: {
   heading: ReactNode; reason: ReactNode; backHref?: string; backLabel: ReactNode
 }) {
   return (

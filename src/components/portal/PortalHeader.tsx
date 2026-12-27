@@ -44,7 +44,13 @@ export function PortalHeader({ onMenuToggle }: PortalHeaderProps) {
             )}
           </div>
           <div dir={isUrdu ? 'rtl' : 'ltr'} className="min-w-0 text-start">
-            <h1 className="font-heading text-[15px] font-bold leading-tight truncate">{t('y.donorPortal')}</h1>
+            {/* L14, Dec 27 fix order: this always said "Donor Portal"
+                regardless of role -- a rider or fleet staff member has
+                nothing to do with donations. site.name/nameUrdu (the
+                tenant's own name) is already used for the logo-circle
+                fallback letter just above; it's the one heading neutral
+                enough for every role. */}
+            <h1 className="font-heading text-[15px] font-bold leading-tight truncate">{isUrdu ? site.nameUrdu : site.name}</h1>
             <p className="text-[11px] leading-[1.6] text-green-100 truncate">{user?.full_name ?? ''}</p>
           </div>
         </div>

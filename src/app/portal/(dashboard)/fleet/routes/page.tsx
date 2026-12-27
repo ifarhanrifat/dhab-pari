@@ -17,7 +17,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, Milestone, Search, Receipt, Plus } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -38,6 +38,7 @@ export default function FleetRoutesPage() {
   const supabase = createClient()
 
   const [loading, setLoading] = useState(true)
+  const [staffRole, setStaffRole] = useState<string | null>(null)
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([])
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [stopCounts, setStopCounts] = useState<Record<string, number>>({})
@@ -46,6 +47,14 @@ export default function FleetRoutesPage() {
   useEffect(() => {
     if (!user) return
     const load = async () => {
+      // D5, Dec 27 fix order: this page had no role check at all -- any
+      // fleet role (terminal_staff, accountant, driver) could open it
+      // by link and see every route's fare. Gated to owner/fleet_manager
+      // the same way offers/page.tsx gates out terminal_staff.
+      const { data: mine } = await supabase.rpc('my_managed_fleet')
+      const role = (mine as { role?: string | null } | null)?.role ?? null
+      setStaffRole(role)
+      if (role && role !== 'owner' && role !== 'fleet_manager') { setLoading(false); return }
       const { data: v } = await supabase.rpc('my_fleet_vehicles')
       const fleetVehicles = (v ?? []) as FleetVehicle[]
       setVehicles(fleetVehicles)
@@ -70,6 +79,9 @@ export default function FleetRoutesPage() {
   }, [user])
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
+  if (staffRole && staffRole !== 'owner' && staffRole !== 'fleet_manager') {
+    return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.noRouteLibraryAccessHint')} backLabel={t('mv.backToBoardBtn')} />
+  }
 
   const vehicleFor = (id: string) => vehicles.find((v) => v.id === id)
   const q = searchQuery.trim().toLowerCase()

@@ -637,6 +637,11 @@ function DriveOperationsPageInner() {
   // every tick — the effect only depends on the derived boolean itself.
   const preTripMinutes = minutesUntilDeparture(routes.find((r) => r.id === routeId)?.departure_time ?? null)
   const preTripActive = preTripMinutes != null && preTripMinutes <= 120 && preTripMinutes >= -120
+  // L22: mirrors start_route_run's own "> 120 minutes early" rejection
+  // (outbound only -- see the button site for why return isn't covered
+  // here). Never true for a route with no departure_time, matching the
+  // server's own IF v_route.departure_time IS NOT NULL guard.
+  const tooEarlyToStart = direction === 'outbound' && preTripMinutes != null && preTripMinutes > 120
   useEffect(() => {
     if (!routeId) { setSharing(false); return }
     // Real bug found live 2026-11-26: this only ever checked that a run
@@ -1225,6 +1230,11 @@ function DriveOperationsPageInner() {
   const submitHandover = async () => {
     const amt = Number(handoverAmount || 0)
     if (!amt || amt <= 0) { toast.error(t('mv.enterRealAmountError')); return }
+    // L23, Dec 27 fix order: this used to let p_received_by_counter_id
+    // go through as null, so a handover never needed anyone on the
+    // receiving end -- an unreconcilable cash record. Required client-
+    // side now too, matching submit_route_driver_handover's own new check.
+    if (!handoverCounterId) { toast.error(t('mv.pickHandoverCounterError')); return }
     setSubmittingHandover(true)
     const { error } = await supabase.rpc('submit_route_driver_handover', {
       p_route_id: routeId, p_travel_date: today(), p_direction: direction,
@@ -1903,9 +1913,28 @@ function DriveOperationsPageInner() {
                         <button onClick={() => setShowEndTripConfirm(true)} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
                       </div>
                     ) : (
-                      <button onClick={startRoute} disabled={startingRoute || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
-                        <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
-                      </button>
+                      <>
+                        {/* L22, Dec 27 fix order: this button used to
+                            stay enabled hours before departure with no
+                            hint at all -- a tap would just fail server-
+                            side (start_route_run's own 2-hour cutoff).
+                            Mirrors that same real threshold client-side
+                            (outbound only -- preTripMinutes is derived
+                            from departure_time, which this page never
+                            fetches for the return leg) so the state
+                            shown matches what a tap does, instead of
+                            only disabling after a failed attempt. Only
+                            gates "too early", never "too late" --
+                            start_route_run has no late-side cutoff. */}
+                        <button onClick={startRoute} disabled={startingRoute || tooEarlyToStart || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                          <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
+                        </button>
+                        {tooEarlyToStart && (
+                          <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                            {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(routes.find((r) => r.id === routeId)?.departure_time ?? ''))}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                   </>
@@ -2316,10 +2345,17 @@ function DriveOperationsPageInner() {
                       {t('mv.startingStakeNote').replace('{stake}', String(startStakeInfo.stake_pkr)).replace('{balance}', String(Math.round(startStakeInfo.balance_pkr)))}
                     </p>
                   )}
-                  <button onClick={startRoute} disabled={startingRoute || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                  {/* L22, Dec 27 fix order: see tooEarlyToStart's own
+                      comment above -- same fix, same caveat (outbound only). */}
+                  <button onClick={startRoute} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
                     className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
                     <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
                   </button>
+                  {tooEarlyToStart && (
+                    <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                      {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(routes.find((r) => r.id === routeId)?.departure_time ?? ''))}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -2443,7 +2479,7 @@ function DriveOperationsPageInner() {
                     {routeCounters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.name} · ${c.city}` : c.city}</option>)}
                   </select>
                   <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                  <button onClick={submitHandover} disabled={submittingHandover} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+                  <button onClick={submitHandover} disabled={submittingHandover || !handoverCounterId || !handoverAmount} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
                     {submittingHandover ? t('action.loading') : t('dr.submitHandoverBtn')}
                   </button>
                 </div>

@@ -7,7 +7,7 @@
 // card tap/the floating button, which is now the primary in-app flow
 // (RouteBookingSheet). This file is just the page chrome.
 
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { MobilityBottomNav } from '@/components/mobility/MobilityBottomNav'
@@ -17,6 +17,11 @@ export default function RouteDetailPage() {
   const { t, isUrdu } = useLocale()
   const params = useParams<{ routeId: string }>()
   const router = useRouter()
+  // L10, Dec 27 fix order: carries over the date a rider actually
+  // searched for (see TravelResultsPanel's RouteResultCard link) --
+  // this page used to always start RouteDetailPanel's date box empty.
+  const searchParams = useSearchParams()
+  const initialDate = searchParams.get('date') || undefined
 
   return (
     // pb-40, not the usual pb-16: this standalone page (unlike the
@@ -33,7 +38,7 @@ export default function RouteDetailPage() {
       <button onClick={() => router.push('/portal/marketplace')} className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold hover:underline cursor-pointer mb-4">
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}
       </button>
-      <RouteDetailPanel routeId={params.routeId} />
+      <RouteDetailPanel routeId={params.routeId} initialDate={initialDate} />
       <MobilityBottomNav />
     </div>
   )

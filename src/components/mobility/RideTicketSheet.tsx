@@ -34,6 +34,7 @@ import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
 import { RateAndReport } from '@/components/portal/RateAndReport'
+import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 
 export interface RideTicketInfo {
   bookingId: string
@@ -96,6 +97,12 @@ export interface RideTicketInfo {
   // instead of only in the one-time notification.
   notRun?: boolean
   notRunReason?: string | null
+  // L8, Dec 27 fix order: the ticket never showed an arrival time or
+  // journey duration at all. Only populated by callers that already
+  // have the route's route_duration_min on hand (RouteDetailPanel) --
+  // left undefined elsewhere just hides this row, same pattern as the
+  // other optional fields above.
+  durationMin?: number | null
 }
 
 interface CompanyCounter { city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
@@ -118,6 +125,22 @@ function holdCountdown(expiresAt: string | null | undefined) {
   const mins = Math.round(ms / 60000)
   if (mins < 60) return `${mins}m`
   return `${Math.floor(mins / 60)}h ${mins % 60}m`
+}
+
+// L8, Dec 27 fix order: journey duration and arrival time, mirroring
+// TravelResultsPanel's own arrivalTime()/dayOffset logic -- the ticket
+// never showed either at all.
+function fmtDuration(mins: number) {
+  const h = Math.floor(mins / 60); const m = mins % 60
+  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`
+}
+function arrivalFromDeparture(departureTime: string, durationMin: number, isUrdu: boolean): { time: string; dayOffset: number } {
+  const [h, m] = departureTime.slice(0, 5).split(':').map(Number)
+  const totalMin = h * 60 + m + durationMin
+  const dayOffset = Math.floor(totalMin / (24 * 60))
+  const total = totalMin % (24 * 60)
+  const hhmm = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+  return { time: isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`)), dayOffset }
 }
 
 // Mirrors ghost_departure_escalation_minutes' seeded default (968) —
@@ -245,9 +268,16 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     onClose()
   }
 
-  const departsLine = info.departureTime
-    ? t('mv.busDepartsMessage').replace('{destination}', info.destination).replace('{date}', info.travelDate).replace('{time}', info.departureTime.slice(0, 5))
+  // L8, Dec 27 fix order: this used to splice the raw 24-hour
+  // "HH:MM" straight into the message (showing "21:00") instead of
+  // the 12-hour wording every other time display in the app uses.
+  const departureTime12 = info.departureTime
+    ? (isUrdu ? formatUrduTime12(info.departureTime.slice(0, 5)) : formatTime12(new Date(`2000-01-01T${info.departureTime.slice(0, 5)}`)))
+    : null
+  const departsLine = departureTime12
+    ? t('mv.busDepartsMessage').replace('{destination}', info.destination).replace('{date}', info.travelDate).replace('{time}', departureTime12)
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
+  const arrival = info.departureTime && info.durationMin != null ? arrivalFromDeparture(info.departureTime, info.durationMin, isUrdu) : null
 
   return (
     <>
@@ -398,6 +428,9 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold">{info.boardLabel ?? info.origin} → {info.destination}</p></div>
             <div><p className="text-[#64748b] text-[10.5px]">{t('mv.travelDateLabel')}</p><p className="font-semibold ltr-num">{info.travelDate}</p></div>
             <div><p className="text-[#64748b] text-[10.5px]">{t('mk.seatsLabel')}</p><p className="font-semibold ltr-num">{info.seats}{info.seatNumbers?.length ? ` (#${info.seatNumbers.join(', ')})` : ''}</p></div>
+            {arrival && (
+              <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}{info.durationMin != null ? ` · ${fmtDuration(info.durationMin)}` : ''}</p></div>
+            )}
 
             <div className="col-span-2 flex items-center justify-between pt-2 mt-1 border-t border-[#e5e2d0]">
               <p className="font-sans text-[12.5px] font-bold text-[#0f172a]">{t('mp.cartTotal')}</p>
