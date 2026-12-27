@@ -336,13 +336,28 @@ function DriveOperationsPageInner() {
   const [inspectionBrakesOk, setInspectionBrakesOk] = useState(false)
   const [inspectionMirrorsOk, setInspectionMirrorsOk] = useState(false)
   const [inspectionDocumentsOk, setInspectionDocumentsOk] = useState(false)
-  const [inspectionFuelPct, setInspectionFuelPct] = useState('100')
+  const [inspectionFuelPct, setInspectionFuelPct] = useState('50')
+  // H5, overnight order Dec 28: this defaulted to '100' and was never
+  // required -- a driver could submit a pre-trip check without ever
+  // touching the slider and it would silently record a full tank. A
+  // plain range input can't represent "unselected" on its own, so this
+  // tracks whether it's actually been touched; untouched always sends
+  // null (same "no data" value every other pre-trip field that lacks a
+  // real reading already uses) regardless of the slider's rest
+  // position, and the label above it says so instead of showing a
+  // reading that was never taken.
+  const [inspectionFuelTouched, setInspectionFuelTouched] = useState(false)
   const [inspectionRemarks, setInspectionRemarks] = useState('')
   const [lastInspection, setLastInspection] = useState<{ created_at: string; passed: boolean } | null>(null)
   const [submittingInspection, setSubmittingInspection] = useState(false)
 
   const [showSafetyIncident, setShowSafetyIncident] = useState(false)
-  const [incidentType, setIncidentType] = useState('accident')
+  // H5, overnight order Dec 28: this pre-selected "Accident" as the
+  // default option, so a driver filing an actual breakdown/other
+  // report could submit without ever touching the dropdown and record
+  // the wrong incident type. Starts blank now, with a real placeholder
+  // option and the submit gated on a non-empty choice below.
+  const [incidentType, setIncidentType] = useState('')
   const [incidentDescription, setIncidentDescription] = useState('')
   const [incidentPhotoUrl, setIncidentPhotoUrl] = useState('')
   const [submittingIncident, setSubmittingIncident] = useState(false)
@@ -488,8 +503,16 @@ function DriveOperationsPageInner() {
 
   // Walk-up sale
   const [walkupName, setWalkupName] = useState('')
+  // H5, overnight order Dec 28: record_manual_booking/record_manual_
+  // return_booking both already accept p_passenger_mobile -- this form
+  // just never offered a field for it at all.
+  const [walkupMobile, setWalkupMobile] = useState('')
   const [walkupSeats, setWalkupSeats] = useState('1')
   const [walkupAmount, setWalkupAmount] = useState('')
+  // H5: record_manual_booking (outbound only -- the return RPC has no
+  // alight param, by design) always sold to the route's own final
+  // stop; this lets the driver actually pick where a walk-up gets off.
+  const [walkupAlightStopId, setWalkupAlightStopId] = useState('')
   // F4: optional per-seat gender, same manual_ride_booking_passengers.
   // gender column fleet/bookings' counter-sale screen already fills.
   const [walkupGenders, setWalkupGenders] = useState<string[]>([''])
@@ -707,7 +730,13 @@ function DriveOperationsPageInner() {
   // can't rely on a local mutation alone).
   const loadOnboardRoster = async (rid: string) => {
     if (!rid) { setOnboardRoster([]); return }
-    const { data } = await supabase.rpc('route_onboard_roster', { p_route_id: rid })
+    // H5, overnight order Dec 28: this never passed direction at all --
+    // route_onboard_roster (1305) defaults to 'outbound', so a
+    // return-leg trip always read 0 onboard regardless of who'd
+    // actually boarded, while route_departure_chalan's own
+    // Confirmed/Unconfirmed stat (called with the real direction a few
+    // lines below) correctly reflected the return leg.
+    const { data } = await supabase.rpc('route_onboard_roster', { p_route_id: rid, p_direction: direction })
     setOnboardRoster((data ?? []) as OnboardRow[])
   }
   const [collectingFareId, setCollectingFareId] = useState<string | null>(null)
@@ -814,7 +843,7 @@ function DriveOperationsPageInner() {
     setCatchActionId(id)
     const { error } = await supabase.rpc('accept_ride_booking_seat', { p_booking_id: id })
     setCatchActionId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.seatAcceptedToast'))
     loadCatchRequests(routeId)
     reload(routeId, direction)
@@ -824,7 +853,7 @@ function DriveOperationsPageInner() {
     setCatchActionId(id)
     const { error } = await supabase.rpc('decline_ride_booking_seat', { p_booking_id: id, p_reason: reason || null })
     setCatchActionId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.seatDeclinedToast'))
     loadCatchRequests(routeId)
   }
@@ -837,7 +866,7 @@ function DriveOperationsPageInner() {
       async (pos) => {
         const { error } = await supabase.rpc('send_driver_sos_alert', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude })
         setSendingAlert(false)
-        if (error) { toast.error(friendlyError(error)); return }
+        if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
         toast.success(t('dr.sosAlertSentToast'))
       },
       () => { setSendingAlert(false); toast.error(t('dr.locationDeniedError')) },
@@ -848,7 +877,7 @@ function DriveOperationsPageInner() {
   useEffect(() => {
     if (!showVehicleCheck) return
     setInspectionTyresOk(false); setInspectionLightsOk(false); setInspectionBrakesOk(false)
-    setInspectionMirrorsOk(false); setInspectionDocumentsOk(false); setInspectionFuelPct('100'); setInspectionRemarks('')
+    setInspectionMirrorsOk(false); setInspectionDocumentsOk(false); setInspectionFuelPct('50'); setInspectionFuelTouched(false); setInspectionRemarks('')
     const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
     if (!vehicleId) return
     supabase.rpc('latest_vehicle_inspection', { p_vehicle_id: vehicleId }).then(({ data }) => {
@@ -865,10 +894,10 @@ function DriveOperationsPageInner() {
     const { error } = await supabase.rpc('submit_vehicle_inspection', {
       p_vehicle_id: vehicleId, p_tyres_ok: inspectionTyresOk, p_lights_ok: inspectionLightsOk, p_brakes_ok: inspectionBrakesOk,
       p_mirrors_ok: inspectionMirrorsOk, p_documents_ok: inspectionDocumentsOk,
-      p_fuel_level_pct: Number(inspectionFuelPct) || null, p_remarks: inspectionRemarks.trim() || null,
+      p_fuel_level_pct: inspectionFuelTouched ? Number(inspectionFuelPct) : null, p_remarks: inspectionRemarks.trim() || null,
     })
     setSubmittingInspection(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.inspectionSubmittedToast'))
     setShowVehicleCheck(false)
   }
@@ -876,15 +905,16 @@ function DriveOperationsPageInner() {
   const reportVehicleIncident = async () => {
     const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
     if (!vehicleId) return
+    if (!incidentType) { toast.error(t('dr.pickIncidentTypeError')); return }
     if (!incidentDescription.trim() && !incidentPhotoUrl) { toast.error(t('dr.incidentFieldsRequiredError')); return }
     setSubmittingIncident(true)
     const { error } = await supabase.rpc('report_vehicle_incident', {
       p_vehicle_id: vehicleId, p_incident_type: incidentType, p_description: incidentDescription.trim() || null, p_photo_url: incidentPhotoUrl || null,
     })
     setSubmittingIncident(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.incidentReportedToast'))
-    setIncidentDescription(''); setIncidentPhotoUrl(''); setIncidentType('accident')
+    setIncidentDescription(''); setIncidentPhotoUrl(''); setIncidentType('')
     setShowSafetyIncident(false)
   }
 
@@ -920,7 +950,7 @@ function DriveOperationsPageInner() {
     setOffloadActionId(row.id)
     const { error } = await supabase.rpc('mark_ride_booking_alighted', { p_booking_id: row.id, p_source: row.source === 'manual' ? 'manual' : 'ride_booking' })
     setOffloadActionId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.riderOffloadedToast'))
     loadOnboardRoster(routeId)
   }
@@ -929,7 +959,7 @@ function DriveOperationsPageInner() {
     setOffloadActionId(row.id)
     const { error } = await supabase.rpc('decline_mid_route_alight_request', { p_booking_id: row.id, p_reason: reason || null })
     setOffloadActionId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.alightRequestDeclinedToast'))
     loadOnboardRoster(routeId)
   }
@@ -940,7 +970,7 @@ function DriveOperationsPageInner() {
     setChatSending(true)
     const { error } = await supabase.rpc('send_route_trip_message', { p_route_id: routeId, p_travel_date: today(), p_body: body })
     setChatSending(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     if (!override) setChatInput('')
     loadChat(routeId)
   }
@@ -958,7 +988,7 @@ function DriveOperationsPageInner() {
       // its own separate fetch), so the server's own grace check is the
       // real source of truth; this just catches that same case reactively.
       if (!reason && /enter a reason before starting/i.test(error.message ?? '')) { setLateStartReasonInput(''); setShowLateStartForm(true); return }
-      toast.error(friendlyError(error)); return
+      toast.error(friendlyError(error, undefined, isUrdu)); return
     }
     setShowLateStartForm(false)
     toast.success(t('dr.routeStartedToast'))
@@ -976,7 +1006,7 @@ function DriveOperationsPageInner() {
     setEndingTrip(true)
     const { error } = await supabase.rpc('end_route_run', { p_route_id: routeId })
     setEndingTrip(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.tripEndedToast'))
     setShowTripPopup(false)
     notifyTripEnded()
@@ -1040,8 +1070,8 @@ function DriveOperationsPageInner() {
       supabase.rpc('route_master_trip_challan', { p_route_id: rid, p_travel_date: today(), p_direction: dir }),
     ])
     setLoadingChalan(false)
-    if (chalanRes.error) toast.error(friendlyError(chalanRes.error)); else setChalan(chalanRes.data as Chalan)
-    if (masterRes.error) toast.error(friendlyError(masterRes.error)); else setMasterChallan(masterRes.data as MasterChallan)
+    if (chalanRes.error) toast.error(friendlyError(chalanRes.error, undefined, isUrdu)); else setChalan(chalanRes.data as Chalan)
+    if (masterRes.error) toast.error(friendlyError(masterRes.error, undefined, isUrdu)); else setMasterChallan(masterRes.data as MasterChallan)
   }
 
   useEffect(() => { if (routeId) reload(routeId, direction) }, [routeId, direction]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1081,7 +1111,7 @@ function DriveOperationsPageInner() {
       async (pos) => {
         const { error } = await supabase.rpc('driver_check_in', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude })
         setCheckingAttendance(false)
-        if (error) { toast.error(friendlyError(error)); return }
+        if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
         toast.success(t('dr.checkedInToast'))
         load()
       },
@@ -1093,7 +1123,7 @@ function DriveOperationsPageInner() {
     setCheckingAttendance(true)
     const { error } = await supabase.rpc('driver_check_out')
     setCheckingAttendance(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.checkedOutToast'))
     load()
   }
@@ -1154,7 +1184,7 @@ function DriveOperationsPageInner() {
       ? await supabase.rpc('board_ride_bookings', { p_booking_ids: [p.id], p_luggage_note: luggageNote })
       : await supabase.rpc('board_manual_ticket', { p_id: p.id, p_luggage_note: luggageNote })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.passengerBoardedToast'))
     setBoardingFor(null)
     reload(routeId, direction)
@@ -1171,7 +1201,7 @@ function DriveOperationsPageInner() {
       ? await supabase.rpc('mark_ride_booking_no_show', { p_booking_id: p.id, p_reason: t('mv.noShowReason') })
       : await supabase.rpc('mark_manual_ticket_no_show', { p_id: p.id, p_reason: t('mv.noShowReason') })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.passengerNoShowToast'))
     reload(routeId, direction)
   }
@@ -1182,7 +1212,7 @@ function DriveOperationsPageInner() {
       ? await supabase.rpc('mark_ride_booking_alighted', { p_booking_id: p.id, p_source: 'ride_booking' })
       : await supabase.rpc('mark_manual_ticket_alighted', { p_id: p.id })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.passengerAlightedToast'))
     reload(routeId, direction)
   }
@@ -1197,7 +1227,7 @@ function DriveOperationsPageInner() {
       p_driver_advance_pkr: Number(advanceInput || 0), p_other_cash_pkr: Number(otherCashInput || 0), p_note: stopNoteInput.trim() || null,
     })
     setClosing(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.stopChallanCreatedToast'))
     setAdvanceInput('0'); setOtherCashInput('0'); setStopNoteInput('')
     reload(routeId, direction)
@@ -1237,7 +1267,8 @@ function DriveOperationsPageInner() {
     // that one's now sent on both branches.
     const baseParams = {
       p_route_id: routeId, p_travel_date: today(), p_seats: seats,
-      p_passenger_name: walkupName, p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
+      p_passenger_name: walkupName, p_passenger_mobile: walkupMobile.trim() || null,
+      p_total_amount_pkr: Number(walkupAmount), p_payment_method: 'cash',
       p_board_stop_id: isOriginSelected ? null : selectedStopKey, p_seat_numbers: seatNumbers,
       p_override_reason: walkupOverrideReason.trim() || null,
       p_passengers: Array.from({ length: seats }, (_, i) => ({ gender: walkupGenders[i] || null, is_free_child: false })),
@@ -1246,12 +1277,12 @@ function DriveOperationsPageInner() {
       ? await supabase.rpc('record_manual_return_booking', baseParams)
       : await supabase.rpc('record_manual_booking', {
           ...baseParams,
-          p_alight_stop_id: stops.length > 0 ? stops[stops.length - 1].id : null,
+          p_alight_stop_id: walkupAlightStopId || (stops.length > 0 ? stops[stops.length - 1].id : null),
         })
     setSavingWalkup(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.walkupRecordedToast'))
-    setWalkupName(''); setWalkupSeats('1'); setWalkupAmount(''); setWalkupAmountTouched(false); setWalkupOverrideReason(''); setWalkupGenders([''])
+    setWalkupName(''); setWalkupMobile(''); setWalkupSeats('1'); setWalkupAmount(''); setWalkupAmountTouched(false); setWalkupOverrideReason(''); setWalkupGenders(['']); setWalkupAlightStopId('')
     reload(routeId, direction)
   }
 
@@ -1269,7 +1300,7 @@ function DriveOperationsPageInner() {
       p_amount_pkr: amt, p_received_by_counter_id: handoverCounterId || null, p_note: handoverNote.trim() || null,
     })
     setSubmittingHandover(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.handoverSubmittedToast'))
     setHandoverAmount(''); setHandoverCounterId(''); setHandoverNote('')
     reload(routeId, direction)
@@ -1280,7 +1311,7 @@ function DriveOperationsPageInner() {
     setSendingDispute(true)
     const { error } = await supabase.rpc('raise_payroll_dispute', { p_fleet_id: fleetId, p_note: disputeNote.trim() })
     setSendingDispute(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.querySentToast'))
     setDisputeNote('')
   }
@@ -1954,7 +1985,14 @@ function DriveOperationsPageInner() {
                             only disabling after a failed attempt. Only
                             gates "too early", never "too late" --
                             start_route_run has no late-side cutoff. */}
-                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                        {/* H5, overnight order Dec 28: this popup's own
+                            disabled check never read routeLateness at
+                            all -- on a day staff marked "did not run",
+                            the Trip tab's Start correctly disabled but
+                            this shortcut stayed enabled for the same
+                            route/day. Same three checks as the Trip
+                            tab's own Start button below. */}
+                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
                           <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
                         </button>
                         {tooEarlyToStart && (
@@ -2110,6 +2148,19 @@ function DriveOperationsPageInner() {
             <div className="flex flex-col gap-3">
               {routes.map((r) => {
                 const isLive = activeRouteIds.has(r.id)
+                // H5, overnight order Dec 28: this card's "Start Trip"
+                // button used to render identically whether departure
+                // was 9 hours away or 9 minutes away -- the real >120min
+                // gate (tooEarlyToStart) only ever lived on the Trip
+                // tab's own Start button, one tap further in. Mirrors
+                // that same outbound-only formula (every route here is
+                // still pre-start, so the relevant leg is always the
+                // upcoming outbound departure) using data already on
+                // hand in this list, no extra fetch needed. Still
+                // navigates either way -- the Trip tab is where the
+                // actual Start gate and its full reason text live.
+                const minsUntilDeparture = isLive ? null : minutesUntilDeparture(r.departure_time ?? null)
+                const startsTooEarly = !isLive && minsUntilDeparture != null && minsUntilDeparture > 120
                 return (
                   <FleetPanel key={r.id}>
                     <FleetPanelBody className="p-4 flex flex-col gap-3">
@@ -2126,8 +2177,8 @@ function DriveOperationsPageInner() {
                       </div>
                       <button type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
                         className="w-full h-[52px] shrink-0 rounded-xl flex items-center justify-center gap-2 font-sans text-[14px] font-bold text-white cursor-pointer"
-                        style={{ background: 'linear-gradient(180deg,#1c6a4c,#0f3d2e)' }}>
-                        <Play size={16} /> {isLive ? t('dr.openLiveTripBtn') : t('dr.startTripHomeBtn')}
+                        style={{ background: startsTooEarly ? '#94a3b8' : 'linear-gradient(180deg,#1c6a4c,#0f3d2e)' }}>
+                        <Play size={16} /> {isLive ? t('dr.openLiveTripBtn') : startsTooEarly ? t('dr.startsInHint').replace('{time}', formatMinutesDuration(minsUntilDeparture!, t)) : t('dr.startTripHomeBtn')}
                       </button>
                     </FleetPanelBody>
                   </FleetPanel>
@@ -2448,6 +2499,17 @@ function DriveOperationsPageInner() {
                     <FleetFormField label={t('mv.passengerNameLabel')} full>
                       <input value={walkupName} onChange={(e) => setWalkupName(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                     </FleetFormField>
+                    <FleetFormField label={t('mv.passengerMobileOptionalLabel')} full>
+                      <input type="tel" value={walkupMobile} onChange={(e) => setWalkupMobile(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                    </FleetFormField>
+                    {direction !== 'return' && stops.length > 0 && (
+                      <FleetFormField label={t('mv.alightStopLabel')} full>
+                        <select value={walkupAlightStopId} onChange={(e) => setWalkupAlightStopId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                          <option value="">{stopDisplayLabel(stops[stops.length - 1], t)}</option>
+                          {stops.map((s) => <option key={s.id} value={s.id}>{stopDisplayLabel(s, t)}</option>)}
+                        </select>
+                      </FleetFormField>
+                    )}
                     <FleetFormField label={t('mv.seatsSuffix')}>
                       <input type="number" min={1} value={walkupSeats} onChange={(e) => {
                         setWalkupSeats(e.target.value)
@@ -2683,8 +2745,10 @@ function DriveOperationsPageInner() {
                     </button>
                   ))}
                   <div className="px-2.5 py-2">
-                    <p className="font-sans text-[11px] mb-1 ltr-num" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelPct}%)</p>
-                    <input type="range" min={0} max={100} step={5} value={inspectionFuelPct} onChange={(e) => setInspectionFuelPct(e.target.value)} className="w-full" />
+                    <p className="font-sans text-[11px] mb-1 ltr-num" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelTouched ? `${inspectionFuelPct}%` : t('dr.fuelLevelNotSetLabel')})</p>
+                    <input type="range" min={0} max={100} step={5} value={inspectionFuelPct}
+                      onChange={(e) => { setInspectionFuelPct(e.target.value); setInspectionFuelTouched(true) }}
+                      className="w-full" style={{ opacity: inspectionFuelTouched ? 1 : 0.5 }} />
                   </div>
                 </div>
               </div>
@@ -2719,6 +2783,7 @@ function DriveOperationsPageInner() {
               <div>
                 <p className="font-sans text-[11px] mb-1" style={{ color: '#7a857d' }}>{t('dr.selectTypeLabel')}</p>
                 <select value={incidentType} onChange={(e) => setIncidentType(e.target.value)} className="w-full px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                  <option value="">{t('dr.incidentTypePlaceholder')}</option>
                   <option value="accident">{t('dr.incidentTypeAccident')}</option>
                   <option value="breakdown">{t('dr.incidentTypeBreakdown')}</option>
                   <option value="other">{t('dr.incidentTypeOther')}</option>

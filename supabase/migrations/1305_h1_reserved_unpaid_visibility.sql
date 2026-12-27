@@ -512,3 +512,56 @@ BEGIN
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.run_unpaid_hold_release_sweep() FROM PUBLIC, anon, authenticated;
+
+-- H5, overnight order Dec 28: route_onboard_roster hardcoded
+-- rb.direction = 'outbound' / mb.direction = 'outbound' in both UNION
+-- arms, with no direction parameter at all -- on a return-leg trip the
+-- drive app's "onboard now" roster always read empty/undercounted no
+-- matter who had actually boarded, while the Trip tab's own
+-- Confirmed/Unconfirmed stat (route_departure_chalan, called with the
+-- real p_direction) correctly reflected the return-leg bookings. Adds
+-- p_direction with an 'outbound' default so every existing caller that
+-- doesn't pass it keeps today's exact behavior.
+CREATE OR REPLACE FUNCTION route_onboard_roster(p_route_id uuid, p_direction text DEFAULT 'outbound') RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_today date := (now() AT TIME ZONE 'Asia/Karachi')::date;
+BEGIN
+  IF NOT (is_route_owner(p_route_id) OR is_route_operator(p_route_id)) THEN RETURN '[]'::jsonb; END IF;
+  RETURN (
+    SELECT COALESCE(jsonb_agg(row ORDER BY row->>'name'), '[]'::jsonb) FROM (
+      SELECT jsonb_build_object(
+        'source', 'ride_booking', 'id', rb.id, 'name', pu.full_name, 'mobile', pu.mobile, 'seats', rb.seats,
+        'alight_stop_id', rb.alight_stop_id,
+        'alight_label', CASE WHEN s.counter_id IS NOT NULL THEN fc.name || ' · ' || fc.city ELSE s.label END,
+        'alight_lat', s.lat, 'alight_lng', s.lng,
+        'alight_request_lat', rb.alight_request_lat, 'alight_request_lng', rb.alight_request_lng, 'alight_requested_at', rb.alight_requested_at,
+        'is_mid_route_catch', rb.is_mid_route_catch, 'boarded_at', rb.boarded_at,
+        'announced_method', rb.announced_method, 'fare_collected_at', rb.fare_collected_at, 'total_amount_pkr', rb.total_amount_pkr
+      ) AS row
+      FROM ride_bookings rb
+      JOIN portal_users pu ON pu.id = rb.portal_user_id
+      LEFT JOIN route_stops s ON s.id = rb.alight_stop_id
+      LEFT JOIN fleet_counters fc ON fc.id = s.counter_id
+      WHERE rb.route_id = p_route_id AND rb.travel_date = v_today AND rb.direction = p_direction
+        AND rb.status IN ('announced', 'confirmed') AND rb.boarded_at IS NOT NULL AND rb.dropped_off_at IS NULL
+
+      UNION ALL
+
+      SELECT jsonb_build_object(
+        'source', 'manual', 'id', mb.id, 'name', mb.passenger_name, 'mobile', mb.passenger_mobile, 'seats', mb.seats,
+        'alight_stop_id', mb.alight_stop_id,
+        'alight_label', CASE WHEN s2.counter_id IS NOT NULL THEN fc2.name || ' · ' || fc2.city ELSE s2.label END,
+        'alight_lat', s2.lat, 'alight_lng', s2.lng,
+        'alight_request_lat', NULL, 'alight_request_lng', NULL, 'alight_requested_at', NULL,
+        'is_mid_route_catch', false, 'boarded_at', mb.boarded_at,
+        'announced_method', NULL, 'fare_collected_at', NULL, 'total_amount_pkr', NULL
+      ) AS row
+      FROM manual_ride_bookings mb
+      LEFT JOIN route_stops s2 ON s2.id = mb.alight_stop_id
+      LEFT JOIN fleet_counters fc2 ON fc2.id = s2.counter_id
+      WHERE mb.route_id = p_route_id AND mb.travel_date = v_today AND mb.direction = p_direction
+        AND mb.status = 'confirmed' AND mb.boarded_at IS NOT NULL AND mb.dropped_off_at IS NULL
+    ) combined
+  );
+END;
+$$;
