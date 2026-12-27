@@ -50,9 +50,18 @@ function PortalLoginInner() {
   // P26, 2026-12-24: a bus-staff invite landing here (via the proxy's
   // auth gate, which now preserves `next` -- see src/proxy.ts) used to
   // read "Donor & Consumer Portal", a donor/civic-page title that means
-  // nothing to them. Fleet staff only; donor/civic visitors (no `next`,
-  // or any other `next`) keep the exact title they've always had.
-  const isFleetBound = safeNext.startsWith('/portal/fleet')
+  // nothing to them. Fleet staff only, originally -- F, Dec 27 fix
+  // order: a rider arriving from /transport to book a ticket hit the
+  // exact same wrong heading, since that `next` never starts with
+  // /portal/fleet. Widened to every mobility/transport entry point
+  // (same route set my-vehicle/fleet/drive/marketplace already treat as
+  // one shell in portal/(dashboard)/layout.tsx's isMobilityRoute, plus
+  // the pre-login /transport search page). Donor/civic visitors (no
+  // `next`, or any other `next`) keep the exact title they've always
+  // had.
+  const isFleetBound = safeNext.startsWith('/portal/fleet') || safeNext.startsWith('/portal/drive')
+    || safeNext.startsWith('/portal/my-vehicle') || safeNext.startsWith('/portal/marketplace')
+    || safeNext.startsWith('/transport')
 
   useEffect(() => {
     if (lockedUntil === 0) return
