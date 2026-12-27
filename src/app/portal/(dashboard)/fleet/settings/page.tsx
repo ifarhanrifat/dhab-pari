@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Landmark } from 'lucide-react'
+import { ChevronLeft, Landmark, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -43,6 +43,13 @@ export default function FleetSettingsPage() {
   const [jazzcashTitle, setJazzcashTitle] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [saving, setSaving] = useState(false)
+  // G6, Dec 27 fix order: how long a counter can still sell a seat on
+  // a trip that was due to depart but hasn't started yet, past its
+  // scheduled departure time. Was a borrowed global default (15
+  // minutes, meant for a different purpose) with no owner control at
+  // all -- now a real per-fleet setting, default 30.
+  const [cutoffMinutes, setCutoffMinutes] = useState(30)
+  const [savingCutoff, setSavingCutoff] = useState(false)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -58,6 +65,8 @@ export default function FleetSettingsPage() {
         setJazzcashNumber(p.jazzcash_number ?? ''); setJazzcashTitle(p.jazzcash_account_title ?? '')
         setLogoUrl(p.logo_url ?? '')
       }
+      const { data: fleetRow } = await supabase.from('fleets').select('counter_sale_grace_minutes').eq('id', f.fleet_id).single()
+      if (fleetRow) setCutoffMinutes((fleetRow as { counter_sale_grace_minutes: number }).counter_sale_grace_minutes)
     }
     setLoading(false)
   }
@@ -77,6 +86,15 @@ export default function FleetSettingsPage() {
       p_jazzcash_number: jazzcashNumber || null, p_jazzcash_account_title: jazzcashTitle || null,
     })
     setSaving(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.paymentInfoSavedToast'))
+  }
+
+  const saveCutoff = async () => {
+    if (!fleetId) return
+    setSavingCutoff(true)
+    const { error } = await supabase.rpc('set_fleet_sale_cutoff', { p_fleet_id: fleetId, p_grace_minutes: cutoffMinutes })
+    setSavingCutoff(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.paymentInfoSavedToast'))
   }
@@ -106,6 +124,15 @@ export default function FleetSettingsPage() {
           <input value={jazzcashNumber} onChange={(e) => setJazzcashNumber(e.target.value)} placeholder={t('mv.jazzcashNumberLabel')} className="input-field text-[13px] ltr-num" />
           <input value={jazzcashTitle} onChange={(e) => setJazzcashTitle(e.target.value)} placeholder={t('mv.jazzcashAccountTitleLabel')} className="input-field text-[13px]" />
           <button onClick={savePaymentInfo} disabled={saving} className="py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{saving ? t('action.saving') : t('action.save')}</button>
+        </FleetPanelBody>
+      </FleetPanel>
+
+      <FleetPanel>
+        <FleetPanelHead icon={<Clock size={14} />} title={t('mv.saleCutoffHeading')} description={t('mv.saleCutoffDesc')} />
+        <FleetPanelBody className="flex flex-col gap-2.5">
+          <input type="number" min={0} max={1440} value={cutoffMinutes} onChange={(e) => setCutoffMinutes(Number(e.target.value))}
+            className="input-field text-[13px] ltr-num" />
+          <button onClick={saveCutoff} disabled={savingCutoff} className="py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{savingCutoff ? t('action.saving') : t('action.save')}</button>
         </FleetPanelBody>
       </FleetPanel>
     </div>

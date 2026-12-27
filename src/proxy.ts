@@ -294,8 +294,21 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
       const isPortalUser = readCachedPortalOk(request, user.id)
         || (await supabase.from('portal_users').select('id').eq('auth_user_id', user.id).eq('is_active', true).single()).data !== null
       if (isPortalUser) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/portal'
+        // G5, Dec 27 fix order: an already-signed-in rider hitting
+        // /portal/login?next=... (e.g. clicking Book on the public
+        // /transport search page) always landed on the bare dashboard --
+        // this redirect dropped `next` entirely instead of honoring it,
+        // the same way login/page.tsx's own post-login redirect already
+        // does. Same same-site-only validation as that page's safeNext
+        // (a bare "/" prefix, never "//", which could clone a client to
+        // a protocol-relative external URL).
+        const next = request.nextUrl.searchParams.get('next')
+        const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/portal'
+        // next can carry its own query string (e.g. ?open=routeId) --
+        // resolve it against the request's own origin rather than
+        // reusing request.nextUrl.clone(), which would otherwise keep
+        // this page's own now-stale search params (?next=...) around.
+        const url = new URL(safeNext, request.nextUrl.origin)
         return NextResponse.redirect(url)
       }
     }

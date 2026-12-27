@@ -132,6 +132,11 @@ export default function BusesPage() {
   useEffect(() => {
     const openId = searchParams.get('open')
     if (openId) setOpenRouteId(openId)
+    // G5, Dec 27 fix order: the public /transport search page's own
+    // "Book" already carries the rider's chosen date this way -- land
+    // in the seat panel with it already filled instead of empty.
+    const openDate = searchParams.get('date')
+    if (openDate) setBookDate(openDate)
   }, [searchParams])
   const [bookSeats, setBookSeats] = useState(1)
   const [bookDate, setBookDate] = useState('')

@@ -83,7 +83,10 @@ export default function PublicTransportSearchPage() {
   }
 
   const bookRoute = (routeId: string) => {
-    const next = `/portal/marketplace/buses?open=${routeId}`
+    // G5, Dec 27 fix order: carries the date the rider already picked
+    // here through to the seat panel, instead of landing them there
+    // with no date selected at all.
+    const next = `/portal/marketplace/buses?open=${routeId}&date=${encodeURIComponent(date)}`
     router.push(`/portal/login?next=${encodeURIComponent(next)}`)
   }
 
