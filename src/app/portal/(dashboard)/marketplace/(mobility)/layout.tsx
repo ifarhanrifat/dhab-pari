@@ -24,6 +24,14 @@ export default function MobilityLayout({ children }: { children: React.ReactNode
   // pillar cards already are the real navigation here, so it gets none.
   const pathname = usePathname()
   const isBareHub = pathname === '/portal/marketplace'
+  // B7, Dec 27 fix order: real bug found live — justify-center above
+  // was only ever checked against pages whose content already overflows
+  // the shell's full-viewport minimum (buses, travel). A list page like
+  // My Bookings routinely has just a couple of short rows, well under
+  // that height, so centering left a real ~280px blank band above its
+  // own heading, reading as a broken/half-loaded page. A list should
+  // start at the top and grow downward, not float centered.
+  const isListPage = pathname === '/portal/marketplace/trips'
   return (
     // Real bug found live on a desktop browser (original version of this
     // comment): this shell had no width cap at all, so on anything wider
@@ -53,7 +61,7 @@ export default function MobilityLayout({ children }: { children: React.ReactNode
             live): justify-content only redistributes slack that
             exists, so there's nothing to redistribute once content
             already overflows. */}
-        <div className={`p-3.5 flex-1 flex flex-col justify-center ${isBareHub ? 'pb-6' : 'pb-24'}`}>{children}</div>
+        <div className={`p-3.5 flex-1 flex flex-col ${isListPage ? 'justify-start' : 'justify-center'} ${isBareHub ? 'pb-6' : 'pb-24'}`}>{children}</div>
       </div>
       {!isBareHub && <MobilityBottomNav />}
     </div>

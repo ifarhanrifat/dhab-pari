@@ -55,13 +55,13 @@ interface Route {
   reporting_minutes: number | null
   cnic_required: boolean
 }
-interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null }
+interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
 interface DepositPreview { monthly_fee_pkr: number; deposit_pkr: number; days_remaining: number; days_total: number }
 interface AttendanceRow { run_date: string; present: boolean; marked_at: string }
-interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string; announced_proof_url: string | null; created_at: string }
+interface MyBooking { id: string; travel_date: string; seats: number; total_amount_pkr: number; status: string; board_stop_id: string | null; alight_stop_id: string | null; seat_accepted_at: string | null; boarded_at: string | null; ticket_no: string | null; direction: string; announced_proof_url: string | null; created_at: string; seatNumbers: number[] | null }
 
 // Approximate only — interpolated proportionally along the driver's
 // own chosen road path using its real OSRM duration, not a live ETA.
@@ -182,6 +182,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [selectedMonthlySeat, setSelectedMonthlySeat] = useState<number | null>(null)
   const [myBookings, setMyBookings] = useState<MyBooking[]>([])
   const [actionId, setActionId] = useState<string | null>(null)
+  // B7, Dec 27 fix order: same in-app replacement for window.confirm +
+  // window.prompt as RideTicketSheet's own cancelMySeat -- a raw
+  // browser dialog can silently no-op inside the Capacitor WebView.
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
+  const [cancelReasonInput, setCancelReasonInput] = useState('')
   const [reschedulingId, setReschedulingId] = useState<string | null>(null)
   const mapRef = useRef<LeafletMapHandle>(null)
   const [rescheduleDate, setRescheduleDate] = useState('')
@@ -258,7 +263,22 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // dropped_off_at is the real "this trip is over" signal.
     const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction, announced_proof_url, created_at')
       .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
-    setMyBookings((data ?? []) as MyBooking[])
+    const bookings = (data ?? []) as Omit<MyBooking, 'seatNumbers'>[]
+    // B4, Dec 27 deep retest: re-opening a past ticket from this list
+    // used to show no seat numbers at all (unlike the popup right after
+    // booking, which still had them in local state) -- fetch the real
+    // assigned seats the same way a numbered bus assigns them.
+    const ids = bookings.map((b) => b.id)
+    const seatRows = ids.length
+      ? (await supabase.from('ride_booking_seat_numbers').select('ride_booking_id, seat_number').in('ride_booking_id', ids)).data as { ride_booking_id: string; seat_number: number }[] | null
+      : []
+    const seatsByBooking = new Map<string, number[]>()
+    for (const row of seatRows ?? []) {
+      const arr = seatsByBooking.get(row.ride_booking_id) ?? []
+      arr.push(row.seat_number)
+      seatsByBooking.set(row.ride_booking_id, arr)
+    }
+    setMyBookings(bookings.map((b) => ({ ...b, seatNumbers: seatsByBooking.get(b.id) ?? null })))
   }
 
   useEffect(() => {
@@ -266,7 +286,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       setRoute(r)
       if (r) {
         const [{ data: v }, { data: bk }, { data: st }, { data: pay }] = await Promise.all([
-          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number').eq('id', r.vehicle_id).single(),
+          // B6, Dec 27 deep retest: is_sleeper was never selected here,
+          // so SeatPickerField's isSleeper prop was always undefined --
+          // the already-built berth layout (seatGrid.ts's sleeper_2x1)
+          // never actually rendered for any sleeper bus.
+          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number, is_sleeper, ladies_seat_numbers').eq('id', r.vehicle_id).single(),
           supabase.rpc('vehicle_bookable', { p_vehicle_id: r.vehicle_id }),
           supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order').eq('route_id', r.id).order('stop_order'),
           supabase.rpc('vehicle_payment_info', { p_vehicle_id: r.vehicle_id }),
@@ -488,7 +512,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // "My Bookings" card below (seatPendingDriverNote / seatConfirmed-
     // InGroupNote), exactly as before.
     const boardStop = boardStopId ? stops.find((s) => s.id === boardStopId) : null
-    const bookedData = placed as { booking_id: string; ticket_no: string; status: string; seat_type: string | null; payment_hold_expires_at: string | null }
+    const bookedData = placed as { booking_id: string; ticket_no: string; status: string; seat_type: string | null; payment_hold_expires_at: string | null; ladies_seat_warning_seats?: number[] }
     // L6, Dec 27 fix order: this toast used to always say "the driver
     // will confirm once your payment is checked" even though this call
     // always books pay_at_boarding, which place_ride_booking confirms
@@ -496,8 +520,18 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // while the toast claimed it was still pending. Match the toast to
     // the real outcome.
     toast.success(bookedData.status === 'confirmed' ? t('mp.seatConfirmedToast') : bookedData.status === 'reserved_unpaid' ? t('mp.seatHeldUnpaidToast') : t('mp.bookingPlacedToast'))
+    // B6, Dec 27 deep retest (warn, don't block): the RPC still books the
+    // seat -- this is the immediate rider-facing warning the relayed
+    // instructions asked for, no round trip needed.
+    if (bookedData.ladies_seat_warning_seats && bookedData.ladies_seat_warning_seats.length > 0) {
+      toast.warning(t('mv.ladiesSeatWarningNote'))
+    }
     setTicketView({
-      bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, ticketNo: bookedData.ticket_no,
+      // B4, Dec 27 deep retest: this popup never passed routeId, so the
+      // Track button (gated on it in RideTicketSheet) never showed here
+      // even though the exact same ticket, reopened later from the
+      // floating hub, has one.
+      bookingId: bookedData.booking_id, vehicleId: route.vehicle_id, routeId: route.id, ticketNo: bookedData.ticket_no,
       origin: isUrdu && route.origin_ur ? route.origin_ur : route.origin,
       destination: isUrdu && route.destination_ur ? route.destination_ur : route.destination,
       travelDate, departureTime: route.departure_time, seats, seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: total,
@@ -519,36 +553,18 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     onBooked?.()
   }
 
-  const cancelMyBooking = async (bookingId: string, status: string, seatAccepted: string | null) => {
-    // Real bug reported live: the "refunded in full... not something to
-    // undo lightly" wording showed even for a still-'announced' booking,
-    // which the platform never actually holds payment for in the first
-    // place (direct P2P, no escrow) — misleadingly implying a platform
-    // refund that doesn't exist at that stage.
-    //
-    // Real bug found live, 2026-11-23: this checked status === 'confirmed'
-    // only — but an ordinary route-seat booking's driver-confirm action
-    // (accept_ride_booking_seat) only ever sets seat_accepted_at, never
-    // flips status to 'confirmed' (that value is a separate, older admin-
-    // order concept — see migrations 389/394/410). A booking the rider
-    // had just watched get confirmed, join the ride group, and unlock the
-    // live map/chat still showed the UNCONFIRMED cancel wording, because
-    // status was still sitting at 'announced'. Check seat_accepted_at too.
-    const isConfirmed = status === 'confirmed' || !!seatAccepted
-    // mp.confirmCancelConfirmedHint is written for a DRIVER cancelling
-    // someone else's booking ("the rider will be refunded") — wrong
-    // voice and wrongly implies an automatic platform refund that
-    // doesn't exist for a direct cash-to-driver payment. This is the
-    // rider cancelling their OWN already-confirmed seat.
-    const hint = isConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
-    if (!window.confirm(hint)) return
-    // Same reason-collection fix as RideTicketSheet's cancelMySeat.
-    const typedReason = window.prompt(t('mp.cancelReasonPrompt'))?.trim()
+  const startCancelMyBooking = (bookingId: string) => {
+    setConfirmCancelId(bookingId)
+    setCancelReasonInput('')
+  }
+
+  const confirmCancelMyBooking = async (bookingId: string) => {
     setActionId(bookingId)
-    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
+    const { error } = await supabase.rpc('cancel_ride_booking', { p_booking_id: bookingId, p_reason: cancelReasonInput.trim() || t('mp.riderCancelledReason') })
     setActionId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mp.bookingCancelledToast'))
+    setConfirmCancelId(null)
     loadMyBookings()
   }
 
@@ -664,8 +680,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     })
     setCatchSubmitting(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    setCatchBookingId((data as { booking_id: string }).booking_id)
+    const catchData = data as { booking_id: string; ladies_seat_warning_seats?: number[] }
+    setCatchBookingId(catchData.booking_id)
     toast.success(t('mv.catchRequestSentToast'))
+    if (catchData.ladies_seat_warning_seats && catchData.ladies_seat_warning_seats.length > 0) {
+      toast.warning(t('mv.ladiesSeatWarningNote'))
+    }
     loadMyBookings()
   }
 
@@ -889,7 +909,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   // origin/destination/departure_time here too.
                   const isReturnLeg = b.direction === 'return'
                   setTicketView({
-                    bookingId: b.id, vehicleId: route.vehicle_id, ticketNo: b.ticket_no!,
+                    // B4: same routeId/seatNumbers fix as the post-
+                    // booking popup above -- this reopened ticket used
+                    // to show neither.
+                    bookingId: b.id, vehicleId: route.vehicle_id, routeId: route.id, ticketNo: b.ticket_no!, seatNumbers: b.seatNumbers,
                     origin: isUrdu
                       ? (isReturnLeg ? route.destination_ur ?? route.destination : route.origin_ur ?? route.origin)
                       : (isReturnLeg ? route.destination : route.origin),
@@ -966,10 +989,30 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     <button onClick={() => { setReschedulingId(null); setRescheduleDate(''); setRescheduleBoardStopId(null); setRescheduleAlightStopId(null) }} className="shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12px] font-semibold cursor-pointer">{t('action.cancel')}</button>
                   </div>
                 </div>
+              ) : confirmCancelId === b.id ? (
+                <div className="bg-red-50 border border-dp-error/30 rounded-lg p-2.5 mt-2 flex flex-col gap-2">
+                  {/* Real bug found live, 2026-11-23: checked status ===
+                      'confirmed' only -- an ordinary route-seat booking's
+                      driver-confirm action (accept_ride_booking_seat)
+                      only ever sets seat_accepted_at, never flips status
+                      to 'confirmed' (that's a separate, older admin-order
+                      concept -- migrations 389/394/410). mp.confirmCancel
+                      ConfirmedHint is written for a DRIVER cancelling
+                      someone else's booking -- wrong voice for the rider
+                      cancelling their own seat, but reused as-is here. */}
+                  <p className="font-sans text-[11.5px] text-dp-error">{(b.status === 'confirmed' || b.seat_accepted_at) ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')}</p>
+                  <FarePolicyCard service="seat" routeId={route.id} defaultOpen />
+                  <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2} placeholder={t('mp.cancelReasonPrompt')}
+                    className="w-full px-2.5 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] bg-white" />
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => confirmCancelMyBooking(b.id)} disabled={actionId === b.id} className="flex-1 py-2 rounded-lg bg-dp-error text-white font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">{actionId === b.id ? t('action.loading') : t('mp.confirmCancelBtn')}</button>
+                    <button onClick={() => setConfirmCancelId(null)} disabled={actionId === b.id} className="flex-1 py-2 rounded-lg border border-dp-outline-variant bg-white font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50">{t('mp.keepMySeatBtn')}</button>
+                  </div>
+                </div>
               ) : (
                 <div className="flex items-center gap-3 mt-2">
                   <button onClick={() => { setReschedulingId(b.id); setRescheduleDate(b.travel_date); setRescheduleBoardStopId(b.board_stop_id); setRescheduleAlightStopId(b.alight_stop_id) }} disabled={actionId === b.id} className="inline-flex items-center gap-1 font-sans text-[12px] font-semibold text-dp-secondary cursor-pointer disabled:opacity-50"><CalendarClock size={12} /> {t('mv.rescheduleBtn')}</button>
-                  <button onClick={() => cancelMyBooking(b.id, b.status, b.seat_accepted_at)} disabled={actionId === b.id} className="font-sans text-[12px] font-semibold text-dp-error cursor-pointer disabled:opacity-50">{t('mp.cancelBookingBtn')}</button>
+                  <button onClick={() => startCancelMyBooking(b.id)} disabled={actionId === b.id} className="font-sans text-[12px] font-semibold text-dp-error cursor-pointer disabled:opacity-50">{t('mp.cancelBookingBtn')}</button>
                 </div>
               )}
             </div>
@@ -1052,7 +1095,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {stops.map((s) => <option key={s.id} value={s.id}>{isUrdu && s.label_ur ? s.label_ur : s.label}</option>)}
               </select>
               {isSeatNumbered && vehicle && (
-                <SeatPickerField totalSeats={vehicle.total_seats} takenSeatNumbers={takenSeatsMonthly} seatsNeeded={1} isSleeper={vehicle.is_sleeper}
+                <SeatPickerField totalSeats={vehicle.total_seats} takenSeatNumbers={takenSeatsMonthly} seatsNeeded={1} isSleeper={vehicle.is_sleeper} ladiesSeatNumbers={vehicle.ladies_seat_numbers ?? undefined}
                   selected={selectedMonthlySeat ? [selectedMonthlySeat] : []} onChange={(s) => setSelectedMonthlySeat(s[0] ?? null)} />
               )}
               {depositPreview && (
@@ -1135,7 +1178,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 </div>
                 {isSeatNumbered && vehicle && (
                   <div className="mt-3">
-                    <SeatPickerField totalSeats={catchEffectiveSeats ?? vehicle.total_seats} takenSeatNumbers={catchTakenSeats} seatsNeeded={catchSeats} selected={catchSelectedSeats} onChange={setCatchSelectedSeats} isSleeper={vehicle.is_sleeper} />
+                    <SeatPickerField totalSeats={catchEffectiveSeats ?? vehicle.total_seats} takenSeatNumbers={catchTakenSeats} seatsNeeded={catchSeats} selected={catchSelectedSeats} onChange={setCatchSelectedSeats} isSleeper={vehicle.is_sleeper} ladiesSeatNumbers={vehicle.ladies_seat_numbers ?? undefined} />
                   </div>
                 )}
                 {!isPerOrder && (
@@ -1268,7 +1311,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
 
                 {isSeatNumbered && vehicle && (
                   <div className="mt-3">
-                    <SeatPickerField totalSeats={effectiveSeatsForDate ?? vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper}
+                    <SeatPickerField totalSeats={effectiveSeatsForDate ?? vehicle.total_seats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={vehicle.is_sleeper} ladiesSeatNumbers={vehicle.ladies_seat_numbers ?? undefined}
                       takenSeatGenders={takenSeatGenders} selectedGenders={selectedSeatGenders}
                       onGenderChange={(sn, g) => setSelectedSeatGenders((prev) => ({ ...prev, [sn]: g }))} />
                   </div>
@@ -1284,15 +1327,23 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
                   </div>
                 </div>
-                <div className="mt-3">
-                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.seatTypeLabel')}</label>
-                  <select value={seatType} onChange={(e) => setSeatType(e.target.value)} className="input-field">
-                    <option value="">{t('mv.seatTypeNone')}</option>
-                    <option value="window">{t('mv.seatTypeWindow')}</option>
-                    <option value="aisle">{t('mv.seatTypeAisle')}</option>
-                    <option value="ladies">{t('mv.seatTypeLadies')}</option>
-                  </select>
-                </div>
+                {/* B6, Dec 27 deep retest: this window/aisle/ladies
+                    "preference" dropdown asked the same question the
+                    seat map above it already answers exactly, once a
+                    real seat is picked -- only shown now for the
+                    non-numbered vehicles where no exact seat exists to
+                    pick. */}
+                {!isSeatNumbered && (
+                  <div className="mt-3">
+                    <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.seatTypeLabel')}</label>
+                    <select value={seatType} onChange={(e) => setSeatType(e.target.value)} className="input-field">
+                      <option value="">{t('mv.seatTypeNone')}</option>
+                      <option value="window">{t('mv.seatTypeWindow')}</option>
+                      <option value="aisle">{t('mv.seatTypeAisle')}</option>
+                      <option value="ladies">{t('mv.seatTypeLadies')}</option>
+                    </select>
+                  </div>
+                )}
                 <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
                   <p className="font-heading text-[19px] font-bold text-dp-secondary">{fmt(total)}</p>

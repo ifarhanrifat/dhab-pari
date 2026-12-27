@@ -123,7 +123,7 @@ export default function TripsPage() {
       // Filtered to the signed-in rider: ride_bookings' keeper policy also
       // lets a driver read every booking on their own routes, which landed
       // other people's seats in the driver's own "My Bookings".
-      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, created_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, created_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode, owner_name, vehicle_number, fleets(name)))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
       supabase.rpc('my_shadi_events'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_rental_bookings'),
@@ -157,7 +157,7 @@ export default function TripsPage() {
       id: string; route_id: string | null; status: string; seats: number; total_amount_pkr: number; travel_date: string; direction: string; announced_proof_url: string | null; boarded_at: string | null; dropped_off_at: string | null
       ticket_no: string | null; seat_accepted_at: string | null; seat_type: string | null; payment_hold_expires_at: string | null
       refund_pct: number | null; refund_amount_pkr: number | null; created_at: string
-      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
+      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string; owner_name: string | null; vehicle_number: string | null; fleets: { name: string | null } | null } | null } | null
     }>
     const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean; not_run: boolean; not_run_reason: string | null }>
     const delayByLeg = new Map(routeDelayRows.map((d) => [`${d.route_id}|${d.travel_date}|${d.direction}`, d]))
@@ -210,8 +210,16 @@ export default function TripsPage() {
             ? t('mb.refundFull').replace('{amount}', fmt(b.refund_amount_pkr ?? 0))
             : t('mb.refundPartial').replace('{pct}', String(Math.round(b.refund_pct))).replace('{amount}', fmt(b.refund_amount_pkr ?? 0)))
         : undefined
+      // B7, Dec 27 fix order: this used to show the generic "Routes" tab
+      // label on every row, telling a rider nothing about which actual
+      // booking this was. Company (fleet name, falling back to the
+      // vehicle owner's own name -- same COALESCE as 950's service_name)
+      // + bus plate, same identity a ticket already shows elsewhere.
+      const companyName = vr?.vehicles?.fleets?.name ?? vr?.vehicles?.owner_name ?? null
+      const busLabel = vr?.vehicles?.vehicle_number ?? null
+      const title = vr ? [companyName, busLabel].filter(Boolean).join(' · ') || t('mv.tab.routes') : t('af.addaBoardPageTitle')
       out.push({
-        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title: vr ? t('mv.tab.routes') : t('af.addaBoardPageTitle'), subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url, note: refundNote,
+        id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title, subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url, note: refundNote,
         isLiveRoute: isLive,
         // Real gap found 2026-12-22: a completed booking (dropped_off_at
         // set) was excluded here entirely, so tapping it fell through to
@@ -317,7 +325,7 @@ export default function TripsPage() {
       </div>
 
       <div className="flex flex-col gap-2">
-        {shown.length === 0 && <p className="text-center py-10 text-[#94a3b8] text-[13.5px]">{t('vp.noEquipmentBookingsHint')}</p>}
+        {shown.length === 0 && <p className="text-center py-10 text-[#94a3b8] text-[13.5px]">{t('mb.noBookingsYet')}</p>}
         {shown.map((r) => {
           const style = STATUS_STYLE[r.status]
           const Icon = KIND_ICON[r.kind]

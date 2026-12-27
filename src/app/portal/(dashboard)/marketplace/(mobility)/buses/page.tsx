@@ -618,7 +618,12 @@ export default function BusesPage() {
   }
   const renderRoute = (r: RouteRow, legTab?: 'departure' | 'return', isBestChoice?: boolean) => {
     const rowDate = legTab === 'return' ? returnDate : departDate
-    const departed = legTab && hasDepartedToday(rowDate, r.departure_time)
+    // B1, Dec 27 deep retest: the browse-all list (no legTab -- a
+    // rider hasn't picked a date yet) used to skip this check
+    // entirely, so today's already-departed trips still showed a live
+    // "Book" button. departDate already defaults to today, so this is
+    // safe without a legTab.
+    const departed = hasDepartedToday(rowDate, legTab === 'return' ? r.return_departure_time : r.departure_time)
     return (
       <div key={r.id} role="button" tabIndex={0} onClick={() => openRoute(r, legTab)} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70' : 'bg-white border-[#e5e7eb]'}`}>
         {isBestChoice && !departed && bestChoiceRibbon}

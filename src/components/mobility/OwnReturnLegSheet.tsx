@@ -98,7 +98,10 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
   const isPerOrder = vehicle?.commission_mode === 'per_order'
 
   useEffect(() => {
-    supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, return_departure_time, fare_per_seat_pkr, vehicle_id, fare_mode').eq('id', routeId).single().then(async ({ data: r }) => {
+    // B2, Dec 27 deep retest: same real-fare alias as buses/page.tsx --
+    // the raw column is still stale for terminal_zone/stop_pair routes
+    // even though this sheet can't preview a per-stop fraction of it yet.
+    supabase.from('vehicle_routes').select('id, origin, origin_ur, destination, destination_ur, return_departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, vehicle_id, fare_mode').eq('id', routeId).single().then(async ({ data: r }) => {
       setRoute(r)
       if (r) {
         const [{ data: v }, { data: st }] = await Promise.all([
@@ -165,9 +168,10 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
     // real original purpose: one rider grabbing one freed seat) — a
     // multi-seat pick here just calls it once per seat, same as
     // multiple independent riders would.
-    type BookResult = { booking_id: string; ticket_no: string; total: number; status: string }
+    type BookResult = { booking_id: string; ticket_no: string; total: number; status: string; ladies_seat_warning_seats?: number[] }
     let lastResult: BookResult | null = null
     const ticketNos: string[] = []
+    let anyLadiesWarning = false
     for (let i = 0; i < seatsWanted; i++) {
       // 2.1, Dec 24 review: an ordinary advance return seat is the same
       // no-escrow, pay-at-boarding fare place_ride_booking already uses
@@ -186,10 +190,12 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
       if (error) { setSubmitting(false); toast.error(friendlyError(error, undefined, isUrdu)); return }
       lastResult = data as BookResult
       ticketNos.push(lastResult.ticket_no)
+      if (lastResult.ladies_seat_warning_seats && lastResult.ladies_seat_warning_seats.length > 0) anyLadiesWarning = true
     }
     setSubmitting(false)
     if (!lastResult) return
     toast.success(t((isGenuineReturn || isRoundTripReturn) ? 'mv.returnSeatBookedToast' : 'mv.seatBookedToast').replace('{amount}', fmt(lastResult.total * seatsWanted)))
+    if (anyLadiesWarning) toast.warning(t('mv.ladiesSeatWarningNote'))
     setTicketView({
       bookingId: lastResult.booking_id, vehicleId: route.vehicle_id, ticketNo: ticketNos.join(' + '),
       origin: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : (isUrdu && route.destination_ur ? route.destination_ur : route.destination),

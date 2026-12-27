@@ -34,6 +34,7 @@ import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
 import { RateAndReport } from '@/components/portal/RateAndReport'
+import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 
 export interface RideTicketInfo {
@@ -188,6 +189,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const [submitted, setSubmitted] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showCancelScopeChoice, setShowCancelScopeChoice] = useState(false)
+  // B7, Dec 27 fix order: window.confirm + window.prompt (below)
+  // replaced with this in-app sheet -- a raw browser dialog like this
+  // can silently no-op inside the Capacitor WebView (confirm/prompt
+  // support there is unreliable), which read live as "cancel does
+  // nothing, the list never refreshes" when really nothing was ever
+  // cancelled to refresh.
+  const [showCancelForm, setShowCancelForm] = useState(false)
+  const [cancelScope, setCancelScope] = useState<'this_leg' | 'both_legs' | undefined>(undefined)
+  const [cancelReasonInput, setCancelReasonInput] = useState('')
   const [showTrack, setShowTrack] = useState(false)
 
   useEffect(() => {
@@ -267,29 +277,28 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   // cancelMyBooking already uses — just made reachable from this sheet
   // too, for both the unconfirmed and the already-confirmed-but-not-
   // yet-boarded cases.
-  const cancelMySeat = async (scope?: 'this_leg' | 'both_legs') => {
+  const cancelMySeat = (scope?: 'this_leg' | 'both_legs') => {
     // Real ask, 2026-12-22: a round-trip leg used to cancel silently
     // with no mention of the other half or its payment. Asking first,
     // rather than guessing, since "both" vs "this leg only" changes
     // what gets reversed.
     if (info.tripGroupId && !scope) { setShowCancelScopeChoice(true); return }
-    const hint = info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')
-    if (!window.confirm(hint)) return
-    // Real gap found 2026-12-22: cancelling always sent the same
-    // hardcoded reason string regardless of why the rider actually
-    // cancelled -- window.prompt matches the reason-collection pattern
-    // already used elsewhere in this app (RouteGroupPanel's own
-    // reject/revoke flows). A blank/dismissed prompt still cancels,
-    // just with the generic fallback reason.
-    const typedReason = window.prompt(t('mp.cancelReasonPrompt'))?.trim()
+    setCancelScope(scope)
+    setShowCancelScopeChoice(false)
+    setCancelReasonInput('')
+    setShowCancelForm(true)
+  }
+
+  const confirmCancelMySeat = async () => {
     setCancelling(true)
+    const reason = cancelReasonInput.trim() || t('mp.riderCancelledReason')
     const { error } = info.tripGroupId
-      ? await supabase.rpc('cancel_round_trip_leg', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason'), p_scope: scope })
-      : await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: typedReason || t('mp.riderCancelledReason') })
+      ? await supabase.rpc('cancel_round_trip_leg', { p_booking_id: info.bookingId, p_reason: reason, p_scope: cancelScope })
+      : await supabase.rpc('cancel_ride_booking', { p_booking_id: info.bookingId, p_reason: reason })
     setCancelling(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
-    toast.success(scope === 'both_legs' ? t('mp.bothLegsCancelledToast') : t('mp.bookingCancelledToast'))
-    setShowCancelScopeChoice(false)
+    toast.success(cancelScope === 'both_legs' ? t('mp.bothLegsCancelledToast') : t('mp.bookingCancelledToast'))
+    setShowCancelForm(false)
     onPaid?.()
     onClose()
   }
@@ -485,7 +494,11 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
           {!info.droppedOffAt && (
             <FleetStatusPill tone={info.boardedAt || info.paymentConfirmed || submitted ? 'green' : 'amber'} className="self-center uppercase tracking-[0.05em]">
-              {info.boardedAt ? t('mv.youAreOnBoard') : info.paymentConfirmed ? t('mv.seatConfirmedInGroupNote') : submitted ? t('rw.paymentProofSentHint') : t('mv.seatPendingDriverNote')}
+              {/* B5, Dec 27 deep retest: wrong key name ("mv.youAreOnBoard")
+                  -- the real key is mv.youAreOnboardNote (note the
+                  casing), so a boarded rider's badge fell through to a
+                  missing-key fallback instead of this status. */}
+              {info.boardedAt ? t('mv.youAreOnboardNote') : info.paymentConfirmed ? t('mv.seatConfirmedInGroupNote') : submitted ? t('rw.paymentProofSentHint') : t('mv.seatPendingDriverNote')}
             </FleetStatusPill>
           )}
 
@@ -498,7 +511,10 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
           <div className="rounded-2xl border border-[#e5e2d0] p-3.5 grid grid-cols-2 gap-2.5 text-[12.5px]">
             <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold">{info.boardLabel ?? info.origin} → {info.destination}</p></div>
-            <div><p className="text-[#64748b] text-[10.5px]">{t('mv.travelDateLabel')}</p><p className="font-semibold ltr-num">{info.travelDate}</p></div>
+            {/* B4, Dec 27 deep retest: the raw ISO string ("2026-12-29")
+                used to show as-is -- same DD/MM/YYYY format RouteGroupPanel
+                already uses for the same field elsewhere. */}
+            <div><p className="text-[#64748b] text-[10.5px]">{t('mv.travelDateLabel')}</p><p className="font-semibold ltr-num">{new Date(info.travelDate).toLocaleDateString('en-GB')}</p></div>
             <div><p className="text-[#64748b] text-[10.5px]">{t('mk.seatsLabel')}</p><p className="font-semibold ltr-num">{info.seats}{info.seatNumbers?.length ? ` (#${info.seatNumbers.join(', ')})` : ''}</p></div>
             {arrival && (
               <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}{info.durationMin != null ? ` · ${fmtDuration(info.durationMin)}` : ''}</p></div>
@@ -583,7 +599,30 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !info.notRun && !showCancelScopeChoice && (
+          {showCancelForm && (
+            <div className="bg-red-50 border border-[#fecaca] rounded-xl p-3 flex flex-col gap-2.5">
+              <p className="font-sans text-[12.5px] font-bold text-[#991b1b]">{t('mp.cancelBookingBtn')}</p>
+              <p className="font-sans text-[11.5px] text-[#991b1b]">{info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')}</p>
+              {info.routeId && <FarePolicyCard service="seat" routeId={info.routeId} defaultOpen />}
+              <div>
+                <label className="block font-sans text-[11px] font-semibold text-[#991b1b] mb-1">{t('mp.cancelReasonPrompt')}</label>
+                <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2}
+                  className="w-full px-2.5 py-1.5 border border-[#fecaca] rounded-lg font-sans text-[12.5px] bg-white" />
+              </div>
+              <div className="flex gap-2">
+                <button onClick={confirmCancelMySeat} disabled={cancelling}
+                  className="flex-1 py-2 rounded-lg bg-[#b91c1c] text-white font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">
+                  {cancelling ? t('action.loading') : t('mp.confirmCancelBtn')}
+                </button>
+                <button onClick={() => setShowCancelForm(false)} disabled={cancelling}
+                  className="flex-1 py-2 rounded-lg border border-[#fecaca] bg-white font-sans text-[12px] font-semibold text-[#991b1b] cursor-pointer disabled:opacity-50">
+                  {t('mp.keepMySeatBtn')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !info.notRun && !showCancelScopeChoice && !showCancelForm && (
             <button onClick={() => cancelMySeat()} disabled={cancelling}
               className="h-[44px] rounded-2xl border border-[#fecaca] text-[#b91c1c] font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {cancelling ? t('action.loading') : t('mp.cancelBookingBtn')}

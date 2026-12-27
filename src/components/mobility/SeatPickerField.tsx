@@ -26,6 +26,7 @@ interface SeatPickerFieldProps {
   takenSeatGenders?: Record<number, string>
   selectedGenders?: Record<number, string>
   onGenderChange?: (seatNumber: number, gender: string) => void
+  ladiesSeatNumbers?: number[]
 }
 
 export function SeatPickerField(props: SeatPickerFieldProps) {

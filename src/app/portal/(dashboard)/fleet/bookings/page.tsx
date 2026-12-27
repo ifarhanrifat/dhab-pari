@@ -48,7 +48,7 @@ interface SearchableRoute extends Route {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; service_code: string | null
   total_seats: number; is_van_kind: boolean; is_sleeper: boolean
 }
-interface VehicleSeating { totalSeats: number; isVanKind: boolean; isSleeper: boolean }
+interface VehicleSeating { totalSeats: number; isVanKind: boolean; isSleeper: boolean; ladiesSeatNumbers: number[] | null }
 interface Counter { id: string; city: string; city_ur: string | null; name: string | null; name_ur: string | null }
 interface StaffContext { is_owner: boolean; role: string | null; counter_id: string | null; bookings_unlocked: boolean }
 interface PassengerHistory { trip_count: number; last_full_name?: string; last_travel_date?: string; last_origin?: string; last_destination?: string }
@@ -341,7 +341,13 @@ export default function FleetBookingsPage() {
         const vehicleIds = loadedVehicles.map((lv) => lv.id)
         if (vehicleIds.length > 0) {
           const [{ data: r }, { data: vDetails }] = await Promise.all([
-            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
+            // B2, Dec 27 deep retest: raw fare_per_seat_pkr is a stale
+            // column for terminal_zone/stop_pair routes (see 1169's own
+            // comment) -- alias in the real end-to-end fare, same as
+            // buses/page.tsx's rider-facing list, so this form's
+            // pre-fill matches what the rider app shows before staff
+            // ever picks a stop pair.
+            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
             supabase.from('vehicles').select('id, total_seats, is_sleeper, vehicle_categories(vehicle_kind)').in('id', vehicleIds),
           ])
           const seatingById = new Map((vDetails ?? []).map((d: unknown) => {
@@ -386,16 +392,17 @@ export default function FleetBookingsPage() {
     setSeating(null)
     if (!vid) { setRoutes([]); setRouteId(''); return }
     const [{ data: r }, { data: v }] = await Promise.all([
-      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
-      supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind)').eq('id', vid).single(),
+      // B2: same real-fare alias as the batched load above.
+      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
+      supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind), ladies_seat_numbers').eq('id', vid).single(),
     ])
     const loadedRoutes = (r ?? []) as Route[]
     setRoutes(loadedRoutes)
     const wanted = pendingRouteId || presetRouteId
     setRouteId(wanted && loadedRoutes.some((lr) => lr.id === wanted) ? wanted : '')
     setPendingRouteId(null)
-    const vv = v as { total_seats: number; is_sleeper: boolean; vehicle_categories: { vehicle_kind: string } | null } | null
-    setSeating(vv ? { totalSeats: vv.total_seats, isVanKind: vv.vehicle_categories?.vehicle_kind === 'van', isSleeper: vv.is_sleeper } : null)
+    const vv = v as { total_seats: number; is_sleeper: boolean; vehicle_categories: { vehicle_kind: string } | null; ladies_seat_numbers: number[] | null } | null
+    setSeating(vv ? { totalSeats: vv.total_seats, isVanKind: vv.vehicle_categories?.vehicle_kind === 'van', isSleeper: vv.is_sleeper, ladiesSeatNumbers: vv.ladies_seat_numbers } : null)
   }
 
   useEffect(() => { if (vehicleId) loadRoutesFor(vehicleId) }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -678,6 +685,7 @@ export default function FleetBookingsPage() {
     if (error) { setRecording(false); toast.error(friendlyError(error)); return }
     const outboundId = (data as { id?: string } | null)?.id
     const pendingApproval = (data as { pickup_approval_status?: string } | null)?.pickup_approval_status === 'pending'
+    let anyLadiesWarning = ((data as { ladies_seat_warning_seats?: number[] } | null)?.ladies_seat_warning_seats?.length ?? 0) > 0
 
     // 2026-11-19: real fix — the return leg is the SAME route_id
     // (record_manual_return_booking, 918), not a second independent
@@ -715,9 +723,11 @@ export default function FleetBookingsPage() {
       }
       returnTicketNo = (returnData as { ticket_no?: string } | null)?.ticket_no
       returnTotal = (returnData as { total_amount_pkr?: number } | null)?.total_amount_pkr
+      if (((returnData as { ladies_seat_warning_seats?: number[] } | null)?.ladies_seat_warning_seats?.length ?? 0) > 0) anyLadiesWarning = true
     }
     setRecording(false)
     toast.success(pendingApproval ? t('mv.manualBookingPendingApprovalToast') : t('mv.manualBookingRecordedToast'))
+    if (anyLadiesWarning) toast.warning(t('mv.ladiesSeatWarningNote'))
     const ticketNo = (data as { ticket_no?: string } | null)?.ticket_no
     const vehicle = vehicles.find((v) => v.id === vehicleId)
     const boardStop = boardStopId ? routeStops.find((s) => s.id === boardStopId) : null
@@ -1304,7 +1314,7 @@ export default function FleetBookingsPage() {
             {seating?.isVanKind && (
               <div className="mb-2.5">
                 {isReturn && <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b] mb-1">{t('mv.outboundSeatsHeading')}</p>}
-                <SeatPickerField totalSeats={seating.totalSeats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={seating.isSleeper} />
+                <SeatPickerField totalSeats={seating.totalSeats} takenSeatNumbers={takenSeats} seatsNeeded={seats} selected={selectedSeats} onChange={setSelectedSeats} isSleeper={seating.isSleeper} ladiesSeatNumbers={seating.ladiesSeatNumbers ?? undefined} />
               </div>
             )}
 
@@ -1453,7 +1463,7 @@ export default function FleetBookingsPage() {
                     {seating?.isVanKind && (
                       <>
                         <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b]">{t('mv.returnSeatsHeading')}</p>
-                        <SeatPickerField totalSeats={seating.totalSeats} takenSeatNumbers={returnTakenSeats} seatsNeeded={seats} selected={returnSelectedSeats} onChange={setReturnSelectedSeats} isSleeper={seating.isSleeper} />
+                        <SeatPickerField totalSeats={seating.totalSeats} takenSeatNumbers={returnTakenSeats} seatsNeeded={seats} selected={returnSelectedSeats} onChange={setReturnSelectedSeats} isSleeper={seating.isSleeper} ladiesSeatNumbers={seating.ladiesSeatNumbers ?? undefined} />
                       </>
                     )}
                   </div>

@@ -103,6 +103,12 @@ interface HubItem {
   // 'danger' when unset so a future warningLabel without a tone still
   // reads as urgent rather than invisible.
   warningTone?: 'danger' | 'success'
+  // B5, Dec 27 deep retest: the generic state (just 'ongoing'/'waiting'
+  // for a route booking) can't say "confirmed" vs "payment pending" vs
+  // "boarded" without also changing every other item kind that shares
+  // this same enum. An override replaces just the displayed text, not
+  // the shared state/styling it still drives.
+  statusLabelOverride?: string
 }
 
 // 2026-11-24 — real ask, live: "don't know when these bookings are due
@@ -572,6 +578,20 @@ export function FloatingBookingsHub() {
     // chat" — if the van for one of these routes is actually live right
     // now, jump straight to the live map/chat (RouteGroupPanel) instead
     // of the booking popup.
+    // B4, Dec 27 deep retest: this ticket popup never carried the real
+    // assigned seat numbers, unlike the one shown right after booking
+    // (which still had them in local state) -- same gap, same fix, as
+    // RouteDetailPanel's own ticket views.
+    const seatIds = seatRows.map((b) => b.id)
+    const seatNumberRows = seatIds.length
+      ? ((await supabase.from('ride_booking_seat_numbers').select('ride_booking_id, seat_number').in('ride_booking_id', seatIds)).data as { ride_booking_id: string; seat_number: number }[] | null)
+      : []
+    const seatNumbersByBooking = new Map<string, number[]>()
+    for (const row of seatNumberRows ?? []) {
+      const arr = seatNumbersByBooking.get(row.ride_booking_id) ?? []
+      arr.push(row.seat_number)
+      seatNumbersByBooking.set(row.ride_booking_id, arr)
+    }
     const seatRouteIds = [...new Set(seatRows.map((b) => b.route_id).filter((id): id is string => !!id))]
     type DelayInfo = { delay_minutes: number; note: string | null; auto_detected: boolean; pre_departure: boolean; not_run: boolean; not_run_reason: string | null }
     const [activeRunRouteIds, delayByRoute] = seatRouteIds.length > 0
@@ -654,13 +674,24 @@ export function FloatingBookingsHub() {
       // 948, but a pre-migration row could lack one) falls back to that
       // older popup; an adda booking (no route_id at all) keeps the
       // existing waiting-sheet pattern.
+      // B5, Dec 27 deep retest: most seats confirm instantly
+      // (place_ride_booking accepts pay_at_boarding immediately) --
+      // the generic 'waiting' state/label is simply wrong for that
+      // common case, and gave no distinct wording for a boarded rider
+      // either.
+      const seatStatusLabel = isLive ? undefined
+        : b.boarded_at ? t('dock.seatBoardedLabel')
+        : b.seat_accepted_at ? t('dock.seatConfirmedLabel')
+        : t('dock.seatPaymentPendingLabel')
       out.push({ key: `s-${b.id}`, role: 'rider', emoji: '🚌', label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
+        statusLabelOverride: seatStatusLabel,
         dateLabel: formatSeatDate(b.travel_date, effDepartureTime), warningLabel, warningTone,
         ...(isLive && b.route_id
           ? { routeGroupId: b.route_id }
           : b.route_id && b.ticket_no && r
           ? { ticketInfo: {
               bookingId: b.id, vehicleId: r.vehicle_id, ticketNo: b.ticket_no, routeId: b.route_id,
+              seatNumbers: seatNumbersByBooking.get(b.id) ?? null,
               origin: nm(effOrigin!, effOriginUr), destination: nm(effDestination!, effDestinationUr),
               travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
               paymentConfirmed: !!b.seat_accepted_at, isPerOrder: r.vehicles?.commission_mode === 'per_order',
@@ -773,7 +804,7 @@ export function FloatingBookingsHub() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] leading-none" style={{ color: labelColor(it) }}>
-          {it.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : ''}{it.state === 'ongoing' ? t(it.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${it.state}`)}
+          {it.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : ''}{it.statusLabelOverride ?? (it.state === 'ongoing' ? t(it.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${it.state}`))}
         </span>
         <span className="block font-sans text-[13px] font-semibold text-[#0f172a] truncate leading-tight mt-0.5"><bdi>{it.label}</bdi></span>
         {it.dateLabel && <span className="block font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">{it.dateLabel}</span>}
@@ -813,7 +844,7 @@ export function FloatingBookingsHub() {
           <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[12px]">{primary.emoji}</span>
           <span className="min-w-0 text-start">
             <span className="block font-sans text-[9px] font-bold uppercase tracking-[0.04em] text-white/70 leading-none">
-              {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.state === 'ongoing' ? t(primary.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`))}
+              {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.statusLabelOverride ?? (primary.state === 'ongoing' ? t(primary.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`)))}
             </span>
             <span className="block font-sans text-[11px] font-bold truncate leading-tight mt-0.5">{primary.label}</span>
             {/* Real ask, 2026-11-24: a single-item chip (the common case —

@@ -36,6 +36,15 @@ interface SeatPickerProps {
   takenSeatGenders?: Record<number, string>
   selectedGenders?: Record<number, string>
   onGenderChange?: (seatNumber: number, gender: string) => void
+  // B6, Dec 27 deep retest: owner-marked ladies-only seats (1298/1299) --
+  // shown as a pink outline on a seat that's still free, same pink the
+  // gender tint already uses once it's taken by a woman, so the colour
+  // means the same thing before and after booking.
+  ladiesSeatNumbers?: number[]
+  // Owner-config screens (set_vehicle_ladies_seats) reuse this same grid
+  // to pick seat numbers, not to fill seatsNeeded seats for a trip --
+  // the default "Pick N seat(s)" caption doesn't apply there.
+  hideSeatCountLabel?: boolean
 }
 
 function genderTint(gender: string | undefined) {
@@ -50,13 +59,15 @@ function seatColor(isTaken: boolean, isSelected: boolean) {
   return { fg: '#475569', bg: '#fff', border: '#cbd5e1' }
 }
 
-function SeatButton({ pos, isTaken, isSelected, onTap, gender }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void; gender?: string }) {
+const LADIES_PINK = '#ec4899'
+
+function SeatButton({ pos, isTaken, isSelected, onTap, gender, isLadies }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void; gender?: string; isLadies?: boolean }) {
   const c = seatColor(isTaken, isSelected)
-  const tint = isTaken ? genderTint(gender) : undefined
+  const tint = isTaken ? genderTint(gender) : (isLadies && !isSelected ? LADIES_PINK : undefined)
   return (
     <button type="button" disabled={isTaken} onClick={onTap} aria-label={String(pos.seatNumber)}
       className="relative w-11 h-11 rounded-lg cursor-pointer disabled:cursor-not-allowed flex flex-col items-center justify-center border transition-colors"
-      style={{ background: c.bg, borderColor: tint ?? c.border }}>
+      style={{ background: isLadies && !isTaken && !isSelected ? '#FDF2F8' : c.bg, borderColor: tint ?? c.border }}>
       <Armchair size={20} strokeWidth={2} style={{ color: tint ?? c.fg }} />
       <span className="absolute bottom-0.5 inset-x-0 text-center font-sans text-[8px] font-bold leading-none" style={{ color: c.fg }}>
         {pos.seatNumber}
@@ -65,21 +76,23 @@ function SeatButton({ pos, isTaken, isSelected, onTap, gender }: { pos: SeatPosi
   )
 }
 
-function BerthButton({ pos, isTaken, isSelected, onTap, label }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void; label: string }) {
+function BerthButton({ pos, isTaken, isSelected, onTap, label, isLadies }: { pos: SeatPosition; isTaken: boolean; isSelected: boolean; onTap: () => void; label: string; isLadies?: boolean }) {
   const c = seatColor(isTaken, isSelected)
+  const showLadies = isLadies && !isTaken && !isSelected
   return (
     <button type="button" disabled={isTaken} onClick={onTap} aria-label={String(pos.seatNumber)}
       className="relative w-16 h-7 rounded-md cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1 border transition-colors"
-      style={{ background: c.bg, borderColor: c.border }}>
-      <BedSingle size={14} strokeWidth={2} style={{ color: c.fg }} />
-      <span className="font-sans text-[9px] font-bold leading-none" style={{ color: c.fg }}>{label}{pos.seatNumber}</span>
+      style={{ background: showLadies ? '#FDF2F8' : c.bg, borderColor: showLadies ? LADIES_PINK : c.border }}>
+      <BedSingle size={14} strokeWidth={2} style={{ color: showLadies ? LADIES_PINK : c.fg }} />
+      <span className="font-sans text-[9px] font-bold leading-none" style={{ color: showLadies ? LADIES_PINK : c.fg }}>{label}{pos.seatNumber}</span>
     </button>
   )
 }
 
-export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected, onChange, isSleeper = false, takenSeatGenders, selectedGenders, onGenderChange }: SeatPickerProps) {
+export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected, onChange, isSleeper = false, takenSeatGenders, selectedGenders, onGenderChange, ladiesSeatNumbers, hideSeatCountLabel }: SeatPickerProps) {
   const { t } = useLocale()
   const taken = new Set(takenSeatNumbers)
+  const ladies = new Set(ladiesSeatNumbers ?? [])
   const layout = resolveSeatLayout(totalSeats, isSleeper)
   const { left, right } = rowSpecFor(layout)
   const grid = seatGrid(totalSeats, layout)
@@ -97,7 +110,9 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
 
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="font-sans text-[11.5px] font-bold text-[#64748b]">{t('mv.seatPickerLabel').replace('{n}', String(seatsNeeded))}</p>
+      {!hideSeatCountLabel && (
+        <p className="font-sans text-[11.5px] font-bold text-[#64748b]">{t('mv.seatPickerLabel').replace('{n}', String(seatsNeeded))}</p>
+      )}
 
       {/* Driver cabin, same end of the coach every row below reads from. */}
       <div className="flex items-center gap-1.5 self-end pe-1 opacity-60">
@@ -119,13 +134,13 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
                     const upper = seatAt(row, 'left', slot, 'upper')
                     return (
                       <div key={slot} className="flex flex-col gap-1">
-                        {upper && <BerthButton pos={upper} isTaken={taken.has(upper.seatNumber)} isSelected={selected.includes(upper.seatNumber)} onTap={() => toggle(upper.seatNumber)} label="U" />}
-                        {lower && <BerthButton pos={lower} isTaken={taken.has(lower.seatNumber)} isSelected={selected.includes(lower.seatNumber)} onTap={() => toggle(lower.seatNumber)} label="L" />}
+                        {upper && <BerthButton pos={upper} isTaken={taken.has(upper.seatNumber)} isSelected={selected.includes(upper.seatNumber)} onTap={() => toggle(upper.seatNumber)} label="U" isLadies={ladies.has(upper.seatNumber)} />}
+                        {lower && <BerthButton pos={lower} isTaken={taken.has(lower.seatNumber)} isSelected={selected.includes(lower.seatNumber)} onTap={() => toggle(lower.seatNumber)} label="L" isLadies={ladies.has(lower.seatNumber)} />}
                       </div>
                     )
                   }
                   const s = seatAt(row, 'left', slot)
-                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} /> : <div key={slot} className="w-11 h-11" />
+                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} isLadies={ladies.has(s.seatNumber)} /> : <div key={slot} className="w-11 h-11" />
                 })}
               </div>
               {/* Aisle */}
@@ -137,13 +152,13 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
                     const upper = seatAt(row, 'right', slot, 'upper')
                     return (
                       <div key={slot} className="flex flex-col gap-1">
-                        {upper && <BerthButton pos={upper} isTaken={taken.has(upper.seatNumber)} isSelected={selected.includes(upper.seatNumber)} onTap={() => toggle(upper.seatNumber)} label="U" />}
-                        {lower && <BerthButton pos={lower} isTaken={taken.has(lower.seatNumber)} isSelected={selected.includes(lower.seatNumber)} onTap={() => toggle(lower.seatNumber)} label="L" />}
+                        {upper && <BerthButton pos={upper} isTaken={taken.has(upper.seatNumber)} isSelected={selected.includes(upper.seatNumber)} onTap={() => toggle(upper.seatNumber)} label="U" isLadies={ladies.has(upper.seatNumber)} />}
+                        {lower && <BerthButton pos={lower} isTaken={taken.has(lower.seatNumber)} isSelected={selected.includes(lower.seatNumber)} onTap={() => toggle(lower.seatNumber)} label="L" isLadies={ladies.has(lower.seatNumber)} />}
                       </div>
                     )
                   }
                   const s = seatAt(row, 'right', slot)
-                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} /> : <div key={slot} className="w-11 h-11" />
+                  return s ? <SeatButton key={slot} pos={s} isTaken={taken.has(s.seatNumber)} isSelected={selected.includes(s.seatNumber)} onTap={() => toggle(s.seatNumber)} gender={takenSeatGenders?.[s.seatNumber]} isLadies={ladies.has(s.seatNumber)} /> : <div key={slot} className="w-11 h-11" />
                 })}
               </div>
             </div>
@@ -155,6 +170,9 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: seatColor(false, false).fg }} /> {t('mv.seatFreeLabel')}</span>
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: '#166534' }} /> {t('mv.seatSelectedLabel')}</span>
         <span className="flex items-center gap-1"><Armchair size={13} style={{ color: '#94a3b8' }} /> {t('mv.seatTakenLabel')}</span>
+        {ladies.size > 0 && (
+          <span className="flex items-center gap-1"><Armchair size={13} style={{ color: LADIES_PINK }} /> {t('mv.ladiesSeatLabel')}</span>
+        )}
         {takenSeatGenders && Object.keys(takenSeatGenders).length > 0 && (
           <>
             <span className="flex items-center gap-1"><Armchair size={13} style={{ color: genderTint('male') }} /> {t('mv.genderMale')}</span>
@@ -169,14 +187,19 @@ export function SeatPicker({ totalSeats, takenSeatNumbers, seatsNeeded, selected
         <div className="flex flex-col gap-1.5 pt-1 border-t border-[#e5e2d0]">
           <p className="font-sans text-[10.5px] font-semibold text-[#64748b]">{t('mv.seatGenderPromptLabel')}</p>
           {[...selected].sort((a, b) => a - b).map((sn) => (
-            <div key={sn} className="flex items-center gap-2">
-              <span className="font-sans text-[11.5px] font-bold text-[#475569] w-16">#{sn}</span>
-              <select value={selectedGenders?.[sn] ?? ''} onChange={(e) => onGenderChange(sn, e.target.value)}
-                className="flex-1 border border-[#e5e2d0] rounded-lg px-2 py-1.5 font-sans text-[12px] text-[#334155] bg-white">
-                <option value="">{t('mv.genderPlaceholder')}</option>
-                <option value="male">{t('mv.genderMale')}</option>
-                <option value="female">{t('mv.genderFemale')}</option>
-              </select>
+            <div key={sn} className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span className="font-sans text-[11.5px] font-bold text-[#475569] w-16">#{sn}</span>
+                <select value={selectedGenders?.[sn] ?? ''} onChange={(e) => onGenderChange(sn, e.target.value)}
+                  className="flex-1 border border-[#e5e2d0] rounded-lg px-2 py-1.5 font-sans text-[12px] text-[#334155] bg-white">
+                  <option value="">{t('mv.genderPlaceholder')}</option>
+                  <option value="male">{t('mv.genderMale')}</option>
+                  <option value="female">{t('mv.genderFemale')}</option>
+                </select>
+              </div>
+              {ladies.has(sn) && selectedGenders?.[sn] && selectedGenders[sn] !== 'female' && (
+                <p className="font-sans text-[10.5px] ps-[68px]" style={{ color: LADIES_PINK }}>{t('mv.ladiesSeatWarningNote')}</p>
+              )}
             </div>
           ))}
         </div>

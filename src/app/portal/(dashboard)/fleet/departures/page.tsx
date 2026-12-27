@@ -237,8 +237,13 @@ export default function FleetDeparturesBoardPage() {
                         {d.boarded_count > 0 && <span>{timeLeft != null && timeLeft > 0 ? ' · ' : ''}{t('mv.boardedCountLabel')} <span className="ltr-num" dir="auto">{d.boarded_count}</span></span>}
                       </span>
                       {/* 2.5, Dec 24 review: a not_run departure is over
-                          -- nothing left to sell or board. */}
-                      {d.state !== 'not_run' && (
+                          -- nothing left to sell or board. B1, Dec 27
+                          deep retest: completed_today (both legs done
+                          for the day, or the only leg on a one-way
+                          route) is the same kind of over -- unlike
+                          waiting_at_destination, which still has a
+                          legitimate return leg to sell. */}
+                      {d.state !== 'not_run' && d.state !== 'completed_today' && (
                         <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
                           className="min-h-[44px] flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                           <Ticket size={12} /> {t('mv.sellBoardBtn')}
@@ -291,7 +296,7 @@ export default function FleetDeparturesBoardPage() {
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        {d.state !== 'not_run' && (
+                        {d.state !== 'not_run' && d.state !== 'completed_today' && (
                           <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
                             className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                             <Ticket size={12} /> {t('mv.sellBoardBtn')}

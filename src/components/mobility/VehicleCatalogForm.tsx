@@ -16,6 +16,7 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
+import { SeatPicker } from '@/components/mobility/SeatPicker'
 
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; color: string | null; model: string | null; has_ac: boolean; model_year: number | null
@@ -24,6 +25,7 @@ interface Vehicle {
   shadi_full_day_rate_pkr: number | null; shadi_vehicle_class: string | null
   rental_tier: string | null
   total_seats: number | null; vehicle_categories: { vehicle_kind: string } | null
+  ladies_seat_numbers: number[] | null
 }
 interface Photo { id: string; url: string; is_cover: boolean }
 interface ShadiClass { class_key: string; name_en: string; name_ur: string }
@@ -70,6 +72,8 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
   const [rentalTier, setRentalTier] = useState<string>('')
   const [fareGuides, setFareGuides] = useState<FareGuide[]>([])
   const [saving, setSaving] = useState(false)
+  const [ladiesSeats, setLadiesSeats] = useState<number[]>([])
+  const [savingLadiesSeats, setSavingLadiesSeats] = useState(false)
   const [docs, setDocs] = useState<DocStatus[]>([])
   const [docDraftDate, setDocDraftDate] = useState<Record<string, string>>({})
   const [savingDoc, setSavingDoc] = useState<string | null>(null)
@@ -81,7 +85,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
   useEffect(() => {
     if (!vehicleId) return
     setLoading(true)
-    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind)')
+    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind), ladies_seat_numbers')
       .eq('id', vehicleId).maybeSingle().then(async ({ data }) => {
         setVehicle(data as unknown as Vehicle)
         if (data) {
@@ -90,6 +94,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
           setIsSleeper(data.is_sleeper ?? false)
           setShadiVehicleClass(data.shadi_vehicle_class ?? '')
           setRentalTier(data.rental_tier ?? '')
+          setLadiesSeats((data as unknown as Vehicle).ladies_seat_numbers ?? [])
           await loadPhotos(data.id)
         }
         setLoading(false)
@@ -140,6 +145,18 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('g.saveChanges'))
     setVehicle((v) => v ? { ...v, color: color.trim() || null, model: model.trim() || null, model_year: modelYear, has_ac: hasAc, offers_hourly: offersHourly, offers_shadi: offersShadi, offers_rental: offersRental, is_sleeper: isSleeper, shadi_vehicle_class: shadiVehicleClass || v.shadi_vehicle_class, rental_tier: rentalTier || v.rental_tier } : v)
+  }
+
+  // B6, Dec 27 deep retest: owner-configurable ladies-only seats (1298/1299)
+  // -- a separate RPC and its own save button, same pattern the compliance
+  // documents below already use for an independent piece of state.
+  const saveLadiesSeats = async () => {
+    if (!vehicle) return
+    setSavingLadiesSeats(true)
+    const { error } = await supabase.rpc('set_vehicle_ladies_seats', { p_vehicle_id: vehicle.id, p_seat_numbers: ladiesSeats })
+    setSavingLadiesSeats(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.ladiesSeatsSavedToast'))
   }
 
   const uploadPhoto = async (file: File) => {
@@ -295,6 +312,17 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
             <span className="font-sans text-[13.5px] text-[#1e293b]">{t('mv.isSleeperLabel')}</span>
           </label>
           <p className="font-sans text-[11px] text-[#64748b] mt-1.5">{t('mv.isSleeperHint')}</p>
+        </div>
+      )}
+
+      {vehicle?.vehicle_categories?.vehicle_kind === 'van' && (vehicle.total_seats ?? 0) > 0 && (
+        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
+          <p className="font-sans text-[13.5px] font-bold text-[#1e293b] mb-1">{t('mv.ladiesSeatsOwnerLabel')}</p>
+          <p className="font-sans text-[11px] text-[#64748b] mb-3">{t('mv.ladiesSeatsOwnerHint')}</p>
+          <SeatPicker totalSeats={vehicle.total_seats!} takenSeatNumbers={[]} seatsNeeded={vehicle.total_seats!} selected={ladiesSeats} onChange={setLadiesSeats} isSleeper={isSleeper} hideSeatCountLabel />
+          <button onClick={saveLadiesSeats} disabled={savingLadiesSeats} className="mt-3 w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
+            {savingLadiesSeats ? t('action.saving') : t('action.save')}
+          </button>
         </div>
       )}
 
