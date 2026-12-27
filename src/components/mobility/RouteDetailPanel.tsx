@@ -262,7 +262,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // dimension only tracks payment, not the physical trip), so
     // dropped_off_at is the real "this trip is over" signal.
     const { data } = await supabase.from('ride_bookings').select('id, travel_date, seats, total_amount_pkr, status, board_stop_id, alight_stop_id, seat_accepted_at, boarded_at, ticket_no, direction, announced_proof_url, created_at')
-      .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
+      .eq('route_id', routeId).eq('portal_user_id', user.id).in('status', ['announced', 'confirmed', 'reserved_unpaid']).is('dropped_off_at', null).gte('travel_date', todayStr()).order('travel_date')
     const bookings = (data ?? []) as Omit<MyBooking, 'seatNumbers'>[]
     // B4, Dec 27 deep retest: re-opening a past ticket from this list
     // used to show no seat numbers at all (unlike the popup right after
@@ -544,6 +544,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       // "My Bookings" correctly showed as already confirmed, for the
       // exact same booking.
       paymentConfirmed: bookedData.status === 'confirmed', isPerOrder, passengerName: passengerName.trim() || null,
+      isReservedUnpaid: bookedData.status === 'reserved_unpaid',
       seatType: bookedData.seat_type, paymentHoldExpiresAt: bookedData.payment_hold_expires_at,
       durationMin: route.route_duration_min,
       luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
@@ -899,6 +900,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   {b.seat_accepted_at ? t('mv.seatConfirmedInGroupNote') : (b.announced_proof_url ? t('mv.seatPendingApprovalNote') : t('mv.seatPendingDriverNote'))}
                 </p>
               )}
+              {/* H1: a reserved_unpaid hold was never "sent for
+                  confirmation" at all -- distinct wording from the
+                  announced-pending-driver-confirm case above. */}
+              {b.status === 'reserved_unpaid' && (
+                <p className="font-sans text-[11px] font-bold mt-1 text-amber-700">{t('dock.seatHeldUnpaidLabel')}</p>
+              )}
               {b.ticket_no && (
                 <button onClick={() => {
                   const boardStop = b.board_stop_id ? stops.find((s) => s.id === b.board_stop_id) : null
@@ -922,6 +929,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     travelDate: b.travel_date, departureTime: isReturnLeg ? route.return_departure_time : route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
+                    isReservedUnpaid: b.status === 'reserved_unpaid',
                     createdAt: b.created_at, proofUrl: b.announced_proof_url,
                     durationMin: route.route_duration_min,
                     luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
@@ -1000,7 +1008,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                       ConfirmedHint is written for a DRIVER cancelling
                       someone else's booking -- wrong voice for the rider
                       cancelling their own seat, but reused as-is here. */}
-                  <p className="font-sans text-[11.5px] text-dp-error">{(b.status === 'confirmed' || b.seat_accepted_at) ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')}</p>
+                  <p className="font-sans text-[11.5px] text-dp-error">{(b.status === 'confirmed' || b.seat_accepted_at) ? t('mp.confirmCancelMyConfirmedHint') : b.status === 'reserved_unpaid' ? t('mp.confirmCancelReservedUnpaidHint') : t('mp.confirmCancelAnnouncedHint')}</p>
                   <FarePolicyCard service="seat" routeId={route.id} defaultOpen />
                   <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2} placeholder={t('mp.cancelReasonPrompt')}
                     className="w-full px-2.5 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] bg-white" />

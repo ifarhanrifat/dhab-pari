@@ -20,6 +20,7 @@ import Link from 'next/link'
 import { MapPin, Signpost, CheckCircle2, XCircle, Ban, Clock, Plus, Megaphone, Users, Route as RouteIcon, Pencil, ArrowLeft, Ticket as TicketIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -79,6 +80,10 @@ interface Booking {
   id: string; status: string; total_amount_pkr: number; seats: number; travel_date: string; rejected_reason: string | null; seat_accepted_at: string | null
   passenger_name: string | null; passenger_mobile: string | null
   origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
+  // H1, overnight order Dec 28: needed to compute a reserved_unpaid
+  // hold's "expires <time>" -- mirrors run_unpaid_hold_release_sweep's
+  // own 30-minutes-before-departure cutoff (1291/1305).
+  direction: 'outbound' | 'return'; departure_time: string | null; return_departure_time: string | null
 }
 interface Route {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -1355,7 +1360,18 @@ export default function MyVehicleRoutesPage() {
           </div>} />
         {(() => {
           const todayStr = pktToday()
-          const isActive = (b: Booking) => ['announced', 'confirmed'].includes(b.status) && b.travel_date >= todayStr
+          // H1, overnight order Dec 28: a reserved_unpaid hold
+          // (pay-at-boarding, A1/1287-1291) used to fall straight into
+          // "past" the moment it was placed.
+          const isActive = (b: Booking) => ['announced', 'confirmed', 'reserved_unpaid'].includes(b.status) && b.travel_date >= todayStr
+          const heldUntilLabel = (b: Booking) => {
+            const depTime = b.direction === 'return' ? b.return_departure_time : b.departure_time
+            if (!depTime) return null
+            const [h, m] = depTime.slice(0, 5).split(':').map(Number)
+            const total = (((h * 60 + m - 30) % (24 * 60)) + 24 * 60) % (24 * 60)
+            const hhmm = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+            return isUrdu ? formatUrduTime12(hhmm) : formatTime12(new Date(`2000-01-01T${hhmm}`))
+          }
           const shown = bookings.filter((b) => (bookingsSeg === 'active' ? isActive(b) : !isActive(b)))
           return shown.length === 0 ? (
             <p className="font-sans text-[13px] text-[#94a3b8] text-center py-6">{t('cm.noBookingsYet')}</p>
@@ -1380,6 +1396,11 @@ export default function MyVehicleRoutesPage() {
                   {b.status === 'rejected' && <span className="inline-flex items-center gap-1 text-[#b91c1c] text-[11px] font-bold" title={b.rejected_reason ?? undefined}><XCircle size={11} /> {t('mp.rejectedStatus')}</span>}
                   {b.status === 'cancelled' && <span className="inline-flex items-center gap-1 text-[#64748b] text-[11px] font-bold"><Ban size={11} /> {t('mp.cancelledStatus')}</span>}
                   {b.status === 'announced' && commissionMode !== 'per_order' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={11} /> {t('mp.awaitingStatus')}</span>}
+                  {b.status === 'reserved_unpaid' && (
+                    <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold ltr-num">
+                      <Clock size={11} /> {t('dock.seatHeldUnpaidLabel')}{heldUntilLabel(b) ? ` · ${t('mv.seatHeldUnpaidUntilLabel')} ${heldUntilLabel(b)}` : ''}
+                    </span>
+                  )}
                 </div>
               </div>
               {b.status === 'announced' && !b.seat_accepted_at && (

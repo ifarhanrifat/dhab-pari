@@ -451,7 +451,12 @@ export default function FleetChalanPage() {
         <div className="shrink-0 flex flex-col items-end gap-0.5">
           <p className="font-sans text-[13px] font-bold text-[#166534] ltr-num">₨{fmt(p.amount)}</p>
           <FleetStatusPill tone={p.is_confirmed ? 'green' : 'amber'}>
-            {p.is_confirmed ? t('mv.confirmedLabel') : t('mv.unconfirmedLabel')}
+            {/* H1, overnight order Dec 28: a reserved_unpaid pay-at-
+                boarding hold now reaches this manifest at all (was
+                excluded entirely) -- "Unconfirmed" read as "awaiting
+                driver sign-off," wrong for a hold nobody has even
+                tried to confirm yet. */}
+            {p.is_confirmed ? t('mv.confirmedLabel') : p.status === 'reserved_unpaid' ? t('dock.seatHeldUnpaidLabel') : t('mv.unconfirmedLabel')}
           </FleetStatusPill>
         </div>
       </div>

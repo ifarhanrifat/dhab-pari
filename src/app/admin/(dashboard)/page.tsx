@@ -94,7 +94,12 @@ export default async function AdminDashboardPage() {
     // village's vehicles, not just this admin's own. Scope by tenant_id
     // explicitly, the same fix already applied to every other tile here.
     showDonor && tenantId ? supabase.from('vehicles').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId) : Promise.resolve({ count: 0 }),
-    showDonor ? supabase.from('ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).in('status', ['announced', 'confirmed']) : Promise.resolve({ count: 0 }),
+    // H1, overnight order Dec 28: this is a plain activity count (not a
+    // money figure, unlike transport/page.tsx's own revenue total which
+    // deliberately stays announced/confirmed-only to match the fleet
+    // owner's own collections dashboard) -- a reserved_unpaid hold is a
+    // real booking placed today and belongs in it.
+    showDonor ? supabase.from('ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).in('status', ['announced', 'confirmed', 'reserved_unpaid']) : Promise.resolve({ count: 0 }),
     showDonor ? supabase.from('manual_ride_bookings').select('id', { count: 'exact', head: true }).eq('travel_date', todayStr).eq('status', 'confirmed') : Promise.resolve({ count: 0 }),
     showDonor ? supabase.rpc('admin_routes_not_started_today') : Promise.resolve({ data: [] as unknown[] }),
   ])

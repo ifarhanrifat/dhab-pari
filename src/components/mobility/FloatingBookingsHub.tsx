@@ -329,7 +329,11 @@ export function FloatingBookingsHub() {
       // at destination," was never actually implemented). Added the
       // dropped_off_at filter so the item disappears the moment the
       // trip is actually over, not at midnight.
-      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, seat_accepted_at, boarded_at, dropped_off_at, direction, seat_type, payment_hold_expires_at, announced_proof_url, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed']).is('dropped_off_at', null).gte('travel_date', new Date().toISOString().slice(0, 10)),
+      // H1, overnight order Dec 28: 'reserved_unpaid' (a pay-at-boarding
+      // hold, A1/1287-1291) used to drop off this list entirely the
+      // moment it was placed -- a rider had no way back into a seat
+      // they'd just reserved except the toast shown at booking time.
+      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, status, seat_accepted_at, boarded_at, dropped_off_at, direction, seat_type, payment_hold_expires_at, announced_proof_url, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed', 'reserved_unpaid']).is('dropped_off_at', null).gte('travel_date', new Date().toISOString().slice(0, 10)),
       supabase.from('ride_dispatch_requests').select('id, pickup_label, dropoff_label, fare_pkr, created_at').eq('initiator_portal_user_id', user!.id).eq('status', 'open'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_parcel_deliveries'),
@@ -567,7 +571,7 @@ export function FloatingBookingsHub() {
     }
     const seatRows = (seats.data ?? []) as unknown as {
       id: string; route_id: string | null; seats: number; travel_date: string; total_amount_pkr: number; created_at: string
-      ticket_no: string | null; seat_accepted_at: string | null; boarded_at: string | null; dropped_off_at: string | null
+      ticket_no: string | null; status: 'announced' | 'confirmed' | 'reserved_unpaid'; seat_accepted_at: string | null; boarded_at: string | null; dropped_off_at: string | null
       seat_type: string | null; payment_hold_expires_at: string | null; announced_proof_url: string | null
       direction: 'outbound' | 'return'
       vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string } | null } | null
@@ -682,6 +686,10 @@ export function FloatingBookingsHub() {
       const seatStatusLabel = isLive ? undefined
         : b.boarded_at ? t('dock.seatBoardedLabel')
         : b.seat_accepted_at ? t('dock.seatConfirmedLabel')
+        // H1: a reserved_unpaid hold was never "sent for confirmation"
+        // (seatPaymentPendingLabel's own wording) -- it's a cash-at-
+        // boarding hold with its own auto-release clock.
+        : b.status === 'reserved_unpaid' ? t('dock.seatHeldUnpaidLabel')
         : t('dock.seatPaymentPendingLabel')
       out.push({ key: `s-${b.id}`, role: 'rider', emoji: '🚌', label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
         statusLabelOverride: seatStatusLabel,
@@ -695,6 +703,7 @@ export function FloatingBookingsHub() {
               origin: nm(effOrigin!, effOriginUr), destination: nm(effDestination!, effDestinationUr),
               travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
               paymentConfirmed: !!b.seat_accepted_at, isPerOrder: r.vehicles?.commission_mode === 'per_order',
+              isReservedUnpaid: b.status === 'reserved_unpaid',
               // 2026-11-26 (968): the ticket used to render identically
               // whether a trip was untouched, boarded, completed, or
               // delayed/never-departed — this is the one place that

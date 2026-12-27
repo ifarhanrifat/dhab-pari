@@ -293,7 +293,11 @@ export default function BusesPage() {
     const dates = tripType === 'roundtrip' && returnDate ? [departDate, returnDate] : [departDate]
     supabase.from('ride_bookings')
       .select('travel_date, direction, total_amount_pkr, vehicle_routes(origin, destination)')
-      .eq('portal_user_id', user.id).in('travel_date', dates).in('status', ['announced', 'confirmed'])
+      // H1, overnight order Dec 28: a pay-at-boarding hold
+      // (reserved_unpaid) is a real seat on that leg too -- excluding it
+      // let a rider get re-prompted to "book your departure first" even
+      // though they already held a seat on it.
+      .eq('portal_user_id', user.id).in('travel_date', dates).in('status', ['announced', 'confirmed', 'reserved_unpaid'])
       .then(({ data }) => {
         const rows = (data ?? []) as unknown as { travel_date: string; direction: string; total_amount_pkr: number; vehicle_routes: { origin: string; destination: string } | null }[]
         const legRows = (fromKey: string, toKey: string, date: string) => rows.filter((row) =>

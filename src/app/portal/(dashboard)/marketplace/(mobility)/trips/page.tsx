@@ -229,11 +229,14 @@ export default function TripsPage() {
         // never got the chance to, since no ticket object was ever built
         // for it). Included now; boardedAt/droppedOffAt passed through so
         // that banner logic actually has the data it needs.
-        ticket: (!isLive && vr && b.ticket_no && (b.dropped_off_at || ['announced', 'confirmed'].includes(b.status))) ? {
+        // H1, overnight order Dec 28: 'reserved_unpaid' (pay-at-boarding
+        // hold) used to never qualify for a ticket here at all.
+        ticket: (!isLive && vr && b.ticket_no && (b.dropped_off_at || ['announced', 'confirmed', 'reserved_unpaid'].includes(b.status))) ? {
           bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no, routeId: b.route_id,
           origin: isUrdu && effOriginUr ? effOriginUr : effOrigin!, destination: isUrdu && effDestinationUr ? effDestinationUr : effDestination!,
           travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
           paymentConfirmed: !!b.seat_accepted_at, isPerOrder: vr.vehicles?.commission_mode === 'per_order',
+          isReservedUnpaid: b.status === 'reserved_unpaid',
           boardedAt: b.boarded_at, droppedOffAt: b.dropped_off_at,
           delayMinutes: delay?.delay_minutes ?? null, delayNote: delay?.delay_note ?? null, delayAutoDetected: delay?.auto_detected ?? false,
           seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,

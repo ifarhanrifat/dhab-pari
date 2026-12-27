@@ -119,6 +119,15 @@ export interface RideTicketInfo {
   // once sent (payInfo's own countdown takes over at that point).
   createdAt?: string | null
   proofUrl?: string | null
+  // H1, overnight order Dec 28: a pay-at-boarding seat (A1/1287-1291)
+  // starts as ride_bookings.status='reserved_unpaid' -- paymentConfirmed
+  // is already false for it (same as an ordinary unconfirmed cash
+  // booking), but the two need different copy: this one was never
+  // "sent to the driver to confirm" at all, it's a hold that
+  // auto-releases 30 minutes before departure unless staff mark the
+  // cash collected (mark_fare_collected_at_boarding) or the rider pays
+  // online first.
+  isReservedUnpaid?: boolean
 }
 
 interface CompanyCounter { id?: string; city: string; city_ur: string | null; name: string; name_ur: string | null; address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null }
@@ -331,6 +340,10 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     : t('mv.busDepartsMessageNoTime').replace('{destination}', info.destination).replace('{date}', info.travelDate)
   const arrival = info.departureTime && info.durationMin != null ? arrivalFromDeparture(info.departureTime, info.durationMin, isUrdu) : null
   const reportBy = info.departureTime && info.reportingMinutes != null ? reportByFromDeparture(info.departureTime, info.reportingMinutes, isUrdu) : null
+  // H1: mirrors run_unpaid_hold_release_sweep's own 30-minute cutoff
+  // (1291/1305) -- that sweep has no stored expiry column to read, it's
+  // always departure minus 30 minutes, computed the same way here.
+  const heldUntilTime12 = info.isReservedUnpaid && info.departureTime ? reportByFromDeparture(info.departureTime, 30, isUrdu) : null
 
   return (
     <>
@@ -384,6 +397,14 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             {!info.paymentConfirmed && seatHoldCountdown && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
                 ⏳ {t('mv.paymentHoldCountdownLabel')}: {seatHoldCountdown}
+              </p>
+            )}
+            {/* H1: the pay-at-boarding hold's own "held until" line --
+                no refresh-free countdown needed here, the clock time
+                itself doesn't move. */}
+            {info.isReservedUnpaid && heldUntilTime12 && (
+              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
+                ⏳ {t('mv.seatHeldUnpaidUntilLabel')}: <span className="ltr-num">{heldUntilTime12}</span>
               </p>
             )}
           </div>
@@ -498,7 +519,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                   -- the real key is mv.youAreOnboardNote (note the
                   casing), so a boarded rider's badge fell through to a
                   missing-key fallback instead of this status. */}
-              {info.boardedAt ? t('mv.youAreOnboardNote') : info.paymentConfirmed ? t('mv.seatConfirmedInGroupNote') : submitted ? t('rw.paymentProofSentHint') : t('mv.seatPendingDriverNote')}
+              {info.boardedAt ? t('mv.youAreOnboardNote') : info.paymentConfirmed ? t('mv.seatConfirmedInGroupNote') : info.isReservedUnpaid ? t('mv.seatHeldUnpaidPillNote') : submitted ? t('rw.paymentProofSentHint') : t('mv.seatPendingDriverNote')}
             </FleetStatusPill>
           )}
 
@@ -533,7 +554,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           </div>
 
-          {!info.paymentConfirmed && !submitted && !info.boardedAt && !info.droppedOffAt && (
+          {info.isReservedUnpaid && !info.boardedAt && !info.droppedOffAt && (
+            <div className="rounded-2xl bg-[#FFFBEB] border border-[#fde68a] p-3.5">
+              <p className="font-sans text-[12px] text-[#92400e]">{t('mv.seatHeldUnpaidPayAtBoardingNote')}</p>
+            </div>
+          )}
+
+          {!info.isReservedUnpaid && !info.paymentConfirmed && !submitted && !info.boardedAt && !info.droppedOffAt && (
             <div className="rounded-2xl bg-[#FFFBEB] border border-[#fde68a] p-3.5 flex flex-col gap-2.5">
               <p className="font-sans text-[12px] text-[#92400e]">{t('mv.seatNeedsDriverConfirmNote')}</p>
               {info.isPerOrder ? (
@@ -602,7 +629,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
           {showCancelForm && (
             <div className="bg-red-50 border border-[#fecaca] rounded-xl p-3 flex flex-col gap-2.5">
               <p className="font-sans text-[12.5px] font-bold text-[#991b1b]">{t('mp.cancelBookingBtn')}</p>
-              <p className="font-sans text-[11.5px] text-[#991b1b]">{info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : t('mp.confirmCancelAnnouncedHint')}</p>
+              <p className="font-sans text-[11.5px] text-[#991b1b]">{info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : info.isReservedUnpaid ? t('mp.confirmCancelReservedUnpaidHint') : t('mp.confirmCancelAnnouncedHint')}</p>
               {info.routeId && <FarePolicyCard service="seat" routeId={info.routeId} defaultOpen />}
               <div>
                 <label className="block font-sans text-[11px] font-semibold text-[#991b1b] mb-1">{t('mp.cancelReasonPrompt')}</label>
