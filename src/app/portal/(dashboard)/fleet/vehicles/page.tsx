@@ -210,11 +210,20 @@ export default function FleetVehiclesPage() {
   const canAdminister = isOwner || staffRole === 'fleet_manager'
 
   const q = searchQuery.trim().toLowerCase()
+  // G8, Dec 27 fix order: this filtered (and the dropdown below
+  // listed) vehicle_kind -- a broad backend grouping shared by every
+  // van, hiace, coaster AND bus alike (all booked with seat numbers
+  // the same way), never meant as a user-facing "what kind of vehicle
+  // is this" label. A 32-seat bus sorted into the same bucket as a
+  // 7-seat van and showed its raw, untranslated value ("van") in the
+  // filter. category_name is what the vehicle's own card already
+  // correctly shows (line ~280) -- filtering by that instead gives
+  // each category its own real, specific option.
   const filteredVehicles = vehicles.filter((v) =>
-    (!kindFilter || v.vehicle_kind === kindFilter) &&
+    (!kindFilter || (v.category_name ?? v.vehicle_type) === kindFilter) &&
     (!q || (v.vehicle_number ?? '').toLowerCase().includes(q) || v.owner_name.toLowerCase().includes(q) || (v.category_name ?? v.vehicle_type).toLowerCase().includes(q))
   )
-  const vehicleKinds = Array.from(new Set(vehicles.map((v) => v.vehicle_kind).filter((k): k is string => !!k)))
+  const vehicleKinds = Array.from(new Set(vehicles.map((v) => v.category_name ?? v.vehicle_type).filter((k): k is string => !!k)))
 
   return (
     <div className="flex flex-col gap-3">

@@ -197,6 +197,10 @@ export default async function AdminDashboardPage() {
   // (trg_donor_ledger), so counting it here disagreed with the ledger-
   // derived Cash in Hand shown right next to it on this same page.
   const donationsAnnounced = (donorsData ?? []).length
+  // G9, Dec 27 fix order: this tile showed only a bare pledge count,
+  // with no sense of how much had actually been pledged -- the
+  // amount pledged (verified or not) alongside the count it already had.
+  const donationsAnnouncedAmount = (donorsData ?? []).reduce((s, d) => s + Number(d.amount_pkr), 0)
   const donationsReceived = (donorsData ?? []).filter((d) => d.is_verified).reduce((s, d) => s + Number(d.amount_pkr), 0)
   // A donation posts to the donor's own account (type='donor'), never to
   // an 'income'-type account (see the Reports page's income_expense tab),
@@ -321,10 +325,10 @@ export default async function AdminDashboardPage() {
             <StatCard href="/admin/accounts/by-type?system=donors_projects&type=bank" icon={<Landmark size={19} />} color="blue" label={<T k="dash.cashInBank" fallback="Cash in Bank" />} value={`${fmt(donorStats.bank)}`} />
             <StatCard href="/admin/donors" icon={<Heart size={19} />} color="pink" label={<T k="dash.totalDonors" fallback="Total Donors" />} value={donorPartyCount.toLocaleString()} />
             <StatCard href="/admin/accounts/by-type?system=donors_projects&type=liability" icon={<ScrollText size={19} />} color="rose" label={<T k="dash.totalPayable" fallback="Total Payable" />} value={`${fmt(donorStats.liability)}`} />
-            <StatCard href="/admin/donors" icon={<Megaphone size={19} />} color="amber" label={<T k="dash.donationsAnnounced" fallback="Donations Announced" />} value={donationsAnnounced.toLocaleString()} />
+            <StatCard href="/admin/donors" icon={<Megaphone size={19} />} color="amber" label={<T k="dash.donationsAnnounced" fallback="Donations Announced" />} value={`${fmt(donationsAnnouncedAmount)} (${donationsAnnounced.toLocaleString()})`} />
             <StatCard href="/admin/donors" icon={<PiggyBank size={19} />} color="emerald" label={<T k="dash.donationsReceived" fallback="Donations Received" />} value={`${fmt(donationsReceived)}`} />
             <StatCard href="/admin/accounts/by-type?system=donors_projects&type=expense" icon={<TrendingDown size={19} />} color="red" label={<T k="dash.totalExpenses" fallback="Total Expenses" />} value={`${fmt(donorStats.expense)}`} />
-            <StatCard href="/admin/reports?report=income_expense&system=donors_projects" icon={donorStats.netProfit >= 0 ? <TrendingUp size={19} /> : <TrendingDown size={19} />} color={donorStats.netProfit >= 0 ? 'emerald' : 'red'} label={<T k="dash.netProfit" fallback="Net Profit" />} value={`${fmt(donorStats.netProfit)}`} />
+            <StatCard href="/admin/reports?report=income_expense&system=donors_projects" icon={donorStats.netProfit >= 0 ? <TrendingUp size={19} /> : <TrendingDown size={19} />} color={donorStats.netProfit >= 0 ? 'emerald' : 'red'} label={<T k="dash.remainingFund" fallback="Remaining Fund" />} value={`${fmt(donorStats.netProfit)}`} />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div className="lg:col-span-2 bg-white rounded-lg border border-dp-outline-variant p-5">

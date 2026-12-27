@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Phone, Building2, Star, Trash2, AlertTriangle } from 'lucide-react'
+import { ChevronLeft, Phone, Building2, Star, Trash2, AlertTriangle, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -42,6 +42,16 @@ export default function FleetCompanyProfilePage() {
   const [newLabel, setNewLabel] = useState('')
   const [newPhone, setNewPhone] = useState('')
   const [addingNumber, setAddingNumber] = useState(false)
+  // G7, Dec 27 fix order: a backfilled/unconfirmed number had no way
+  // to actually become confirmed -- update_fleet_help_number already
+  // sets confirmed = true on save (migration 1200), but nothing in
+  // this page ever called it; the only "fix" an owner could find was
+  // deleting the row and re-adding it from scratch. A real edit
+  // flow for an existing row, not just add/delete.
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editLabel, setEditLabel] = useState('')
+  const [editPhone, setEditPhone] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -97,6 +107,20 @@ export default function FleetCompanyProfilePage() {
     load()
   }
 
+  const openEditNumber = (h: HelpNumber) => {
+    setEditingId(h.id); setEditLabel(h.label); setEditPhone(h.phone)
+  }
+
+  const saveEditNumber = async () => {
+    if (!editingId || !editLabel.trim() || !editPhone.trim()) return
+    setSavingEdit(true)
+    const { error } = await supabase.rpc('update_fleet_help_number', { p_id: editingId, p_label: editLabel, p_phone: editPhone })
+    setSavingEdit(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.helpNumberUpdatedToast'))
+    setEditingId(null); load()
+  }
+
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId || !profile) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
 
@@ -149,10 +173,31 @@ export default function FleetCompanyProfilePage() {
             <p className="font-sans text-[12px] text-[#94a3b8] text-center py-3">{t('mv.noHelpNumbersYetHint')}</p>
           ) : (
             <div className="flex flex-col divide-y divide-[#f1f5f9]">
-              {profile.help_numbers.map((h) => (
+              {profile.help_numbers.map((h) => editingId === h.id ? (
+                <div key={h.id} className="flex flex-col gap-2 py-2">
+                  <input value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder={t('mv.helpNumberLabelPlaceholder')} className="input-field text-[13px]" />
+                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder={t('mv.helpNumberPhonePlaceholder')} className="input-field text-[13px] ltr-num" />
+                  <div className="flex gap-2">
+                    <button onClick={saveEditNumber} disabled={savingEdit} className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                      {savingEdit ? t('action.saving') : t('action.save')}
+                    </button>
+                    <button onClick={() => setEditingId(null)} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>
+                  </div>
+                </div>
+              ) : (
                 <div key={h.id} className="flex items-center justify-between gap-2 py-2">
                   <div className="min-w-0">
-                    <p className="font-sans text-[13px] font-semibold text-[#1e293b] truncate">{h.label}</p>
+                    {/* G10, Dec 27 fix order: a backfilled row's label
+                        is a raw English literal ('bookings') stored
+                        at insert time (migration 1198) -- translate it
+                        for display when it matches one of the known
+                        presets this page itself offers when adding a
+                        number; a genuinely custom label (anything the
+                        owner typed by hand) still shows as-is. */}
+                    <p className="font-sans text-[13px] font-semibold text-[#1e293b] truncate">
+                      {(['bookings', 'complaints', 'whatsapp'] as const).includes(h.label as 'bookings' | 'complaints' | 'whatsapp')
+                        ? t(`mv.helpNumberLabelPreset.${h.label}`) : h.label}
+                    </p>
                     <p className="font-sans text-[12px] text-[#64748b] ltr-num">{h.phone}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -162,6 +207,9 @@ export default function FleetCompanyProfilePage() {
                     ) : isOwner ? (
                       <button onClick={() => setMain(h.id)} className="font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.setMainBtn')}</button>
                     ) : null}
+                    {isOwner && (
+                      <button onClick={() => openEditNumber(h)} aria-label={t('action.edit')} className="text-[#166534] cursor-pointer"><Pencil size={13} /></button>
+                    )}
                     {isOwner && (
                       <button onClick={() => deleteNumber(h.id)} aria-label={t('action.remove')} className="text-[#dc2626] cursor-pointer"><Trash2 size={14} /></button>
                     )}
