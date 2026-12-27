@@ -523,7 +523,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.ticketHeading': 'Your ticket', 'mv.ticketPresentHint': 'Show this ticket number or QR code at boarding.',
     'mv.qrPendingConfirmHint': 'QR appears once your seat is confirmed',
     'mv.ticketNoLabel': 'Ticket #', 'mv.pendingReturnLegBadge': 'Return leg',
-    'mv.fromToLabel': 'From → To', 'mv.viewTicketBtn': 'View ticket',
+    'mv.fromToLabel': 'From → To', 'mv.viewTicketBtn': 'View ticket', 'mv.helpNumberLabel': 'Help',
     'mv.busDepartsMessage': 'Your bus departs for {destination} on {date} at {time}.', 'mv.busDepartsMessageNoTime': 'Your bus departs for {destination} on {date}.',
     'mv.youAreOnboardNote': "You're on board", 'mv.requestAlightHereBtn': 'Request to get off here',
     'mv.alightRequestPendingNote': "Request sent — the driver will drop you off here when they arrive.",
@@ -708,7 +708,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.paymentCash': 'Cash', 'mv.recordBookingBtn': 'Record booking', 'mv.newBookingFab': 'New booking', 'mv.counterTodaysBookingsHeading': "Today's bookings",
     'mv.noBookingsTodayHint': 'No bookings recorded today.', 'mv.seatsSuffix': 'seat(s)', 'mv.seatsBookedShort': 'booked',
     'mv.travelDateLabel': 'Travel date', 'mv.findBookingHeading': 'Find a booking', 'mv.searchBtn': 'Search', 'mv.scanTicketQrBtn': "Scan a ticket's QR code",
-    'mv.luggageLabel': 'Luggage', 'mv.reportByLabel': 'Report by', 'mv.cnicRequiredNote': 'Bring your CNIC/ID for boarding.', 'mv.boardingPhoneLabel': 'Terminal phone',
+    'mv.luggageLabel': 'Luggage', 'mv.reportByLabel': 'Report by', 'mv.cnicRequiredNote': 'Bring your CNIC/ID for boarding.', 'mv.boardingPhoneLabel': 'Terminal phone', 'mv.dropoffPhoneLabel': 'Drop-off terminal phone',
     'mv.boardingRulesLabel': 'Boarding rules', 'mv.luggageAllowancePlaceholder': 'Luggage allowance, e.g. "1 bag + 1 hand carry"', 'mv.reportingMinutesPlaceholder': 'Report this many minutes early', 'mv.cnicRequiredLabel': 'CNIC/ID required',
     'mv.pickTravelDateHeading': 'Pick a travel date', 'mv.calendarNotRunningLabel': '—', 'mv.calendarFullLabel': 'Full',
     'mv.calendarAvailableLegend': 'Seats available', 'mv.calendarLowSeatsLegend': 'Few seats left', 'mv.calendarUnavailableLegend': 'Full / not running',
@@ -3584,6 +3584,13 @@ export const messages: Record<Locale, Record<string, string>> = {
     'cm.noBookingsYet': 'No bookings yet.',
     'cm.notBookableExplain': "This seller's wallet balance is too low right now — they're temporarily not taking new orders. Contact them directly, or try again later.",
     'cm.payDirectlyNote': "You'll pay the seller directly when you receive your order/ride — this isn't paid through the portal.",
+    // H7, overnight order Dec 28: cm.payDirectlyNote's "seller"/"order"
+    // wording is shop-specific; four ride-booking call sites (seat
+    // booking, monthly-seat application, own-return-leg, the ticket
+    // itself) were borrowing it for pay-at-boarding rides, which reads
+    // wrong for a bus seat. This is the same note for a per-order
+    // (pay-at-boarding) vehicle's rides specifically.
+    'mv.payDriverDirectlyNote': "You'll pay the driver directly when you board — this isn't paid through the portal.",
     'cm.orderPlacedDirectToast': 'Placed — pay the seller directly when you receive it.',
     'cm.browseByDept': 'Browse by department', 'cm.deptFood': 'Food & Groceries', 'cm.deptHousehold': 'Household & Personal', 'cm.deptOther': 'Other',
     'cm.deptBabyKids': 'Baby & Kids', 'cm.deptHealth': 'Health & Pharmacy', 'cm.deptElectronics': 'Electronics & Hardware',
@@ -7382,7 +7389,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.ticketHeading': 'آپ کی ٹکٹ', 'mv.ticketPresentHint': 'سوار ہوتے وقت یہ ٹکٹ نمبر یا QR کوڈ دکھائیں۔',
     'mv.qrPendingConfirmHint': 'نشست تصدیق ہونے پر QR ظاہر ہوگا',
     'mv.ticketNoLabel': 'ٹکٹ نمبر', 'mv.pendingReturnLegBadge': 'واپسی کی سیٹ',
-    'mv.fromToLabel': 'سے → تک', 'mv.viewTicketBtn': 'ٹکٹ دیکھیں',
+    'mv.fromToLabel': 'سے → تک', 'mv.viewTicketBtn': 'ٹکٹ دیکھیں', 'mv.helpNumberLabel': 'مدد',
     'mv.busDepartsMessage': 'آپ کی بس {destination} کے لیے {date} کو {time} پر روانہ ہوگی۔', 'mv.busDepartsMessageNoTime': 'آپ کی بس {destination} کے لیے {date} کو روانہ ہوگی۔',
     'mv.youAreOnboardNote': 'آپ سوار ہیں', 'mv.requestAlightHereBtn': 'یہاں اترنے کی درخواست کریں',
     'mv.alightRequestPendingNote': 'درخواست بھیج دی گئی — ڈرائیور پہنچنے پر آپ کو یہاں اتار دے گا۔',
@@ -7564,7 +7571,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.paymentCash': 'نقد', 'mv.recordBookingBtn': 'بکنگ درج کریں', 'mv.newBookingFab': 'نئی بکنگ', 'mv.counterTodaysBookingsHeading': 'آج کی بکنگز',
     'mv.noBookingsTodayHint': 'آج کوئی بکنگ درج نہیں ہوئی۔', 'mv.seatsSuffix': 'نشست(یں)', 'mv.seatsBookedShort': 'بک',
     'mv.travelDateLabel': 'سفر کی تاریخ', 'mv.findBookingHeading': 'بکنگ تلاش کریں', 'mv.searchBtn': 'تلاش کریں', 'mv.scanTicketQrBtn': 'ٹکٹ کا QR کوڈ اسکین کریں',
-    'mv.luggageLabel': 'سامان', 'mv.reportByLabel': 'اس وقت تک پہنچیں', 'mv.cnicRequiredNote': 'سوار ہونے کے لیے اپنا شناختی کارڈ ساتھ لائیں۔', 'mv.boardingPhoneLabel': 'ٹرمینل فون',
+    'mv.luggageLabel': 'سامان', 'mv.reportByLabel': 'اس وقت تک پہنچیں', 'mv.cnicRequiredNote': 'سوار ہونے کے لیے اپنا شناختی کارڈ ساتھ لائیں۔', 'mv.boardingPhoneLabel': 'ٹرمینل فون', 'mv.dropoffPhoneLabel': 'اترنے کے ٹرمینل کا فون',
     'mv.boardingRulesLabel': 'سوار ہونے کے اصول', 'mv.luggageAllowancePlaceholder': 'سامان کی اجازت، مثلاً "1 بیگ + 1 ہینڈ کیری"', 'mv.reportingMinutesPlaceholder': 'اتنے منٹ پہلے پہنچیں', 'mv.cnicRequiredLabel': 'شناختی کارڈ لازمی',
     'mv.pickTravelDateHeading': 'سفر کی تاریخ منتخب کریں', 'mv.calendarNotRunningLabel': '—', 'mv.calendarFullLabel': 'مکمل',
     'mv.calendarAvailableLegend': 'نشستیں دستیاب', 'mv.calendarLowSeatsLegend': 'چند نشستیں باقی', 'mv.calendarUnavailableLegend': 'مکمل / نہیں چلتی',
@@ -10435,6 +10442,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'cm.noBookingsYet': 'ابھی تک کوئی بکنگ نہیں۔',
     'cm.notBookableExplain': 'اس فروخت کنندہ کا بیلنس اس وقت کم ہے — وہ عارضی طور پر نئے آرڈر نہیں لے رہے۔ براہ راست رابطہ کریں یا بعد میں دوبارہ کوشش کریں۔',
     'cm.payDirectlyNote': 'آپ اپنا آرڈر/سفر ملنے پر فروخت کنندہ کو براہ راست ادائیگی کریں گے — یہ پورٹل کے ذریعے ادا نہیں ہوتی۔',
+    'mv.payDriverDirectlyNote': 'آپ سوار ہوتے وقت ڈرائیور کو براہ راست ادائیگی کریں گے — یہ پورٹل کے ذریعے ادا نہیں ہوتی۔',
     'cm.orderPlacedDirectToast': 'درج ہو گیا — ملنے پر فروخت کنندہ کو براہ راست ادائیگی کریں۔',
     'cm.browseByDept': 'شعبہ کے مطابق دیکھیں', 'cm.deptFood': 'کھانے پینے کی اشیاء', 'cm.deptHousehold': 'گھریلو اور ذاتی اشیاء', 'cm.deptOther': 'دیگر',
     'cm.deptBabyKids': 'بچوں کی اشیاء', 'cm.deptHealth': 'صحت و ادویات', 'cm.deptElectronics': 'برقی اور ہارڈویئر اشیاء',

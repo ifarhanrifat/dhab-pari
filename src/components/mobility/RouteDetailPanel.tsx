@@ -512,6 +512,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // "My Bookings" card below (seatPendingDriverNote / seatConfirmed-
     // InGroupNote), exactly as before.
     const boardStop = boardStopId ? stops.find((s) => s.id === boardStopId) : null
+    const alightStop = alightStopId ? stops.find((s) => s.id === alightStopId) : null
     const bookedData = placed as { booking_id: string; ticket_no: string; status: string; seat_type: string | null; payment_hold_expires_at: string | null; ladies_seat_warning_seats?: number[] }
     // L6, Dec 27 fix order: this toast used to always say "the driver
     // will confirm once your payment is checked" even though this call
@@ -536,6 +537,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       destination: isUrdu && route.destination_ur ? route.destination_ur : route.destination,
       travelDate, departureTime: route.departure_time, seats, seatNumbers: isSeatNumbered ? selectedSeats : null, amountPkr: total,
       boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
+      alightLabel: alightStop ? (isUrdu && alightStop.label_ur ? alightStop.label_ur : alightStop.label) : null,
+      vehicleNumber: vehicle?.vehicle_number ?? null,
       // 2.1, Dec 24 review: this used to be hardcoded false regardless
       // of the booking's real outcome -- submit() always books
       // pay_at_boarding, which place_ride_booking confirms immediately
@@ -909,6 +912,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
               {b.ticket_no && (
                 <button onClick={() => {
                   const boardStop = b.board_stop_id ? stops.find((s) => s.id === b.board_stop_id) : null
+                  const alightStop = b.alight_stop_id ? stops.find((s) => s.id === b.alight_stop_id) : null
                   // Real bug found live, 2026-12-05: same direction-
                   // reversal bug already fixed on the floating button
                   // (2026-11-27) and the Trips page (today) — a 'return'
@@ -928,6 +932,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                       : (isReturnLeg ? route.origin : route.destination),
                     travelDate: b.travel_date, departureTime: isReturnLeg ? route.return_departure_time : route.departure_time, seats: b.seats, amountPkr: b.total_amount_pkr,
                     boardLabel: boardStop ? (isUrdu && boardStop.label_ur ? boardStop.label_ur : boardStop.label) : null,
+                    alightLabel: alightStop ? (isUrdu && alightStop.label_ur ? alightStop.label_ur : alightStop.label) : null,
+                    vehicleNumber: vehicle?.vehicle_number ?? null,
                     paymentConfirmed: !!b.seat_accepted_at, isPerOrder,
                     isReservedUnpaid: b.status === 'reserved_unpaid',
                     createdAt: b.created_at, proofUrl: b.announced_proof_url,
@@ -1132,7 +1138,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 </>
               )}
               {depositPreview && depositPreview.deposit_pkr > 0 && isPerOrder && (
-                <p className="font-sans text-[12.5px] text-dp-on-surface-variant bg-dp-secondary-container/40 rounded-lg px-3 py-2.5">{t('cm.payDirectlyNote')}</p>
+                <p className="font-sans text-[12.5px] text-dp-on-surface-variant bg-dp-secondary-container/40 rounded-lg px-3 py-2.5">{t('mv.payDriverDirectlyNote')}</p>
               )}
               <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">{t('mv.willNeedDriverConfirmNote')}</p>
               <button onClick={applyForSeat} disabled={applying || !selectedBoardStopId || (isSeatNumbered && !selectedMonthlySeat) || (!isPerOrder && (depositPreview?.deposit_pkr ?? 0) > 0 && !applyProofPath)} className="w-full bg-dp-secondary text-white rounded-lg py-2.5 font-sans font-semibold active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
@@ -1358,7 +1364,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 </div>
 
                 {isPerOrder ? (
-                  <p className="font-sans text-[12.5px] text-dp-on-surface-variant bg-dp-secondary-container/40 rounded-lg px-3 py-2.5 mt-4">{t('cm.payDirectlyNote')}</p>
+                  <p className="font-sans text-[12.5px] text-dp-on-surface-variant bg-dp-secondary-container/40 rounded-lg px-3 py-2.5 mt-4">{t('mv.payDriverDirectlyNote')}</p>
                 ) : (
                   /* Real fix, 2026-11-12: booking and paying are now two
                      separate steps — the payment method + receipt upload
@@ -1377,7 +1383,14 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   <p className="font-sans text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-4">{t('mv.willNeedDriverConfirmNote')}</p>
                 )}
                 <div className="mt-3"><FarePolicyCard service="seat" routeId={route.id} defaultOpen={false} /></div>
-                <button onClick={submit} disabled={submitting || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                {/* H7, overnight order Dec 28: "Full route" (board stop
+                    left unset) on a stop_pair/terminal_zone route never
+                    gets a stopPairQuote at all -- the old disabled check
+                    only looked for a MISSING quote once alightStopId was
+                    set, so total silently sat at ₨0 while Book stayed
+                    enabled. total<=0 is the one check that actually
+                    guarantees a real fare was found, for every fare mode. */}
+                <button onClick={submit} disabled={submitting || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
               </>

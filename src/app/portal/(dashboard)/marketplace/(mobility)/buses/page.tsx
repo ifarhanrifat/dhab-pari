@@ -1063,7 +1063,11 @@ export default function BusesPage() {
       )}
       {openRouteId && (
         <RouteBookingSheet routeId={openRouteId} onClose={() => setOpenRouteId(null)}
-          initialDate={bookingLegTab === 'return' ? returnDate : bookingLegTab === 'departure' ? departDate : undefined}
+          // H7, overnight order Dec 28: a plain one-way tap (bookingLegTab
+          // stays null, not 'departure') fell through this ternary to
+          // undefined, silently discarding the date the rider actually
+          // searched for and reopening the date box empty.
+          initialDate={bookingLegTab === 'return' ? returnDate : departDate}
           initialSeats={bookingLegTab ? seatsWanted : undefined}
           onBooked={handleLegBooked}
           compact={!!bookingLegTab}

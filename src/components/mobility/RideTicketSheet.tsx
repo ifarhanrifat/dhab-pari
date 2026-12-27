@@ -49,6 +49,16 @@ export interface RideTicketInfo {
   seatNumbers?: number[] | null
   amountPkr: number
   boardLabel?: string | null
+  // H7, overnight order Dec 28: the "From → To" line always showed the
+  // route's own destination even when the rider picked a shorter
+  // alight stop -- alightLabel mirrors boardLabel's own optional-field
+  // convention (only populated where the caller already has the stop
+  // list on hand). The ticket's company name/help number were already
+  // covered by this sheet's own payInfo strip below; vehicleNumber
+  // (the bus's own number) was the one genuinely missing piece, folded
+  // into that same strip rather than a second, separate line.
+  vehicleNumber?: string | null
+  alightLabel?: string | null
   // Only populated on the ticket shown right after booking (this
   // sheet's other two callers, trips/page.tsx and FloatingBookingsHub,
   // don't select passenger_name/mobile from their own list queries
@@ -149,7 +159,12 @@ function holdCountdown(expiresAt: string | null | undefined) {
   if (ms <= 0) return 'expiring'
   const mins = Math.round(ms / 60000)
   if (mins < 60) return `${mins}m`
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`
+  const hours = Math.floor(mins / 60)
+  // H7, overnight order Dec 28: this capped at "Nh Mm" with no days --
+  // a mid-route catch's bank/Easypaisa hold (reachable days ahead of
+  // the actual trip) showed as e.g. "51h 20m" instead of "2d 3h".
+  if (hours < 24) return `${hours}h ${mins % 60}m`
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`
 }
 
 // L8, Dec 27 fix order: journey duration and arrival time, mirroring
@@ -418,7 +433,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
               {payInfo.logo_url && <img src={payInfo.logo_url} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />}
               <div className="min-w-0 flex-1">
                 {(payInfo.service_name_ur || payInfo.service_name) && (
-                  <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate"><bdi>{isUrdu ? (payInfo.service_name_ur || payInfo.service_name) : (payInfo.service_name || payInfo.service_name_ur)}</bdi></p>
+                  <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate">
+                    <bdi>{isUrdu ? (payInfo.service_name_ur || payInfo.service_name) : (payInfo.service_name || payInfo.service_name_ur)}</bdi>
+                    {/* H7, overnight order Dec 28: the ticket never showed
+                        which actual bus this was -- same company/help
+                        strip, just the one field it was missing. */}
+                    {info.vehicleNumber && <span className="font-normal text-[#64748b] ltr-num"> · {info.vehicleNumber}</span>}
+                  </p>
                 )}
                 {(() => {
                   const counter = payInfo.counters.find((c) => c.city === info.boardLabel || c.city === info.origin)
@@ -445,9 +466,22 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                     <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.boardingPhoneLabel')}: <span className="ltr-num">{counter.phone}</span></p>
                   ) : null
                 })()}
+                {/* H7, overnight order Dec 28: this matched a counter by
+                    boarding city only -- the rider's drop-off terminal's
+                    own phone (same counters[] list, just matched by
+                    alightLabel/destination instead) never showed at all. */}
+                {(() => {
+                  const dropoffCity = info.alightLabel ?? info.destination
+                  const boardCity = info.boardLabel ?? info.origin
+                  if (dropoffCity === boardCity) return null
+                  const counter = payInfo.counters.find((c) => c.city === dropoffCity)
+                  return counter?.phone ? (
+                    <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.dropoffPhoneLabel')}: <span className="ltr-num">{counter.phone}</span></p>
+                  ) : null
+                })()}
               </div>
               {(payInfo.main_help_number || site.whatsapp) && (
-                <span className="font-sans text-[11px] font-semibold text-[#166534] ltr-num shrink-0">{payInfo.main_help_number ?? site.whatsapp}</span>
+                <span className="font-sans text-[11px] font-semibold text-[#166534] ltr-num shrink-0">{t('mv.helpNumberLabel')}: {payInfo.main_help_number ?? site.whatsapp}</span>
               )}
             </div>
           )}
@@ -531,7 +565,12 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
           )}
 
           <div className="rounded-2xl border border-[#e5e2d0] p-3.5 grid grid-cols-2 gap-2.5 text-[12.5px]">
-            <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold">{info.boardLabel ?? info.origin} → {info.destination}</p></div>
+            {/* H7, overnight order Dec 28: this always showed the
+                route's own destination, even when alightLabel (the
+                rider's own chosen drop-off stop, often short of it) was
+                on hand -- same optional-field pattern as boardLabel just
+                below, which already got this right. */}
+            <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold">{info.boardLabel ?? info.origin} → {info.alightLabel ?? info.destination}</p></div>
             {/* B4, Dec 27 deep retest: the raw ISO string ("2026-12-29")
                 used to show as-is -- same DD/MM/YYYY format RouteGroupPanel
                 already uses for the same field elsewhere. */}
@@ -564,7 +603,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <div className="rounded-2xl bg-[#FFFBEB] border border-[#fde68a] p-3.5 flex flex-col gap-2.5">
               <p className="font-sans text-[12px] text-[#92400e]">{t('mv.seatNeedsDriverConfirmNote')}</p>
               {info.isPerOrder ? (
-                <p className="font-sans text-[11.5px] text-[#92400e] bg-white/60 rounded-lg px-2.5 py-2">{t('cm.payDirectlyNote')}</p>
+                <p className="font-sans text-[11.5px] text-[#92400e] bg-white/60 rounded-lg px-2.5 py-2">{t('mv.payDriverDirectlyNote')}</p>
               ) : !showPay ? (
                 <button onClick={openPay} className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#b45309] text-white font-sans text-[12.5px] font-bold cursor-pointer">
                   <CreditCard size={14} /> {t('rw.payNowToConfirmBtn')}
