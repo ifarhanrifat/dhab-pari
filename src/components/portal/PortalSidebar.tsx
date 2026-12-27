@@ -665,7 +665,18 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
   // nothing else to hide them from) plus one link back to the full
   // portal menu — leaving every other portal page's sidebar completely
   // untouched, since this only applies when isInFleetShell is true.
+  // G4, Dec 27 fix order: "Routes" (fleetChildren's own entry, line
+  // ~253) deliberately points at /portal/my-vehicle/routes -- the real
+  // per-vehicle editor, reused fleet-wide via its own vehicle-switcher
+  // bypass for anyone with no single vehicle of their own (line ~576's
+  // exact same hasFleet && !hasOwnVehicle condition). isInFleetShell
+  // only ever checked the /portal/fleet prefix, so clicking "Routes"
+  // (or any other /portal/my-vehicle/* page reached this same way)
+  // dropped back to the full generic consumer menu with the fleet
+  // group just nested inside it, instead of staying in the clean
+  // fleet-only shell.
   const isInFleetShell = pathname.startsWith('/portal/fleet')
+    || (pathname.startsWith('/portal/my-vehicle') && hasFleet && !hasOwnVehicle)
   const rowDir = isUrdu ? 'rtl' : 'ltr'
   // Profile + language used to sit at the very bottom, under a plain
   // "Donor Portal" title at the top — same restructuring as AdminSidebar:

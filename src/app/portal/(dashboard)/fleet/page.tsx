@@ -156,6 +156,11 @@ export default function FleetDashboardPage() {
   const [fleetName, setFleetName] = useState('')
   const [isOwner, setIsOwner] = useState(false)
   const [role, setRole] = useState<string | null>(null)
+  // G4, Dec 27 fix order: tracked so the gross-collections stat below
+  // can tell "still loading" apart from "this role will never get
+  // fleet_collection_channels" (fleet_manager has no cash permission,
+  // so that RPC is deliberately skipped, not slow).
+  const [canEditCash, setCanEditCash] = useState(false)
   // Real leak found live, 2026-11-30: this dashboard (schedule board, live
   // map, and the quick-link cards below) was built for bus/route fleets
   // and shown unconditionally — a machinery-only fleet saw a route
@@ -213,6 +218,7 @@ export default function FleetDashboardPage() {
     setFleetName(f?.name ?? '')
     setIsOwner(f?.is_owner ?? false)
     setRole(f?.role ?? null)
+    setCanEditCash(f?.can_edit_cash ?? false)
     // 1.1, 2026-12-24: terminal staff could still open this owner
     // overview by link and see the full dashboard (schedule, stats,
     // doc alerts, map) with just the profit tiles and ops buttons
@@ -513,7 +519,11 @@ export default function FleetDashboardPage() {
             value={<>{onRoadCount}<span className="text-[13px] font-semibold text-[#94a3b8]">/{totalFleetCount} {t('mv.fleetSuffix')}</span></>}
             foot={delayedCount > 0 ? t('mv.delayedCountFoot').replace('{n}', String(delayedCount)) : t('mv.allOnTimeFoot')} />
           <FleetStat label={t('mv.statBookingsTodayLabel')} icon={<Ticket size={12} />} value={stats.bookings_today_count} />
-          <FleetStat label={t('mv.statGrossCollectionsLabel')} icon="₨" value={channels ? fmtShort(channels.total_pkr) : '…'}
+          {/* G4, Dec 27 fix order: this showed "…" forever for a role
+              without cash permission (fleet_collection_channels is
+              deliberately never called for them, M6) -- indistinguishable
+              from "still loading". ₨0 once that's known instead. */}
+          <FleetStat label={t('mv.statGrossCollectionsLabel')} icon="₨" value={channels ? fmtShort(channels.total_pkr) : (canEditCash ? '…' : '₨0')}
             foot={channels && channels.total_pkr > 0 ? `${t('mv.channelOnlineLabel')} ${fmtShort(channels.online_pkr)} · ${t('mv.channelTerminalLabel')} ${fmtShort(channels.terminal_pkr)} · ${t('mv.channelDriverLabel')} ${fmtShort(channels.driver_pkr)}` : undefined} />
           <FleetStat label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount).padStart(2, '0')}
             valueClassName={openIssuesCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
@@ -1079,11 +1089,19 @@ export default function FleetDashboardPage() {
           a route fleet). Gated the same way as the schedule panel above. */}
       <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b] -mb-1">{t('mv.panelDesc.quickLinks')}</p>
       <div className="grid grid-cols-2 gap-2">
+        {/* G4, Dec 27 fix order: this card rendered for every role, but
+            /portal/fleet/staff itself is owner/accountant-only
+            (FLEET_MANAGER_HIDDEN_HREFS in PortalSidebar.tsx already
+            hides its own nav entry from fleet_manager for the same
+            reason) -- a fleet_manager following this card hit a real
+            permission error on a page they were never meant to open. */}
+        {role !== 'fleet_manager' && (
         <Link href="/portal/fleet/staff" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
           <UserCog size={16} className="text-[#166534] shrink-0" />
           <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{t('mv.fleetStaffHeading')}</span>
           <ChevronRight size={13} className={`shrink-0 ms-auto text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />
         </Link>
+        )}
         {hasRouteVehicles && (
           <Link href="/portal/fleet/counters" className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center gap-2">
             <Building2 size={16} className="text-[#166534] shrink-0" />

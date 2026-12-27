@@ -133,6 +133,20 @@ export default function FleetPaymentApprovalsPage() {
       : (approve ? 'confirm_monthly_subscription' : 'reject_monthly_subscription')
     const params = claim.kind === 'ride_booking' ? { p_booking_id: claim.id } : { p_subscription_id: claim.id }
     const { error } = await supabase.rpc(fn, params)
+    // G3, Dec 27 fix order: accept_ride_booking_seat now refuses a bare
+    // approve on a ₨0 claim and asks for a reason -- same window.prompt
+    // pattern cash/page.tsx already uses for this kind of one-off
+    // override, rather than a whole new modal for a rare case.
+    if (error && fn === 'accept_ride_booking_seat' && /enter a reason before approving/i.test(error.message)) {
+      const reason = window.prompt(t('pa.zeroAmountReasonPrompt'))
+      if (!reason?.trim()) { setActingId(null); return }
+      const { error: retryError } = await supabase.rpc(fn, { ...params, p_reason: reason.trim() })
+      setActingId(null)
+      if (retryError) { toast.error(friendlyError(retryError, undefined, isUrdu)); return }
+      toast.success(t('pa.approvedToast'))
+      load()
+      return
+    }
     setActingId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(approve ? t('pa.approvedToast') : t('pa.rejectedToast'))
