@@ -41,7 +41,7 @@ function minutesAgoCount(iso: string) {
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
 }
 
-interface Participant { portal_user_id: string; name: string; sharing_location: boolean }
+interface Participant { portal_user_id: string; name: string; sharing_location: boolean; is_owner: boolean; is_driver_now: boolean }
 interface Message { id: string; sender_portal_user_id: string; sender_name: string; is_own: boolean; body: string; created_at: string }
 interface LiveLoc { portal_user_id: string; name: string; is_own: boolean; is_owner: boolean; lat: number; lng: number; updated_at: string }
 interface StopRow { id: string; label: string; label_ur: string | null; lat: number; lng: number }
@@ -475,11 +475,15 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
             </button>
           </div>
           <div className="flex gap-1.5 flex-wrap">
-            {detail.participants.map((p) => (
-              <span key={p.portal_user_id} className="flex items-center gap-1 px-2 py-1 rounded-full bg-[#F9F9F6] border border-[#e5e2d0] font-sans text-[11px] text-[#334155]">
-                {p.sharing_location && <Radio size={9} className="text-[#166534] animate-pulse" />} {p.name}
-              </span>
-            ))}
+            {detail.participants.map((p) => {
+              const roleLabel = p.is_driver_now ? t('mv.driverCabinLabel') : p.is_owner ? t('mv.ownerBadgeLabel') : null
+              return (
+                <span key={p.portal_user_id} className="flex items-center gap-1 px-2 py-1 rounded-full bg-[#F9F9F6] border border-[#e5e2d0] font-sans text-[11px] text-[#334155]">
+                  {p.sharing_location && <Radio size={9} className="text-[#166534] animate-pulse" />} {p.name}
+                  {roleLabel && <span className="text-[#64748b]">· {roleLabel}</span>}
+                </span>
+              )
+            })}
           </div>
 
           {/* Real gap found live, 2026-11-26: a day's reported lateness
