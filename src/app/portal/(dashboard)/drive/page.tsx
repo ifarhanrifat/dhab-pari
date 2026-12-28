@@ -306,6 +306,16 @@ function DriveOperationsPageInner() {
   // stays on formatTime12 (already used elsewhere in this file) via a
   // throwaway Date, since that helper takes a Date, not a time string.
   const fmtDepartureTime = (hhmmss: string) => isUrdu ? formatUrduTime12(hhmmss) : formatTime12(new Date(`2000-01-01T${hhmmss}`))
+  // A8, Dec 29 fix order: startRouteTooEarlyHint's {time} was being
+  // fed the raw departure time, not departure minus the 2h the gate
+  // (tooEarlyToStart, 120 minutes) actually opens at -- a 2 PM
+  // departure told the driver he could start "at 2:00", the exact
+  // time he's trying to start, not noon.
+  const minusTwoHours = (hhmmss: string) => {
+    const [h, m, s] = hhmmss.split(':').map(Number)
+    const total = ((h * 60 + m - 120) % 1440 + 1440) % 1440
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:${String(s ?? 0).padStart(2, '0')}`
+  }
   const { user, loading: userLoading } = usePortalUser()
   const site = useSite()
   const supabase = createClient()
@@ -2072,7 +2082,7 @@ function DriveOperationsPageInner() {
                         </button>
                         {tooEarlyToStart && (
                           <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
-                            {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(routes.find((r) => r.id === routeId)?.departure_time ?? ''))}
+                            {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
                           </p>
                         )}
                       </>
@@ -2459,7 +2469,7 @@ function DriveOperationsPageInner() {
                   </button>
                   {tooEarlyToStart && (
                     <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
-                      {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(routes.find((r) => r.id === routeId)?.departure_time ?? ''))}
+                      {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
                     </p>
                   )}
                 </div>
