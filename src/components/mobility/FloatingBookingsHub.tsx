@@ -138,11 +138,16 @@ function isStaleDuty(departureAtToday: string) {
   return Date.now() - new Date(departureAtToday).getTime() > STALE_DUTY_CEILING_MS
 }
 
+// B2, Dec 29 fix order: a 1s tick redrew this hub's whole list every
+// second (its own re-render, bubbling up through `now`), so a tap on a
+// moving item often missed (FB-05) -- the countdown itself never needs
+// sub-minute precision, so ticking once a minute removes the problem
+// at the source instead of debouncing the tap handler around it.
 function useNow(enabled: boolean) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!enabled) return
-    const iv = setInterval(() => setNow(Date.now()), 1000)
+    const iv = setInterval(() => setNow(Date.now()), 60000)
     return () => clearInterval(iv)
   }, [enabled])
   return now
@@ -151,10 +156,12 @@ function useNow(enabled: boolean) {
 function Countdown({ target, now, label }: { target: number; now: number; label: string }) {
   const diff = Math.max(0, Math.round((target - now) / 1000))
   const past = target <= now
-  const h = Math.floor(diff / 3600)
+  // B2: h alone went uncapped past 24 ("565h 2m" for a trip over 23
+  // days out) -- switch to a day+hour format once it's a full day away.
+  const d = Math.floor(diff / 86400)
+  const h = Math.floor((diff % 86400) / 3600)
   const m = Math.floor((diff % 3600) / 60)
-  const s = diff % 60
-  const text = past ? label : h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${s}s` : `${s}s`
+  const text = past ? label : d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-sans text-[10.5px] font-bold ltr-num shrink-0 ${past ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#fff7ed] text-[#c2410c]'}`}>
       {!past && <span className="w-1.5 h-1.5 rounded-full bg-[#f97316] animate-pulse" />}
@@ -836,7 +843,7 @@ export function FloatingBookingsHub() {
           {it.badgeCount}
         </span>
       )}
-      {it.countdownTarget != null && <Countdown target={it.countdownTarget} now={now} label={it.key.startsWith('dro-') ? t('dock.readyNow') : it.key.startsWith('rti-') ? t('dock.dutyDueLabel') : t('dock.departed')} />}
+      {it.countdownTarget != null && <Countdown target={it.countdownTarget} now={now} label={it.key.startsWith('dro-') ? t('dock.readyNow') : it.key.startsWith('rti-') ? t('dock.dutyDueLabel') : it.key.startsWith('s-') ? t('dock.departedBus') : t('dock.departed')} />}
       {it.state === 'action' && it.countdownTarget == null && <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] shrink-0" />}
     </button>
   )
@@ -876,7 +883,7 @@ export function FloatingBookingsHub() {
               </span>
             )}
             {total === 1 && primary.countdownTarget != null && (
-              <span className="block mt-0.5"><Countdown target={primary.countdownTarget} now={now} label={primary.key.startsWith('dro-') ? t('dock.readyNow') : primary.key.startsWith('rti-') ? t('dock.dutyDueLabel') : t('dock.departed')} /></span>
+              <span className="block mt-0.5"><Countdown target={primary.countdownTarget} now={now} label={primary.key.startsWith('dro-') ? t('dock.readyNow') : primary.key.startsWith('rti-') ? t('dock.dutyDueLabel') : primary.key.startsWith('s-') ? t('dock.departedBus') : t('dock.departed')} /></span>
             )}
           </span>
           {cornerBadge != null && (

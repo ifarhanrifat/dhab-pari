@@ -6651,7 +6651,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     // sounds for the common case (most bookings confirm instantly).
     'dock.seatConfirmedLabel': 'Confirmed', 'dock.seatPaymentPendingLabel': 'Payment pending', 'dock.seatBoardedLabel': "You're on board",
     'dock.seatHeldUnpaidLabel': 'Held — unpaid',
-    'dock.multipleLabel': '{n} active bookings', 'dock.listTitle': 'Your {n} active bookings', 'dock.departed': 'Departed', 'dock.readyNow': 'Ready now',
+    'dock.multipleLabel': '{n} active bookings', 'dock.listTitle': 'Your {n} active bookings', 'dock.departed': 'Departed', 'dock.departedBus': 'Departed', 'dock.readyNow': 'Ready now',
     'dock.seatsBookedAlt': '{n} seat(s) already booked', 'dock.yourVehicleLabel': 'Your vehicle',
     'dock.dutyDueLabel': 'Due now — start route', 'dock.dutyFinishedToday': 'Finished for today',
     'dock.routeLateBy': 'Running {n} min late', 'dock.youAreOnBoard': "You're on board",
@@ -13510,7 +13510,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'dock.state.searching': 'ڈرائیور کی تلاش', 'dock.state.action': 'آپ کی ضرورت', 'dock.state.waiting': 'انتظار', 'dock.more': 'مزید',
     'dock.seatConfirmedLabel': 'تصدیق شدہ', 'dock.seatPaymentPendingLabel': 'ادائیگی باقی', 'dock.seatBoardedLabel': 'سوار ہو گئے',
     'dock.seatHeldUnpaidLabel': 'محفوظ — غیر ادا شدہ',
-    'dock.multipleLabel': '{n} جاری بکنگز', 'dock.listTitle': 'آپ کی {n} جاری بکنگز', 'dock.departed': 'روانہ ہو گیا', 'dock.readyNow': 'اب تیار',
+    'dock.multipleLabel': '{n} جاری بکنگز', 'dock.listTitle': 'آپ کی {n} جاری بکنگز', 'dock.departed': 'روانہ ہو گیا', 'dock.departedBus': 'روانہ ہو گئی', 'dock.readyNow': 'اب تیار',
     'dock.seatsBookedAlt': '{n} سیٹ(یں) پہلے سے بک ہو چکی ہیں', 'dock.yourVehicleLabel': 'آپ کی گاڑی',
     'dock.dutyDueLabel': 'وقت ہو گیا — روٹ شروع کریں', 'dock.dutyFinishedToday': 'آج کے لیے مکمل',
     'dock.routeLateBy': '{n} منٹ لیٹ چل رہی ہے', 'dock.youAreOnBoard': 'آپ سوار ہیں',
