@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction, Settings, History, Phone } from 'lucide-react'
+import { Users2, Map as MapIcon, UserPlus, Building2, UserCog, Receipt, ChevronRight, Bus, List, Ticket, Plus, Pencil, Trash2, RotateCcw, IdCard, ShieldAlert, Clock, CheckCircle2, AlertTriangle, Navigation, Construction, Settings, History, Phone, Bell } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -460,7 +460,6 @@ export default function FleetDashboardPage() {
     : schedule.filter((s) => s.is_active && filterDef?.states?.includes(s.state))
   const delayedCount = schedule.filter((s) => s.is_active && s.delay_minutes != null).length
 
-  const todayFormatted = new Date().toLocaleDateString(isUrdu ? 'ur-PK' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const waitingVehicles = schedule.filter((s) => s.is_active && s.state === 'waiting_at_destination')
   const attentionVehicles = [
     ...schedule.filter((s) => s.is_active && s.delay_minutes != null),
@@ -493,7 +492,10 @@ export default function FleetDashboardPage() {
     <div className="flex flex-col gap-3">
       {/* 2026-11-17: design-first pass, matching the mockup's welcome
           header exactly (greeting + today's date + Reports/Create-
-          schedule actions) instead of a bare "{fleetName}" title. */}
+          schedule actions) instead of a bare "{fleetName}" title.
+          Item 4.7, Dec 28: the "today's date" tagline under the
+          greeting is dropped now -- see chalan/page.tsx's note; every
+          other fleet page already goes straight into content. */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
@@ -502,7 +504,6 @@ export default function FleetDashboardPage() {
                 entirely per the fix list's ask. */}
             {t(greetingKey())}{user?.full_name ? `${isUrdu ? '،' : ','} ${firstName(user.full_name)}` : ''}
           </h1>
-          <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.operationalPositionForLabel')} {todayFormatted}.</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {canSeeProfit && (
@@ -520,6 +521,14 @@ export default function FleetDashboardPage() {
               <Plus size={12} /> {t('mv.addMachineBtn')}
             </Link>
           )}
+          {/* Item 4.7, Dec 28: this page's own green top bar (MobilityHeader)
+              now drops out at lg+ (fleet/layout.tsx) since it had nothing in
+              it but this same bell -- carried into this page's own header
+              row instead, same pattern departures/bookings/cash/payment-
+              approvals already use. */}
+          <Link href="/portal/marketplace/notifications" aria-label={t('g.notifications')} className="hidden lg:flex shrink-0 w-9 h-9 rounded-full bg-[#166534] text-white items-center justify-center">
+            <Bell size={15} />
+          </Link>
         </div>
       </div>
 

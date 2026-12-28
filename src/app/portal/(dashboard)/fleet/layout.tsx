@@ -29,7 +29,10 @@ function Chrome({ children }: { children: React.ReactNode }) {
   // departures/page.tsx first did (bookings, cash, payment-approvals
   // now do too) — every other fleet page still needs this bar's own
   // bell/language toggle at desktop width.
-  const hideHeaderAtLg = ['/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash', '/portal/fleet/payment-approvals'].includes(pathname)
+  // Item 4.7, Dec 28: added the owner overview (/portal/fleet) itself,
+  // the page named directly in the live complaint about an "empty
+  // green bar on desktop" — it now carries its own bell in-page too.
+  const hideHeaderAtLg = ['/portal/fleet', '/portal/fleet/departures', '/portal/fleet/bookings', '/portal/fleet/cash', '/portal/fleet/payment-approvals'].includes(pathname)
   return (
     // 2026-11-25: desktop-only de-"floating card" pass — below md this
     // is untouched (the tan backdrop + shadowed white card reads fine

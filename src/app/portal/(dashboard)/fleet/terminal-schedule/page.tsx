@@ -94,11 +94,11 @@ export default function FleetTerminalSchedulePage() {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.terminalScheduleHeading')}</h1>
       </div>
-      <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t('mv.panelDesc.terminalSchedule')}</p>
 
       {rows.length > 0 && (
         <div className="relative">

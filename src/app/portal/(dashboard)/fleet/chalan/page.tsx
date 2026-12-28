@@ -593,8 +593,12 @@ export default function FleetChalanPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Section 4, item 4.7 (Dec 28 design pass): dropped the panelDesc
+          tagline that used to sit directly under this heading, same as
+          every other fleet page already does -- every sibling page
+          (vehicles/maintenance/counters/routes/staff/expenses/cash/...)
+          goes straight from heading into content with nothing under it. */}
       <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Receipt size={19} /> {t('mv.chalanHeading')}</h1>
-      <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t('mv.panelDesc.chalan')}</p>
 
       {/* Real bug reported live: the date input had no minimum width, so
           a long route name in the select (flex-1) squeezed it down to a

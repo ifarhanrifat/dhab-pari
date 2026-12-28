@@ -193,11 +193,11 @@ export default function FleetRosterPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><CalendarDays size={17} /> {t('mv.jobCalendarHeading')}</h1>
       </div>
-      <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t('mv.panelDesc.jobCalendar')}</p>
 
       <div className="flex items-center gap-2">
         <input type="date" value={anchorDate} onChange={(e) => setAnchorDate(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />

@@ -178,6 +178,20 @@ const ADDA_EXACT: Record<string, string> = {
   // check guards (1317) — the driver home screen is otherwise Urdu.
   'This route is not scheduled to run today.': 'یہ روٹ آج نہیں چلتا۔',
   'Submit a passing vehicle check for today before starting.': 'شروع کرنے سے پہلے آج کی گاڑی چیک مکمل اور پاس کریں۔',
+  // Section 4, item 4.1 (Dec 28 design pass), "driver block message":
+  // close_route_stop_challan (true-latest: 1178) -- a driver reaching a
+  // stop that has its own dedicated terminal staff gets blocked from
+  // closing boarding there themselves. None of its messages had a
+  // translation at all.
+  'You can only close boarding for your own assigned terminal.': 'آپ صرف اپنے مقرر کردہ ٹرمینل کے لیے بورڈنگ بند کر سکتے ہیں۔',
+  'This stop has its own terminal staff — only they can close boarding here.': 'اس اسٹاپ کا اپنا ٹرمینل عملہ ہے — صرف وہی یہاں بورڈنگ بند کر سکتے ہیں۔',
+  'This stop has already been closed for this departure.': 'اس روانگی کے لیے یہ اسٹاپ پہلے ہی بند کیا جا چکا ہے۔',
+  'That stop does not belong to this route.': 'یہ اسٹاپ اس روٹ کا حصہ نہیں ہے۔',
+  'Accountants do not handle bookings on this fleet.': 'اکاؤنٹنٹ اس فلیٹ کی بکنگ نہیں سنبھالتے۔',
+  // Generic enough to recur across many functions (not just the chalan
+  // close-out flow above) -- real gaps, same audit.
+  'Route not found.': 'روٹ نہیں ملا۔',
+  'You do not manage this route.': 'آپ اس روٹ کے منتظم نہیں ہیں۔',
 }
 
 const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> = [
