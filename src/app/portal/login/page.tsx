@@ -46,7 +46,12 @@ function PortalLoginInner() {
   // (Join Academy) or a public page they came from (Volunteer/Announce
   // Pledge on /projects/[id]) — both are just "starts with a single /".
   const next = searchParams.get('next')
-  const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/portal'
+  // H10, overnight order Dec 28: '//evil.com' was already blocked, but
+  // '/\evil.com' wasn't -- some browsers normalize a leading backslash
+  // to a forward slash in a URL path, turning this back into the exact
+  // protocol-relative redirect the '//' check exists to stop. Reject
+  // any backslash anywhere in next, not just a leading one.
+  const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/portal'
   // P26, 2026-12-24: a bus-staff invite landing here (via the proxy's
   // auth gate, which now preserves `next` -- see src/proxy.ts) used to
   // read "Donor & Consumer Portal", a donor/civic-page title that means

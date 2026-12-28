@@ -303,7 +303,9 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
         // (a bare "/" prefix, never "//", which could clone a client to
         // a protocol-relative external URL).
         const next = request.nextUrl.searchParams.get('next')
-        const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/portal'
+        // H10, overnight order Dec 28: same backslash bypass fixed in
+        // login/page.tsx's copy of this check -- see that comment.
+        const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/portal'
         // next can carry its own query string (e.g. ?open=routeId) --
         // resolve it against the request's own origin rather than
         // reusing request.nextUrl.clone(), which would otherwise keep
