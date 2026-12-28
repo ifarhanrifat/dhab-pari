@@ -635,3 +635,100 @@ BEGIN
   RETURN v_result;
 END;
 $$;
+
+-- Part I (removal list), overnight order Dec 28: "move amenities off
+-- routes onto the bus record itself". vehicle_routes.amenities (886)
+-- predates vehicles' own, richer amenity model (has_ac/has_wifi/
+-- has_charging/has_toilet/is_sleeper/seat_layout/other_features,
+-- 1206) which BusDetailView/RiderBusProfileView already edit and
+-- display live -- amenities are a fact about the physical bus, not
+-- about any one scheduled route it happens to run, and a bus running
+-- two routes could disagree with itself under the old model. Backfill
+-- only the 4 exact matches (ac/wifi/charging/toilet) from any route
+-- the vehicle runs, OR'd in (never turning an existing true back to
+-- false). meal/tv/water have no equivalent in vehicles' own
+-- FEATURE_KEYS other_features list (reading_light/cctv/curtains/
+-- blanket/water_bottle/entertainment_screen/music_system/
+-- first_aid_kit) -- forcing them in as raw strings would render as an
+-- untranslated key forever, worse than not showing them; left for an
+-- owner to re-tick by hand, noted in the morning report.
+UPDATE vehicles v SET
+  has_ac = v.has_ac OR EXISTS (SELECT 1 FROM vehicle_routes r WHERE r.vehicle_id = v.id AND 'ac' = ANY(r.amenities)),
+  has_wifi = v.has_wifi OR EXISTS (SELECT 1 FROM vehicle_routes r WHERE r.vehicle_id = v.id AND 'wifi' = ANY(r.amenities)),
+  has_charging = v.has_charging OR EXISTS (SELECT 1 FROM vehicle_routes r WHERE r.vehicle_id = v.id AND 'charging' = ANY(r.amenities)),
+  has_toilet = v.has_toilet OR EXISTS (SELECT 1 FROM vehicle_routes r WHERE r.vehicle_id = v.id AND 'toilet' = ANY(r.amenities))
+WHERE EXISTS (SELECT 1 FROM vehicle_routes r WHERE r.vehicle_id = v.id AND r.amenities != '{}');
+
+DROP FUNCTION IF EXISTS set_route_amenities(uuid, varchar[]);
+ALTER TABLE vehicle_routes DROP COLUMN IF EXISTS amenities;
+
+-- Found live while verifying Part I (not part of the overnight order
+-- itself, but a real counter-sale-blocking bug hit while re-running
+-- the existing L2 test): route_fare_quote's own terminal_zone branch
+-- was given a null-board/alight-stop fallback to the route's own
+-- first/last stop in migration 1222 (to match place_ride_booking's
+-- existing behavior for a normal full-route booking), but the
+-- stop_pair branch right below it was never given the same fallback
+-- -- it still hard-rejects with "Pick a real board stop on this
+-- route." record_manual_booking's own EXCEPTION WHEN OTHERS swallows
+-- that into a generic "usual fare couldn't be calculated", so a
+-- counter-staff selling a normal, no-stops-picked full-route ticket
+-- on any stop_pair-mode route (confirmed live: PK_ROUTE_PESHAWAR_KHI)
+-- could never pass fare validation at all.
+CREATE OR REPLACE FUNCTION public.route_fare_quote(p_route_id uuid, p_board_stop_id uuid, p_alight_stop_id uuid, p_seats integer, p_is_round_trip boolean DEFAULT false)
+ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_route vehicle_routes%ROWTYPE; v_from route_stops%ROWTYPE; v_to route_stops%ROWTYPE;
+  v_pair_fare numeric; v_fare_per_seat numeric; v_distance_km numeric; v_mid_rate numeric;
+  v_discount_pct numeric := 0; v_total numeric;
+  v_board_city varchar; v_alight_city varchar;
+BEGIN
+  SELECT * INTO v_route FROM vehicle_routes WHERE id = p_route_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Route not found.' USING ERRCODE = 'P0001'; END IF;
+
+  IF v_route.fare_mode = 'terminal_zone' THEN
+    v_board_city := CASE WHEN p_board_stop_id IS NOT NULL THEN (SELECT fc.city FROM route_stops rs JOIN fleet_counters fc ON fc.id = rs.counter_id WHERE rs.id = p_board_stop_id)
+      ELSE (SELECT fc.city FROM route_stops rs JOIN fleet_counters fc ON fc.id = rs.counter_id WHERE rs.route_id = p_route_id ORDER BY rs.stop_order ASC LIMIT 1) END;
+    v_alight_city := CASE WHEN p_alight_stop_id IS NOT NULL THEN (SELECT fc.city FROM route_stops rs JOIN fleet_counters fc ON fc.id = rs.counter_id WHERE rs.id = p_alight_stop_id)
+      ELSE (SELECT fc.city FROM route_stops rs JOIN fleet_counters fc ON fc.id = rs.counter_id WHERE rs.route_id = p_route_id ORDER BY rs.stop_order DESC LIMIT 1) END;
+    IF v_board_city IS NULL OR v_alight_city IS NULL THEN RAISE EXCEPTION 'Pick real terminal stops on this route.' USING ERRCODE = 'P0001'; END IF;
+    v_fare_per_seat := route_zone_fare_by_city(p_route_id, v_board_city, v_alight_city);
+  ELSIF v_route.fare_mode = 'fixed' THEN
+    v_fare_per_seat := COALESCE(v_route.fare_per_seat_pkr, 0);
+  ELSIF v_route.fare_mode = 'stop_pair' THEN
+    IF p_board_stop_id IS NOT NULL THEN
+      SELECT * INTO v_from FROM route_stops WHERE id = p_board_stop_id AND route_id = p_route_id;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Pick a real board stop on this route.' USING ERRCODE = 'P0001'; END IF;
+    ELSE
+      SELECT * INTO v_from FROM route_stops WHERE route_id = p_route_id ORDER BY stop_order ASC LIMIT 1;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Pick a real board stop on this route.' USING ERRCODE = 'P0001'; END IF;
+    END IF;
+    IF p_alight_stop_id IS NOT NULL THEN
+      SELECT * INTO v_to FROM route_stops WHERE id = p_alight_stop_id AND route_id = p_route_id;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Pick a real alight stop on this route.' USING ERRCODE = 'P0001'; END IF;
+    ELSE
+      SELECT * INTO v_to FROM route_stops WHERE route_id = p_route_id ORDER BY stop_order DESC LIMIT 1;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Pick a real alight stop on this route.' USING ERRCODE = 'P0001'; END IF;
+    END IF;
+
+    SELECT fare_pkr INTO v_pair_fare FROM route_stop_fares
+      WHERE route_id = p_route_id AND from_stop_id = LEAST(v_from.id, v_to.id) AND to_stop_id = GREATEST(v_from.id, v_to.id);
+
+    IF v_pair_fare IS NOT NULL THEN
+      v_fare_per_seat := v_pair_fare;
+    ELSE
+      v_distance_km := haversine_km(v_from.lat, v_from.lng, v_to.lat, v_to.lng);
+      v_mid_rate := (COALESCE(v_route.fare_per_km_min_pkr, 0) + COALESCE(v_route.fare_per_km_max_pkr, 0)) / 2;
+      v_fare_per_seat := round(v_distance_km * v_mid_rate);
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'This route does not support a fare quote.' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_is_round_trip THEN v_discount_pct := v_route.round_trip_discount_pct; END IF;
+  v_total := round(p_seats * v_fare_per_seat * (1 - v_discount_pct / 100));
+
+  RETURN jsonb_build_object('fare_per_seat_pkr', v_fare_per_seat, 'discount_pct', v_discount_pct, 'total_pkr', v_total);
+END;
+$function$;

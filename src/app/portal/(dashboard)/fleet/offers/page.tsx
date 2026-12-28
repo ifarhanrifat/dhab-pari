@@ -2,9 +2,15 @@
 
 // 2026-11-17: dedicated "Offers, services & amenities" screen (SAFAR
 // reference's service-packages table). Frontend-only — reuses
-// vehicle_routes' own service_class (883) and amenities (886) columns
-// directly (that table is publicly readable, see 388's
-// "public_read_vehicle_routes" policy), no new RPC, no migration.
+// vehicle_routes' own service_class (883) column directly (that table
+// is publicly readable, see 388's "public_read_vehicle_routes"
+// policy), no new RPC.
+//
+// Part I, overnight order Dec 28: amenities moved off vehicle_routes
+// (886, now dropped) onto vehicles' own has_ac/has_wifi/has_charging/
+// has_toilet (1206) -- a fact about the physical bus, not any one
+// route it runs, edited from Bus Management now instead of a route's
+// own edit sheet under Routes.
 //
 // Deliberately does NOT include SAFAR's "offer rules"/redemption
 // tracking (one-time free meal, return-journey discount, etc.) —
@@ -21,12 +27,15 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 
-const AMENITIES = ['ac', 'wifi', 'meal', 'charging', 'tv', 'toilet', 'water'] as const
+const AMENITIES = ['has_ac', 'has_wifi', 'has_charging', 'has_toilet'] as const
+const AMENITY_LABEL_KEY: Record<(typeof AMENITIES)[number], string> = {
+  has_ac: 'bd.acLabel', has_wifi: 'bd.wifiLabel', has_charging: 'bd.chargingLabel', has_toilet: 'bd.toiletLabel',
+}
 
 interface RouteOffer {
-  id: string; origin: string; destination: string; service_class: string | null; amenities: string[]
+  id: string; origin: string; destination: string; service_class: string | null
   fare_per_seat_pkr: number | null; is_active: boolean
-  vehicle: { vehicle_number: string | null; vehicle_type: string | null; owner_name: string } | null
+  vehicle: { id: string; vehicle_number: string | null; vehicle_type: string | null; owner_name: string; has_ac: boolean; has_wifi: boolean; has_charging: boolean; has_toilet: boolean } | null
 }
 
 export default function FleetOffersPage() {
@@ -60,7 +69,7 @@ export default function FleetOffersPage() {
         // true kept showing up here as if the fleet still ran it.
         const { data } = await supabase
           .from('vehicle_routes')
-          .select('id, origin, destination, service_class, amenities, fare_per_seat_pkr:route_headline_fare_per_seat, is_active, vehicle:vehicles!inner(vehicle_number, vehicle_type, owner_name, fleet_id, is_active)')
+          .select('id, origin, destination, service_class, fare_per_seat_pkr:route_headline_fare_per_seat, is_active, vehicle:vehicles!inner(id, vehicle_number, vehicle_type, owner_name, fleet_id, is_active, has_ac, has_wifi, has_charging, has_toilet)')
           .eq('vehicle.fleet_id', f.fleet_id).eq('vehicle.is_active', true)
         setRoutes(((data ?? []) as unknown[]).map((r) => r as unknown as RouteOffer))
       }
@@ -75,7 +84,10 @@ export default function FleetOffersPage() {
 
   const activeRoutes = routes.filter((r) => r.is_active)
   const withClass = activeRoutes.filter((r) => r.service_class)
-  const amenityUsage = AMENITIES.map((a) => ({ key: a, count: activeRoutes.filter((r) => r.amenities?.includes(a)).length })).filter((x) => x.count > 0)
+  // Counts distinct vehicles, not routes -- amenities live on the bus
+  // now, so the same bus running two routes should only count once.
+  const vehiclesSeen = new Map(activeRoutes.filter((r) => r.vehicle).map((r) => [r.vehicle!.id, r.vehicle!]))
+  const amenityUsage = AMENITIES.map((a) => ({ key: a, count: Array.from(vehiclesSeen.values()).filter((v) => v[a]).length })).filter((x) => x.count > 0)
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,7 +104,7 @@ export default function FleetOffersPage() {
           <div className="flex flex-wrap gap-1.5 p-3.5">
             {amenityUsage.map((a) => (
               <span key={a.key} className="px-2.5 py-1 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11.5px] font-semibold">
-                {t(`mv.amenity.${a.key}`)} <span className="text-[#94a3b8] ltr-num">· {a.count}</span>
+                {t(AMENITY_LABEL_KEY[a.key])} <span className="text-[#94a3b8] ltr-num">· {a.count}</span>
               </span>
             ))}
           </div>
@@ -131,9 +143,9 @@ export default function FleetOffersPage() {
                     </td>
                     <td className="px-3.5 py-2.5">
                       <div className="flex flex-wrap gap-1">
-                        {(r.amenities ?? []).length === 0 ? <span className="font-sans text-[11px] text-[#cbd5e1]">—</span> :
-                          (r.amenities ?? []).map((a) => (
-                            <span key={a} className="px-1.5 py-0.5 rounded-full bg-[#F9F9F6] text-[#64748b] font-sans text-[9.5px] font-bold whitespace-nowrap">{t(`mv.amenity.${a}`)}</span>
+                        {AMENITIES.filter((a) => r.vehicle?.[a]).length === 0 ? <span className="font-sans text-[11px] text-[#cbd5e1]">—</span> :
+                          AMENITIES.filter((a) => r.vehicle?.[a]).map((a) => (
+                            <span key={a} className="px-1.5 py-0.5 rounded-full bg-[#F9F9F6] text-[#64748b] font-sans text-[9.5px] font-bold whitespace-nowrap">{t(AMENITY_LABEL_KEY[a])}</span>
                           ))}
                       </div>
                     </td>

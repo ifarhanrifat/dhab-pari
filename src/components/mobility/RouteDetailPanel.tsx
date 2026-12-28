@@ -48,14 +48,16 @@ interface Route {
   is_two_way: boolean; return_wait_minutes: number | null
   seat_override: number | null
   service_class: string | null
-  amenities: string[]
   // F7, Dec 27 fix order: boarding rules shown on the ticket. Null
   // luggage_allowance/reporting_minutes just hides that row.
   luggage_allowance: string | null
   reporting_minutes: number | null
   cnic_required: boolean
 }
-interface Vehicle { id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null }
+interface Vehicle {
+  id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null
+  has_ac?: boolean; has_wifi?: boolean; has_charging?: boolean; has_toilet?: boolean
+}
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
 interface MonthlyDetail { is_monthly_fixed: boolean; monthly_reference_fee_pkr: number | null; seats_total: number; active_count: number; my_subscription: MonthlySubscription | null; my_leave_days: string[] }
@@ -290,7 +292,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           // so SeatPickerField's isSleeper prop was always undefined --
           // the already-built berth layout (seatGrid.ts's sleeper_2x1)
           // never actually rendered for any sleeper bus.
-          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number, is_sleeper, ladies_seat_numbers').eq('id', r.vehicle_id).single(),
+          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number, is_sleeper, ladies_seat_numbers, has_ac, has_wifi, has_charging, has_toilet').eq('id', r.vehicle_id).single(),
           supabase.rpc('vehicle_bookable', { p_vehicle_id: r.vehicle_id }),
           supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order').eq('route_id', r.id).order('stop_order'),
           supabase.rpc('vehicle_payment_info', { p_vehicle_id: r.vehicle_id }),
@@ -800,16 +802,20 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         {' · '}
         {route.days_of_week.length === 7 ? t('mk.everyDay') : route.days_of_week.map((d) => t(DAY_KEYS[d])).join('، ')}
       </p>
-      {/* 886/883: the two owner-set descriptive labels a rider sees
-          before booking — named service class, non-monetary perks. */}
-      {(route.service_class || route.amenities.length > 0) && (
+      {/* 886/883, moved onto the bus record per Part I of the overnight
+          order Dec 28: these were a route-level amenities array
+          (vehicle_routes.amenities), now the vehicle's own has_ac/
+          has_wifi/has_charging/has_toilet fields -- amenities are a
+          fact about the physical bus, not any one route it runs. */}
+      {(route.service_class || vehicle?.has_ac || vehicle?.has_wifi || vehicle?.has_charging || vehicle?.has_toilet) && (
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
           {route.service_class && (
             <span className="px-2 py-0.5 rounded-full bg-dp-primary/10 text-dp-primary font-sans text-[11px] font-bold">{t(`mv.serviceClass.${route.service_class}`)}</span>
           )}
-          {route.amenities.map((a) => (
-            <span key={a} className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11px] font-semibold">{t(`mv.amenity.${a}`)}</span>
-          ))}
+          {vehicle?.has_ac && <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11px] font-semibold">{t('bd.acLabel')}</span>}
+          {vehicle?.has_wifi && <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11px] font-semibold">{t('bd.wifiLabel')}</span>}
+          {vehicle?.has_charging && <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11px] font-semibold">{t('bd.chargingLabel')}</span>}
+          {vehicle?.has_toilet && <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[11px] font-semibold">{t('bd.toiletLabel')}</span>}
         </div>
       )}
       {route.is_monthly_fixed ? (
