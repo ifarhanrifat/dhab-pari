@@ -3,11 +3,12 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // Section 3, overnight order Dec 28 (Rizwan's own ask): a real bus
 // status system -- in service / in workshop / retired -- one rule
-// used everywhere (migration 1323). Same direct-Supabase sign-in
-// technique as the other security/retest spec files. These tests
-// will fail with "function does not exist" until 1323 is applied --
-// expected, same as every other migration this engagement; they
-// exist to verify behavior once it is.
+// used everywhere (migration 1323), built on retire_vehicle/
+// unretire_vehicle/swap_route_vehicle rather than a new status
+// column -- vehicle_is_in_workshop() derives "in workshop" from the
+// pre-existing vehicle_maintenance_orders table instead. Same
+// direct-Supabase sign-in technique as the other security/retest spec
+// files.
 
 function requireEnv(name: string): string {
   const v = process.env[name]
@@ -55,19 +56,17 @@ const QA_VERIFY_928 = '54f13103-3feb-45c6-8c51-a8031760bca4' // blocked, zero ro
 const PK_ROUTE_RWP_KHI = '1004334c-33d6-4847-a7b7-4d884ee6d4de' // QA-BUS-03's real route
 const OTHER_FLEET_VEHICLE = '66ea6aea-df09-42c3-8f49-84bb624051b2' // LEA-001, unrelated real fleet, active
 
-test('section 3: taking a bus with real future bookings out of service requires a handling choice', async () => {
+test('section 3: retiring a bus with real future bookings requires a handling choice', async () => {
   const owner = await clientForPortalUsername('qafleetowner2026')
-  const { data: before } = await admin.from('vehicles').select('is_active, service_status').eq('id', QA_BUS_03).single()
+  const { data: before } = await admin.from('vehicles').select('is_active, retired_at').eq('id', QA_BUS_03).single()
 
-  const { error } = await owner.rpc('set_vehicle_service_status', {
-    p_vehicle_id: QA_BUS_03, p_status: 'in_workshop', p_from: '2027-01-01', p_until: '2027-01-05', p_reason: 'test',
-  })
+  const { error } = await owner.rpc('retire_vehicle', { p_vehicle_id: QA_BUS_03, p_reason: 'test' })
   expect(error).toBeTruthy()
   expect(error?.message).toMatch(/upcoming booked seat/i)
 
   // Non-mutating: the exception fires before the function's own
   // UPDATE statement runs, so nothing should have changed.
-  const { data: after } = await admin.from('vehicles').select('is_active, service_status').eq('id', QA_BUS_03).single()
+  const { data: after } = await admin.from('vehicles').select('is_active, retired_at').eq('id', QA_BUS_03).single()
   expect(after).toEqual(before)
 })
 
@@ -99,24 +98,28 @@ test('section 3: swap bus for this trip -- real round trip on QA-BUS-03\'s own r
   expect(restored?.vehicle_id).toBe(QA_BUS_03)
 })
 
-test('section 3: the one rule -- in_workshop/retired force is_active false, in_service forces it back true', async () => {
+test('section 3: the one rule -- retiring forces is_active false, unretiring (no open workshop order) forces it back true', async () => {
   const owner = await clientForPortalUsername('qafleetowner2026')
-  const { data: before } = await admin.from('vehicles').select('is_active, service_status').eq('id', QA_VERIFY_928).single()
+  const { data: before } = await admin.from('vehicles').select('is_active, retired_at').eq('id', QA_VERIFY_928).single()
   expect(before?.is_active, 'QA-VERIFY-928 is expected blocked/retired going in').toBe(false)
 
-  const { data: toService, error: e1 } = await owner.rpc('set_vehicle_service_status', { p_vehicle_id: QA_VERIFY_928, p_status: 'in_service' })
+  const { data: toService, error: e1 } = await owner.rpc('unretire_vehicle', { p_vehicle_id: QA_VERIFY_928 })
   expect(e1).toBeFalsy()
   expect((toService as { is_active: boolean }).is_active).toBe(true)
-  const { data: midCheck } = await admin.from('vehicles').select('is_active, service_status').eq('id', QA_VERIFY_928).single()
+  const { data: midCheck } = await admin.from('vehicles').select('is_active, retired_at').eq('id', QA_VERIFY_928).single()
   expect(midCheck?.is_active).toBe(true)
-  expect(midCheck?.service_status).toBe('in_service')
+  expect(midCheck?.retired_at).toBeNull()
+  const { data: midStatus } = await admin.rpc('vehicle_service_status', { p_vehicle_id: QA_VERIFY_928 })
+  expect(midStatus).toBe('in_service')
 
-  const { data: toRetired, error: e2 } = await owner.rpc('set_vehicle_service_status', {
-    p_vehicle_id: QA_VERIFY_928, p_status: 'retired', p_reason: 'test cleanup -- restoring original state',
+  const { data: toRetired, error: e2 } = await owner.rpc('retire_vehicle', {
+    p_vehicle_id: QA_VERIFY_928, p_reason: 'test cleanup -- restoring original state',
   })
   expect(e2).toBeFalsy()
-  expect((toRetired as { is_active: boolean }).is_active).toBe(false)
-  const { data: after } = await admin.from('vehicles').select('is_active, service_status').eq('id', QA_VERIFY_928).single()
+  expect((toRetired as { status: string }).status).toBe('retired')
+  const { data: after } = await admin.from('vehicles').select('is_active, retired_at').eq('id', QA_VERIFY_928).single()
   expect(after?.is_active).toBe(false)
-  expect(after?.service_status).toBe('retired')
+  expect(after?.retired_at).not.toBeNull()
+  const { data: afterStatus } = await admin.rpc('vehicle_service_status', { p_vehicle_id: QA_VERIFY_928 })
+  expect(afterStatus).toBe('retired')
 })
