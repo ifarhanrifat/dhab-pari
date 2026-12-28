@@ -151,3 +151,25 @@ test('retest 2.1: fleet overview profit matches fleet reports profit for the sam
   expect((overview as { fleet_today_profit_pkr: number }).fleet_today_profit_pkr)
     .toBe((report as { fleet_today_profit_pkr: number }).fleet_today_profit_pkr)
 })
+
+// Retest 2.5, Dec 28: "late trip (6h30m, not started) still sellable
+// online." QA-BUS-03's route (PK_ROUTE_RWP_KHI) runs every day of the
+// week and departs 08:00 -- today's outbound departure is hours past
+// with no route_run at all (confirmed live), so place_ride_booking
+// should now refuse a plain online booking (no board_stop_id, the
+// normal "whole route" booking) for today on this route, regardless
+// of the fact that no run has started. No board_stop_id is deliberate
+// here -- the whole point of this fix is that picking (or not
+// picking) a stop no longer matters once a trip is this late and
+// never started.
+const PK_ROUTE_RWP_KHI = '1004334c-33d6-4847-a7b7-4d884ee6d4de'
+
+test('retest 2.5: a trip hours late with no route_run is no longer sellable online today', async () => {
+  const rider = await clientForPortalUsername('qatestrider')
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' })
+  const { error } = await rider.rpc('place_ride_booking', {
+    p_route_id: PK_ROUTE_RWP_KHI, p_travel_date: today, p_seats: 1, p_method: 'pay_at_boarding', p_proof_url: null,
+  })
+  expect(error).toBeTruthy()
+  expect(error?.message).toMatch(/has not started and is past its \d+-minute selling window/i)
+})

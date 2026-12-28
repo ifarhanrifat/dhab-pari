@@ -186,6 +186,9 @@ const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> 
   // untranslated too, so both get a pattern here together.
   { re: /^Too early to start — (.+?) departs at (.+?), up to 2 hours before is allowed\.$/, ur: (m) => `ابھی جلدی ہے — ${m[1]} سے روانگی ${m[2]} پر ہے، 2 گھنٹے پہلے تک شروع کیا جا سکتا ہے۔` },
   { re: /^Too early to start the return — (.+?) departs at (.+?), up to 2 hours before is allowed\.$/, ur: (m) => `واپسی کے لیے ابھی جلدی ہے — ${m[1]} سے روانگی ${m[2]} پر ہے، 2 گھنٹے پہلے تک شروع کیا جا سکتا ہے۔` },
+  // Retest 2.5, Dec 28: place_ride_booking's new not-started-and-late
+  // cutoff (1320) — the rider booking panel is otherwise Urdu.
+  { re: /^Today's (.+?) departure at (.+?) has not started and is past its (\d+)-minute selling window — pick a different date, or try again once the driver starts the trip\.$/, ur: (m) => `آج کی ${m[1]} روانگی (${m[2]}) ابھی شروع نہیں ہوئی اور اس کی ${m[3]} منٹ کی فروخت کی مہلت ختم ہو چکی ہے — کوئی اور تاریخ منتخب کریں، یا ڈرائیور کے سفر شروع کرنے کے بعد دوبارہ کوشش کریں۔` },
   { re: /^You need to be at the adda to check in — you appear to be ([\d.]+) km away\.$/, ur: (m) => `چیک ان کے لیے آپ کا اڈے پر ہونا ضروری ہے — آپ تقریباً ${m[1]} کلومیٹر دور معلوم ہوتے ہیں۔` },
   { re: /^Enter how many seats are actually free \(1 to (\d+)\)\.$/, ur: (m) => `بتائیں کتنی نشستیں واقعی خالی ہیں (1 سے ${m[1]} تک)۔` },
   { re: /^This adda only runs (.+?) to (.+?) — check in during those hours, or ask the committee about night service\.$/, ur: (m) => `یہ اڈا صرف ${m[1]} سے ${m[2]} تک چلتا ہے — انہی اوقات میں چیک ان کریں، یا رات کی سروس کے بارے میں کمیٹی سے پوچھیں۔` },
