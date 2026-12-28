@@ -44,6 +44,12 @@ async function clientForPortalUsername(username: string): Promise<SupabaseClient
   return clientForAuthUser(row.auth_user_id)
 }
 
+async function clientForAdminEmail(email: string): Promise<SupabaseClient> {
+  const { data: row, error } = await admin.from('admin_users').select('auth_user_id').ilike('email', email).maybeSingle()
+  if (error || !row) throw new Error(`security-batch4: admin_users "${email}" not found: ${error?.message}`)
+  return clientForAuthUser(row.auth_user_id)
+}
+
 // No-fleet QA vehicle with an always-active route, used to reproduce
 // the "owner_name free-text field surfaces on a public search card"
 // bug (L11) without touching any real operator's data.
@@ -172,4 +178,25 @@ test('retest 2.5: a trip hours late with no route_run is no longer sellable onli
   })
   expect(error).toBeTruthy()
   expect(error?.message).toMatch(/has not started and is past its \d+-minute selling window/i)
+})
+
+// Retest 2.8, Dec 28: "admin attention list shows phone number as
+// name." H9 (1313) already fixed the general case; confirmed live
+// that vehicle TEST-002 (owner_name = a bare phone number, no fleet,
+// no linked driver) still slips through, because it's also a blocked
+// (is_active = false) vehicle whose stale, never-cleaned route was
+// never excluded from this list in the first place -- 1322 adds that
+// exclusion. TEST-002's route departs 07:00 every day of the week, so
+// it's always well past departure by the time this suite runs.
+const TEST_002_VEHICLE_ID = '36d09b57-7365-4ad0-b174-40150b7442e0'
+
+test('retest 2.8: a blocked vehicle\'s stale route no longer appears on the admin not-started-today list', async () => {
+  const { data: vehicle } = await admin.from('vehicles').select('is_active').eq('id', TEST_002_VEHICLE_ID).single()
+  expect(vehicle?.is_active, 'TEST-002 must stay blocked for this test to mean anything').toBe(false)
+
+  const adminClient = await clientForAdminEmail('qa-admin-dhabpari@qa.dhabpari.local')
+  const { data, error } = await adminClient.rpc('admin_routes_not_started_today')
+  expect(error).toBeFalsy()
+  const vehicleIds = (data as Array<{ vehicle_id: string }>).map((r) => r.vehicle_id)
+  expect(vehicleIds).not.toContain(TEST_002_VEHICLE_ID)
 })
