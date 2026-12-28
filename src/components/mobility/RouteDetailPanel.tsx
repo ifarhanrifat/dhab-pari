@@ -58,6 +58,7 @@ interface Route {
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null
   has_ac?: boolean; has_wifi?: boolean; has_charging?: boolean; has_toilet?: boolean; category_name_ur?: string | null
+  logo_url?: string | null; fleet_logo_url?: string | null
 }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
@@ -823,6 +824,14 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         {' → '}
         <bdi>{terminalLink(terminalCounters, route.destination, isUrdu && route.destination_ur ? route.destination_ur : route.destination)}</bdi>
       </h1>
+      {/* B6, Dec 29 fix order: "no photos" -- this panel never showed
+          any image at all, despite the search results list two screens
+          back already showing one (same fleet-logo-then-vehicle-logo
+          fallback as that list). */}
+      {(vehicle?.fleet_logo_url || vehicle?.logo_url) && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={vehicle.fleet_logo_url || vehicle.logo_url || ''} alt="" className="w-full h-32 object-cover rounded-lg mt-2" />
+      )}
       {vehicle && (
         <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1">
           <Bus size={13} />

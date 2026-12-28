@@ -40,17 +40,25 @@
 -- RouteDetailPanel.tsx's one raw `vehicle.vehicle_type` render site
 -- had nothing to pass. Added category_name_ur from vehicle_categories
 -- (707, real data already there) alongside it.
+-- B6, Dec 29 fix order: "no photos" on the standalone route/booking
+-- page -- RouteDetailPanel.tsx never rendered any image at all, even
+-- though the search results list two screens back already shows a
+-- fleet/vehicle logo (buses/page.tsx's own fleetLogo ?? fleets.logo_url
+-- ?? vehicles.logo_url fallback chain). Added the same two source
+-- columns here so the booking panel can show the same image.
 CREATE OR REPLACE FUNCTION public.vehicle_booking_profile(p_vehicle_id uuid)
 RETURNS TABLE(
   id uuid, owner_name varchar, vehicle_type varchar, total_seats int, commission_mode varchar,
   category_id uuid, vehicle_number varchar, is_sleeper boolean, ladies_seat_numbers int[],
-  has_ac boolean, has_wifi boolean, has_charging boolean, has_toilet boolean, category_name_ur varchar
+  has_ac boolean, has_wifi boolean, has_charging boolean, has_toilet boolean, category_name_ur varchar,
+  logo_url varchar, fleet_logo_url varchar
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT v.id, v.owner_name, v.vehicle_type, v.total_seats, v.commission_mode,
     v.category_id, v.vehicle_number, v.is_sleeper, v.ladies_seat_numbers,
-    v.has_ac, v.has_wifi, v.has_charging, v.has_toilet, vc.name_ur
-  FROM vehicles v LEFT JOIN vehicle_categories vc ON vc.id = v.category_id WHERE v.id = p_vehicle_id;
+    v.has_ac, v.has_wifi, v.has_charging, v.has_toilet, vc.name_ur,
+    v.logo_url, f.logo_url
+  FROM vehicles v LEFT JOIN vehicle_categories vc ON vc.id = v.category_id LEFT JOIN fleets f ON f.id = v.fleet_id WHERE v.id = p_vehicle_id;
 $$;
 
 -- Read-only check: run this after applying to confirm it's live and

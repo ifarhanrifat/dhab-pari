@@ -360,10 +360,14 @@ export default function BusesPage() {
   }
   // Falls back to the bus's total seat count (old behaviour) while the
   // real availability for this route+date hasn't been fetched yet.
-  const seatsLeftLabel = (routeId: string, date: string, totalSeats: number | null | undefined) => {
+  // B6, Dec 29 fix order: "32 برتھ" vs "32 سیٹیں" for the same sleeper
+  // bus on different screens -- the owner's own vehicles page already
+  // picks berths-vs-seats wording off is_sleeper (mv.berthsSleeperSuffixLabel/
+  // mv.seatsSuffixLabel); this rider-facing count never checked it at all.
+  const seatsLeftLabel = (routeId: string, date: string, totalSeats: number | null | undefined, isSleeper?: boolean | null) => {
     const known = availByKey[`${routeId}|${date}`]
-    if (known != null) return <span className="flex items-center gap-1"><Users size={11} /> {known} {t('bus.seatsLeft')}</span>
-    if (totalSeats != null) return <span className="flex items-center gap-1"><Users size={11} /> {totalSeats} {t('bus.seatsShort')}</span>
+    if (known != null) return <span className="flex items-center gap-1"><Users size={11} /> {known} {t(isSleeper ? 'bus.berthsLeft' : 'bus.seatsLeft')}</span>
+    if (totalSeats != null) return <span className="flex items-center gap-1"><Users size={11} /> {totalSeats} {t(isSleeper ? 'bus.berthsShort' : 'bus.seatsShort')}</span>
     return null
   }
 
@@ -681,7 +685,7 @@ export default function BusesPage() {
           </p>
           <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model, isUrdu ? r.vehicles.vehicle_categories?.name_ur : null) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
-            {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>)}
+            {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats, r.vehicles?.is_sleeper) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t(r.vehicles?.is_sleeper ? 'bus.berthsShort' : 'bus.seatsShort')}</span>)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.departure_time)}</span></span>
             {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
             {arrivalLabel(r.departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.departure_time, r.route_duration_min)}</span>}
@@ -752,7 +756,7 @@ export default function BusesPage() {
           </p>
           <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model, isUrdu ? r.vehicles.vehicle_categories?.name_ur : null) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
-            {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats)}
+            {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats, r.vehicles?.is_sleeper)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.return_departure_time)}</span></span>
             {r.route_duration_min != null && <span className="ltr-num">{durationLabel(r.route_duration_min)}</span>}
             {arrivalLabel(r.return_departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.return_departure_time, r.route_duration_min)}</span>}
@@ -781,7 +785,7 @@ export default function BusesPage() {
       <div className="min-w-0 flex-1">
         <p className="font-sans text-[10.5px] font-bold text-[#7c3aed] flex items-center gap-1"><CalendarDays size={11} /> {t('bus.oneOffTrip')} · <span className="ltr-num">{o.travel_date}</span> · {timeLabel(o.departure_time_estimate)}</p>
         <p className="font-sans text-[14px] font-bold text-[#0f172a] truncate mt-0.5"><bdi>{nm(o.origin, o.origin_ur)}</bdi> <ArrowRight size={13} className="inline shrink-0 rtl:rotate-180 text-[#94a3b8]" /> <bdi>{nm(o.destination, o.destination_ur)}</bdi></p>
-        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t('bus.seatsLeft')} · <bdi>{nm(o.service_name ?? '', o.service_name_ur ?? null)}</bdi>{o.service_help_number ? <> · <span className="ltr-num">{o.service_help_number}</span></> : ''}{o.source_tenant_name ? <> · <MapPinned size={10} className="inline shrink-0" /> {o.source_tenant_name}</> : ''}</p>
+        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t(o.vehicles?.is_sleeper ? 'bus.berthsLeft' : 'bus.seatsLeft')} · <bdi>{nm(o.service_name ?? '', o.service_name_ur ?? null)}</bdi>{o.service_help_number ? <> · <span className="ltr-num">{o.service_help_number}</span></> : ''}{o.source_tenant_name ? <> · <MapPinned size={10} className="inline shrink-0" /> {o.source_tenant_name}</> : ''}</p>
       </div>
       <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
         <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(o.listed_fare_per_seat_pkr)}</p>

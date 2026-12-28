@@ -35,7 +35,15 @@ export default function RouteDetailPage() {
     // that button scrolls into the hub's fixed bottom band. Extra
     // bottom padding keeps the page's own primary action clear of it.
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="shop-ink-theme pb-40">
-      <button onClick={() => router.push('/portal/marketplace')} className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold hover:underline cursor-pointer mb-4">
+      {/* B6, Dec 29 fix order: "back arrow points the wrong way in
+          RTL" -- dir="rtl" was only set on the outer wrapper div above,
+          two levels above this button's own inline-flex, relying on
+          CSS direction inheritance cascading down into it correctly.
+          RouteLabel.tsx's own proven-correct pattern sets dir directly
+          on the flex element doing the reversing -- matching that here
+          rather than trusting inheritance through an intermediate
+          element removes the ambiguity outright. */}
+      <button dir={isUrdu ? 'rtl' : 'ltr'} onClick={() => router.push('/portal/marketplace')} className="inline-flex items-center gap-1.5 text-dp-secondary font-sans text-[13.5px] font-semibold hover:underline cursor-pointer mb-4">
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mp.backToMarketplace')}
       </button>
       <RouteDetailPanel routeId={params.routeId} initialDate={initialDate} />
