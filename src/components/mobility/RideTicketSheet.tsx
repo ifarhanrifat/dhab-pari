@@ -131,6 +131,16 @@ export interface RideTicketInfo {
   // once sent (payInfo's own countdown takes over at that point).
   createdAt?: string | null
   proofUrl?: string | null
+  // Real ask reported live: viewing/printing a cancelled booking's
+  // ticket from My Bookings' "past" tab showed no indication it was
+  // cancelled at all -- trips/page.tsx used to exclude a cancelled
+  // booking from ever getting a ticket object built in the first
+  // place, so tapping one fell through to the generic route-browse
+  // sheet instead. Now built same as any other ticket, with this flag
+  // gating a CANCELLED stamp and hiding every pay/cancel/track action.
+  isCancelled?: boolean
+  refundPct?: number | null
+  refundAmountPkr?: number | null
   // H1, overnight order Dec 28: a pay-at-boarding seat (A1/1287-1291)
   // starts as ride_bookings.status='reserved_unpaid' -- paymentConfirmed
   // is already false for it (same as an ordinary unconfirmed cash
@@ -415,12 +425,12 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 same gate as the "on board" banner above (paymentConfirmed
                 || boardedAt || droppedOffAt), not just whether the image
                 happened to be ready yet. */}
-            {info.paymentConfirmed || info.boardedAt || info.droppedOffAt ? (
+            {!info.isCancelled && (info.paymentConfirmed || info.boardedAt || info.droppedOffAt) ? (
               qr && <img src={qr} alt="QR" width={140} height={140} className="rounded-lg border border-[#e5e2d0]" />
             ) : (
               <div className="w-[140px] h-[140px] rounded-lg border border-dashed border-[#e5e2d0] bg-[#f8fafc] flex flex-col items-center justify-center gap-1.5 text-[#94a3b8]">
                 <Lock size={22} />
-                <p className="font-sans text-[10.5px] text-center px-2">{t('mv.qrPendingConfirmHint')}</p>
+                <p className="font-sans text-[10.5px] text-center px-2">{info.isCancelled ? t('mv.ticketCancelledQrHint') : t('mv.qrPendingConfirmHint')}</p>
               </div>
             )}
             <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
@@ -436,7 +446,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 bank/Easypaisa transfer claim is still awaiting review
                 (paymentConfirmed false); once approved or expired, this
                 simply stops rendering. */}
-            {!info.paymentConfirmed && info.paymentHoldExpiresAt && (
+            {!info.isCancelled && !info.paymentConfirmed && info.paymentHoldExpiresAt && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
                 ⏳ {t('mv.paymentHoldCountdownLabel')}: {holdCountdown(info.paymentHoldExpiresAt)}
               </p>
@@ -445,7 +455,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 the countdown that actually governs the seat --
                 run_ride_booking_response_sweep auto-cancels once
                 createdAt + ride_booking_response_minutes passes. */}
-            {!info.paymentConfirmed && seatHoldCountdown && (
+            {!info.isCancelled && !info.paymentConfirmed && seatHoldCountdown && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
                 ⏳ {t('mv.paymentHoldCountdownLabel')}: {seatHoldCountdown}
               </p>
@@ -453,7 +463,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             {/* H1: the pay-at-boarding hold's own "held until" line --
                 no refresh-free countdown needed here, the clock time
                 itself doesn't move. */}
-            {info.isReservedUnpaid && heldUntilTime12 && (
+            {!info.isCancelled && info.isReservedUnpaid && heldUntilTime12 && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
                 ⏳ {t('mv.seatHeldUnpaidUntilLabel')}: <span className="ltr-num">{heldUntilTime12}</span>
               </p>
@@ -526,7 +536,18 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
               generic departs-line/pending-payment chrome below, which
               used to render unchanged regardless of what had actually
               happened to this booking. */}
-          {info.droppedOffAt ? (
+          {info.isCancelled ? (
+            <div className="flex flex-col gap-1.5">
+              <p className="font-sans text-[13px] font-extrabold text-[#991b1b] text-center bg-[#fef2f2] border border-[#fecaca] rounded-xl px-3 py-2.5 uppercase tracking-[0.05em]">✕ {t('mv.ticketCancelledBanner')}</p>
+              {info.refundPct != null && (
+                <p className="font-sans text-[12px] font-semibold text-[#64748b] text-center">
+                  {info.refundPct <= 0 ? t('mb.refundNone')
+                    : info.refundPct >= 100 ? t('mb.refundFull').replace('{amount}', fmt(info.refundAmountPkr ?? 0))
+                    : t('mb.refundPartial').replace('{pct}', String(Math.round(info.refundPct))).replace('{amount}', fmt(info.refundAmountPkr ?? 0))}
+                </p>
+              )}
+            </div>
+          ) : info.droppedOffAt ? (
             <p className="font-sans text-[13px] font-semibold text-[#166534] text-center bg-[#F0FDF4] border border-[#bbf7d0] rounded-xl px-3 py-2.5">✅ {t('mv.tripCompletedTicketNote')}</p>
           ) : info.boardedAt ? (
             <p className="font-sans text-[13px] font-semibold text-[#166534] text-center bg-[#F0FDF4] border border-[#bbf7d0] rounded-xl px-3 py-2.5">✅ {t('mv.youAreOnBoardBanner')}</p>
@@ -546,7 +567,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <RateAndReport refType="ride_booking" refId={info.bookingId} againstPartyType="vehicle" againstPartyId={info.vehicleId} />
           )}
 
-          {!info.boardedAt && info.neverDeparted ? (
+          {!info.isCancelled && !info.boardedAt && info.neverDeparted ? (
             <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center flex flex-col gap-2">
               <p className="font-sans text-[12.5px] font-bold text-[#b91c1c]">
                 {t('mv.neverDepartedBadge').replace('{n}', String(info.delayMinutes ?? 0))}
@@ -566,7 +587,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.boardedAt && !info.droppedOffAt && info.notRun && (
+          {!info.isCancelled && !info.boardedAt && !info.droppedOffAt && info.notRun && (
             <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center flex flex-col gap-2">
               <p className="font-sans text-[12.5px] font-bold text-[#b91c1c]">{t('mv.tripNotRunBadge')}</p>
               {info.notRunReason && <p className="font-sans text-[11px] text-[#991b1b]"><bdi>{info.notRunReason}</bdi></p>}
@@ -583,7 +604,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.droppedOffAt && (
+          {!info.isCancelled && !info.droppedOffAt && (
             <FleetStatusPill tone={info.boardedAt || info.paymentConfirmed || submitted ? 'green' : 'amber'} className="self-center uppercase tracking-[0.05em]">
               {/* B5, Dec 27 deep retest: wrong key name ("mv.youAreOnBoard")
                   -- the real key is mv.youAreOnboardNote (note the
@@ -593,7 +614,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </FleetStatusPill>
           )}
 
-          {info.routeId && info.paymentConfirmed && !info.droppedOffAt && (
+          {!info.isCancelled && info.routeId && info.paymentConfirmed && !info.droppedOffAt && (
             <button type="button" onClick={() => setShowTrack(true)}
               className="h-[40px] rounded-xl border border-[#166534] text-[#166534] font-sans text-[12.5px] font-bold cursor-pointer">
               {t('mv.trackBusBtn')}
@@ -629,13 +650,13 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           </div>
 
-          {info.isReservedUnpaid && !info.boardedAt && !info.droppedOffAt && (
+          {!info.isCancelled && info.isReservedUnpaid && !info.boardedAt && !info.droppedOffAt && (
             <div className="rounded-2xl bg-[#FFFBEB] border border-[#fde68a] p-3.5">
               <p className="font-sans text-[12px] text-[#92400e]">{t('mv.seatHeldUnpaidPayAtBoardingNote')}</p>
             </div>
           )}
 
-          {!info.isReservedUnpaid && !info.paymentConfirmed && !submitted && !info.boardedAt && !info.droppedOffAt && (
+          {!info.isCancelled && !info.isReservedUnpaid && !info.paymentConfirmed && !submitted && !info.boardedAt && !info.droppedOffAt && (
             <div className="rounded-2xl bg-[#FFFBEB] border border-[#fde68a] p-3.5 flex flex-col gap-2.5">
               <p className="font-sans text-[12px] text-[#92400e]">{t('mv.seatNeedsDriverConfirmNote')}</p>
               {info.isPerOrder ? (
@@ -741,7 +762,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           )}
 
-          {!info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !info.notRun && !showCancelScopeChoice && !showCancelForm && (
+          {!info.isCancelled && !info.boardedAt && !info.droppedOffAt && !info.neverDeparted && !info.notRun && !showCancelScopeChoice && !showCancelForm && (
             <button onClick={() => cancelMySeat()} disabled={cancelling}
               className="h-[44px] rounded-2xl border border-[#fecaca] text-[#b91c1c] font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {cancelling ? t('action.loading') : t('mp.cancelBookingBtn')}

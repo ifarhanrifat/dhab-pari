@@ -231,7 +231,13 @@ export default function TripsPage() {
         // that banner logic actually has the data it needs.
         // H1, overnight order Dec 28: 'reserved_unpaid' (pay-at-boarding
         // hold) used to never qualify for a ticket here at all.
-        ticket: (!isLive && vr && b.ticket_no && (b.dropped_off_at || ['announced', 'confirmed', 'reserved_unpaid'].includes(b.status))) ? {
+        // Real ask reported live: a cancelled booking also never
+        // qualified -- tapping one in the Past tab fell through to the
+        // generic route-browse sheet with no mention it was cancelled
+        // at all. RideTicketSheet's own isCancelled flag (added for
+        // this) stamps the ticket and hides every pay/cancel/track
+        // action, same pattern as the dropped_off_at fix above.
+        ticket: (!isLive && vr && b.ticket_no && (b.dropped_off_at || ['announced', 'confirmed', 'reserved_unpaid', 'cancelled'].includes(b.status))) ? {
           bookingId: b.id, vehicleId: vr.vehicle_id, ticketNo: b.ticket_no, routeId: b.route_id,
           origin: isUrdu && effOriginUr ? effOriginUr : effOrigin!, destination: isUrdu && effDestinationUr ? effDestinationUr : effDestination!,
           travelDate: b.travel_date, departureTime: effDepartureTime, seats: b.seats, amountPkr: b.total_amount_pkr,
@@ -242,6 +248,7 @@ export default function TripsPage() {
           seatType: b.seat_type, paymentHoldExpiresAt: b.payment_hold_expires_at,
           createdAt: b.created_at, proofUrl: b.announced_proof_url,
           notRun: delay?.not_run ?? false, notRunReason: delay?.not_run_reason ?? null,
+          isCancelled: b.status === 'cancelled', refundPct: b.refund_pct, refundAmountPkr: b.refund_amount_pkr,
         } : undefined,
       })
     }
