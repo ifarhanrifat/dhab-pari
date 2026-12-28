@@ -174,6 +174,13 @@ export default function FleetDashboardPage() {
   const [schedule, setSchedule] = useState<ScheduleCard[]>([])
   const [pl, setPl] = useState<{ vehicles: FleetVehicleSummary[]; fleet_today_profit_pkr: number; fleet_month_profit_pkr: number } | null>(null)
   const [livePins, setLivePins] = useState<LivePin[]>([])
+  // Section 4, item 4.6 (Dec 28 design pass): with no vehicle currently
+  // live-sharing, LeafletMap's own fallback centers the whole map on
+  // Pakistan's geographic centroid -- which, at that zoom, reads on
+  // screen as "centered on Kandahar/Quetta" since that's the empty
+  // southwest corner of the frame. Center on this fleet's own
+  // terminals instead whenever we have real coordinates for them.
+  const [fleetCenter, setFleetCenter] = useState<[number, number] | null>(null)
   const [view, setView] = useState<'list' | 'map'>('list')
   const [stats, setStats] = useState<DepartureStats | null>(null)
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
@@ -232,7 +239,7 @@ export default function FleetDashboardPage() {
       // same discipline as the cash/payment-approvals pages.
       const isFullView = f.is_owner || f.role === 'accountant'
       const skip = Promise.resolve({ data: null, error: null })
-      const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }, , { data: claimsData }, { data: counterCashData }, { data: vehicleCashData }] = await Promise.all([
+      const [{ data: plData }, { data: statsData }, { data: docData }, { data: channelData }, { data: pinsData }, , { data: claimsData }, { data: counterCashData }, { data: vehicleCashData }, { data: countersData }] = await Promise.all([
         supabase.rpc('fleet_dashboard_summary'),
         supabase.rpc('fleet_departure_stats', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_document_alerts', { p_fleet_id: f.fleet_id }),
@@ -248,6 +255,7 @@ export default function FleetDashboardPage() {
         isFullView ? supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }) : skip,
         isFullView ? supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
+        supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id }),
       ])
       setPl(plData as typeof pl)
       setStats(statsData as DepartureStats)
@@ -255,6 +263,10 @@ export default function FleetDashboardPage() {
       setChannels(channelData as typeof channels)
       setLivePins((pinsData ?? []) as LivePin[])
       setPendingClaimsCount(((claimsData ?? []) as unknown[]).length)
+      const counterCoords = ((countersData ?? []) as { lat: number | null; lng: number | null }[]).filter((c) => c.lat != null && c.lng != null) as { lat: number; lng: number }[]
+      setFleetCenter(counterCoords.length > 0
+        ? [counterCoords.reduce((s, c) => s + c.lat, 0) / counterCoords.length, counterCoords.reduce((s, c) => s + c.lng, 0) / counterCoords.length]
+        : null)
       const counterCashRows = (counterCashData ?? []) as { cash_in_hand_pkr: number }[]
       const vehicleCashRows = (vehicleCashData ?? []) as { cash_in_hand_pkr: number }[]
       setCashNotDepositedCount(
@@ -529,7 +541,7 @@ export default function FleetDashboardPage() {
               from "still loading". ₨0 once that's known instead. */}
           <FleetStat label={t('mv.statGrossCollectionsLabel')} icon="₨" value={channels ? fmtShort(channels.total_pkr) : (canEditCash ? '…' : '₨0')}
             foot={channels && channels.total_pkr > 0 ? `${t('mv.channelOnlineLabel')} ${fmtShort(channels.online_pkr)} · ${t('mv.channelTerminalLabel')} ${fmtShort(channels.terminal_pkr)} · ${t('mv.channelDriverLabel')} ${fmtShort(channels.driver_pkr)}` : undefined} />
-          <FleetStat label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount).padStart(2, '0')}
+          <FleetStat label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount)}
             valueClassName={openIssuesCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
             foot={openIssuesCount > 0 ? t('mv.needAttentionFoot').replace('{n}', String(attentionVehicles.length)) : undefined} />
         </div>
@@ -542,7 +554,7 @@ export default function FleetDashboardPage() {
           underlying RPCs are gated that way server-side. */}
       {stats && (isOwner || role === 'accountant') && (
         <div className="grid grid-cols-1">
-          <FleetStat label={t('mv.statNeedsAttentionLabel')} icon={<ShieldAlert size={12} />} value={String(needsAttentionCount).padStart(2, '0')}
+          <FleetStat label={t('mv.statNeedsAttentionLabel')} icon={<ShieldAlert size={12} />} value={String(needsAttentionCount)}
             valueClassName={needsAttentionCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
             foot={needsAttentionCount > 0 ? [
               pendingClaimsCount > 0 ? t('mv.naClaimsWaitingFoot').replace('{n}', String(pendingClaimsCount)) : null,
@@ -574,7 +586,7 @@ export default function FleetDashboardPage() {
           action={<Link href="/portal/fleet/live-map" className="shrink-0 px-2.5 py-1 rounded-lg bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold">{t('mv.openLiveMapBtn')} ↗</Link>} />
         <FleetPanelBody className="p-2">
           {livePins.length === 0 && <p className="font-sans text-[11.5px] text-[#94a3b8] text-center pb-1.5">{t('mv.noLiveVehiclesHint')}</p>}
-          <LeafletMap pins={livePins.map((p): MapPin => ({ lat: p.lat, lng: p.lng, label: `${p.owner_name} · ${p.context}`, color: '#166534', emoji: '🚐', isVehicle: true }))} height={200} className="rounded-xl" />
+          <LeafletMap pins={livePins.map((p): MapPin => ({ lat: p.lat, lng: p.lng, label: `${p.owner_name} · ${p.context}`, color: '#166534', emoji: '🚐', isVehicle: true }))} height={200} className="rounded-xl" center={fleetCenter ?? undefined} zoom={10} />
         </FleetPanelBody>
       </FleetPanel>
 
@@ -636,12 +648,17 @@ export default function FleetDashboardPage() {
         </FleetPanel>
       )}
 
-      {schedule.filter((s) => s.is_active && s.departure_time).length > 0 && (
+      {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).length > 0 && (
         <FleetPanel>
           <FleetPanelHead icon={<Clock size={14} />} title={t('mv.scheduleBoardHeading')} description={t('mv.panelDesc.scheduleBoard')}
             action={<Link href="/portal/my-vehicle/routes" className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-bold text-[#334155]">{t('mv.openLink')}</Link>} />
           <div className="divide-y divide-dashed divide-[#f1f5f9]">
-            {schedule.filter((s) => s.is_active && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
+            {/* Section 4, item 4.6 (Dec 28 design pass): this used to
+                list every active route with a departure_time, even one
+                that doesn't run today (e.g. a weekday-only route on a
+                Friday) -- runs_today is the same field noDriverTripsCount
+                above already relies on for "does this actually go today". */}
+            {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
               <div key={s.route_id} className="flex items-center justify-between gap-2 px-3.5 py-2 font-sans text-[11.5px] text-[#64748b]">
                 <span className="ltr-num">{fmtTime(s.departure_time)} · {s.origin} → {s.destination}</span>
                 <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || s.vehicle_type}</span>
@@ -731,6 +748,7 @@ export default function FleetDashboardPage() {
             <LeafletMap
               pins={livePins.map((p): MapPin => ({ lat: p.lat, lng: p.lng, label: `${p.owner_name} · ${p.context}`, color: '#166534', emoji: '🚐', isVehicle: true }))}
               height={220} className="rounded-xl"
+              center={fleetCenter ?? undefined} zoom={10}
             />
           </FleetPanelBody>
         ) : filtered.length === 0 ? (
