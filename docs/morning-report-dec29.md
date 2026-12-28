@@ -20,7 +20,14 @@ done / partial / not done (with reason)
 | A9 chalan English stop names | done | `17a8ab50` | `fleet/chalan/page.tsx` | `1342_a9_chalan_counter_and_route_urdu_names.sql` | see note below |
 
 ## Part B — other findings
-(not started — filled in after Part A)
+
+| Item | Status | Commit | Files | Migration | Test |
+| --- | --- | --- | --- | --- | --- |
+| B1 rider dashboard shows donation ticker only | not started — flagged, needs its own design pass (see note) | | | | |
+| B2 floating pill countdown/gender | done | `cf6a316e` | `FloatingBookingsHub.tsx`, `messages.ts` | none | see note below |
+| B3 My Bookings ₨ sign + ticketless rows | done | `6620f5b1` | `marketplace/(mobility)/trips/page.tsx` | `1343_b3_backfill_missing_ticket_no.sql` | see note below |
+| B4 route panel wording/fare/vehicle-type | done | `bdbc8dc1` | `RouteDetailPanel.tsx`, `1336` (extended) | `1336_a1_vehicle_booking_profile.sql` (extended, not yet applied) | see note below |
+| B5–B25 | not started | | | | |
 
 ## Part C — driver duty/refund rules
 (not started)
@@ -82,5 +89,17 @@ done / partial / not done (with reason)
     - Frontend: two direct-table selects that bypass both RPCs (`route_stops`+`fleet_counters` for the stop-reassign dropdown, and a plain `fleet_counters` select for the staff counter picker) never asked for `name_ur`/`city_ur` either — extended both, then updated all 6 render sites across the page to prefer the Urdu value when `isUrdu` and it exists, falling back to English otherwise (same pattern `RouteStopsEditor.tsx` already uses, per 1324's own comment).
     - `tsc --noEmit` clean, `eslint` identical pre-existing count (5, confirmed via `git stash`/`git stash pop`), full `npm run build` clean. Not live-verified — the migration can't be applied tonight, and the frontend changes only read fields the migration will add, so there's no behavior to exercise yet without it.
 
+### Part B
+
+11. **B2 (`FloatingBookingsHub.tsx`, `messages.ts`, no migration)** — three bugs in the same `Countdown` widget: `h` alone went uncapped past 24 ("565h 2m" for a trip over 23 days out — added a day component); `useNow()` ticked every 1s, redrawing the whole floating-hub list every second so a tap could land mid-redraw and miss (ticks once a minute now instead, which the countdown never needed sub-minute precision for anyway); and `dock.departed`'s Urdu text is masculine, used generically for every item kind including بس (feminine) bookings — added `dock.departedBus` and routed it to items keyed `s-` (the rider route/bus booking prefix).
+
+12. **B3 (`marketplace/(mobility)/trips/page.tsx` + `1343_b3_backfill_missing_ticket_no.sql`)** — the amount pill had no ₨ sign at all (`{fmt(r.amount)}`, fixed). The "tapping a booking opens the route panel, not a ticket" symptom traced to 3 real live `ride_bookings` rows (confirmed via a read-only query, no write) with `ticket_no IS NULL` despite `status='confirmed'` — the ticket-eligibility check here requires a real ticket number before it'll open `RideTicketSheet`, so these 3 fall back to the generic route-browse panel. `place_ride_booking` (1320) always sets `ticket_no` at insert time, so this reads as 3 stuck rows from before that guarantee existed, not a live code bug — backfilled via 1343. The "card title is the driver's name" complaint wasn't reproducible against current source — the title already reads company-name-then-owner-name (fixed 2026-12-27, per this file's own "B7" comment), with no driver-name path anywhere in it.
+
+13. **B4 (`RouteDetailPanel.tsx` + `1336` extended, not yet applied)** — several independent issues in the same panel: ↩️/✅ emoji replaced with the existing `mv.returnShortLabel` text or dropped; `vehicle.vehicle_type` rendered raw English even in Urdu mode (`vehicleDisplayName()` already exists for exactly this but needs a localized type passed in — `vehicle_booking_profile`, written tonight for A1 and not yet applied, now also selects `vehicle_categories.name_ur`, wired through); `mv.fareNotReadyHint` ("fare could not be found") fired off a bare `total<=0` check that's `true` by design for every fare-quote route until both stops are picked, not only once a lookup genuinely failed — gated behind `alightStopId` for that mode, matching the stricter clause already next to it (button disabled-logic itself unchanged); a raw ISO `travel_date` on the "my upcoming seats" list, now formatted like every other date list in the app; and 6 fare amounts rendered via `fmt()` with no ₨ prefix (monthly fixed fee, flex range, stop-pair fare ×2, headline fare, and the booking form's own cart total — this last one is likely the exact "16,617 without ₨" from the report).
+    - Checked and NOT touched, since current source already does this correctly: the "(+1d)" day-offset suffix on a cross-midnight ETA is deliberately English per the standing, Rizwan-confirmed "dates stay English" rule (this file's own Dec 24 comment cites it by name); the clipped Urdu seat-preference text already has a dedicated CSS fix (`globals.css`, from an earlier Dec 28 report of the identical string).
+    - `tsc`/`eslint` (9 pre-existing, stash-compared)/`npm run build` all clean. Not live-verified — the vehicle-type fix depends on 1336, which can't be applied tonight.
+
 ## Open / not done, with reason
 (filled in as the run progresses)
+
+- **B1** — "show the next trip card and a bus tickets entry" on the rider dashboard (currently the donation dashboard unconditionally, no trip content at all — confirmed via direct read of `src/app/portal/(dashboard)/page.tsx`, no role branching exists there). The "badges count unread only" half of B1 is already true (`portal_sidebar_badges()`, migration 1254, filters `is_read = false` — the large "388 new"/"83 new" counts are real unread rows, not a counting bug; see B9 for where those rows likely come from). The trip-card half is a genuine net-new UI feature — a donor who is also a rider needs both the donation content and a trip card to coexist sensibly on one landing page, which is a real design decision (what replaces what, for which role combination) rather than a one-line fix. Deferred to its own session rather than guessed at speed.
