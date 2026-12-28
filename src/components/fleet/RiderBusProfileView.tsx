@@ -69,7 +69,10 @@ export function RiderBusProfileView({ vehicleId, backHref, backLabel }: { vehicl
       <section className="mb-5 bg-white border border-dp-outline-variant rounded-xl p-3.5">
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><Gauge size={13} /> {t('bd.amenitiesHeading')}</h2>
         <div className="flex flex-wrap gap-1.5">
-          {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t('bd.seatsLabel')}</span>}
+          {/* H10, overnight order Dec 28: same berths-vs-seats mislabel
+              fixed in BusDetailView -- a real sleeper (is_sleeper=true)
+              always said "seats" here too. */}
+          {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t(v.is_sleeper ? 'bd.berthsLabel' : 'bd.seatsLabel')}</span>}
           {v.seat_layout && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.seat_layout}</span>}
           {v.has_ac && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.acLabel')}</span>}
           {v.is_sleeper && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.sleeperLabel')}</span>}

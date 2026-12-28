@@ -131,7 +131,12 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
         {!editingAmenities ? (
           <>
             <div className="flex flex-wrap gap-1.5">
-              {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t('bd.seatsLabel')}</span>}
+              {/* H10, overnight order Dec 28: QA-BUS-01 is a real sleeper
+                  (is_sleeper=true, 32 berths) but this badge always said
+                  "seats" -- the fleet owner's own vehicles list page
+                  already switches on is_sleeper (see fleet/vehicles/
+                  page.tsx), this view just never matched it. */}
+              {v.total_seats != null && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.total_seats} {t(v.is_sleeper ? 'bd.berthsLabel' : 'bd.seatsLabel')}</span>}
               {v.seat_layout && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{v.seat_layout}</span>}
               {v.has_ac && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.acLabel')}</span>}
               {v.is_sleeper && <span className="px-2.5 py-1 rounded-full bg-dp-surface-container-low font-sans text-[12px]">{t('bd.sleeperLabel')}</span>}
