@@ -105,6 +105,11 @@ export default function FleetStaffPage() {
   const [pendingRoleChange, setPendingRoleChange] = useState<{ fleetStaffId: string; role: string; name: string } | null>(null)
   const [pendingCounterChange, setPendingCounterChange] = useState<{ portalUserId: string; counterId: string; name: string } | null>(null)
   const [pendingRemoveStaff, setPendingRemoveStaff] = useState<{ portalUserId: string; name: string } | null>(null)
+  // Retest 2.9, Dec 28: the real H3 pass (overnight order Dec 28)
+  // converted role/counter/remove-staff/home-terminal/handover/end-
+  // shift on this exact page to ConfirmDialog, but missed this one --
+  // cancelling an invite was still a bare browser confirm().
+  const [pendingCancelInvite, setPendingCancelInvite] = useState<{ id: string; phone: string } | null>(null)
   // H3, overnight order Dec 28: home terminal, duty handover and end-
   // shift all acted the instant the dropdown/button was touched -- same
   // class of risk role/counter/remove-staff above already guard against.
@@ -206,10 +211,14 @@ export default function FleetStaffPage() {
   }
 
   const cancelInvite = async (id: string) => {
-    if (!confirm(t('mv.confirmCancelInviteHint'))) return
     const { error } = await supabase.rpc('cancel_fleet_staff_invite', { p_invite_id: id })
     if (error) { toast.error(friendlyError(error)); return }
     load()
+  }
+  const confirmCancelInvite = async () => {
+    if (!pendingCancelInvite) return
+    await cancelInvite(pendingCancelInvite.id)
+    setPendingCancelInvite(null)
   }
 
   const reinviteStaff = async (id: string) => {
@@ -540,13 +549,13 @@ export default function FleetStaffPage() {
                               {copiedId === i.id ? <Check size={11} /> : <Copy size={11} />} {i.code}
                             </button>
                             <button onClick={() => reinviteStaff(i.id)} className="font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.reinviteBtn')}</button>
-                            <button onClick={() => cancelInvite(i.id)} className="p-1 text-[#b91c1c] cursor-pointer"><X size={13} /></button>
+                            <button onClick={() => setPendingCancelInvite({ id: i.id, phone: i.invited_phone })} className="p-1 text-[#b91c1c] cursor-pointer"><X size={13} /></button>
                           </div>
                         )}
                         {expired && (
                           <div className="flex items-center gap-2 shrink-0">
                             <button onClick={() => reinviteStaff(i.id)} className="font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.reinviteBtn')}</button>
-                            <button onClick={() => cancelInvite(i.id)} className="p-1 text-[#b91c1c] cursor-pointer"><X size={13} /></button>
+                            <button onClick={() => setPendingCancelInvite({ id: i.id, phone: i.invited_phone })} className="p-1 text-[#b91c1c] cursor-pointer"><X size={13} /></button>
                           </div>
                         )}
                       </div>
@@ -996,6 +1005,8 @@ export default function FleetStaffPage() {
         confirmLabel={t('action.confirm')} onConfirm={confirmHandoverAction} onCancel={cancelHandoverAction} />
       <ConfirmDialog open={!!pendingEndShift} title={pendingEndShift?.name ?? t('action.confirm')} message={t('mv.confirmEndShiftHint')}
         confirmLabel={t('mv.endShiftBtn')} onConfirm={confirmEndShiftAction} onCancel={() => setPendingEndShift(null)} />
+      <ConfirmDialog open={!!pendingCancelInvite} title={pendingCancelInvite?.phone ?? t('action.confirm')} message={t('mv.confirmCancelInviteHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmCancelInvite} onCancel={() => setPendingCancelInvite(null)} />
     </div>
   )
 }

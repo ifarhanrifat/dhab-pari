@@ -26,6 +26,7 @@ import { useLiveLocation } from '@/hooks/useLiveLocation'
 import { computeLiveEtas } from '@/lib/roadRoute'
 import { isStale, minutesSince } from '@/lib/liveStaleness'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import type { LeafletMapHandle, MapPin } from '@/components/shared/LeafletMap'
@@ -246,14 +247,24 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
     load()
   }
   const [noShowId, setNoShowId] = useState<string | null>(null)
+  // Retest 2.9, Dec 28: H3 (overnight order Dec 28) converted the
+  // instant-fire actions it was scoped to, but this one -- the
+  // canonical mark-no-show call that fleet/bookings, fleet/chalan and
+  // drive all reuse the same RPC from -- was still a bare browser
+  // confirm(), here and at every one of those call sites.
+  const [pendingNoShowId, setPendingNoShowId] = useState<string | null>(null)
   const markNoShow = async (bookingId: string) => {
-    if (!window.confirm(t('mv.noShowConfirmPrompt'))) return
     setNoShowId(bookingId)
     const { error } = await supabase.rpc('mark_rider_no_show', { p_booking_id: bookingId })
     setNoShowId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.noShowMarkedToast'))
     load()
+  }
+  const confirmMarkNoShow = async () => {
+    if (!pendingNoShowId) return
+    await markNoShow(pendingNoShowId)
+    setPendingNoShowId(null)
   }
   const [seatActionId, setSeatActionId] = useState<string | null>(null)
   const acceptSeatRequest = async (bookingId: string) => {
@@ -437,6 +448,7 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
   }
 
   return (
+    <>
     <MobilityBottomSheet title={t('mv.routeGroupHeading')} onClose={onClose}>
       {loading ? (
         <div className="text-center py-8"><LoadingDots /></div>
@@ -703,7 +715,7 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
                       </span>
                     </span>
                     <div className="shrink-0 flex items-center gap-1">
-                      <button type="button" onClick={() => markNoShow(b.id)} disabled={noShowId === b.id || boardingId === b.id}
+                      <button type="button" onClick={() => setPendingNoShowId(b.id)} disabled={noShowId === b.id || boardingId === b.id}
                         className="px-2 py-1 rounded-lg text-[10.5px] font-sans font-bold cursor-pointer border border-[#e5e2d0] text-[#b91c1c] disabled:opacity-50">
                         {t('mv.noShowBtn')}
                       </button>
@@ -841,5 +853,8 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
         </div>
       )}
     </MobilityBottomSheet>
+    <ConfirmDialog open={!!pendingNoShowId} title={t('action.confirm')} message={t('mv.noShowConfirmPrompt')}
+      confirmLabel={t('action.confirm')} onConfirm={confirmMarkNoShow} onCancel={() => setPendingNoShowId(null)} />
+    </>
   )
 }

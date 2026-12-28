@@ -40,6 +40,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 type Direction = 'outbound' | 'return'
 
@@ -407,14 +408,21 @@ export default function FleetChalanPage() {
     reload(routeId, travelDate, direction)
   }
 
+  // Retest 2.9, Dec 28: H3 converted the instant-fire actions it was
+  // scoped to, but these two were still bare browser confirm()s.
+  const [pendingNoShow, setPendingNoShow] = useState<Passenger | null>(null)
   const noShowPassenger = async (p: Passenger) => {
-    if (!confirm(t('mv.confirmMarkNoShowHint'))) return
     setBusyId(p.id)
     const { error } = await supabase.rpc('mark_manual_ticket_no_show', { p_id: p.id, p_reason: t('mv.noShowReason') })
     setBusyId(null)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.passengerNoShowToast'))
     reload(routeId, travelDate, direction)
+  }
+  const confirmNoShow = async () => {
+    if (!pendingNoShow) return
+    await noShowPassenger(pendingNoShow)
+    setPendingNoShow(null)
   }
 
   const alightPassenger = async (p: Passenger) => {
@@ -426,9 +434,9 @@ export default function FleetChalanPage() {
     reload(routeId, travelDate, direction)
   }
 
+  const [pendingCloseStop, setPendingCloseStop] = useState(false)
   const closeStop = async () => {
     if (!routeId) return
-    if (!confirm(t('mv.confirmCloseStopHint'))) return
     setClosing(true)
     const { error } = await supabase.rpc('close_route_stop_challan', {
       p_route_id: routeId, p_travel_date: travelDate, p_direction: direction,
@@ -440,6 +448,10 @@ export default function FleetChalanPage() {
     toast.success(t('mv.stopChallanCreatedToast'))
     setAdvanceInput('0'); setOtherCashInput('0'); setStopNoteInput('')
     reload(routeId, travelDate, direction)
+  }
+  const confirmCloseStop = async () => {
+    setPendingCloseStop(false)
+    await closeStop()
   }
 
   const recordHandover = async () => {
@@ -561,7 +573,7 @@ export default function FleetChalanPage() {
               {!boarded && (
                 <>
                   <button onClick={() => openBoardingLuggage(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50"><CheckCircle2 size={11} /> {t('mv.markBoardedBtn')}</button>
-                  <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
+                  <button onClick={() => setPendingNoShow(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
                 </>
               )}
               {boarded && !alighted && (
@@ -727,7 +739,7 @@ export default function FleetChalanPage() {
                         </div>
                       </div>
                       <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                      <button onClick={closeStop} disabled={closing} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
+                      <button onClick={() => setPendingCloseStop(true)} disabled={closing} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
                     </div>
                   )}
                 </>
@@ -912,6 +924,10 @@ export default function FleetChalanPage() {
           </div>
         </MobilityBottomSheet>
       )}
+      <ConfirmDialog open={!!pendingNoShow} title={pendingNoShow?.passenger_name ?? t('action.confirm')} message={t('mv.confirmMarkNoShowHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmNoShow} onCancel={() => setPendingNoShow(null)} />
+      <ConfirmDialog open={pendingCloseStop} title={t('action.confirm')} message={t('mv.confirmCloseStopHint')}
+        confirmLabel={t('mv.closeStopBtn')} onConfirm={confirmCloseStop} onCancel={() => setPendingCloseStop(false)} />
     </div>
   )
 }

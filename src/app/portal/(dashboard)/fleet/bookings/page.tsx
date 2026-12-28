@@ -27,6 +27,7 @@ import { TerminalStopPicker, type PickableStop } from '@/components/mobility/Ter
 import { PickupPinMapPicker } from '@/components/mobility/PickupPinMapPicker'
 import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCalendarPicker'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
@@ -911,8 +912,10 @@ export default function FleetBookingsPage() {
     loadReturnTakenSeats()
   }
 
+  // Retest 2.9, Dec 28: H3 converted the instant-fire actions it was
+  // scoped to, but this one was still a bare browser confirm().
+  const [pendingNoShow, setPendingNoShow] = useState<FoundBooking | null>(null)
   const markNoShow = async (b: FoundBooking) => {
-    if (!confirm(t('mv.confirmNoShowHint'))) return
     setBusyId(b.id)
     // Same RPC RouteGroupPanel.tsx's own no-show action already calls
     // (828/898, widened+fixed in 962) — not a second mechanism.
@@ -921,6 +924,11 @@ export default function FleetBookingsPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.noShowMarkedToast'))
     runSearch()
+  }
+  const confirmMarkNoShow = async () => {
+    if (!pendingNoShow) return
+    await markNoShow(pendingNoShow)
+    setPendingNoShow(null)
   }
 
   const confirmReassign = async () => {
@@ -1747,7 +1755,7 @@ export default function FleetBookingsPage() {
                           <button onClick={() => { setReassigning(b); setReassignRouteId(''); setReassignDate(b.travel_date) }} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#1d4ed8] cursor-pointer">{t('mv.moveToAnotherBusBtn')}</button>
                         )}
                         {canNoShow && (
-                          <button onClick={() => markNoShow(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('mv.markNoShowBtn')}</button>
+                          <button onClick={() => setPendingNoShow(b)} disabled={busyId === b.id} className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">{t('mv.markNoShowBtn')}</button>
                         )}
                       </div>
                     )}
@@ -1848,6 +1856,8 @@ export default function FleetBookingsPage() {
           </div>
         </MobilityBottomSheet>
       )}
+      <ConfirmDialog open={!!pendingNoShow} title={pendingNoShow?.passenger_name ?? t('action.confirm')} message={t('mv.confirmNoShowHint')}
+        confirmLabel={t('action.confirm')} onConfirm={confirmMarkNoShow} onCancel={() => setPendingNoShow(null)} />
     </div>
   )
 }

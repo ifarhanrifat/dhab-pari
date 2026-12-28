@@ -46,6 +46,7 @@ import { printNodeInPopup } from '@/lib/receiptExport'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import {
   FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill, FleetKpiRow,
 } from '@/components/portal/FleetPanel'
@@ -1232,8 +1233,10 @@ function DriveOperationsPageInner() {
     reload(routeId, direction)
   }
 
+  // Retest 2.9, Dec 28: H3 converted the instant-fire actions it was
+  // scoped to, but this one was still a bare browser confirm().
+  const [pendingNoShow, setPendingNoShow] = useState<Passenger | null>(null)
   const noShowPassenger = async (p: Passenger) => {
-    if (!confirm(t('mv.confirmMarkNoShowHint'))) return
     setBusyId(p.id)
     // mark_ride_booking_no_show (1128) is the online-booking counterpart
     // to mark_manual_ticket_no_show -- added so this button, which used
@@ -1246,6 +1249,11 @@ function DriveOperationsPageInner() {
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.passengerNoShowToast'))
     reload(routeId, direction)
+  }
+  const confirmNoShow = async () => {
+    if (!pendingNoShow) return
+    await noShowPassenger(pendingNoShow)
+    setPendingNoShow(null)
   }
 
   const alightPassenger = async (p: Passenger) => {
@@ -1391,7 +1399,7 @@ function DriveOperationsPageInner() {
               {!boarded && (
                 <>
                   <button onClick={() => openBoardingLuggage(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer disabled:opacity-50"><CheckCircle2 size={11} /> {t('mv.markBoardedBtn')}</button>
-                  <button onClick={() => noShowPassenger(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
+                  <button onClick={() => setPendingNoShow(p)} disabled={busyId === p.id} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50"><UserX size={11} /> {t('mv.markNoShowBtn')}</button>
                 </>
               )}
               {boarded && !alighted && (
@@ -1455,6 +1463,7 @@ function DriveOperationsPageInner() {
   const currentRoute = routes.find((r) => r.id === routeId)
 
   return (
+    <>
     <div
       // Dec-26 relayed order, Part 3: this page moved into the shared
       // (dashboard) shell, whose <main> always carries its own
@@ -3101,5 +3110,8 @@ function DriveOperationsPageInner() {
         })}
       </nav>
     </div>
+    <ConfirmDialog open={!!pendingNoShow} title={pendingNoShow?.passenger_name ?? t('action.confirm')} message={t('mv.confirmMarkNoShowHint')}
+      confirmLabel={t('action.confirm')} onConfirm={confirmNoShow} onCancel={() => setPendingNoShow(null)} />
+    </>
   )
 }
