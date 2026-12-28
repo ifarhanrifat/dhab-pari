@@ -972,6 +972,21 @@ html[lang='ur'] select.input-field {
   height: 60px;
 }
 
+/* Horizontal counterpart to the fix above -- real report, Dec 28:
+   the seat-preference select's own closed-box value read "وئی ترجیح
+   نہیں" with its first letter (ک) gone, on an option text that's
+   plain, correctly-shaped Urdu ("کوئی ترجیح نہیں", no Nastaliq
+   involved). A native <select>'s closed-state box is drawn by the
+   platform widget, which some Android WebViews still left-anchor by
+   default regardless of the page's own RTL text -- so when the value
+   is wider than the box, the overflow gets clipped on the right,
+   which in RTL script is where the *first* character sits. Forcing
+   the text-align explicitly (CSS the widget does respect) rather
+   than relying on inherited dir/direction fixes the anchor. */
+html[lang='ur'] select.input-field {
+  text-align: right;
+}
+
 /* Table cells: the worst case for clipping, hence the more generous number —
    a ledger row is tight and single-line to begin with. */
 html[lang='ur'] th,

@@ -26,7 +26,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Clock, Car, Tractor, Truck, Construction, Flower2, RefreshCw, Bus, CarTaxiFront, ShoppingBag, Package, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -44,7 +44,7 @@ type ItemState = 'ongoing' | 'searching' | 'action' | 'waiting'
 
 interface HubItem {
   key: string
-  emoji: string
+  Icon: LucideIcon
   label: string
   state: ItemState
   since: string
@@ -380,17 +380,17 @@ export function FloatingBookingsHub() {
     if (vehicle) {
       for (const b of (driverHourly.data ?? []) as { id: string; status: string; hours: number; customer_name: string; requested_at: string }[]) {
         if (!['accepted', 'in_progress'].includes(b.status)) continue
-        out.push({ key: `dh-${b.id}`, role: 'driver', emoji: '⏱️', label: `${t('rq.kind.hourly')} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
+        out.push({ key: `dh-${b.id}`, role: 'driver', Icon: Clock, label: `${t('rq.kind.hourly')} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
           driverLifecycle: { kind: 'hourly', id: b.id, vehicleId: vehicle.id, commissionMode: vehicle.commission_mode } })
       }
       for (const b of (driverRental.data ?? []) as { id: string; status: string; vehicle_id: string | null; to_address: string; customer_name: string; requested_at: string }[]) {
         if (b.vehicle_id !== vehicle.id || !['accepted', 'in_progress'].includes(b.status)) continue
-        out.push({ key: `dr-${b.id}`, role: 'driver', emoji: '🚗', label: `${t('rq.kind.rental')} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
+        out.push({ key: `dr-${b.id}`, role: 'driver', Icon: Car, label: `${t('rq.kind.rental')} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
           driverLifecycle: { kind: 'rental', id: b.id, vehicleId: vehicle.id, commissionMode: vehicle.commission_mode } })
       }
       for (const b of (driverEquipment.data ?? []) as { id: string; kind: 'machinery' | 'tractor' | 'loader'; status: string; customer_name: string; requested_at: string }[]) {
         if (!['accepted', 'in_progress'].includes(b.status)) continue
-        out.push({ key: `de-${b.id}`, role: 'driver', emoji: b.kind === 'tractor' ? '🚜' : b.kind === 'loader' ? '🚚' : '🏗️', label: `${t(`rq.kind.equipment.${b.kind}`)} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
+        out.push({ key: `de-${b.id}`, role: 'driver', Icon: b.kind === 'tractor' ? Tractor : b.kind === 'loader' ? Truck : Construction, label: `${t(`rq.kind.equipment.${b.kind}`)} · ${b.customer_name}`, state: 'ongoing', since: b.requested_at,
           driverLifecycle: { kind: 'equipment', id: b.id, vehicleId: vehicle.id, commissionMode: vehicle.commission_mode } })
       }
       // Shadi has no shared BookingLifecycleSheet (its own dedicated
@@ -399,7 +399,7 @@ export function FloatingBookingsHub() {
       // rather than another sheet integration.
       for (const r of (driverShadi.data ?? []) as { id: string; status: string; customer_name: string; event_date: string }[]) {
         if (r.status !== 'accepted') continue
-        out.push({ key: `ds-${r.id}`, role: 'driver', emoji: '💐', label: `${t('rq.kind.shadi')} · ${r.customer_name}`, state: 'ongoing', since: r.event_date, href: '/portal/my-vehicle/shadi' })
+        out.push({ key: `ds-${r.id}`, role: 'driver', Icon: Flower2, label: `${t('rq.kind.shadi')} · ${r.customer_name}`, state: 'ongoing', since: r.event_date, href: '/portal/my-vehicle/shadi' })
       }
       // Real ask, 2026-11-04: "when we have a floating button then why
       // not we used it for this purpose too" — a driver's own return-leg
@@ -412,7 +412,7 @@ export function FloatingBookingsHub() {
       for (const o of (driverReturnOffers.data ?? []) as { id: string; status: string; to_address: string; expected_arrival_at: string; bookings: { id: string }[] }[]) {
         const seatsBooked = o.bookings.length
         out.push({
-          key: `dro-${o.id}`, role: 'driver', emoji: '🔄',
+          key: `dro-${o.id}`, role: 'driver', Icon: RefreshCw,
           label: `${t('rq.kind.rentalReturn')} · ${o.to_address}`,
           state: o.status === 'activated' ? 'ongoing' : 'waiting',
           since: o.expected_arrival_at,
@@ -439,9 +439,9 @@ export function FloatingBookingsHub() {
         // which /portal/drive already fully owns — so they now route
         // there instead, with ?route= so the right one is pre-selected.
         if (item.kind === 'route_ongoing') {
-          out.push({ key: `rto-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
+          out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
         } else if (item.kind === 'route_action') {
-          out.push({ key: `rta-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
+          out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
         } else if (item.kind === 'route_idle') {
           // Real bug found 2026-11-07: a permanent, scheduled-today route
           // used to vanish from the hub the instant its run ended and
@@ -462,14 +462,14 @@ export function FloatingBookingsHub() {
           // "due now" pill the moment it passes, with no extra state
           // needed here.
           out.push({
-            key: `rti-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
+            key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
             dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
             countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
           })
         } else if (item.kind === 'adda_ongoing') {
-          out.push({ key: `ado-${item.entry_id}`, role: 'driver', emoji: '🚐', label: `${nm(item.adda_name, item.adda_name_ur)}`, state: 'ongoing', since: new Date().toISOString(), href: '/portal/my-vehicle/adda' })
+          out.push({ key: `ado-${item.entry_id}`, role: 'driver', Icon: Bus, label: `${nm(item.adda_name, item.adda_name_ur)}`, state: 'ongoing', since: new Date().toISOString(), href: '/portal/my-vehicle/adda' })
         } else {
-          out.push({ key: `ada-${item.entry_id}`, role: 'driver', emoji: '🚐', label: `${nm(item.adda_name, item.adda_name_ur)}`, state: 'action', since: new Date().toISOString(), href: '/portal/my-vehicle/adda', badgeCount: item.pending_count })
+          out.push({ key: `ada-${item.entry_id}`, role: 'driver', Icon: Bus, label: `${nm(item.adda_name, item.adda_name_ur)}`, state: 'action', since: new Date().toISOString(), href: '/portal/my-vehicle/adda', badgeCount: item.pending_count })
         }
       }
 
@@ -480,7 +480,7 @@ export function FloatingBookingsHub() {
       for (const tb of (driverTripInProgress.data ?? []) as unknown as { id: string; vehicle_trip_offers: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null } | null }[]) {
         if (tb.id === ongoingBookingId) continue
         const o2 = tb.vehicle_trip_offers
-        out.push({ key: `dtb-${tb.id}`, role: 'driver', emoji: '🚖', label: o2 ? `${nm(o2.origin, o2.origin_ur)} → ${nm(o2.destination, o2.destination_ur)}` : t('rq.kind.ride_dispatch'), state: 'ongoing', since: new Date().toISOString(), href: '/portal/my-vehicle/trips' })
+        out.push({ key: `dtb-${tb.id}`, role: 'driver', Icon: CarTaxiFront, label: o2 ? `${nm(o2.origin, o2.origin_ur)} → ${nm(o2.destination, o2.destination_ur)}` : t('rq.kind.ride_dispatch'), state: 'ongoing', since: new Date().toISOString(), href: '/portal/my-vehicle/trips' })
       }
     }
 
@@ -494,12 +494,12 @@ export function FloatingBookingsHub() {
       | { kind: 'route_idle'; route_id: string; origin: string; destination: string; departure_at_today: string | null; today_run_finished: boolean }
     >) {
       if (item.kind === 'route_ongoing') {
-        out.push({ key: `rto-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
+        out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
       } else if (item.kind === 'route_action') {
-        out.push({ key: `rta-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
+        out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
       } else {
         out.push({
-          key: `rti-${item.route_id}`, role: 'driver', emoji: '🚌', label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
+          key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
           dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
           countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
         })
@@ -514,22 +514,22 @@ export function FloatingBookingsHub() {
       if (c.as_role === 'user') {
         if (!['ringing', 'no_answer', 'priced', 'approved', 'purchased', 'delivered'].includes(c.status)) continue
         const ongoing = ['approved', 'purchased', 'delivered'].includes(c.status)
-        out.push({ key: `c-${c.id}`, role: 'rider', emoji: '🛍️', label: `${t('rq.kind.city_purchase')} · ${c.item}`,
+        out.push({ key: `c-${c.id}`, role: 'rider', Icon: ShoppingBag, label: `${t('rq.kind.city_purchase')} · ${c.item}`,
           state: ongoing ? 'ongoing' : c.status === 'priced' ? 'action' : c.status === 'no_answer' ? 'waiting' : 'searching',
           since: c.created_at, href: `/portal/marketplace/city-purchase/${c.id}` })
       } else if (vehicle && ['approved', 'purchased', 'delivered'].includes(c.status)) {
-        out.push({ key: `dc-${c.id}`, role: 'driver', emoji: '🛍️', label: `${t('rq.kind.city_purchase')} · ${c.item}`, state: 'ongoing', since: c.created_at, href: `/portal/marketplace/city-purchase/${c.id}` })
+        out.push({ key: `dc-${c.id}`, role: 'driver', Icon: ShoppingBag, label: `${t('rq.kind.city_purchase')} · ${c.item}`, state: 'ongoing', since: c.created_at, href: `/portal/marketplace/city-purchase/${c.id}` })
       }
     }
     for (const p of (parcels.data ?? []) as { id: string; description: string; status: string; created_at: string; as_role: string }[]) {
       if (p.as_role === 'user') {
         if (!['ringing', 'no_answer', 'approved', 'picked_up', 'delivered'].includes(p.status)) continue
         const ongoing = ['approved', 'picked_up', 'delivered'].includes(p.status)
-        out.push({ key: `pc-${p.id}`, role: 'rider', emoji: '📦', label: `${t('rq.kind.parcel')} · ${p.description}`,
+        out.push({ key: `pc-${p.id}`, role: 'rider', Icon: Package, label: `${t('rq.kind.parcel')} · ${p.description}`,
           state: ongoing ? 'ongoing' : p.status === 'no_answer' ? 'waiting' : 'searching',
           since: p.created_at, href: `/portal/marketplace/parcel/${p.id}` })
       } else if (vehicle && ['approved', 'picked_up', 'delivered'].includes(p.status)) {
-        out.push({ key: `dp-${p.id}`, role: 'driver', emoji: '📦', label: `${t('rq.kind.parcel')} · ${p.description}`, state: 'ongoing', since: p.created_at, href: `/portal/marketplace/parcel/${p.id}` })
+        out.push({ key: `dp-${p.id}`, role: 'driver', Icon: Package, label: `${t('rq.kind.parcel')} · ${p.description}`, state: 'ongoing', since: p.created_at, href: `/portal/marketplace/parcel/${p.id}` })
       }
     }
 
@@ -540,7 +540,7 @@ export function FloatingBookingsHub() {
         // ordinary (non-dispatch) Shared Ride booking just as well as a
         // dispatch one (has_pin, 830) — a rider's own pending trip
         // booking no longer has to fall back to a plain page link.
-        key: 'ongoing', role: o.role, emoji: '🚖', label: o.label, state: 'ongoing', since: new Date().toISOString(),
+        key: 'ongoing', role: o.role, Icon: CarTaxiFront, label: o.label, state: 'ongoing', since: new Date().toISOString(),
         ...(o.booking_id ? { rideSheetBookingId: o.booking_id } : { href: o.link }),
       })
     }
@@ -552,20 +552,20 @@ export function FloatingBookingsHub() {
     for (const b of (hourly.data ?? []) as { id: string; status: string; hours: number; pickup_address: string; base_amount_pkr: number; total_amount_pkr: number | null; requested_at: string; owner_name: string; vehicle_type: string; model: string | null }[]) {
       if (!['requested', 'accepted', 'in_progress'].includes(b.status)) continue
       const ongoing = b.status !== 'requested'
-      out.push({ key: `h-${b.id}`, role: 'rider', emoji: '⏱️', label: `${t('rq.kind.hourly')} · ${vehicleDisplayName(b.vehicle_type, b.model)}`, state: ongoing ? 'ongoing' : 'searching', since: b.requested_at,
+      out.push({ key: `h-${b.id}`, role: 'rider', Icon: Clock, label: `${t('rq.kind.hourly')} · ${vehicleDisplayName(b.vehicle_type, b.model)}`, state: ongoing ? 'ongoing' : 'searching', since: b.requested_at,
         sheet: { kind: 'hourly', id: b.id, viewHref: '/portal/marketplace/hourly', summary: { vehicleLabel: vehicleDisplayName(b.vehicle_type, b.model), driverName: b.owner_name, from: b.pickup_address, amount: b.total_amount_pkr ?? b.base_amount_pkr, facts: [t('rw.hours').replace('{n}', String(b.hours))] } } })
     }
     for (const b of (rental.data ?? []) as { id: string; status: string; from_address: string; to_address: string; total_amount_pkr: number; requested_at: string; owner_name: string; vehicle_type: string; model: string | null }[]) {
       if (!['requested', 'accepted', 'in_progress'].includes(b.status)) continue
       const ongoing = b.status !== 'requested'
-      out.push({ key: `r-${b.id}`, role: 'rider', emoji: '🚗', label: `${t('rq.kind.rental')} · ${b.to_address}`, state: ongoing ? 'ongoing' : 'searching', since: b.requested_at,
+      out.push({ key: `r-${b.id}`, role: 'rider', Icon: Car, label: `${t('rq.kind.rental')} · ${b.to_address}`, state: ongoing ? 'ongoing' : 'searching', since: b.requested_at,
         sheet: { kind: 'rental', id: b.id, viewHref: '/portal/marketplace/rental', summary: { vehicleLabel: vehicleDisplayName(b.vehicle_type, b.model), driverName: b.owner_name, from: b.from_address, to: b.to_address, amount: b.total_amount_pkr } } })
     }
     for (const b of (equipment.data ?? []) as { id: string; kind: 'machinery' | 'tractor' | 'loader'; status: string; site_address: string; rate_pkr: number; total_amount_pkr: number | null; requested_at: string; owner_name: string; vehicle_type: string; model: string | null; advance_status?: string }[]) {
       const payAdvance = b.status === 'accepted' && ['due', 'rejected'].includes(b.advance_status ?? '')
       const ongoing = !payAdvance && b.status !== 'requested'
       if (!['requested', 'accepted', 'in_progress'].includes(b.status) && !payAdvance) continue
-      out.push({ key: `e-${b.id}`, role: 'rider', emoji: b.kind === 'tractor' ? '🚜' : b.kind === 'loader' ? '🚚' : '🏗️', label: `${t(`rq.kind.equipment.${b.kind}`)} · ${payAdvance ? t('eqa.payBtn') : b.site_address}`,
+      out.push({ key: `e-${b.id}`, role: 'rider', Icon: b.kind === 'tractor' ? Tractor : b.kind === 'loader' ? Truck : Construction, label: `${t(`rq.kind.equipment.${b.kind}`)} · ${payAdvance ? t('eqa.payBtn') : b.site_address}`,
         state: payAdvance ? 'action' : ongoing ? 'ongoing' : 'searching', since: b.requested_at,
         sheet: { kind: 'equipment', id: b.id, viewHref: `/portal/marketplace/${b.kind}`, summary: { vehicleLabel: vehicleDisplayName(b.vehicle_type, b.model), driverName: b.owner_name, from: b.site_address, amount: b.total_amount_pkr ?? b.rate_pkr } } })
     }
@@ -691,7 +691,7 @@ export function FloatingBookingsHub() {
         // boarding hold with its own auto-release clock.
         : b.status === 'reserved_unpaid' ? t('dock.seatHeldUnpaidLabel')
         : t('dock.seatPaymentPendingLabel')
-      out.push({ key: `s-${b.id}`, role: 'rider', emoji: '🚌', label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
+      out.push({ key: `s-${b.id}`, role: 'rider', Icon: Bus, label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
         statusLabelOverride: seatStatusLabel,
         dateLabel: formatSeatDate(b.travel_date, effDepartureTime), warningLabel, warningTone,
         ...(isLive && b.route_id
@@ -720,7 +720,7 @@ export function FloatingBookingsHub() {
           : { sheet: { kind: 'seat', id: b.id, viewHref: '/portal/marketplace/trips', summary: { vehicleLabel: title, from: nm(adda?.name, adda?.name_ur), to: null, amount: b.total_amount_pkr, facts: [b.travel_date, t('rw.seats').replace('{n}', String(b.seats))] } } }) })
     }
     for (const d of (rides.data ?? []) as { id: string; pickup_label: string; dropoff_label: string; fare_pkr: number; created_at: string }[]) {
-      out.push({ key: `d-${d.id}`, role: 'rider', emoji: '🚕', label: `${t('rq.kind.ride_dispatch')} · ${d.dropoff_label}`, state: 'searching', since: d.created_at, href: `/portal/marketplace/ride-dispatch/${d.id}` })
+      out.push({ key: `d-${d.id}`, role: 'rider', Icon: CarTaxiFront, label: `${t('rq.kind.ride_dispatch')} · ${d.dropoff_label}`, state: 'searching', since: d.created_at, href: `/portal/marketplace/ride-dispatch/${d.id}` })
     }
     // Live-now first, then needs-you, then newest.
     out.sort((a, b) =>
@@ -807,9 +807,9 @@ export function FloatingBookingsHub() {
   const Row = ({ it }: { it: HubItem }) => (
     <button onClick={() => openItem(it)}
       className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-white border border-[#e5e2d0] active:scale-[0.98] transition-transform cursor-pointer text-start">
-      <span className="relative shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-[18px]" style={{ background: iconBg(it) }}>
+      <span className="relative shrink-0 w-10 h-10 rounded-full flex items-center justify-center" style={{ background: iconBg(it) }}>
         {(it.state === 'searching' || it.state === 'ongoing') && <span className="absolute inset-0 rounded-full border-2 animate-ping [animation-duration:2s]" style={{ borderColor: ringColor(it) }} />}
-        {it.emoji}
+        <it.Icon size={18} color={labelColor(it)} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] leading-none" style={{ color: labelColor(it) }}>
@@ -850,7 +850,7 @@ export function FloatingBookingsHub() {
         <button
           className="relative flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-white shadow-md hover:scale-105 active:scale-95 transition-all max-w-[196px] cursor-grab active:cursor-grabbing"
           style={{ background: primary.role === 'driver' ? '#1d4ed8' : primary.state === 'ongoing' ? '#166534' : '#334155' }}>
-          <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[12px]">{primary.emoji}</span>
+          <span className="shrink-0 w-5 h-5 rounded-full bg-white/15 flex items-center justify-center"><primary.Icon size={12} color="#fff" /></span>
           <span className="min-w-0 text-start">
             <span className="block font-sans text-[9px] font-bold uppercase tracking-[0.04em] text-white/70 leading-none">
               {total > 1 ? t('dock.multipleLabel').replace('{n}', String(total)) : (primary.role === 'driver' ? `${t('dock.yourVehicleLabel')} · ` : '') + (primary.statusLabelOverride ?? (primary.state === 'ongoing' ? t(primary.role === 'driver' ? 'cm.ongoingFabDriverLabel' : 'cm.ongoingFabRiderLabel') : t(`dock.state.${primary.state}`)))}

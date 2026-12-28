@@ -2588,7 +2588,13 @@ function DriveOperationsPageInner() {
                         {walkupGenders.map((g, i) => (
                           <select key={i} value={g} onChange={(e) => setWalkupGenders((prev) => prev.map((x, j) => j === i ? e.target.value : x))}
                             className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
-                            <option value="">{t('mv.genderPlaceholder')} — {t('mv.seatsSuffix')} {i + 1}</option>
+                            {/* Section 4, Dec 28 design pass: this read
+                                "Gender — Seat(s) 1" -- mv.seatsSuffix is
+                                the plural-with-parenthetical label
+                                ("seat(s)"), nonsensical paired with a
+                                specific index. mv.seatNumberLabel gives
+                                each row its own real "Seat {n}". */}
+                            <option value="">{t('mv.seatNumberLabel').replace('{n}', String(i + 1))} — {t('mv.genderPlaceholder')}</option>
                             <option value="male">{t('mv.genderMale')}</option>
                             <option value="female">{t('mv.genderFemale')}</option>
                           </select>

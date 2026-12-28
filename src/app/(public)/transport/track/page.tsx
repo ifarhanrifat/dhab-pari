@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { Ticket, Loader2, Search } from 'lucide-react'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatUrduTime12 } from '@/lib/urduFormat'
 
 interface LookupResult {
   booking_id: string; ticket_no: string; status: string; direction: string
@@ -24,6 +25,20 @@ interface LookupResult {
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
+// Section 4, Dec 28 design pass: this ticket lookup showed the raw
+// time-column string ("08:00:00"), seconds included.
+function fmtTimeEn(t: string | null) {
+  if (!t) return null
+  const [h, m] = t.split(':')
+  const hour = Number(h)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:${m} ${ampm}`
+}
+function fmtTime(t: string | null, isUrdu: boolean) {
+  if (!t) return null
+  return isUrdu ? formatUrduTime12(t) : fmtTimeEn(t)
+}
 
 export default function TrackTicketPage() {
   const { t, isUrdu } = useLocale()
@@ -107,7 +122,7 @@ export default function TrackTicketPage() {
       {result && (
         <div className="bg-white border border-dp-outline-variant rounded-xl p-4 flex flex-col gap-2.5 mt-1">
           <p className="font-sans text-[14px] font-bold text-dp-on-surface"><bdi>{nm(result.origin, result.origin_ur)} → {nm(result.destination, result.destination_ur)}</bdi></p>
-          <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{result.ticket_no} · {result.travel_date}{result.departure_time ? ` · ${result.departure_time}` : ''}</p>
+          <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{result.ticket_no} · {result.travel_date}{result.departure_time ? ` · ${fmtTime(result.departure_time, isUrdu)}` : ''}</p>
 
           <div className="grid grid-cols-2 gap-2 mt-1">
             <div><p className="font-sans text-[11px] text-dp-on-surface-variant">{t('tl.statusLabel')}</p><p className="font-sans text-[13px] font-semibold capitalize">{result.status}</p></div>

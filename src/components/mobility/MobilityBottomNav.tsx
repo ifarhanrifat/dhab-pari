@@ -8,22 +8,24 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Home, Bus, Construction, Receipt, MessageCircle, User } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 
-// Phase 6: icons converged onto the mockup's emoji taxonomy (its own
-// navR row is 🏠/🏗️/🧾/💬/👤) — this nav's routes/labels/badges were
-// already correct, this is a pure glyph swap, no behavior change.
+// Section 4, Dec 28 design pass: this bar's six tabs were emoji
+// (🏠/🚐/🏗️/🧾/💬/👤, Phase 6's mockup glyph swap) -- every other icon
+// in the portal chrome is Lucide; map pins and category icons (shop
+// types, etc.) are the deliberate exception and stay untouched.
 export function MobilityBottomNav() {
   const { t } = useLocale()
   const pathname = usePathname()
 
   const tabs = [
-    { key: 'home', href: '/portal/marketplace/travel', emoji: '🏠', label: t('mb.navHome'), active: pathname === '/portal/marketplace/travel' || pathname === '/portal/marketplace/results' },
-    { key: 'bus', href: '/portal/marketplace/buses', emoji: '🚐', label: t('mb.navBuses'), active: pathname.startsWith('/portal/marketplace/buses') || pathname.startsWith('/portal/marketplace/route/') },
-    { key: 'mach', href: '/portal/marketplace/machinery', emoji: '🏗️', label: t('mb.navMachinery'), active: pathname.startsWith('/portal/marketplace/machinery') || pathname.startsWith('/portal/marketplace/tractor') || pathname.startsWith('/portal/marketplace/loader') },
-    { key: 'trips', href: '/portal/marketplace/trips', emoji: '🧾', label: t('mb.navBookings'), active: pathname.startsWith('/portal/marketplace/trips') },
-    { key: 'chat', href: '/portal/marketplace/negotiations', emoji: '💬', label: t('mb.navChat'), active: pathname.startsWith('/portal/marketplace/negotiations') },
-    { key: 'acct', href: '/portal/marketplace/account', emoji: '👤', label: t('mb.navAccount'), active: pathname === '/portal/marketplace/account' },
+    { key: 'home', href: '/portal/marketplace/travel', Icon: Home, label: t('mb.navHome'), active: pathname === '/portal/marketplace/travel' || pathname === '/portal/marketplace/results' },
+    { key: 'bus', href: '/portal/marketplace/buses', Icon: Bus, label: t('mb.navBuses'), active: pathname.startsWith('/portal/marketplace/buses') || pathname.startsWith('/portal/marketplace/route/') },
+    { key: 'mach', href: '/portal/marketplace/machinery', Icon: Construction, label: t('mb.navMachinery'), active: pathname.startsWith('/portal/marketplace/machinery') || pathname.startsWith('/portal/marketplace/tractor') || pathname.startsWith('/portal/marketplace/loader') },
+    { key: 'trips', href: '/portal/marketplace/trips', Icon: Receipt, label: t('mb.navBookings'), active: pathname.startsWith('/portal/marketplace/trips') },
+    { key: 'chat', href: '/portal/marketplace/negotiations', Icon: MessageCircle, label: t('mb.navChat'), active: pathname.startsWith('/portal/marketplace/negotiations') },
+    { key: 'acct', href: '/portal/marketplace/account', Icon: User, label: t('mb.navAccount'), active: pathname === '/portal/marketplace/account' },
   ]
 
   // Fix-list, 2026-12-22: "on desktop the bottom phone menu becomes
@@ -44,7 +46,7 @@ export function MobilityBottomNav() {
       <div className="grid grid-cols-6 bg-white border-t border-[#e5e2d0]">
         {tabs.map((tab) => (
           <Link key={tab.key} href={tab.href} className="flex flex-col items-center gap-0.5 py-2.5 cursor-pointer" style={{ color: tab.active ? '#005A36' : '#94a3b8' }}>
-            <span className="text-[17px] leading-none">{tab.emoji}</span>
+            <tab.Icon size={19} strokeWidth={tab.active ? 2.25 : 2} />
             <span className="font-sans text-[10px] leading-tight text-center" style={{ fontWeight: tab.active ? 700 : 500 }}>{tab.label}</span>
           </Link>
         ))}

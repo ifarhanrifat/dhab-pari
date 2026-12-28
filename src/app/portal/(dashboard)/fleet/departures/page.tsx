@@ -206,7 +206,11 @@ export default function FleetDeparturesBoardPage() {
                 return (
                   <div key={d.route_id} className="px-3.5 py-3 flex flex-col gap-2">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-bold text-[#1e293b] ltr-num" dir="auto" style={{ fontSize: 20, lineHeight: 1.2 }}>{time ? fmtTime(time, isUrdu) : '—'}</p>
+                      {/* Section 4, Dec 28 design pass: 20px read oversized
+                          next to the rest of the fleet portal, where even
+                          FleetStat's own "big number" display tops out at
+                          18px. */}
+                      <p className="font-bold text-[#1e293b] ltr-num" dir="auto" style={{ fontSize: 16, lineHeight: 1.3 }}>{time ? fmtTime(time, isUrdu) : '—'}</p>
                       <div className="shrink-0 flex flex-col items-end gap-1">
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                         {showDelay && (
@@ -243,9 +247,15 @@ export default function FleetDeparturesBoardPage() {
                           route) is the same kind of over -- unlike
                           waiting_at_destination, which still has a
                           legitimate return leg to sell. */}
+                      {/* Section 4, Dec 28 design pass: min-h-[44px] made
+                          this button visibly taller/puffier than every
+                          sibling action button in the fleet portal, none
+                          of which force a touch-target height (py-1.5/2
+                          padding alone already clears a comfortable tap
+                          size). */}
                       {d.state !== 'not_run' && d.state !== 'completed_today' && (
                         <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
-                          className="min-h-[44px] flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                           <Ticket size={12} /> {t('mv.sellBoardBtn')}
                         </Link>
                       )}
@@ -306,7 +316,7 @@ export default function FleetDeparturesBoardPage() {
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         {d.state !== 'not_run' && d.state !== 'completed_today' && (
                           <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
-                            className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                             <Ticket size={12} /> {t('mv.sellBoardBtn')}
                           </Link>
                         )}

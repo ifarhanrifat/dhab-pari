@@ -1382,7 +1382,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {!isSeatNumbered && (
                   <div className="mt-3">
                     <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.seatTypeLabel')}</label>
-                    <select value={seatType} onChange={(e) => setSeatType(e.target.value)} className="input-field">
+                    <select value={seatType} onChange={(e) => setSeatType(e.target.value)} dir={isUrdu ? 'rtl' : 'ltr'} className="input-field">
                       <option value="">{t('mv.seatTypeNone')}</option>
                       <option value="window">{t('mv.seatTypeWindow')}</option>
                       <option value="aisle">{t('mv.seatTypeAisle')}</option>
@@ -1422,7 +1422,18 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     set, so total silently sat at ₨0 while Book stayed
                     enabled. total<=0 is the one check that actually
                     guarantees a real fare was found, for every fare mode. */}
-                <button onClick={submit} disabled={submitting || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                {/* Section 4, Dec 28 design pass: the button went grey
+                    on every one of these conditions with nothing on
+                    screen saying why -- "already passed today" is the
+                    one case that already has its own banner further up
+                    this form, so it's deliberately left out here. */}
+                {!submitting && isSeatNumbered && selectedSeats.length !== seats && (
+                  <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.pickASeatError')}</p>
+                )}
+                {!submitting && !(isSeatNumbered && selectedSeats.length !== seats) && (total <= 0 || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
+                  <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.fareNotReadyHint')}</p>
+                )}
+                <button onClick={submit} disabled={submitting || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
               </>

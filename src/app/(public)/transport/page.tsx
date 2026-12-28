@@ -19,6 +19,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
+import { formatUrduTime12 } from '@/lib/urduFormat'
 
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -26,6 +27,20 @@ interface RouteRow {
 }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
+// Section 4, Dec 28 design pass: this rider-facing search result showed
+// the raw time-column string ("08:00:00"), seconds included.
+function fmtTimeEn(t: string | null) {
+  if (!t) return null
+  const [h, m] = t.split(':')
+  const hour = Number(h)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:${m} ${ampm}`
+}
+function fmtTime(t: string | null, isUrdu: boolean) {
+  if (!t) return null
+  return isUrdu ? formatUrduTime12(t) : fmtTimeEn(t)
+}
 
 export default function PublicTransportSearchPage() {
   const { t, isUrdu } = useLocale()
@@ -139,7 +154,7 @@ export default function PublicTransportSearchPage() {
                 <div className="min-w-0">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{nm(r.origin, r.origin_ur)} → {nm(r.destination, r.destination_ur)}</p>
                   <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
-                    {r.departure_time ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
+                    {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
                   </p>
                   <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
                     <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}

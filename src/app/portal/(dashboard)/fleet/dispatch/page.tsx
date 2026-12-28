@@ -23,6 +23,24 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { formatUrduTime12 } from '@/lib/urduFormat'
+
+// Section 4, Dec 28 design pass: this board showed raw "08:00:00"
+// departure times (unformatted time-column strings) -- every other
+// fleet board already strips seconds and spells the Urdu day-period
+// out (departures/page.tsx's own fmtTime/fmtTimeEn pair).
+function fmtTimeEn(t: string | null) {
+  if (!t) return null
+  const [h, m] = t.split(':')
+  const hour = Number(h)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:${m} ${ampm}`
+}
+function fmtTime(t: string | null, isUrdu: boolean) {
+  if (!t) return null
+  return isUrdu ? formatUrduTime12(t) : fmtTimeEn(t)
+}
 
 interface ScheduleRow {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; total_seats: number
@@ -203,7 +221,7 @@ export default function FleetDispatchPage() {
               return (
                 <div key={r.route_id} className="px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-sans text-[13px] font-bold text-[#1e293b] ltr-num">{r.departure_time ?? '—'}</p>
+                    <p className="font-sans text-[13px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time, isUrdu) ?? '—'}</p>
                     {DISPATCH_TONE[status] ? (
                       <FleetStatusPill tone={DISPATCH_TONE[status]!}>{t(DISPATCH_LABEL_KEY[status])}</FleetStatusPill>
                     ) : (() => {

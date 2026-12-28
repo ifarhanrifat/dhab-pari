@@ -752,7 +752,7 @@ export default function BusesPage() {
       <div className="min-w-0 flex-1">
         <p className="font-sans text-[10.5px] font-bold text-[#7c3aed] flex items-center gap-1"><CalendarDays size={11} /> {t('bus.oneOffTrip')} · <span className="ltr-num">{o.travel_date}</span> · {timeLabel(o.departure_time_estimate)}</p>
         <p className="font-sans text-[14px] font-bold text-[#0f172a] truncate mt-0.5"><bdi>{nm(o.origin, o.origin_ur)}</bdi> <ArrowRight size={13} className="inline shrink-0 rtl:rotate-180 text-[#94a3b8]" /> <bdi>{nm(o.destination, o.destination_ur)}</bdi></p>
-        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t('bus.seatsLeft')} · <bdi>{nm(o.service_name ?? '', o.service_name_ur ?? null)}</bdi>{o.service_help_number ? <> · <span className="ltr-num">{o.service_help_number}</span></> : ''}{o.source_tenant_name ? ` · 🏘️ ${o.source_tenant_name}` : ''}</p>
+        <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-1.5 flex items-center gap-1"><Users size={11} /> {o.seats_available} {t('bus.seatsLeft')} · <bdi>{nm(o.service_name ?? '', o.service_name_ur ?? null)}</bdi>{o.service_help_number ? <> · <span className="ltr-num">{o.service_help_number}</span></> : ''}{o.source_tenant_name ? <> · <MapPinned size={10} className="inline shrink-0" /> {o.source_tenant_name}</> : ''}</p>
       </div>
       <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
         <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(o.listed_fare_per_seat_pkr)}</p>
