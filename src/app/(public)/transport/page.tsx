@@ -12,15 +12,16 @@
 // public-site links) via the login screen's `next` redirect — sign-in
 // is asked for only once a rider picks a seat, not before searching.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bus, Search, Users, ArrowRightLeft, Loader2 } from 'lucide-react'
+import { Bus, Search, Users, ArrowRightLeft, Loader2, CircleAlert } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { formatUrduTime12 } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { useFormValidationFocus } from '@/lib/useFormValidationFocus'
 
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -56,6 +57,9 @@ export default function PublicTransportSearchPage() {
   const [searched, setSearched] = useState(false)
   const [seatsByRoute, setSeatsByRoute] = useState<Record<string, number>>({})
   const [seatsLoading, setSeatsLoading] = useState(false)
+  const fromRef = useRef<HTMLSelectElement>(null)
+  const toRef = useRef<HTMLSelectElement>(null)
+  const { flaggedMessage, validateAndFocus, clearFlag } = useFormValidationFocus()
 
   useEffect(() => {
     supabase.from('vehicle_routes')
@@ -115,7 +119,6 @@ export default function PublicTransportSearchPage() {
     router.push(data.user ? next : `/portal/login?next=${encodeURIComponent(next)}`)
   }
 
-  const canSearch = !!fromCity && !!toCity && fromCity !== toCity
 
   if (loading) return <div className="max-w-2xl mx-auto px-4 py-16 text-center"><LoadingDots /></div>
 
@@ -126,7 +129,7 @@ export default function PublicTransportSearchPage() {
 
       <div className="bg-white border border-dp-outline-variant rounded-xl p-4 flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <select value={fromCity} onChange={(e) => setFromCity(e.target.value)} className="input-field flex-1">
+          <select ref={fromRef} value={fromCity} onChange={(e) => { setFromCity(e.target.value); clearFlag() }} className="input-field flex-1">
             <option value="">{t('pt.fromPlaceholder')}</option>
             {cityOptions.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
@@ -134,14 +137,34 @@ export default function PublicTransportSearchPage() {
             className="shrink-0 w-9 h-9 rounded-full border border-dp-outline-variant flex items-center justify-center cursor-pointer">
             <ArrowRightLeft size={14} />
           </button>
-          <select value={toCity} onChange={(e) => setToCity(e.target.value)} className="input-field flex-1">
+          <select ref={toRef} value={toCity} onChange={(e) => { setToCity(e.target.value); clearFlag() }} className="input-field flex-1">
             <option value="">{t('pt.toPlaceholder')}</option>
             {cityOptions.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
         </div>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} min={today()} className="input-field ltr-num" />
-        <button onClick={search} disabled={!canSearch} className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-dp-secondary disabled:bg-dp-secondary/40 text-white rounded-lg font-sans text-[13px] font-bold cursor-pointer disabled:cursor-not-allowed">
-          <Search size={14} /> {t('pt.searchBtn')}
+        {flaggedMessage && (
+          <span className="flex items-center gap-1 font-sans text-[12.5px]" style={{ color: '#B91C1C' }}>
+            <CircleAlert size={13} strokeWidth={2} /> {flaggedMessage}
+          </span>
+        )}
+        {/* D1.2, design order section 2.5: the main action never greys out
+            for a missing field -- it stays brand-colored and validates on
+            tap instead, scrolling to and flagging whichever select is the
+            problem. Only disabled while the search itself is in flight. */}
+        <button
+          onClick={() => {
+            if (!validateAndFocus([
+              { ref: fromRef, valid: !!fromCity, message: t('pt.chooseFromCityError') },
+              { ref: toRef, valid: !!toCity, message: t('pt.chooseToCityError') },
+              { ref: toRef, valid: fromCity === '' || toCity === '' || fromCity !== toCity, message: t('pt.sameCityError') },
+            ])) return
+            search()
+          }}
+          disabled={seatsLoading}
+          className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-dp-secondary text-white rounded-lg font-sans text-[13px] font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {seatsLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} {t('pt.searchBtn')}
         </button>
       </div>
 
