@@ -310,9 +310,18 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
         setTerminalCounters(payInfo?.counters ?? [])
         setPayChannels({ bank_account_number: payInfo?.bank_account_number ?? null, easypaisa_number: payInfo?.easypaisa_number ?? null, jazzcash_number: payInfo?.jazzcash_number ?? null })
-        if (v?.category_id) {
-          supabase.from('vehicle_categories').select('vehicle_kind').eq('id', v.category_id).single()
-            .then(({ data: vc }) => setVehicleKind(vc?.vehicle_kind ?? null))
+        // Retest fix order, item 1.1 (launch blocker): the direct
+        // vehicle_categories select this used to do is tenant-RLS
+        // scoped and silently returns nothing for an anonymous rider
+        // whose browser never carries the x-tenant-id header proxy.ts
+        // sets server-side -- isSeatNumbered then stayed false while
+        // place_ride_booking (SECURITY DEFINER, no RLS) still demanded
+        // seat numbers, so Book always failed. vehicle_kind_for_booking
+        // reads the exact same vehicle_categories join the booking RPC
+        // itself uses, with no RLS gate, so it resolves for everyone.
+        if (v?.id) {
+          supabase.rpc('vehicle_kind_for_booking', { p_vehicle_id: v.id })
+            .then(({ data: kind }) => setVehicleKind((kind as string | null) ?? null))
         }
         if (r.is_monthly_fixed) {
           const { data: md } = await supabase.rpc('route_monthly_detail', { p_route_id: r.id })
