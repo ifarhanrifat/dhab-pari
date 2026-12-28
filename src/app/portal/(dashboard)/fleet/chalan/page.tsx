@@ -53,20 +53,21 @@ interface Passenger {
   boarded_at: string | null; dropped_off_at: string | null; status: string; counter_id: string | null
 }
 interface Chalan {
-  route_id: string; origin: string; destination: string; travel_date: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
+  route_id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; travel_date: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
   run_started_at: string | null; run_ended_at: string | null
   onboard_now: Passenger[]; next_stops: { label: string; label_ur: string | null; passengers: Passenger[] }[]
   total_confirmed_count: number; total_unconfirmed_count: number; cash_collected_pkr: number
   by_source: { source: 'manual' | 'app'; seats: number }[]
-  by_counter: { counter_id: string | null; counter_name: string | null; city: string | null; seats: number }[]
+  by_counter: { counter_id: string | null; counter_name: string | null; counter_name_ur: string | null; city: string | null; city_ur: string | null; seats: number }[]
   adjacency_warnings: { seat_a: number; seat_b: number }[]
 }
 interface StopRow {
   id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null
-  counter_name: string | null; counter_city: string | null; arrival_time: string | null; departure_time: string | null
+  counter_name: string | null; counter_name_ur: string | null; counter_city: string | null; counter_city_ur: string | null; arrival_time: string | null; departure_time: string | null
 }
 interface StopChallanRow {
-  id: string; stop_id: string | null; stop_label: string | null; stop_label_ur: string | null; terminal_city: string | null; terminal_name: string | null
+  id: string; stop_id: string | null; stop_label: string | null; stop_label_ur: string | null
+  terminal_city: string | null; terminal_city_ur: string | null; terminal_name: string | null; terminal_name_ur: string | null
   expected_count: number; boarded_count: number; no_show_count: number
   cash_collected_pkr: number; digital_collected_pkr: number; driver_advance_pkr: number; other_cash_pkr: number
   note: string | null; closed_at: string
@@ -76,7 +77,7 @@ interface MasterChallan {
   run_started_at: string | null; run_ended_at: string | null
   stop_challans: StopChallanRow[]; total_stops: number; closed_stops: number
   revenue_pkr: number; expenses_pkr: number; driver_advances_pkr: number; driver_handovers_pkr: number; driver_cash_float_pkr: number; net_result_pkr: number
-  handovers: { id: string; amount_pkr: number; received_by_counter_id: string | null; counter_city: string | null; note: string | null; created_at: string }[]
+  handovers: { id: string; amount_pkr: number; received_by_counter_id: string | null; counter_city: string | null; counter_city_ur: string | null; note: string | null; created_at: string }[]
 }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -119,7 +120,7 @@ export default function FleetChalanPage() {
   const [isOwner, setIsOwner] = useState(false)
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<RouteOption[]>([])
-  const [counters, setCounters] = useState<{ id: string; name: string | null; city: string }[]>([])
+  const [counters, setCounters] = useState<{ id: string; name: string | null; name_ur: string | null; city: string; city_ur: string | null }[]>([])
   const [routeId, setRouteId] = useState('')
   const [travelDate, setTravelDate] = useState(today())
   const [direction, setDirection] = useState<Direction>('outbound')
@@ -240,8 +241,8 @@ export default function FleetChalanPage() {
           setRouteId([...opts].sort(byDeparture)[0].route_id)
         }
 
-        const { data: ctrs } = await supabase.from('fleet_counters').select('id, name, city').eq('fleet_id', f.fleet_id)
-        setCounters((ctrs ?? []) as { id: string; name: string | null; city: string }[])
+        const { data: ctrs } = await supabase.from('fleet_counters').select('id, name, name_ur, city, city_ur').eq('fleet_id', f.fleet_id)
+        setCounters((ctrs ?? []) as { id: string; name: string | null; name_ur: string | null; city: string; city_ur: string | null }[])
       }
       setLoading(false)
     })()
@@ -258,12 +259,13 @@ export default function FleetChalanPage() {
     if (!routeId) { setStops([]); return }
     (async () => {
       const { data } = await supabase.from('route_stops')
-        .select('id, label, label_ur, stop_order, counter_id, arrival_time, departure_time, fleet_counters(name, city)')
+        .select('id, label, label_ur, stop_order, counter_id, arrival_time, departure_time, fleet_counters(name, name_ur, city, city_ur)')
         .eq('route_id', routeId).order('stop_order')
-      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
+      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; name_ur: string | null; city: string; city_ur: string | null } | null }[])
         .map((r) => ({
           id: r.id, label: r.label, label_ur: r.label_ur, stop_order: r.stop_order, counter_id: r.counter_id,
-          counter_name: r.fleet_counters?.name ?? null, counter_city: r.fleet_counters?.city ?? null,
+          counter_name: r.fleet_counters?.name ?? null, counter_name_ur: r.fleet_counters?.name_ur ?? null,
+          counter_city: r.fleet_counters?.city ?? null, counter_city_ur: r.fleet_counters?.city_ur ?? null,
           arrival_time: r.arrival_time, departure_time: r.departure_time,
         }))
       setStops(rows)
@@ -379,8 +381,8 @@ export default function FleetChalanPage() {
   // just above -- pull it from there instead of hardcoding it away.
   const originStopRow = stops.find((s) => s.stop_order === 0)
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
-    { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: originStopRow?.counter_id ?? null },
-    ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label), counterId: s.counter_id })),
+    { key: 'origin', label: `${t('mv.originStopOption')} · ${(isUrdu && chalan?.origin_ur ? chalan.origin_ur : chalan?.origin) ?? ''}`, counterId: originStopRow?.counter_id ?? null },
+    ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${isUrdu && s.counter_name_ur ? s.counter_name_ur : s.counter_name} · ${isUrdu && s.counter_city_ur ? s.counter_city_ur : s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label), counterId: s.counter_id })),
   ]
   const visibleStopOptions = isLockedToOwnTerminal
     ? stopOptions.filter((o) => o.counterId === myCounterId)
@@ -649,7 +651,7 @@ export default function FleetChalanPage() {
 
           <FleetPanel>
             <FleetPanelHead icon={<Bus size={14} />} title={<span className="ltr-num">{chalan.vehicle_number || chalan.vehicle_type}</span>}
-              description={`${chalan.vehicle_type} · ${chalan.owner_name} · ${chalan.origin} → ${chalan.destination}`}
+              description={`${chalan.vehicle_type} · ${chalan.owner_name} · ${isUrdu && chalan.origin_ur ? chalan.origin_ur : chalan.origin} → ${isUrdu && chalan.destination_ur ? chalan.destination_ur : chalan.destination}`}
               action={<FleetStatusPill tone={chalan.run_started_at ? 'green' : 'gray'}>{chalan.run_started_at ? t('mv.chalanDepartedLabel') : t('mv.chalanNotDepartedLabel')}</FleetStatusPill>} />
             <FleetPanelBody className="p-2.5 grid grid-cols-3 gap-2">
               <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} />
@@ -681,7 +683,7 @@ export default function FleetChalanPage() {
             <FleetPanelHead icon={<MapPin size={14} />} title={t('mv.stopSequenceHeading')} description={t('mv.stopSequenceHint')} />
             <FleetPanelBody className="flex flex-col gap-1.5 p-2.5">
               <button onClick={() => setSelectedStopKey('origin')} className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer text-start ${selectedStopKey === 'origin' ? 'bg-[#F0FDF4] border border-[#166534]' : 'bg-[#F9F9F6] border border-transparent'}`}>
-                <span className="font-sans text-[12px] font-semibold text-[#1e293b]">{t('mv.originStopOption')} · {chalan.origin}</span>
+                <span className="font-sans text-[12px] font-semibold text-[#1e293b]">{t('mv.originStopOption')} · {isUrdu && chalan.origin_ur ? chalan.origin_ur : chalan.origin}</span>
                 <FleetStatusPill tone={masterChallan?.stop_challans.find((sc) => sc.stop_id === null) ? 'green' : 'gray'}>
                   {masterChallan?.stop_challans.find((sc) => sc.stop_id === null) ? t('mv.closedLabel') : t('mv.pendingLabel')}
                 </FleetStatusPill>
@@ -691,7 +693,7 @@ export default function FleetChalanPage() {
                 return (
                   <button key={s.id} onClick={() => setSelectedStopKey(s.id)} className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer text-start ${selectedStopKey === s.id ? 'bg-[#F0FDF4] border border-[#166534]' : 'bg-[#F9F9F6] border border-transparent'}`}>
                     <div className="min-w-0">
-                      <p className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{s.counter_name ? `${s.counter_name} · ${s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label)}</p>
+                      <p className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{s.counter_name ? `${isUrdu && s.counter_name_ur ? s.counter_name_ur : s.counter_name} · ${isUrdu && s.counter_city_ur ? s.counter_city_ur : s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label)}</p>
                       {(s.arrival_time || s.departure_time) && (
                         <p className="font-sans text-[10px] text-[#94a3b8] ltr-num">{s.arrival_time ? s.arrival_time.slice(0, 5) : ''}{s.departure_time ? ` – ${s.departure_time.slice(0, 5)}` : ''}</p>
                       )}
@@ -779,7 +781,7 @@ export default function FleetChalanPage() {
                     <p className="font-sans text-[9.5px] font-bold text-[#94a3b8] uppercase tracking-[0.06em]">{t('mv.byTerminalLabel')}</p>
                     {chalan.by_counter.map((c, i) => (
                       <div key={c.counter_id ?? `walkup-${i}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
-                        <span className="font-sans text-[12px] text-[#1e293b]">{c.counter_name ? `${c.counter_name} · ${c.city}` : t('mv.driverWalkUpLabel')}</span>
+                        <span className="font-sans text-[12px] text-[#1e293b]">{c.counter_name ? `${isUrdu && c.counter_name_ur ? c.counter_name_ur : c.counter_name} · ${isUrdu && c.city_ur ? c.city_ur : c.city}` : t('mv.driverWalkUpLabel')}</span>
                         <span className="font-sans text-[12px] font-bold text-[#166534] ltr-num">{c.seats}</span>
                       </div>
                     ))}
@@ -838,7 +840,7 @@ export default function FleetChalanPage() {
                     {masterChallan.stop_challans.map((sc) => (
                       <div key={sc.id} className="py-2">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-sans text-[12px] font-bold text-[#1e293b]">{sc.terminal_name ? `${sc.terminal_name} · ${sc.terminal_city}` : (isUrdu && sc.stop_label_ur ? sc.stop_label_ur : sc.stop_label) ?? t('mv.originStopOption')}</p>
+                          <p className="font-sans text-[12px] font-bold text-[#1e293b]">{sc.terminal_name ? `${isUrdu && sc.terminal_name_ur ? sc.terminal_name_ur : sc.terminal_name} · ${isUrdu && sc.terminal_city_ur ? sc.terminal_city_ur : sc.terminal_city}` : (isUrdu && sc.stop_label_ur ? sc.stop_label_ur : sc.stop_label) ?? t('mv.originStopOption')}</p>
                           <FleetStatusPill tone="green">{t('mv.closedLabel')}</FleetStatusPill>
                         </div>
                         <p className="font-sans text-[10.5px] text-[#64748b] mt-1">
@@ -878,7 +880,7 @@ export default function FleetChalanPage() {
                     {masterChallan.handovers.map((h) => (
                       <div key={h.id} className="text-[12px]">
                         <p className="font-sans font-semibold text-[#1e293b] truncate">
-                          <span className="ltr-num">₨{fmt(h.amount_pkr)}</span>{h.counter_city ? ` · ${t('mv.handoverReceivedAtLabel')}: ${h.counter_city}` : ''}
+                          <span className="ltr-num">₨{fmt(h.amount_pkr)}</span>{h.counter_city ? ` · ${t('mv.handoverReceivedAtLabel')}: ${isUrdu && h.counter_city_ur ? h.counter_city_ur : h.counter_city}` : ''}
                         </p>
                         {h.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic truncate">{h.note}</p>}
                       </div>
@@ -891,7 +893,7 @@ export default function FleetChalanPage() {
                       <input type="number" min="0" value={handoverAmount} onChange={(e) => setHandoverAmount(e.target.value)} placeholder={t('mv.handoverAmountLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                       <select value={handoverCounterId} onChange={(e) => setHandoverCounterId(e.target.value)} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                         <option value="">{t('mv.handoverReceivedAtLabel')}</option>
-                        {counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.name} · ${c.city}` : c.city}</option>)}
+                        {counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${isUrdu && c.name_ur ? c.name_ur : c.name} · ${isUrdu && c.city_ur ? c.city_ur : c.city}` : (isUrdu && c.city_ur ? c.city_ur : c.city)}</option>)}
                       </select>
                       <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                       <div className="flex gap-2">
