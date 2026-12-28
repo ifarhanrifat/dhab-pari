@@ -82,12 +82,21 @@ export default function PublicTransportSearchPage() {
     setSeatsByRoute(Object.fromEntries(entries))
   }
 
-  const bookRoute = (routeId: string) => {
+  const bookRoute = async (routeId: string) => {
     // G5, Dec 27 fix order: carries the date the rider already picked
     // here through to the seat panel, instead of landing them there
     // with no date selected at all.
     const next = `/portal/marketplace/buses?open=${routeId}&date=${encodeURIComponent(date)}`
-    router.push(`/portal/login?next=${encodeURIComponent(next)}`)
+    // Part J, overnight order Dec 28 (B3, single booking flow): /transport
+    // always bounced a pick through /portal/login, even for a visitor who
+    // already has a session (the portal nav's own "Bus Tickets" entry
+    // links straight to marketplace/buses -- /transport is reached
+    // separately, pre-login, so a signed-in visitor landing here from a
+    // bookmark or shared link had to sign in a second time for no
+    // reason). portal/login itself has no auth-check-on-mount redirect,
+    // so this has to be handled at the source.
+    const { data } = await supabase.auth.getUser()
+    router.push(data.user ? next : `/portal/login?next=${encodeURIComponent(next)}`)
   }
 
   const canSearch = !!fromCity && !!toCity && fromCity !== toCity
