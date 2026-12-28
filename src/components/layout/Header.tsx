@@ -59,6 +59,13 @@ export function Header() {
   // fully active underneath. Checked separately from isPortalUser (a real
   // person can be neither, either, or in principle both).
   const [isStaffUser, setIsStaffUser] = useState(false)
+  // B10, Dec 29 fix order: "لاگ اِن" (Log In) flashed on first paint
+  // even for a signed-in visitor -- isPortalUser/isStaffUser both
+  // start false, same as a genuinely logged-out state, and the real
+  // check below only resolves one tick after mount. Tracked separately
+  // so the identity slot can render nothing for that one tick instead
+  // of the wrong button.
+  const [authChecked, setAuthChecked] = useState(false)
 
   // A registered donor/consumer is a website user too — surface a single
   // "My Portal" entry point when logged in, rather than duplicating the
@@ -66,13 +73,14 @@ export function Header() {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return
+      if (!user) { setAuthChecked(true); return }
       const [{ data: pu }, { data: au }] = await Promise.all([
         supabase.from('portal_users').select('id').eq('auth_user_id', user.id).eq('is_active', true).maybeSingle(),
         supabase.from('admin_users').select('id').eq('auth_user_id', user.id).eq('is_active', true).maybeSingle(),
       ])
       if (pu) setIsPortalUser(true)
       if (au) setIsStaffUser(true)
+      setAuthChecked(true)
     })
   }, [])
 
@@ -184,7 +192,7 @@ export function Header() {
                 <UserCircle2 size={14} />
                 {t('site.myPortal')}
               </Link>
-            ) : (
+            ) : authChecked ? (
               <Link
                 href="/portal/login"
                 className="hidden md:flex items-center gap-1 h-[32px] border border-white/40 text-white px-2.5 rounded-lg font-sans text-[12px] font-semibold tracking-[0.02em] hover:bg-white/10 hover:border-white/70 transition-all active:scale-95 whitespace-nowrap"
@@ -192,6 +200,8 @@ export function Header() {
                 <UserCircle2 size={14} />
                 {t('site.login')}
               </Link>
+            ) : (
+              <span className="hidden md:block h-[32px] w-[72px]" aria-hidden="true" />
             )}
             {/* Real ask, 2026-10-01: "move the online users button on the
                 same row where dhab pari is written there is much place is
