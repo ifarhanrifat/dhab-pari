@@ -436,7 +436,11 @@ export default function FleetDashboardPage() {
     )
   }
 
-  if (role === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoOverviewAccessHint')} backLabel={t('mv.backToBoardBtn')} />
+  {/* H10, overnight order Dec 28 (item 8): the default backHref
+      (/portal/fleet) is this exact page -- which blocks terminal_staff
+      right back here, so "back to the board" was a loop to the same
+      screen. terminal_staff's real landing page is departures. */}
+  if (role === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoOverviewAccessHint')} backHref="/portal/fleet/departures" backLabel={t('mv.backToDeparturesBtn')} />
 
   const filterDef = FILTER_CHIPS.find((f) => f.key === filter)
   const filtered = filter === 'all' ? schedule

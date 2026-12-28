@@ -13,7 +13,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
-import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -224,7 +224,12 @@ export default function FleetCashPage() {
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
-  if (!canEditCash) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.ownerOnlySectionHint')}</p>
+  {/* H10, overnight order Dec 28 (item 7): a fleet_manager (no cash
+      permission) hitting this page directly got a bare, unstyled line
+      of text with no heading, icon or way back -- every other
+      role-gated fleet page already uses the shared FleetNoAccess
+      layout for exactly this. */}
+  if (!canEditCash) return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.ownerOnlySectionHint')} backLabel={t('mv.backToBoardBtn')} />
 
   // 1160: only the owner or an accountant get the fleet-wide view
   // (every counter, driver cash, the payment banner); anyone else with

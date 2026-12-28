@@ -13,12 +13,13 @@
 // first vehicle" hack is removed in the same pass as this file's addition).
 
 import { useEffect, useState } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityHeader } from '@/components/mobility/MobilityHeader'
+import { FleetNoAccess } from '@/components/portal/FleetPanel'
 
 function Chrome({ children }: { children: React.ReactNode }) {
   const { isUrdu } = useLocale()
@@ -61,7 +62,7 @@ function Chrome({ children }: { children: React.ReactNode }) {
 
 export default function FleetLayout({ children }: { children: React.ReactNode }) {
   const { user, loading: userLoading } = usePortalUser()
-  const router = useRouter()
+  const { t } = useLocale()
   const pathname = usePathname()
   const supabase = createClient()
   const [checked, setChecked] = useState(false)
@@ -88,12 +89,16 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   // page, which do assume an existing fleet_id and would otherwise show
   // a broken/empty state for someone with none.
   const isFleetHome = pathname === '/portal/fleet'
-  useEffect(() => {
-    if (checked && !isManager && !isFleetHome) router.replace('/portal')
-  }, [checked, isManager, isFleetHome]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (userLoading || !checked) return <div className="text-center py-12"><LoadingDots /></div>
-  if (!isManager && !isFleetHome) return <div className="text-center py-12"><LoadingDots /></div>
+  // H10, overnight order Dec 28 (item 5): this used to router.replace
+  // straight back to /portal with no explanation -- a rider following
+  // a direct/bookmarked link to a fleet page just saw it vanish and
+  // land somewhere else with nothing said about why. Same standard
+  // no-access layout every role-gated fleet page already uses.
+  if (!isManager && !isFleetHome) {
+    return <Chrome><FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.notFleetMemberHint')} backHref="/portal" backLabel={t('x.backToPortal')} /></Chrome>
+  }
 
   return <Chrome>{children}</Chrome>
 }
