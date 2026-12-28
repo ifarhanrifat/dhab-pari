@@ -379,6 +379,12 @@ function DriveOperationsPageInner() {
   const [myDocuments, setMyDocuments] = useState<{ license_front_url: string | null; license_back_url: string | null; vehicle_doc_url: string | null; driver_photo_url: string | null } | null>(null)
   const [myCounterId, setMyCounterId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<MyRoute[]>([])
+  // H10, overnight order Dec 28 (item 6): routes.length === 0 covers
+  // both "a real driver with no vehicle yet" and "an ordinary rider
+  // who landed here with no driver identity at all" -- distinguished
+  // below so the latter doesn't see "ask your owner" advice aimed at
+  // the former.
+  const [isDriverAccount, setIsDriverAccount] = useState(true)
   const [jobCalendar, setJobCalendar] = useState<JobCalendarEntry[]>([])
   const [leaveDays, setLeaveDays] = useState<LeaveDay[]>([])
   const [routeId, setRouteId] = useState('')
@@ -599,6 +605,10 @@ function DriveOperationsPageInner() {
 
     setRoutes(myRoutes)
     setFleetId(myFleetId)
+    if (myRoutes.length === 0 && !v) {
+      const { data: staffRow } = await supabase.from('fleet_staff').select('id').eq('portal_user_id', user!.id).maybeSingle()
+      setIsDriverAccount(!!staffRow)
+    }
     if (myRoutes.length > 0) {
       supabase.from('route_runs').select('route_id').in('route_id', myRoutes.map((r) => r.id)).is('ended_at', null)
         .then(({ data }) => setActiveRouteIds(new Set((data ?? []).map((row) => (row as { route_id: string }).route_id))))
@@ -1403,10 +1413,11 @@ function DriveOperationsPageInner() {
       <div className="flex flex-col items-center gap-3 text-center py-12 px-4">
         <span className="w-14 h-14 rounded-full bg-[#F0FDF4] text-[#166534] flex items-center justify-center"><Bus size={24} /></span>
         <div>
-          <p className="font-sans text-[14px] font-bold text-[#1e293b]">{t('mv.noVehicleAssignedHint')}</p>
-          <p className="font-sans text-[12.5px] text-[#64748b] mt-1 max-w-xs mx-auto">{t('dr.noVehicleAskOwnerHint')}</p>
+          <p className="font-sans text-[14px] font-bold text-[#1e293b]">{t(isDriverAccount ? 'mv.noVehicleAssignedHint' : 'dr.notADriverHeading')}</p>
+          <p className="font-sans text-[12.5px] text-[#64748b] mt-1 max-w-xs mx-auto">{t(isDriverAccount ? 'dr.noVehicleAskOwnerHint' : 'dr.notADriverHint')}</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 w-full max-w-xs mt-1">
+        {isDriverAccount && <div className="grid grid-cols-2 gap-2 w-full max-w-xs mt-1">
+
           {site.whatsappLink && (
             <a href={`${site.whatsappLink}?text=${encodeURIComponent(t('dr.noVehicleWhatsappMessageTemplate').replace('{name}', user?.full_name ?? ''))}`}
               target="_blank" rel="noopener noreferrer"
@@ -1422,7 +1433,7 @@ function DriveOperationsPageInner() {
               <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#1d4ed8' }}>{t('dr.contactSupportLabel')}</span>
             </a>
           )}
-        </div>
+        </div>}
       </div>
     </>
   )
