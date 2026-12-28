@@ -358,7 +358,7 @@ export default function TripsPage() {
                   <span className="block text-[13.5px] font-bold text-[#1e293b] truncate">{r.title}</span>
                   <span className="block text-[12px] text-[#64748b] truncate mt-0.5">{r.subtitle}</span>
                 </span>
-                {r.amount != null && <span className="shrink-0 font-extrabold text-[13px] text-[#005A36] ltr-num">{fmt(r.amount)}</span>}
+                {r.amount != null && <span className="shrink-0 font-extrabold text-[13px] text-[#005A36] ltr-num">₨{fmt(r.amount)}</span>}
               </span>
               <span className="flex items-center justify-between gap-2 w-full">
                 <span className="flex items-center gap-1.5 min-w-0">

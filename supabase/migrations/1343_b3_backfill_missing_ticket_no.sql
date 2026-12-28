@@ -1,0 +1,38 @@
+-- Dec 29 fix order, B3: "tapping a booking opens the route panel, not
+-- a ticket with QR." Read-only check live (npx supabase db query
+-- --read-only, no write): 3 of 66 ride_bookings rows have ticket_no
+-- IS NULL despite status='confirmed' -- all created 2026-12-27, one
+-- with travel_date '2027-01-21' (the same booking B4 separately flags
+-- for its raw ISO date leaking through). trips/page.tsx's own ticket
+-- eligibility check (`b.ticket_no && (...)`) requires a real ticket
+-- number before it'll open RideTicketSheet at all -- with none, it
+-- falls back to the generic route-browse panel instead, exactly the
+-- reported symptom. place_ride_booking (true-latest: 1320) always
+-- sets ticket_no via generate_ticket_no() at insert time, so these 3
+-- predate that guarantee somehow (an older code path, or inserted
+-- before generate_ticket_no() existed) -- not a bug to fix going
+-- forward, just 3 live rows stuck without one.
+--
+-- B3's other two complaints (card title showing the driver's name;
+-- amounts missing the ₨ prefix) were checked against current source:
+-- the title already reads company-name-then-owner-name (fixed
+-- 2026-12-27, "B7, Dec 27 fix order" per this file's own comment) with
+-- no driver-name path anywhere in it, so that complaint isn't
+-- reproducible from the code as it stands today -- likely tested
+-- against a build from before that fix landed, or the same 3
+-- ticketless bookings confusing the read in some other way. The ₨
+-- prefix WAS genuinely missing (`{fmt(r.amount)}` with no currency
+-- sign) -- fixed directly in trips/page.tsx, no migration needed.
+--
+-- generate_ticket_no() is a plain nextval() pull (ticket_no_seq) --
+-- safe to call once per missing row in a single UPDATE, no collision
+-- risk between the 3 calls.
+--
+-- Check (read-only, after applying):
+-- select id, ticket_no from ride_bookings where id in (
+--   'b980a819-e2a5-4312-a594-aaa7e31b392c',
+--   '7719f4c8-d667-4fce-b687-3de3e7c3ff83',
+--   'e099d59c-a981-42e5-bf88-18a9360ca32d'
+-- ); -- all three should now show a 10-digit ticket_no, not null.
+
+UPDATE ride_bookings SET ticket_no = generate_ticket_no() WHERE ticket_no IS NULL;
