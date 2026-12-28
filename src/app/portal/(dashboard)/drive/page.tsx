@@ -28,7 +28,7 @@ import {
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X, Menu,
-  Wrench, Car, FileText, Info, ShieldCheck, Printer, XCircle, Circle,
+  Wrench, FileText, Info, ShieldCheck, Printer, XCircle, Circle,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -2246,75 +2246,19 @@ function DriveOperationsPageInner() {
             </div>
           )}
 
-          {/* Quick Actions, 2026-12-05: a real gap found by comparing
-              live against a reference driver-app mockup — that app's
-              Dashboard screen has an SOS/Report Issue/Contact Support
-              row and ours had none at all, no safety-net for a driver
-              mid-route beyond the floating WhatsApp button (easy to
-              miss, chat-only). Report Issue opens a prefilled WhatsApp
-              message to the tenant's own support number (same wa.me
-              pattern as FloatingWhatsAppButton, no new backend); Contact
-              Support is a direct phone call to that same number, a
-              channel the floating chat button doesn't cover. SOS itself
-              moved to the top bar (design brief, step 1) -- same
-              setShowEmergency trigger, just one entry point instead of
-              two now. */}
-          <FleetPanel>
-            <FleetPanelHead title={t('dr.quickActionsHeading')} />
-            <FleetPanelBody className="p-4 grid grid-cols-2 gap-3">
-              {site.whatsappLink && (
-                <a
-                  href={`${site.whatsappLink}?text=${encodeURIComponent(
-                    t('dr.reportIssueMessageTemplate').replace('{name}', user?.full_name ?? '').replace('{route}', routes[0] ? `${cityFrom(routes[0])} ${routeIsRtl(routes[0]) ? '←' : '→'} ${cityTo(routes[0])}` : '—')
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
-                  style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}
-                >
-                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><AlertTriangle size={18} /></span>
-                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#16221c' }}>{t('dr.reportIssueLabel')}</span>
-                </a>
-              )}
-              {site.whatsapp && (
-                <a
-                  href={`tel:${site.whatsapp.replace(/[^0-9+]/g, '')}`}
-                  className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer"
-                  style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}
-                >
-                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><Phone size={18} /></span>
-                  <span className="font-sans text-[11px] font-bold text-center" style={{ color: '#16221c' }}>{t('dr.contactSupportLabel')}</span>
-                </a>
-              )}
-            </FleetPanelBody>
-          </FleetPanel>
-
-          {/* 6-tile shortcut grid, 2026-12-05: directly matches the
-              reference mockup's own Home-screen grid (Live Map /
-              Passengers / Ride Now / Cash & Settlement / Vehicle Check
-              / Safety). Every tile routes to a real existing feature --
-              Live Map and Ride Now both open the same live-trip popup
-              (Ride Now's card lives inside it, scoped to whichever
-              route is selected), Passengers/Cash switch this page's own
-              tabs, Vehicle Check/Safety open the two new overlays below. */}
-          <FleetPanel>
-            <FleetPanelHead title={t('dr.shortcutsHeading')} />
-            <FleetPanelBody className="p-4 grid grid-cols-3 gap-3">
-              {([
-                ['dr.liveMapShortcut', Navigation, () => setShowTripPopup(true)],
-                ['dr.passengersShortcut', Users2, () => setTab('trip')],
-                ['dr.rideNowShortcut', Car, () => setShowTripPopup(true)],
-                ['dr.cashSettlementShortcut', Wallet, () => setTab('cash')],
-                ['dr.vehicleCheckShortcut', Wrench, () => setShowVehicleCheck(true)],
-                ['dr.safetyShortcut', AlertTriangle, () => setShowSafetyIncident(true)],
-              ] as [string, LucideIcon, () => void][]).map(([labelKey, Icon, action]) => (
-                <button key={labelKey} type="button" onClick={action} className="flex flex-col items-center gap-1.5 py-3 rounded-xl cursor-pointer" style={{ background: '#f8f7f2', border: '1px solid #e5e2d0' }}>
-                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e3f2ea', color: '#14523c' }}><Icon size={18} /></span>
-                  <span className="font-sans text-[10.5px] font-bold text-center leading-tight" style={{ color: '#16221c' }}>{t(labelKey)}</span>
-                </button>
-              ))}
-            </FleetPanelBody>
-          </FleetPanel>
+          {/* Item 4.8, Dec 28 design pass: dropped both the Quick
+              Actions panel and the 6-tile shortcut grid that used to
+              sit here (2026-12-05) -- real clutter, and 4 of those 6
+              tiles were already pure duplicates of other nav (Live
+              Map/Ride Now open the same popup the Trip tab's own card
+              does; Passengers/Cash Settlement just switched to tabs
+              the bottom nav already reaches directly). The two tiles
+              that weren't reachable any other way (Vehicle Check,
+              Safety) plus Contact Support now live in the Profile
+              overlay instead, next to Salary/Documents -- see that
+              overlay's own note. Report Issue needed no new home at
+              all: it's the same wa.me message the app-wide
+              FloatingWhatsAppButton (root layout) already sends. */}
 
           <FleetPanel>
             <FleetPanelHead icon={<Clock size={14} />} title={t('dr.attendanceHeading')}
@@ -2814,24 +2758,52 @@ function DriveOperationsPageInner() {
                     ['dr.mirrorsLabel', inspectionMirrorsStatus, setInspectionMirrorsStatus],
                     ['dr.documentsLabel', inspectionDocumentsStatus, setInspectionDocumentsStatus],
                   ] as [string, CheckStatus, (v: CheckStatus) => void][]).map(([labelKey, val, setter]) => (
-                    <div key={labelKey} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg" style={{ background: '#F9F9F6' }}>
+                    <div key={labelKey} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg flex-wrap" style={{ background: '#F9F9F6' }}>
                       <span className="font-sans text-[12.5px]" style={{ color: '#16221c' }}>{t(labelKey)}</span>
+                      {/* Item 4.8, Dec 28: these were plain icon-only circles
+                          (aria-label only, nothing a sighted driver could
+                          read) -- a red X and green check read clearly
+                          enough on their own, but "not checked" has no
+                          universal icon, so every state now carries its own
+                          short text alongside the icon. */}
                       <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setter('fail')} aria-label={t('dr.checkFailLabel')}
-                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
-                          style={{ background: val === 'fail' ? '#b91c1c' : '#eeece3', color: val === 'fail' ? '#fff' : '#94a3b8' }}><XCircle size={15} /></button>
-                        <button type="button" onClick={() => setter('not_checked')} aria-label={t('dr.checkNotCheckedLabel')}
-                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
-                          style={{ background: val === 'not_checked' ? '#b45309' : '#eeece3', color: val === 'not_checked' ? '#fff' : '#94a3b8' }}><Circle size={15} /></button>
-                        <button type="button" onClick={() => setter('pass')} aria-label={t('dr.checkPassLabel')}
-                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
-                          style={{ background: val === 'pass' ? '#166534' : '#eeece3', color: val === 'pass' ? '#fff' : '#94a3b8' }}><CheckCircle2 size={15} /></button>
+                        <button type="button" onClick={() => setter('fail')}
+                          className="flex items-center gap-1 pl-2 pr-2.5 h-7 rounded-full cursor-pointer"
+                          style={{ background: val === 'fail' ? '#b91c1c' : '#eeece3', color: val === 'fail' ? '#fff' : '#94a3b8' }}>
+                          <XCircle size={14} /><span className="font-sans text-[10.5px] font-semibold">{t('dr.checkFailLabel')}</span>
+                        </button>
+                        <button type="button" onClick={() => setter('not_checked')}
+                          className="flex items-center gap-1 pl-2 pr-2.5 h-7 rounded-full cursor-pointer"
+                          style={{ background: val === 'not_checked' ? '#b45309' : '#eeece3', color: val === 'not_checked' ? '#fff' : '#94a3b8' }}>
+                          <Circle size={14} /><span className="font-sans text-[10.5px] font-semibold">{t('dr.checkNotCheckedLabel')}</span>
+                        </button>
+                        <button type="button" onClick={() => setter('pass')}
+                          className="flex items-center gap-1 pl-2 pr-2.5 h-7 rounded-full cursor-pointer"
+                          style={{ background: val === 'pass' ? '#166534' : '#eeece3', color: val === 'pass' ? '#fff' : '#94a3b8' }}>
+                          <CheckCircle2 size={14} /><span className="font-sans text-[10.5px] font-semibold">{t('dr.checkPassLabel')}</span>
+                        </button>
                       </div>
                     </div>
                   ))}
                   <div className="px-2.5 py-2">
-                    <p className="font-sans text-[11px] mb-1 ltr-num" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelTouched ? `${inspectionFuelPct}%` : t('dr.fuelLevelNotSetLabel')})</p>
-                    <input type="range" min={0} max={100} step={5} value={inspectionFuelPct}
+                    {/* Item 4.8, Dec 28: ltr-num used to wrap this whole
+                        paragraph, label text included -- that class sets
+                        font-family to Geist Mono for the LTR digits it's
+                        meant for, which has zero Urdu glyph coverage (same
+                        root cause as the customer-mobile placeholder bug
+                        documented above in globals.css). Scoped to just
+                        the digit+% segment now; the label and "not set"
+                        text (both real Urdu strings) render in the app's
+                        normal font again. */}
+                    <p className="font-sans text-[11px] mb-1" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelTouched ? <span className="ltr-num">{inspectionFuelPct}%</span> : t('dr.fuelLevelNotSetLabel')})</p>
+                    {/* Real gap found live: this slider's thumb always sat
+                        at the 50 the state defaults to, even while the
+                        label above correctly says "not set" -- looked set
+                        to half tank when it wasn't. Shows empty (0) until
+                        actually touched; the untouched/no-opinion case is
+                        still submitted as null via inspectionFuelTouched,
+                        unchanged. */}
+                    <input type="range" min={0} max={100} step={5} value={inspectionFuelTouched ? inspectionFuelPct : 0}
                       onChange={(e) => { setInspectionFuelPct(e.target.value); setInspectionFuelTouched(true) }}
                       className="w-full" style={{ opacity: inspectionFuelTouched ? 1 : 0.5 }} />
                   </div>
@@ -3029,6 +3001,35 @@ function DriveOperationsPageInner() {
                   <span className="font-sans text-[13px] flex-1 text-start">{t('dr.salaryOvertimeLabel')}</span>
                   <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
                 </button>
+
+                {/* Item 4.8, Dec 28: Vehicle Check/Safety had no entry point
+                    other than Home's own 6-tile shortcut grid, now dropped
+                    -- moved in here next to the other less-frequent actions,
+                    same home SOS got (step 1 above) when it needed one
+                    reachable spot instead of a tile nobody outside Home
+                    could reach. Contact Support moves in alongside them;
+                    Report Issue didn't need a new home at all -- it's the
+                    same wa.me message the app-wide FloatingWhatsAppButton
+                    (root layout) already sends. */}
+                <button type="button" onClick={() => { setShowProfile(false); setShowVehicleCheck(true) }} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <Wrench size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.vehicleCheckShortcut')}</span>
+                  <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
+                </button>
+
+                <button type="button" onClick={() => { setShowProfile(false); setShowSafetyIncident(true) }} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <AlertTriangle size={16} style={{ color: '#166534' }} />
+                  <span className="font-sans text-[13px] flex-1 text-start">{t('dr.safetyShortcut')}</span>
+                  <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
+                </button>
+
+                {site.whatsapp && (
+                  <a href={`tel:${site.whatsapp.replace(/[^0-9+]/g, '')}`} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <Phone size={16} style={{ color: '#166534' }} />
+                    <span className="font-sans text-[13px] flex-1 text-start">{t('dr.contactSupportLabel')}</span>
+                    <ChevronDown size={15} style={{ transform: 'rotate(-90deg)' }} />
+                  </a>
+                )}
 
                 <button type="button" onClick={() => setProfileSection(profileSection === 'documents' ? null : 'documents')} className="w-full flex items-center gap-2.5 px-3.5 py-3 cursor-pointer" style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <FileText size={16} style={{ color: '#166534' }} />
