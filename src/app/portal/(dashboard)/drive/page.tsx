@@ -28,7 +28,7 @@ import {
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X, Menu,
-  Wrench, Car, FileText, Info, ShieldCheck,
+  Wrench, Car, FileText, Info, ShieldCheck, Printer,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,6 +42,7 @@ import { useLiveLocation, classifyLocationError } from '@/hooks/useLiveLocation'
 import { formatUrduDateShort, formatTime12, formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
+import { printNodeInPopup } from '@/lib/receiptExport'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
@@ -453,6 +454,8 @@ function DriveOperationsPageInner() {
   // while the panel was collapsed, so a closed chat still surfaces
   // that something came in instead of going silent.
   const [rosterOpen, setRosterOpen] = useState(false)
+  const [showManifest, setShowManifest] = useState(false)
+  const manifestRef = useRef<HTMLDivElement>(null)
   // Job Calendar grouping, 2026-12-05: real complaint -- the 14-day
   // window (942) rendered one near-identical row PER DAY for a route a
   // driver runs on the same fixed weekdays every week, so a normal week
@@ -1934,6 +1937,12 @@ function DriveOperationsPageInner() {
                     </button>
                     {rosterOpen && (
                     <div className="p-2.5 flex flex-col overflow-y-auto" style={{ maxHeight: 280 }}>
+                      {onboardRoster.length > 0 && (
+                        <button type="button" onClick={() => setShowManifest(true)}
+                          className="self-end flex items-center gap-1 mb-1.5 px-2.5 py-1 rounded-full font-sans text-[10.5px] font-bold cursor-pointer" style={{ background: '#eeece3', color: '#4a564e' }}>
+                          <Printer size={11} /> {t('dr.printManifestBtn')}
+                        </button>
+                      )}
                       {onboardRoster.length === 0 ? (
                         <p className="font-sans text-[12px] text-center py-4" style={{ color: '#7a857d' }}>{t('dr.noOneOnboardHint')}</p>
                       ) : onboardRoster.map((r) => {
@@ -2834,6 +2843,41 @@ function DriveOperationsPageInner() {
                 <button onClick={() => setShowEndTripConfirm(false)} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer" style={{ background: '#fff', border: '1px solid #e2ded0', color: '#16221c' }}>{t('action.cancel')}</button>
                 <button onClick={endTripNow} disabled={endingTrip} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#c73c3c,#b32b2b)', color: '#fff' }}>{endingTrip ? t('action.loading') : t('dr.endTripBtn')}</button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showManifest && (
+        <div className="fixed inset-0 bg-black/60 z-[96] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowManifest(false)}>
+          <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[480px] max-h-[85vh] flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0" style={{ background: '#14523c' }}>
+              <p className="font-sans text-[14px] font-bold text-white">{t('dr.manifestTitle')}</p>
+              <button onClick={() => setShowManifest(false)} aria-label={t('action.close')} className="w-7 h-7 rounded-lg flex items-center justify-center text-white cursor-pointer" style={{ background: 'rgba(255,255,255,.15)' }}><X size={15}/></button>
+            </div>
+            <div className="p-3.5 flex flex-col gap-3 overflow-y-auto">
+              <div ref={manifestRef} className="rounded-2xl p-3.5 flex flex-col gap-2" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
+                <div className="flex items-center justify-between gap-2 pb-2" style={{ borderBottom: '1px solid #e2ded0' }}>
+                  <div>
+                    <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}>{currentRoute?.origin} → {currentRoute?.destination}</p>
+                    <p className="font-sans text-[10.5px]" style={{ color: '#7a857d' }}>{today()} · {currentRoute?.vehicle_number ?? '—'}</p>
+                  </div>
+                  <span className="font-sans text-[11px] font-bold px-2.5 py-1 rounded-full ltr-num" style={{ background: '#e3f2ea', color: '#14523c' }}>{t('dr.manifestTotalLabel')}: {onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>
+                </div>
+                {onboardRoster.map((r, i) => (
+                  <div key={r.id} className="flex items-center gap-2.5 py-1.5" style={{ borderBottom: i < onboardRoster.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                    <span className="w-5 h-5 rounded border shrink-0" style={{ borderColor: '#cfc9b6' }} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-sans text-[12.5px] font-semibold truncate" style={{ color: '#16221c' }}>{r.name}{r.mobile ? <span className="ltr-num font-normal" style={{ color: '#7a857d' }}> · {r.mobile}</span> : ''}</p>
+                      <p className="font-sans text-[10.5px] truncate" style={{ color: '#7a857d' }}>{t('dr.manifestAlightLabel')} {r.alight_label ?? '—'}</p>
+                    </div>
+                    <span className="shrink-0 font-sans text-[12px] font-bold ltr-num" style={{ color: '#4a564e' }}>{r.seats} {t('dr.manifestSeatsLabel')}</span>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => { if (manifestRef.current) printNodeInPopup(manifestRef.current, t('dr.manifestTitle')) }} className="py-2.5 rounded-full font-sans text-[12.5px] font-bold cursor-pointer flex items-center justify-center gap-1.5" style={{ background: '#14523c', color: '#fff' }}>
+                <Printer size={13} /> {t('dr.manifestPrintBtn')}
+              </button>
             </div>
           </div>
         </div>

@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Search, Clock, Users, ArrowRight, CalendarDays, Repeat, MapPinned, MapPin, ArrowRightLeft, X, Minus, Plus, Check, Pencil, Lock, Filter as FilterIcon, ChevronRight, Calendar as CalendarIcon, Users2 } from 'lucide-react'
+import { Search, Clock, Users, ArrowRight, CalendarDays, Repeat, MapPinned, MapPin, ArrowRightLeft, X, Minus, Plus, Check, Pencil, Lock, Filter as FilterIcon, ChevronRight, Calendar as CalendarIcon, Users2, BedSingle, Luggage } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -31,6 +31,7 @@ import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 
 interface VehicleLite {
   id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
+  is_sleeper?: boolean | null
   logo_url: string | null; fleet_id?: string | null
   fleets: { name: string; name_ur: string | null; logo_url: string | null; fleet_help_numbers: { phone: string; is_main: boolean }[] | null } | null
 }
@@ -51,6 +52,7 @@ interface RouteRow {
   return_days_of_week: number[] | null
   is_two_way: boolean | null; is_monthly_fixed: boolean | null; monthly_reference_fee_pkr: number | null; distance_km: number | null; route_duration_min: number | null
   service_class: string | null
+  luggage_allowance: string | null
   vehicles: VehicleLite | null
   source_tenant_name?: string | null
   // Real bug reported live, 2026-11-26: the card showed the portal
@@ -214,12 +216,12 @@ export default function BusesPage() {
     // migration 1203, just never applied to this, the actual public
     // booking page). vehicles!inner + a vehicles.is_active filter so the
     // parent route row drops out entirely instead of just nulling the embed.
-    const veh = 'vehicles!inner(id, owner_name, vehicle_type, model, color, total_seats, has_ac, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
+    const veh = 'vehicles!inner(id, owner_name, vehicle_type, model, color, total_seats, has_ac, is_sleeper, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
     Promise.all([
       // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
       // for terminal_zone/stop_pair routes, which no real booking ever
       // charges off it. Alias in the real end-to-end fare instead.
-      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, ${veh}`).eq('is_active', true).eq('vehicles.is_active', true).order('departure_time'),
+      supabase.from('vehicle_routes').select(`id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, return_departure_time, days_of_week, return_days_of_week, is_two_way, is_monthly_fixed, monthly_reference_fee_pkr, distance_km, route_duration_min, service_class, luggage_allowance, ${veh}`).eq('is_active', true).eq('vehicles.is_active', true).order('departure_time'),
       supabase.from('vehicle_trip_offers').select(`id, origin, origin_ur, destination, destination_ur, travel_date, departure_time_estimate, seats_available, listed_fare_per_seat_pkr, trip_type, ${veh}`).eq('status', 'open').eq('vehicles.is_active', true).gte('travel_date', today).order('travel_date'),
       supabase.rpc('nearby_tehsil_rides'),
     ]).then(async ([r, o, nearby]) => {
@@ -254,7 +256,7 @@ export default function BusesPage() {
           id: n.id, origin: n.origin, origin_ur: n.origin_ur, destination: n.destination, destination_ur: n.destination_ur,
           fare_per_seat_pkr: n.fare_per_seat_pkr ?? null, departure_time: n.departure_time ?? null, return_departure_time: n.return_departure_time ?? null,
           days_of_week: n.days_of_week ?? null, return_days_of_week: null, is_two_way: n.is_two_way ?? null, is_monthly_fixed: false, monthly_reference_fee_pkr: null,
-          distance_km: n.distance_km ?? null, route_duration_min: n.route_duration_min ?? null, service_class: null,
+          distance_km: n.distance_km ?? null, route_duration_min: n.route_duration_min ?? null, service_class: null, luggage_allowance: null,
           vehicles: { owner_name: n.owner_name, vehicle_type: n.vehicle_type, model: n.model, color: n.color, total_seats: n.total_seats, has_ac: n.has_ac, vehicle_number: n.vehicle_number, logo_url: n.logo_url ?? null, fleets: null },
           source_tenant_name: n.source_tenant_name, service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber,
         }
@@ -656,6 +658,13 @@ export default function BusesPage() {
             {arrivalLabel(r.departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.departure_time, r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab)}
           </div>
+          {(r.service_class || r.vehicles?.is_sleeper || r.luggage_allowance) && (
+            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+              {r.service_class && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold whitespace-nowrap">{t(`mv.serviceClass.${r.service_class}`)}</span>}
+              {r.vehicles?.is_sleeper && <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold whitespace-nowrap"><BedSingle size={9} /> {t('bd.sleeperLabel')}</span>}
+              {r.luggage_allowance && <span className="inline-flex items-center gap-0.5 font-sans text-[9.5px] text-[#64748b] whitespace-nowrap"><Luggage size={10} /> <bdi>{r.luggage_allowance}</bdi></span>}
+            </div>
+          )}
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
         </div>
         <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
@@ -720,6 +729,13 @@ export default function BusesPage() {
             {arrivalLabel(r.return_departure_time, r.route_duration_min) && <span className="ltr-num">{t('vp.arrivesLabel')} {arrivalLabel(r.return_departure_time, r.route_duration_min)}</span>}
             {scheduleOrDateLine(r, legTab ?? 'return')}
           </div>
+          {(r.service_class || r.vehicles?.is_sleeper || r.luggage_allowance) && (
+            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+              {r.service_class && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold whitespace-nowrap">{t(`mv.serviceClass.${r.service_class}`)}</span>}
+              {r.vehicles?.is_sleeper && <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold whitespace-nowrap"><BedSingle size={9} /> {t('bd.sleeperLabel')}</span>}
+              {r.luggage_allowance && <span className="inline-flex items-center gap-0.5 font-sans text-[9.5px] text-[#64748b] whitespace-nowrap"><Luggage size={10} /> <bdi>{r.luggage_allowance}</bdi></span>}
+            </div>
+          )}
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{noTimeToday ? t('bus.noTimeTodayHint') : t('bus.departedHint')}</p>}
         </div>
         <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
