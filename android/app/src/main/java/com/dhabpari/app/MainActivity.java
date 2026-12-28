@@ -84,6 +84,20 @@ public class MainActivity extends BridgeActivity {
         if (earlyWebView != null) {
             earlyWebView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
 
+            // Real report, 2026-12-28: a terminal staff account on a real
+            // device saw every bit of text on the departures board rendered
+            // far bigger than its own literal CSS (16px time, 13px route,
+            // 11px labels) -- WebView's textZoom defaults to the device's
+            // system accessibility font-scale setting, multiplying on top
+            // of those already-fixed sizes, independent of px being an
+            // absolute CSS unit. This app's typography is a deliberately
+            // designed, fixed system (down to "FleetStat's own big-number
+            // display tops out at 18px"), not meant to flex with system
+            // settings, so locking textZoom to a flat 100% here makes the
+            // WebView render exactly what the CSS specifies, the same way
+            // a desktop browser already does.
+            earlyWebView.getSettings().setTextZoom(100);
+
             // Real report, 2026-12-11: pulling down anywhere looked like the
             // whole page was being dragged/bounced. overscroll-behavior-y:
             // contain (globals.css) already stops that from ever triggering
