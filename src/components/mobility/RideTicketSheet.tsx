@@ -37,6 +37,7 @@ import { RateAndReport } from '@/components/portal/RateAndReport'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { formatUrduTime12, formatTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { Chip, ChipRow } from '@/components/ui/Chip'
 
 export interface RideTicketInfo {
   bookingId: string
@@ -232,7 +233,19 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const [showCancelForm, setShowCancelForm] = useState(false)
   const [cancelScope, setCancelScope] = useState<'this_leg' | 'both_legs' | undefined>(undefined)
   const [cancelReasonInput, setCancelReasonInput] = useState('')
+  const [cancelReasonChip, setCancelReasonChip] = useState<string | null>(null)
+  const [refundPctNow, setRefundPctNow] = useState<number | null>(null)
   const [showTrack, setShowTrack] = useState(false)
+
+  // D3.8, Dec 28 design order: "cancel via confirm sheet with ... real
+  // refund amount" -- the generic FarePolicyCard below only ever showed
+  // the tier table, never a number computed for *this* booking. Fetched
+  // only once the cancel form actually opens, not eagerly on mount.
+  useEffect(() => {
+    if (!showCancelForm) return
+    supabase.rpc('ride_booking_refund_pct_now', { p_booking_id: info.bookingId }).then(({ data }) => setRefundPctNow(data as number | null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCancelForm])
 
   useEffect(() => {
     QRCode.toDataURL(info.ticketNo, { margin: 1, width: 140 }).then(setQr)
@@ -332,6 +345,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
     setCancelScope(scope)
     setShowCancelScopeChoice(false)
     setCancelReasonInput('')
+    setCancelReasonChip(null)
     setShowCancelForm(true)
   }
 
@@ -691,11 +705,28 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             <div className="bg-red-50 border border-[#fecaca] rounded-xl p-3 flex flex-col gap-2.5">
               <p className="font-sans text-[12.5px] font-bold text-[#991b1b]">{t('mp.cancelBookingBtn')}</p>
               <p className="font-sans text-[11.5px] text-[#991b1b]">{info.paymentConfirmed ? t('mp.confirmCancelMyConfirmedHint') : info.isReservedUnpaid ? t('mp.confirmCancelReservedUnpaidHint') : t('mp.confirmCancelAnnouncedHint')}</p>
+              {refundPctNow != null && (
+                <p className="font-sans text-[12px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  {refundPctNow <= 0 ? t('tl.refundIfCancelledNowNone')
+                    : refundPctNow >= 100 ? t('tl.refundIfCancelledNowFull')
+                    : t('tl.refundIfCancelledNow').replace('{pct}', String(Math.round(refundPctNow))).replace('{amount}', fmt(Math.round(info.amountPkr * refundPctNow / 100)))}
+                </p>
+              )}
               {info.routeId && <FarePolicyCard service="seat" routeId={info.routeId} defaultOpen />}
               <div>
                 <label className="block font-sans text-[11px] font-semibold text-[#991b1b] mb-1">{t('mp.cancelReasonPrompt')}</label>
-                <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2}
-                  className="w-full px-2.5 py-1.5 border border-[#fecaca] rounded-lg font-sans text-[12.5px] bg-white" />
+                <ChipRow className="mb-1.5">
+                  {(['plansChanged', 'foundAnother', 'bookedByMistake', 'other'] as const).map((k) => (
+                    <Chip key={k} selected={cancelReasonChip === k}
+                      onClick={() => { setCancelReasonChip(k); setCancelReasonInput(k === 'other' ? '' : t(`mp.cancelReasonChip.${k}`)) }}>
+                      {t(`mp.cancelReasonChip.${k}`)}
+                    </Chip>
+                  ))}
+                </ChipRow>
+                {(cancelReasonChip === 'other' || cancelReasonChip === null) && (
+                  <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2}
+                    className="w-full px-2.5 py-1.5 border border-[#fecaca] rounded-lg font-sans text-[12.5px] bg-white" />
+                )}
               </div>
               <div className="flex gap-2">
                 <button onClick={confirmCancelMySeat} disabled={cancelling}
