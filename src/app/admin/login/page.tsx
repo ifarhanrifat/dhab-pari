@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Eye, EyeOff, ShieldAlert, Lock, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
@@ -11,7 +12,22 @@ const MIN_DELAY_MS = 1000   // 1 s after first failure, doubles each time
 const MAX_DELAY_MS = 8000   // cap at 8 s
 
 export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminLoginForm />
+    </Suspense>
+  )
+}
+
+function AdminLoginForm() {
   const { t } = useLocale()
+  const searchParams = useSearchParams()
+  // H10, overnight order Dec 28: /admin/* redirects to login now carry
+  // next= (src/proxy.ts), but this page always hard-navigated to the
+  // bare dashboard regardless -- same same-site-only validation as
+  // portal/login's own safeNext.
+  const next = searchParams.get('next')
+  const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/admin'
   // Real bug found 2026-10-08, device-verified on a Pixel 4a: this used
   // to read the x-tenant-id cookie and fetch the tenant's name itself,
   // client-side, after mount. On a cold first visit (no cookie read yet
@@ -109,7 +125,7 @@ export default function AdminLoginPage() {
         // rendered the dashboard as a stale portal session instead.
         // A hard navigation forces the whole page -- and that singleton
         // -- to re-initialize from the now-current cookie.
-        setTimeout(() => { window.location.href = '/admin' }, 900)
+        setTimeout(() => { window.location.href = safeNext }, 900)
         return
       }
 

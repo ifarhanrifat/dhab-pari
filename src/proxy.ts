@@ -208,8 +208,9 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
       const isStaff = readCachedAdminRole(request, user.id) !== null
         || (await supabase.from('admin_users').select('id').eq('auth_user_id', user.id).eq('is_active', true).single()).data !== null
       if (isStaff) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/admin'
+        const next = request.nextUrl.searchParams.get('next')
+        const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/admin'
+        const url = new URL(safeNext, request.nextUrl.origin)
         return NextResponse.redirect(url)
       }
     }
@@ -229,8 +230,14 @@ async function proxyAuthGate(request: NextRequest): Promise<NextResponse> {
       || pathname.startsWith('/admin/reset-password')
     if (!isPublicAuthPage) {
       if (!user) {
+        // H10, overnight order Dec 28: unlike the portal gate just above,
+        // this dropped the original path entirely -- /admin/login never
+        // carried a next= to return to after signing in.
         const url = request.nextUrl.clone()
+        const originalPath = url.pathname + url.search
         url.pathname = '/admin/login'
+        url.search = ''
+        url.searchParams.set('next', originalPath)
         return NextResponse.redirect(url)
       }
 
