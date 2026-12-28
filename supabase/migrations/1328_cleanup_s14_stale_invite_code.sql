@@ -1,0 +1,13 @@
+-- security-s11-s20.spec.ts's S14 test inserts a fleet_staff_invites row
+-- with a hardcoded code ('919191') and deletes it again in its own
+-- `finally` block -- but a leftover row with that exact code, same
+-- invited_phone ('03001112233'), already expired (created and expired
+-- six seconds apart on 2026-12-28T07:34 UTC, long before this session's
+-- own run), was still sitting live when this test ran again today,
+-- tripping fleet_staff_invites_live_code_idx's unique constraint on the
+-- fresh insert ("Key (code)=(919191) already exists") before the test
+-- body itself even ran. Already flagged as open, non-code cleanup in
+-- Claude Code's own Dec 28 report ("a leftover test invite code (S14)").
+--
+-- QA test-data cleanup only, by exact id -- not a blanket delete.
+DELETE FROM fleet_staff_invites WHERE id = 'bf373e5a-8505-490c-b709-714e0b7e54b4' AND code = '919191' AND redeemed_at IS NULL;
