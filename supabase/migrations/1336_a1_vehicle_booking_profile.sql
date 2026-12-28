@@ -30,17 +30,27 @@
 -- as vehicle_kind_for_booking (1315) and vehicle_public_profile
 -- (1206) instead -- only the columns RouteDetailPanel.tsx actually
 -- reads, nothing financial.
+-- B4/B5/B6/B12, Dec 29 fix order: "Bus"/"Coaster" leaking through in
+-- Urdu mode everywhere this panel shows vehicle_type raw.
+-- vehicleDisplayName() (src/lib/vehicleDisplayName.ts) already exists
+-- specifically for this -- it takes an optional localizedType, "that
+-- already-isUrdu-resolved string, passed in by whichever caller's own
+-- RPC now selects it" per its own header comment -- but this RPC
+-- (written tonight, not yet applied) never selected one, so
+-- RouteDetailPanel.tsx's one raw `vehicle.vehicle_type` render site
+-- had nothing to pass. Added category_name_ur from vehicle_categories
+-- (707, real data already there) alongside it.
 CREATE OR REPLACE FUNCTION public.vehicle_booking_profile(p_vehicle_id uuid)
 RETURNS TABLE(
   id uuid, owner_name varchar, vehicle_type varchar, total_seats int, commission_mode varchar,
   category_id uuid, vehicle_number varchar, is_sleeper boolean, ladies_seat_numbers int[],
-  has_ac boolean, has_wifi boolean, has_charging boolean, has_toilet boolean
+  has_ac boolean, has_wifi boolean, has_charging boolean, has_toilet boolean, category_name_ur varchar
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT v.id, v.owner_name, v.vehicle_type, v.total_seats, v.commission_mode,
     v.category_id, v.vehicle_number, v.is_sleeper, v.ladies_seat_numbers,
-    v.has_ac, v.has_wifi, v.has_charging, v.has_toilet
-  FROM vehicles v WHERE v.id = p_vehicle_id;
+    v.has_ac, v.has_wifi, v.has_charging, v.has_toilet, vc.name_ur
+  FROM vehicles v LEFT JOIN vehicle_categories vc ON vc.id = v.category_id WHERE v.id = p_vehicle_id;
 $$;
 
 -- Read-only check: run this after applying to confirm it's live and

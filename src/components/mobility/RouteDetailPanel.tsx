@@ -32,6 +32,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
+import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
 import { estimateArrivalTime, estimateReturnArrivalTime, haversineKm, type EtaEstimate } from '@/lib/roadRoute'
 import { useLiveLocation, getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import type { LeafletMapHandle, MapPin as LeafletMapPin } from '@/components/shared/LeafletMap'
@@ -56,7 +57,7 @@ interface Route {
 }
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null
-  has_ac?: boolean; has_wifi?: boolean; has_charging?: boolean; has_toilet?: boolean
+  has_ac?: boolean; has_wifi?: boolean; has_charging?: boolean; has_toilet?: boolean; category_name_ur?: string | null
 }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
@@ -826,12 +827,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 flex items-center gap-1">
           <Bus size={13} />
           {companyName ? (isUrdu && companyName.name_ur ? companyName.name_ur : companyName.name ?? companyName.name_ur) : vehicle.owner_name}
-          {vehicle.vehicle_number ? <span className="ltr-num"> · {vehicle.vehicle_number}</span> : ` · ${vehicle.vehicle_type}`}
+          {vehicle.vehicle_number ? <span className="ltr-num"> · {vehicle.vehicle_number}</span> : ` · ${vehicleDisplayName(vehicle.vehicle_type, null, isUrdu ? vehicle.category_name_ur : null)}`}
         </p>
       )}
       <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
         {route.departure_time ? fmtHHMM(route.departure_time.slice(0, 5), isUrdu) : t('mk.noFixedTime')}
-        {route.return_departure_time && ` · ↩️ ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
+        {route.return_departure_time && ` · ${t('mv.returnShortLabel')} ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
         {' · '}
         {route.days_of_week.length === 7 ? t('mk.everyDay') : route.days_of_week.map((d) => t(DAY_KEYS[d])).join('، ')}
       </p>
@@ -853,24 +854,24 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       )}
       {route.is_monthly_fixed ? (
         <p className="font-heading text-[18px] font-bold text-amber-700 mt-2 flex items-center gap-1.5">
-          ✅ {t('mv.monthlyFixedBadge')} · {fmt(route.monthly_reference_fee_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mv.monthlyReferenceFeeLabel')}</span>
+          {t('mv.monthlyFixedBadge')} · ₨{fmt(route.monthly_reference_fee_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mv.monthlyReferenceFeeLabel')}</span>
         </p>
       ) : isFlex ? (
         <div className="mt-2">
-          <p className="font-heading text-[20px] font-bold text-dp-secondary">{fmt(minPerSeatIfFull)}–{fmt(route.total_fare_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mp.flexPerSeatRangeSuffix')}</span></p>
+          <p className="font-heading text-[20px] font-bold text-dp-secondary">₨{fmt(minPerSeatIfFull)}–₨{fmt(route.total_fare_pkr ?? 0)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mp.flexPerSeatRangeSuffix')}</span></p>
           <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-1.5">{t('mp.flexModeExplain')}</p>
         </div>
       ) : usesFareQuote ? (
         stopPairQuote ? (
           <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">
-            {fmt(stopPairQuote.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span>
+            ₨{fmt(stopPairQuote.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span>
             {stopPairQuote.discount_pct > 0 && <span className="font-sans font-normal text-[12px] text-dp-secondary"> · {stopPairQuote.discount_pct}% {t('mv.roundTripDiscountAppliedSuffix')}</span>}
           </p>
         ) : (
           <p className="font-sans text-[12px] text-dp-on-surface-variant bg-dp-secondary-container/30 rounded-lg px-3 py-2 mt-1.5">{t('mv.pickStopsForFareHint')}</p>
         )
       ) : (
-        <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">{fmt(route.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
+        <p className="font-heading text-[22px] font-bold text-dp-secondary mt-2">₨{fmt(route.fare_per_seat_pkr)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
       )}
 
       {/* 2026-11-23: real ask — when this panel opens from the new
@@ -891,7 +892,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         // popup (name + scheduled ETA) just like the live view.
         const stopPins: LeafletMapPin[] = stops.map((s, i) => {
           const name = isUrdu && s.label_ur ? s.label_ur : s.label
-          const etaLine = [etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')
+          const etaLine = [etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `${t('mv.returnShortLabel')} ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')
           return { lat: s.lat, lng: s.lng, emoji: '📍', color: '#f59e0b', popupHtml: `<div style="font-family:sans-serif;min-width:140px"><b>${i + 1}. ${name}</b>${etaLine ? `<br/><span style="color:#166534;font-weight:600">${etaLine}</span>` : ''}</div>` }
         })
         const pins: LeafletMapPin[] = [
@@ -911,7 +912,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     className="shrink-0 bg-white border border-dp-outline-variant rounded-xl px-2.5 py-1.5 min-w-[130px] text-start cursor-pointer">
                     <p className="font-sans text-[12px] font-semibold text-dp-on-surface truncate">{i + 1}. {isUrdu && s.label_ur ? s.label_ur : s.label}</p>
                     <p className="font-sans text-[10.5px] text-dp-on-surface-variant ltr-num">
-                      {[etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `↩️ ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
+                      {[etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `${t('mv.returnShortLabel')} ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </button>
                 ))}
@@ -934,7 +935,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           {myBookings.map((b) => (
             <div key={b.id} className="bg-white border border-dp-outline-variant rounded-lg p-3.5">
               <div className="flex items-center justify-between gap-3">
-                <p className="font-sans text-[13px] font-semibold text-dp-on-surface ltr-num">{b.travel_date} · {t('rw.seats').replace('{n}', String(b.seats))}</p>
+                <p className="font-sans text-[13px] font-semibold text-dp-on-surface ltr-num">{new Date(`${b.travel_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {t('rw.seats').replace('{n}', String(b.seats))}</p>
                 <p className="font-sans text-[13px] font-bold text-dp-secondary ltr-num">₨{fmt(b.total_amount_pkr)}</p>
               </div>
               {b.status === 'announced' && (
@@ -1319,7 +1320,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1.5">{t('mv.flexStopNoFareChangeHint')}</p>
                   ) : usesFareQuote ? (
                     stopPairQuote && (
-                      <p className="font-sans text-[11.5px] text-dp-secondary mt-1.5">{fmt(stopPairQuote.fare_per_seat_pkr)} {t('mk.perSeat')}</p>
+                      <p className="font-sans text-[11.5px] text-dp-secondary mt-1.5">₨{fmt(stopPairQuote.fare_per_seat_pkr)} {t('mk.perSeat')}</p>
                     )
                   ) : segmentFraction <= 0 ? (
                     <p className="font-sans text-[11.5px] text-dp-error mt-1.5">{t('mv.invalidStopPairError')}</p>
@@ -1399,7 +1400,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 )}
                 <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
-                  <p className="font-heading text-[19px] font-bold text-dp-secondary">{fmt(total)}</p>
+                  <p className="font-heading text-[19px] font-bold text-dp-secondary">₨{fmt(total)}</p>
                 </div>
 
                 {isPerOrder ? (
@@ -1437,7 +1438,16 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {!submitting && isSeatNumbered && selectedSeats.length !== seats && (
                   <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.pickASeatError')}</p>
                 )}
-                {!submitting && !(isSeatNumbered && selectedSeats.length !== seats) && (total <= 0 || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
+                {/* B4, Dec 29 fix order: this warning used to fire off
+                    the bare `total <= 0` check -- true, by design, for
+                    every usesFareQuote route until BOTH stops are
+                    picked (stopPairQuote never gets fetched before
+                    alightStopId is set), so it showed before drop-off
+                    was even chosen, not only once a real fare lookup
+                    had failed. Gated the total<=0 clause behind
+                    alightStopId for fare-quote routes too, matching
+                    the stricter clause right after it. */}
+                {!submitting && !(isSeatNumbered && selectedSeats.length !== seats) && (((!usesFareQuote || !!alightStopId) && total <= 0) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
                   <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.fareNotReadyHint')}</p>
                 )}
                 <button onClick={submit} disabled={submitting || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:cursor-not-allowed">
