@@ -188,10 +188,33 @@
      classes already added this session (admin vehicles/bookings work),
      not a second copy. Icons: Lucide, outline, size={20}, no emoji. */
   --color-tr-accent: var(--color-dp2-primary);
+  --color-tr-accent-pressed: var(--color-dp2-primary-dark);
   --color-tr-page-bg: #F7F7F8;
   --color-tr-text: #111827;
   --color-tr-text-muted: #6B7280;
+  --color-tr-text-faint: var(--color-dp2-text-faint);
   --color-tr-border: #E5E7EB;
+  --color-tr-surface: #FFFFFF;
+  --color-tr-surface-2: #F0F3F1;
+  --color-tr-gold: var(--color-dp2-gold);
+
+  /* Dec 28 design order (docs/design-order-dec28.md), section 2.1 --
+     the order's own 6 semantic status tones (success/warning/danger/
+     info/neutral/ladies), added here as genuinely new tr-* tokens
+     rather than a second token system: tr-* had no generic status
+     vocabulary before this (dp2-status-* above is the negotiation
+     flow's own fixed set -- requested/quoted/countered/etc. -- not
+     reusable for booking/trip codes). Light mode only: this app has no
+     working dark-mode toggle anywhere yet (confirmed -- the `dark`
+     variant above is declared but never actually applied), so a dark
+     set here would be unused infra; add it if/when dark mode becomes
+     real. Exact hex from the order's own table. */
+  --color-tr-success-bg: #DCFCE7; --color-tr-success-fg: #15803D;
+  --color-tr-warning-bg: #FEF3C7; --color-tr-warning-fg: #B45309;
+  --color-tr-danger-bg: #FEE2E2;  --color-tr-danger-fg: #B91C1C;
+  --color-tr-info-bg: #DBEAFE;    --color-tr-info-fg: #1D4ED8;
+  --color-tr-neutral-bg: #EEF0F2; --color-tr-neutral-fg: #374151;
+  --color-tr-ladies-bg: #FCE7F3;  --color-tr-ladies-fg: #BE185D;
 }
 
 /* Nastaliq was swapped out for Naskh on Transport screens here at step 0,
@@ -324,6 +347,23 @@ html[lang='ur'] .dp-toaster-center [data-sonner-toast].tr-toast * {
    tightening line-height to match -- still above the raw declared size
    (so the original "too small to read" legibility floor holds), just
    less aggressive than the 2026-12-23 tuning. */
+/* Design order D0.3: "digits must never render in Nastaliq... Latin
+   and all digits: Inter". .ltr-num (defined below, app-wide) already
+   solves the harder half of this -- LTR direction, bidi embedding, a
+   Latin face instead of Nastaliq -- for anything that wears the class
+   (KpiCard already does: "ltr-num tabular-nums font-sans tr-text-kpi").
+   It defaults to Geist Mono everywhere else in the app (vouchers,
+   account codes); tr-shell screens get Inter instead here, scoped the
+   same way every other tr-shell-only override in this file already is,
+   so this doesn't touch .ltr-num's existing behavior anywhere else. */
+/* Design order section 2.4: direction icons (arrow-right, chevron-
+   right, undo) mirror under RTL; the bus, clock, QR and brand icons
+   never do. This app's <html> dir is always "ltr" (layout.tsx), so
+   RTL for these icons means the Urdu locale specifically, not a real
+   dir ancestor -- same reasoning RouteLabel.tsx already uses for its
+   own arrow choice. */
+html[lang='ur'] .flip-rtl { transform: scaleX(-1); }
+html[lang='ur'] .tr-shell .ltr-num { font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif; }
 html[lang='ur'] .tr-shell .status-pill { font-size: 12px !important; }
 html[lang='ur'] .tr-shell .text-\[18px\] { font-size: 16px !important; line-height: 1.55 !important; }
 html[lang='ur'] .tr-shell .text-\[14px\] { font-size: 14px !important; line-height: 1.8 !important; }

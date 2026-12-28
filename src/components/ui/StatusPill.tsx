@@ -8,7 +8,14 @@ import type { ReactNode } from 'react'
 // Each screen's own status vocabulary (open/collecting/withdrawn/etc.)
 // still lives — and gets translated — at the call site; this component
 // only owns the visual tone + layout, picked by whichever tone fits.
-export type StatusTone = 'requested' | 'quoted' | 'countered' | 'accepted' | 'progress' | 'completed' | 'cancelled'
+export type StatusTone =
+  | 'requested' | 'quoted' | 'countered' | 'accepted' | 'progress' | 'completed' | 'cancelled'
+  // Dec 28 design order's 6 generic semantic tones (section 2.1) --
+  // added additively for Transport booking/trip status codes
+  // (src/lib/status.ts), which don't fit the negotiation-specific
+  // vocabulary above. Same component, same tr-* token extension
+  // (globals.css), not a second pill.
+  | 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'ladies'
 
 const TONE_CLASS: Record<StatusTone, string> = {
   requested: 'bg-dp2-status-requested-bg text-dp2-status-requested-fg',
@@ -18,6 +25,12 @@ const TONE_CLASS: Record<StatusTone, string> = {
   progress: 'bg-dp2-status-progress-bg text-dp2-status-progress-fg',
   completed: 'bg-dp2-status-completed-bg text-dp2-status-completed-fg',
   cancelled: 'bg-dp2-status-cancelled-bg text-dp2-status-cancelled-fg',
+  success: 'bg-tr-success-bg text-tr-success-fg',
+  warning: 'bg-tr-warning-bg text-tr-warning-fg',
+  danger: 'bg-tr-danger-bg text-tr-danger-fg',
+  info: 'bg-tr-info-bg text-tr-info-fg',
+  neutral: 'bg-tr-neutral-bg text-tr-neutral-fg',
+  ladies: 'bg-tr-ladies-bg text-tr-ladies-fg',
 }
 
 interface StatusPillProps {
