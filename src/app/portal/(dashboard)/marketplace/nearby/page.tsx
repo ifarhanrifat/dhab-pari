@@ -44,6 +44,7 @@ import { getCurrentPositionOnce, classifyLocationError, type LiveLocationPositio
 import { LocationSettingsModal } from '@/components/portal/LocationSettingsModal'
 import type { MapPin, LeafletMapHandle } from '@/components/shared/LeafletMap'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 const LeafletSinglePinPicker = dynamic(() => import('@/components/shared/LeafletSinglePinPicker'), { ssr: false })
@@ -357,7 +358,7 @@ export default function NearbyOpenTripsPage() {
                       <span className="inline-flex items-center gap-1 font-sans text-[10px] text-emerald-600 font-semibold"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" /> {t('af.updatedMinutesAgo').replace('{n}', String(minutesAgo(tr.updated_at)))}</span>
                     </div>
                   </div>
-                  <p className="font-sans text-[12px] text-dp-on-surface-variant mt-2.5 truncate">{isUrdu && tr.origin_ur ? tr.origin_ur : tr.origin} → {isUrdu && tr.destination_ur ? tr.destination_ur : tr.destination} · {tr.seats_available} {t('mk.seatsLabel')} {t('af.stillFree')}</p>
+                  <p className="font-sans text-[12px] text-dp-on-surface-variant mt-2.5 truncate"><RouteLabel from={isUrdu && tr.origin_ur ? tr.origin_ur : tr.origin} to={isUrdu && tr.destination_ur ? tr.destination_ur : tr.destination} /> · {tr.seats_available} {t('mk.seatsLabel')} {t('af.stillFree')}</p>
                   {tr.owner_mobile && <a href={`tel:${tr.owner_mobile}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-sans text-[12px] font-semibold text-dp-secondary hover:underline mt-1 ltr-num" dir="ltr"><Phone size={11} /> {tr.owner_mobile}</a>}
                   {tr.listed_fare_per_seat_pkr > 0 ? (
                     // A fixed, system-set fare (an adda departure, most

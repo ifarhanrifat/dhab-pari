@@ -2907,7 +2907,7 @@ function DriveOperationsPageInner() {
               <div ref={manifestRef} className="rounded-2xl p-3.5 flex flex-col gap-2" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
                 <div className="flex items-center justify-between gap-2 pb-2" style={{ borderBottom: '1px solid #e2ded0' }}>
                   <div>
-                    <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}>{currentRoute?.origin} → {currentRoute?.destination}</p>
+                    <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}><RouteLabel from={currentRoute?.origin ?? ''} to={currentRoute?.destination ?? ''} /></p>
                     <p className="font-sans text-[10.5px]" style={{ color: '#7a857d' }}>{today()} · {currentRoute?.vehicle_number ?? '—'}</p>
                   </div>
                   <span className="font-sans text-[11px] font-bold px-2.5 py-1 rounded-full ltr-num" style={{ background: '#e3f2ea', color: '#14523c' }}>{t('dr.manifestTotalLabel')}: {onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>

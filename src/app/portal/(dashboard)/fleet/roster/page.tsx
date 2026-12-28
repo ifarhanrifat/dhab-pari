@@ -34,6 +34,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface RosterRow {
   route_id: string; origin: string; destination: string; departure_time: string | null
@@ -219,7 +220,7 @@ export default function FleetRosterPage() {
             {conflicts.map((r) => (
               <div key={`${r.route_id}|${r.the_date}`} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                 <div className="min-w-0">
-                  <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{fmtDateHeading(r.the_date, isUrdu)} · {r.origin} → {r.destination}</p>
+                  <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{fmtDateHeading(r.the_date, isUrdu)} · <RouteLabel from={r.origin} to={r.destination} /></p>
                   <p className="font-sans text-[11px] text-[#b91c1c]">{t('mv.rosterDriverOnLeaveLabel').replace('{name}', r.driver_name ?? '—')}</p>
                 </div>
                 <button onClick={() => openReassign(r)} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer">{t('mv.reassignBtn')}</button>
@@ -244,7 +245,7 @@ export default function FleetRosterPage() {
                 {onLeave ? (
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.onLeaveBadge')}</span>
                 ) : busyWith ? (
-                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1d4ed8] font-sans text-[10.5px] font-bold truncate max-w-[55%]">{busyWith.origin} → {busyWith.destination}</span>
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1d4ed8] font-sans text-[10.5px] font-bold truncate max-w-[55%]"><RouteLabel from={busyWith.origin} to={busyWith.destination} /></span>
                 ) : (
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold">{t('mv.freeLabel')}</span>
                 )}
@@ -309,7 +310,7 @@ export default function FleetRosterPage() {
                 return (
                   <div key={key} className="px-3.5 py-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time) ?? '—'} · {r.origin} → {r.destination}</p>
+                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time) ?? '—'} · <RouteLabel from={r.origin} to={r.destination} /></p>
                       <span className="shrink-0 font-sans text-[11px] text-[#64748b] ltr-num">{r.vehicle_number || r.vehicle_type}</span>
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">

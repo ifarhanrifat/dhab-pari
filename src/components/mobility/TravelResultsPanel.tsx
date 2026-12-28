@@ -54,6 +54,7 @@ import { fetchRoadRoute } from '@/lib/roadRoute'
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh'
 import type { MapPin as LeafletPin } from '@/components/shared/LeafletMap'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -806,7 +807,7 @@ function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
               {r.is_monthly_fixed && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">{t('mv.monthlyFixedBadge')}</span>}
             </div>
             <p className="text-[10.5px] text-[#64748b]">{r.vehicle_type}{r.vehicle_number ? ` · ${r.vehicle_number}` : ''}</p>
-            <p className="text-[10.5px] text-[#64748b]">{nm(r.origin, r.origin_ur)} → {nm(r.destination, r.destination_ur)}</p>
+            <p className="text-[10.5px] text-[#64748b]"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
             {depTime && (
               <p className="text-[10.5px] text-[#64748b] flex items-center gap-1 mt-0.5 justify-end">
                 <Clock size={10} /> {t('vp.departureLabel')} <span className="ltr-num font-semibold text-[#1e293b]">{depTime}</span>
@@ -864,7 +865,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
               {trip.vehicle_type}{trip.vehicle_number ? ` · ${trip.vehicle_number}` : ''}
               {trip.avg_rating != null && <> · <Star size={9} className="inline -mt-0.5 fill-amber-400 text-amber-400" /> {trip.avg_rating}</>}
             </p>
-            <p className="text-[10.5px] text-[#64748b]">{nm(trip.origin, trip.origin_ur)} → {nm(trip.destination, trip.destination_ur)}</p>
+            <p className="text-[10.5px] text-[#64748b]"><RouteLabel from={nm(trip.origin, trip.origin_ur)} to={nm(trip.destination, trip.destination_ur)} /></p>
             {isAdda && trip.adda_name && (
               <p className="text-[10.5px] text-[#64748b]">{t('mb.svc.adda')} · {nm(trip.adda_name, trip.adda_name_ur)}{trip.queue_position ? ` · #${trip.queue_position}` : ''}</p>
             )}

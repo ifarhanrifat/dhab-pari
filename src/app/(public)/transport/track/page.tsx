@@ -14,6 +14,7 @@ import { Ticket, Loader2, Search } from 'lucide-react'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { formatUrduTime12 } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface LookupResult {
   booking_id: string; ticket_no: string; status: string; direction: string
@@ -121,7 +122,7 @@ export default function TrackTicketPage() {
 
       {result && (
         <div className="bg-white border border-dp-outline-variant rounded-xl p-4 flex flex-col gap-2.5 mt-1">
-          <p className="font-sans text-[14px] font-bold text-dp-on-surface"><bdi>{nm(result.origin, result.origin_ur)} → {nm(result.destination, result.destination_ur)}</bdi></p>
+          <p className="font-sans text-[14px] font-bold text-dp-on-surface"><RouteLabel from={nm(result.origin, result.origin_ur)} to={nm(result.destination, result.destination_ur)} /></p>
           <p className="font-sans text-[12.5px] text-dp-on-surface-variant ltr-num">{result.ticket_no} · {result.travel_date}{result.departure_time ? ` · ${fmtTime(result.departure_time, isUrdu)}` : ''}</p>
 
           <div className="grid grid-cols-2 gap-2 mt-1">

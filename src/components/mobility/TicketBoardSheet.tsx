@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface FoundTicket {
   id: string; source: 'manual' | 'app'; passenger_name: string; passenger_mobile: string | null
@@ -74,7 +75,7 @@ export function TicketBoardSheet({ vehicleId, onClose }: { vehicleId: string; on
               <div key={`${r.source}-${r.id}`} className="border border-[#e5e2d0] rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{r.passenger_name}</p>
-                  <p className="font-sans text-[10.5px] text-[#94a3b8]">{r.origin} → {r.destination} · {r.seats} {t('mv.seatsSuffix')} · <span className="ltr-num">{r.travel_date}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#94a3b8]"><RouteLabel from={r.origin} to={r.destination} /> · {r.seats} {t('mv.seatsSuffix')} · <span className="ltr-num">{r.travel_date}</span></p>
                   <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num">{r.ticket_no ? `#${r.ticket_no}` : ''}{r.boarded_at ? ` · ${t('mv.boardedLabel')}` : ''}</p>
                 </div>
                 {!r.boarded_at && (

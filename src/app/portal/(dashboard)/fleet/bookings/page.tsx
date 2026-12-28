@@ -14,6 +14,7 @@ import { useSearchParams } from 'next/navigation'
 import { Ticket, Search, X, Phone, MessageCircle, Printer, UserCheck, Baby, Plus, Mail, CalendarDays, Percent, Bell, ScanLine } from 'lucide-react'
 import { BarcodeScannerModal } from '@/components/shared/BarcodeScannerModal'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetColumnLabels, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -829,7 +830,7 @@ export default function FleetBookingsPage() {
     const lines = [
       `Ticket #${data.ticketNo}${data.pickupApprovalPending ? ' (PENDING APPROVAL)' : ''}`,
       `${data.passengerName}`,
-      `${data.origin} → ${data.destination}`,
+      routeArrowText(data.origin, data.destination),
       `${data.travelDate}${data.departureTime ? ` · ${data.departureTime}` : ''}`,
       `${data.seats} seat(s)${data.seatNumbers?.length ? ` (#${data.seatNumbers.join(', ')})` : ''}`,
       `${data.ownerName}${data.vehicleNumber ? ` · ${data.vehicleNumber}` : ''}`,
@@ -846,7 +847,7 @@ export default function FleetBookingsPage() {
       lines.push(
         '',
         `Return journey · Ticket #${data.returnLeg.ticketNo}`,
-        `${data.returnLeg.origin} → ${data.returnLeg.destination}`,
+        routeArrowText(data.returnLeg.origin, data.returnLeg.destination),
         `${data.returnLeg.travelDate}${data.returnLeg.departureTime ? ` · ${data.returnLeg.departureTime}` : ''}`,
         `${data.returnLeg.seats} seat(s)${data.returnLeg.seatNumbers?.length ? ` (#${data.returnLeg.seatNumbers.join(', ')})` : ''}`,
         ...(data.returnLeg.amountPkr != null ? [`Fare: ₨${fmt(data.returnLeg.amountPkr)}`] : []),
@@ -1058,7 +1059,7 @@ export default function FleetBookingsPage() {
       {/* Record a new booking */}
       <FleetPanel>
         {routeId ? (
-          <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? `${isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin} → ${isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination}` : undefined} />
+          <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? <RouteLabel from={isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin} to={isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} /> : undefined} />
         ) : (
           <button type="button" onClick={openTripPicker} className="w-full text-start cursor-pointer">
             <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} />
@@ -1075,7 +1076,7 @@ export default function FleetBookingsPage() {
         {routeId ? (
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 border border-[#166534] bg-[#F0FDF4] rounded-lg mb-2.5">
             <div className="min-w-0">
-              <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{isUrdu && selectedRoute?.origin_ur ? selectedRoute.origin_ur : selectedRoute?.origin} → {isUrdu && selectedRoute?.destination_ur ? selectedRoute.destination_ur : selectedRoute?.destination}</p>
+              <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate"><RouteLabel from={(isUrdu && selectedRoute?.origin_ur ? selectedRoute.origin_ur : selectedRoute?.origin) ?? ''} to={(isUrdu && selectedRoute?.destination_ur ? selectedRoute.destination_ur : selectedRoute?.destination) ?? ''} /></p>
               <p className="font-sans text-[11px] text-[#64748b] truncate ltr-num">
                 {vehicles.find((v) => v.id === vehicleId)?.vehicle_number || vehicles.find((v) => v.id === vehicleId)?.vehicle_type}
                 {selectedRoute?.departure_time ? ` · ${formatUrduTime12(selectedRoute.departure_time)}` : ''}
@@ -1118,7 +1119,7 @@ export default function FleetBookingsPage() {
                     <button key={r.id} type="button" onClick={() => selectSearchResult(r)}
                       className="flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg cursor-pointer text-start">
                       <div className="min-w-0">
-                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}</p>
+                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
                         <p className="font-sans text-[10.5px] text-[#64748b] truncate ltr-num">
                           {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
                         </p>
@@ -1244,7 +1245,7 @@ export default function FleetBookingsPage() {
               <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#F0FDF4] border border-[#166534] rounded-lg mb-2">
                 <p className="font-sans text-[11px] text-[#166534] flex-1">
                   {t('mv.returningPassengerLabel').replace('{n}', String(passengerHistory.trip_count))}
-                  {passengerHistory.last_origin && passengerHistory.last_destination ? ` · ${passengerHistory.last_origin} → ${passengerHistory.last_destination}` : ''}
+                  {passengerHistory.last_origin && passengerHistory.last_destination ? <> · <RouteLabel from={passengerHistory.last_origin} to={passengerHistory.last_destination} /></> : ''}
                   {passengerHistory.last_travel_date ? ` · ${passengerHistory.last_travel_date}` : ''}
                 </p>
                 {passengerHistory.last_full_name && !passengerName.trim() && (
@@ -1418,7 +1419,7 @@ export default function FleetBookingsPage() {
                 {isReturn && (
                   <div className="bg-[#f8f6ee] rounded-lg p-2.5 mb-2.5 flex flex-col gap-2">
                     <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b]">{t('mv.returnJourneyHeading')}</p>
-                    <p className="font-sans text-[11px] font-bold text-[#166534]">{isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} → {isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin}</p>
+                    <p className="font-sans text-[11px] font-bold text-[#166534]"><RouteLabel from={isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} to={isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin} /></p>
                     <label className="block font-sans text-[11px] font-bold text-[#64748b] -mb-1">{t('mv.returnDateLabel')}</label>
                     <button type="button" onClick={() => setShowReturnDatePicker(true)}
                       className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] cursor-pointer bg-white">
@@ -1601,7 +1602,7 @@ export default function FleetBookingsPage() {
                         stop were already in this row's own data (the
                         RPC already selected them) but never rendered. */}
                     <p className="font-sans text-[10.5px] text-[#94a3b8]">
-                      {b.origin} → {b.destination} · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
+                      <RouteLabel from={b.origin} to={b.destination} /> · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
                       {b.return_leg_of && ` · ${t('mv.returnLegTag')}`}
                     </p>
                     {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {b.board_stop_label}</p>}
@@ -1672,7 +1673,7 @@ export default function FleetBookingsPage() {
                       className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="">{t('mv.pickAnotherBusPlaceholder')}</option>
                       {allRoutes.filter((r) => r.id !== b.route_id).map((r) => (
-                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
+                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {routeArrowText(isUrdu && r.origin_ur ? r.origin_ur : r.origin, isUrdu && r.destination_ur ? r.destination_ur : r.destination)}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
                       ))}
                     </select>
                     <div className="flex gap-2">
@@ -1836,7 +1837,7 @@ export default function FleetBookingsPage() {
 
       {cancelling && (
         <MobilityBottomSheet title={t('mv.confirmCancelBookingTitle')} onClose={() => setCancelling(null)}>
-          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · {cancelling.origin} → {cancelling.destination} · <span className="ltr-num">{cancelling.travel_date}</span></p>
+          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · <RouteLabel from={cancelling.origin} to={cancelling.destination} /> · <span className="ltr-num">{cancelling.travel_date}</span></p>
           {cancelQuoteLoading ? (
             <div className="py-4"><LoadingDots /></div>
           ) : cancelQuote && (

@@ -29,6 +29,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatMinutesDuration } from '@/lib/urduFormat'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
@@ -617,7 +618,7 @@ export default function FleetDashboardPage() {
                   <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#b91c1c] flex items-center justify-center shrink-0"><Bus size={16} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate ltr-num">{s.vehicle_number || s.vehicle_type}{s.service_code ? ` · ${s.service_code}` : ''}</p>
-                    <p className="font-sans text-[10.5px] text-[#64748b] truncate">{s.origin} → {s.destination}</p>
+                    <p className="font-sans text-[10.5px] text-[#64748b] truncate"><RouteLabel from={s.origin} to={s.destination} /></p>
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-0.5">
                     <span className="px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num bg-[#FEF2F2] text-[#b91c1c]">
@@ -669,7 +670,7 @@ export default function FleetDashboardPage() {
                 above already relies on for "does this actually go today". */}
             {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
               <div key={s.route_id} className="flex items-center justify-between gap-2 px-3.5 py-2 font-sans text-[11.5px] text-[#64748b]">
-                <span className="ltr-num">{fmtTime(s.departure_time)} · {s.origin} → {s.destination}</span>
+                <span className="ltr-num">{fmtTime(s.departure_time)} · <RouteLabel from={s.origin} to={s.destination} /></span>
                 <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || s.vehicle_type}</span>
               </div>
             ))}
@@ -791,7 +792,7 @@ export default function FleetDashboardPage() {
                           {s.vehicle_number || s.vehicle_type}{s.vehicle_number && s.vehicle_type ? ` · ${s.vehicle_type}` : ''}
                           {s.service_code && <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold ltr-num">{s.service_code}</span>}
                         </p>
-                        <p className="font-sans text-[12.5px] text-[#64748b] mt-0.5">{s.origin} → {s.destination}</p>
+                        <p className="font-sans text-[12.5px] text-[#64748b] mt-0.5"><RouteLabel from={s.origin} to={s.destination} /></p>
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">

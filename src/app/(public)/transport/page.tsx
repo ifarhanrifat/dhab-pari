@@ -20,6 +20,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { formatUrduTime12 } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -152,7 +153,7 @@ export default function PublicTransportSearchPage() {
             results.map((r) => (
               <div key={r.id} className="bg-white border border-dp-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate">{nm(r.origin, r.origin_ur)} → {nm(r.destination, r.destination_ur)}</p>
+                  <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
                   <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
                     {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
                   </p>

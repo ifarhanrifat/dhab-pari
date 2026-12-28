@@ -26,6 +26,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { formatPkr } from '@/lib/urduFormat'
 import { TripCorrectionPanel } from '@/components/mobility/TripCorrectionPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -179,7 +180,7 @@ export default function AdminTripHistoryPage() {
           <div className="flex flex-col gap-3">
             <div>
               <h1 className="font-heading text-[14px] font-bold text-dp-primary">{detail.owner_name} · {detail.vehicle_type}</h1>
-              <p className="font-sans text-[13px] text-dp-on-surface-variant mt-0.5">{detail.origin} → {detail.destination} · {detail.travel_date}</p>
+              <p className="font-sans text-[13px] text-dp-on-surface-variant mt-0.5"><RouteLabel from={detail.origin} to={detail.destination} /> · {detail.travel_date}</p>
             </div>
 
             <TripCorrectionPanel
@@ -317,7 +318,7 @@ export default function AdminTripHistoryPage() {
                 <button key={r.id} onClick={() => openRun(r.id)} className="w-full text-start bg-white border border-dp-outline-variant rounded-lg p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-dp-secondary">
                   <div className="min-w-0">
                     <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_type}</span></p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.origin} → {r.destination} · {r.direction === 'return' ? t('mv.directionReturnTab') : t('mv.directionOutboundTab')}</p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate"><RouteLabel from={r.origin} to={r.destination} /> · {r.direction === 'return' ? t('mv.directionReturnTab') : t('mv.directionOutboundTab')}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">{fmtDateTime(r.started_at)}{r.ended_at ? ` – ${fmtDateTime(r.ended_at)}` : ` · ${t('th.inProgressLabel')}`}</p>
                   </div>
                 </button>
@@ -358,7 +359,7 @@ export default function AdminTripHistoryPage() {
                     <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">
                       {b.passenger_name}{b.passenger_mobile ? <span className="font-normal text-dp-on-surface-variant ltr-num"> · {b.passenger_mobile}</span> : null}
                     </p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{b.origin} → {b.destination} · {b.owner_name}</p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate"><RouteLabel from={b.origin} to={b.destination} /> · {b.owner_name}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">
                       {b.travel_date} · {b.seats} {t('mk.seatsLabel')} · <span className="ltr-num">{formatPkr(b.total_amount_pkr)}</span>{b.payment_method ? ` · ${t(paymentMethodKey(b.payment_method))}` : ''}
                       {b.ticket_no ? <span className="ltr-num"> · #{b.ticket_no}</span> : null}

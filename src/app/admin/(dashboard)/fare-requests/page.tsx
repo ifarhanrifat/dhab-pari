@@ -15,6 +15,7 @@ import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { TicketSlash, CheckCircle2, XCircle } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface FareRequest {
   id: string; route_id: string; origin: string; destination: string; vehicle_owner_name: string
@@ -78,7 +79,7 @@ export default function AdminFareRequestsPage() {
         <div className="flex flex-col gap-2">
           {rows.map((r) => (
             <div key={r.id} className="bg-white border border-dp-outline-variant rounded-lg p-4">
-              <p className="font-sans text-[14px] font-bold text-dp-on-surface">{r.origin} → {r.destination}</p>
+              <p className="font-sans text-[14px] font-bold text-dp-on-surface"><RouteLabel from={r.origin} to={r.destination} /></p>
               <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{r.vehicle_owner_name}</p>
               <p className="font-sans text-[13px] mt-1.5 ltr-num">₨{fmt(r.current_fare_per_seat_pkr)} → <span className="font-bold text-emerald-700">₨{fmt(r.requested_fare_per_seat_pkr)}</span></p>
               {r.reason && <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">{r.reason}</p>}

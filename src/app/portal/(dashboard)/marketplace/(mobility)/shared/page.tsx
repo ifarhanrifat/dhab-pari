@@ -26,6 +26,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface CityRow { city_key: string; destination: string; destination_ur: string | null; ride_count: number }
 interface TripRow {
@@ -216,7 +217,7 @@ export default function SharedRidePage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-sans text-[13.5px] font-extrabold text-[#1e293b] truncate">{nm(b.origin, b.origin_ur)} → {nm(b.destination, b.destination_ur)}</p>
+                            <p className="font-sans text-[13.5px] font-extrabold text-[#1e293b] truncate"><RouteLabel from={nm(b.origin, b.origin_ur)} to={nm(b.destination, b.destination_ur)} /></p>
                             <span className={`shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${b.leg === 'return' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}`}>
                               {b.leg === 'return' ? t('cm.tripTypeReturn') : t('cm.tripTypeOneway')}
                             </span>

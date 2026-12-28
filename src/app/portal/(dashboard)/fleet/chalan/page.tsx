@@ -41,6 +41,7 @@ import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { routeArrowText } from '@/components/transport/RouteLabel'
 
 type Direction = 'outbound' | 'return'
 
@@ -606,7 +607,7 @@ export default function FleetChalanPage() {
           value. shrink-0 + an explicit width keep it fully readable. */}
       <div className="flex flex-col sm:flex-row gap-2">
         <select value={routeId} onChange={(e) => setRouteId(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] truncate">
-          {routes.map((r) => <option key={r.route_id} value={r.route_id}>{r.vehicle_number || r.vehicle_type || r.owner_name} · {r.origin} → {r.destination}</option>)}
+          {routes.map((r) => <option key={r.route_id} value={r.route_id}>{r.vehicle_number || r.vehicle_type || r.owner_name} · {routeArrowText(r.origin, r.destination)}</option>)}
         </select>
         <input type="date" value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="shrink-0 w-full sm:w-[150px] px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
       </div>

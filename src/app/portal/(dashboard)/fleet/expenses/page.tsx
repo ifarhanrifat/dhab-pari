@@ -16,6 +16,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
+import { routeArrowText } from '@/components/transport/RouteLabel'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 interface Expense { id: string; vehicle_id: string; category: string; amount_pkr: number; note: string | null; expense_date: string; receipt_url: string | null }
@@ -155,7 +156,7 @@ export default function FleetExpensesPage() {
               <FleetFormField label={t('mv.attributeToTripLabel')} full>
                 <select value={routeRunId} onChange={(e) => setRouteRunId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                   <option value="">—</option>
-                  {recentRuns.map((r) => <option key={r.id} value={r.id}>{r.vehicle_routes?.origin} → {r.vehicle_routes?.destination} · {fmtDate(r.started_at)}</option>)}
+                  {recentRuns.map((r) => <option key={r.id} value={r.id}>{routeArrowText(r.vehicle_routes?.origin ?? '', r.vehicle_routes?.destination ?? '')} · {fmtDate(r.started_at)}</option>)}
                 </select>
               </FleetFormField>
             )}

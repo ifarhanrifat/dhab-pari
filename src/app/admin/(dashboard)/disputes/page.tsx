@@ -13,6 +13,7 @@ import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { Scale, User, Truck, ImageIcon } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface Dispute {
   id: string; kind: string; ref_type: string; ref_id: string
@@ -98,7 +99,7 @@ export default function AdminDisputesPage() {
                   {new Date(d.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   {d.ref_summary?.vehicle_owner && <> · <Truck size={11} className="inline -mt-0.5" /> {d.ref_summary.vehicle_owner}{d.ref_summary?.vehicle_mobile ? ` (${d.ref_summary.vehicle_mobile})` : ''}</>}
                   {d.ref_summary?.shop_name && <> · {d.ref_summary.shop_name}</>}
-                  {d.ref_type === 'ride_booking' && d.ref_summary?.origin && <> · {d.ref_summary.origin} → {d.ref_summary.destination} · {d.ref_summary.travel_date}</>}
+                  {d.ref_type === 'ride_booking' && d.ref_summary?.origin && <> · <RouteLabel from={String(d.ref_summary.origin)} to={String(d.ref_summary.destination)} /> · {d.ref_summary.travel_date}</>}
                 </p>
               </div>
               <div className="text-end shrink-0">

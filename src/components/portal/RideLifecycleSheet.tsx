@@ -36,6 +36,7 @@ import { useChatUnread } from '@/hooks/useChatUnread'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RateAndReport } from '@/components/portal/RateAndReport'
 import { fetchRoadRoute } from '@/lib/roadRoute'
+import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -261,7 +262,7 @@ export function RideLifecycleSheet({ bookingId, onClose }: { bookingId: string; 
       <div className="fixed inset-0 z-[150] bg-white flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#e5e2d0]" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
           <div className="min-w-0">
-            <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{originLabel} → {destLabel}</p>
+            <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate"><RouteLabel from={originLabel} to={destLabel} /></p>
             {roadEta && (
               <p className="font-sans text-[12px] text-[#64748b]">{t('cm.etaAwayLabel').replace('{min}', String(Math.round(roadEta.durationMin))).replace('{km}', roadEta.distanceKm.toFixed(1))}</p>
             )}
@@ -279,7 +280,7 @@ export function RideLifecycleSheet({ bookingId, onClose }: { bookingId: string; 
 
   return (
     <>
-    <MobilityBottomSheet title={`${originLabel} → ${destLabel}`} onClose={onClose} minHeight="70vh">
+    <MobilityBottomSheet title={routeArrowText(originLabel, destLabel)} onClose={onClose} minHeight="70vh">
       <div className="flex flex-col gap-3">
         {(detail.status === 'confirmed' || detail.status === 'in_progress') && (
           <>
@@ -452,7 +453,7 @@ export function RideLifecycleSheet({ bookingId, onClose }: { bookingId: string; 
       </div>
     </MobilityBottomSheet>
     {showGroupChat && (
-      <GroupChatPanel refType="trip" refId={detail.trip_offer_id} title={`${originLabel} → ${destLabel}`} onClose={() => setShowGroupChat(false)} />
+      <GroupChatPanel refType="trip" refId={detail.trip_offer_id} title={routeArrowText(originLabel, destLabel)} onClose={() => setShowGroupChat(false)} />
     )}
     </>
   )

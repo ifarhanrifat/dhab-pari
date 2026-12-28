@@ -19,6 +19,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { BusPhotoManager, type BusPhoto } from '@/components/fleet/BusPhotoManager'
 import type { MapPin } from '@/components/shared/LeafletMap'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -203,7 +204,7 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2">{t('bd.todayHeading')}</h2>
         {route ? (
           <>
-            <p className="font-sans text-[13.5px] text-dp-on-surface mb-1">{route.origin} → {route.destination} · {route.departure_time?.slice(0, 5)}</p>
+            <p className="font-sans text-[13.5px] text-dp-on-surface mb-1"><RouteLabel from={route.origin} to={route.destination} /> · {route.departure_time?.slice(0, 5)}</p>
             <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-2">
               {t('bd.state.' + (today?.state ?? 'no_route'))}
               {today?.delay_minutes ? ` · ${t('bd.lateBy')} ${today.delay_minutes} ${t('bd.minutesSuffix')}` : ''}

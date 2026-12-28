@@ -37,6 +37,7 @@ import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import { FleetNoAccess } from '@/components/portal/FleetPanel'
 
 interface Claim {
@@ -231,7 +232,7 @@ export default function FleetPaymentApprovalsPage() {
         <div className="min-w-0">
           <span className="truncate">{c.passenger_name}</span>
           <div className="tr-text-label mt-0.5 truncate" style={{ color: 'var(--color-tr-text-muted)' }}>
-            {c.origin} → {c.destination}{c.travel_date ? ` · ${c.travel_date}` : ''}
+            <RouteLabel from={c.origin} to={c.destination} />{c.travel_date ? ` · ${c.travel_date}` : ''}
           </div>
         </div>
       ),

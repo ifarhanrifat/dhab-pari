@@ -21,6 +21,7 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
@@ -218,7 +219,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
         ) : (
           <>
             <h1 className="font-heading text-[18px] font-bold text-dp-primary">
-              {isUrdu && route.destination_ur ? route.destination_ur : route.destination} → {isUrdu && route.origin_ur ? route.origin_ur : route.origin}
+              <RouteLabel from={isUrdu && route.destination_ur ? route.destination_ur : route.destination} to={isUrdu && route.origin_ur ? route.origin_ur : route.origin} />
             </h1>
             {vehicle && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">{vehicle.owner_name} · {vehicle.vehicle_type}</p>}
             <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">

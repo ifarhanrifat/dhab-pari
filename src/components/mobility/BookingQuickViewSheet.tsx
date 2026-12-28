@@ -35,6 +35,7 @@ import { BookingChatPanel, type BookingChatRefType } from '@/components/mobility
 import { UnreadDot } from '@/components/mobility/UnreadDot'
 import { useChatUnread, type ChatThreadType } from '@/hooks/useChatUnread'
 import { GroupChatPanel } from '@/components/mobility/GroupChatPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 export type QuickViewKind = 'hourly' | 'equipment' | 'ride' | 'rental'
 interface Props { kind: QuickViewKind; rawId: string; onClose: () => void; onChanged: () => void }
@@ -227,7 +228,7 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
       ) : kind === 'rental' && rental ? (
         <div className="flex flex-col gap-3">
           <p className="font-sans text-[13.5px] font-bold text-[#1e293b]">{vehicleDisplayName(rental.vehicles.vehicle_type, rental.vehicles.model)} — {rental.vehicles.owner_name}</p>
-          <p className="font-sans text-[12.5px] text-[#64748b]">{rental.from_address} → {rental.to_address}</p>
+          <p className="font-sans text-[12.5px] text-[#64748b]"><RouteLabel from={rental.from_address} to={rental.to_address} /></p>
           <ProgressSteps status={rental.status} />
           <StatusBanner t={t} status={rental.status} declineReason={rental.decline_reason} />
           {rental.pin && rental.status === 'accepted' && (

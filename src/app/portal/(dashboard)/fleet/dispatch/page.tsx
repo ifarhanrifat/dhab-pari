@@ -24,6 +24,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { formatUrduTime12 } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 // Section 4, Dec 28 design pass: this board showed raw "08:00:00"
 // departure times (unformatted time-column strings) -- every other
@@ -229,7 +230,7 @@ export default function FleetDispatchPage() {
                       return <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                     })()}
                   </div>
-                  <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] mt-0.5">{r.origin} → {r.destination}</p>
+                  <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] mt-0.5"><RouteLabel from={r.origin} to={r.destination} /></p>
                   <p className="font-sans text-[11px] text-[#64748b] mt-0.5">
                     {r.vehicle_number || r.vehicle_type} · {r.current_driver_name ?? '—'}
                     {occ != null && r.total_seats > 0 && <span className="ltr-num"> · {occ}/{r.total_seats}</span>}

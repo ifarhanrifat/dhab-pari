@@ -24,6 +24,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { friendlyError } from '@/lib/errors'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 interface RouteRow {
@@ -159,7 +160,7 @@ export default function FleetRoutesPage() {
               return (
                 <div key={r.id} className="px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-sans text-[13px] font-bold text-[#1e293b]">{r.origin} → {r.destination}</p>
+                    <p className="font-sans text-[13px] font-bold text-[#1e293b]"><RouteLabel from={r.origin} to={r.destination} /></p>
                     <FleetStatusPill tone={r.is_active ? 'green' : 'gray'}>{r.is_active ? t('mv.counterStatusActiveLabel') : t('mk.inactive')}</FleetStatusPill>
                   </div>
                   <p className="font-sans text-[11px] text-[#64748b] mt-0.5">

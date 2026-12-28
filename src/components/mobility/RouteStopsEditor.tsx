@@ -40,6 +40,7 @@ import { LocationPickerSheet, type PickedLocation, geocodeReverse } from '@/comp
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { haversineKm, estimateArrivalTime, estimateReturnArrivalTime, type EtaEstimate } from '@/lib/roadRoute'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -506,7 +507,7 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
                 <div className="flex flex-col gap-1">
                   {fareZones.map((z) => (
                     <div key={`${z.from_city}-${z.to_city}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
-                      <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate">{z.from_city} → {z.to_city}</span>
+                      <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate"><RouteLabel from={z.from_city} to={z.to_city} /></span>
                       {overridePair?.from === z.from_city && overridePair?.to === z.to_city ? (
                         <div className="flex items-center gap-1 shrink-0">
                           <input type="number" value={overrideInput} onChange={(e) => setOverrideInput(e.target.value)} className="w-20 px-1.5 py-0.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
@@ -654,7 +655,7 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
                         const isEditing = editingPairFare?.from === sf.from_stop_id && editingPairFare?.to === sf.to_stop_id
                         return (
                           <div key={`${sf.from_stop_id}-${sf.to_stop_id}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
-                            <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate">{stopLabel(sf.from_stop_id)} → {stopLabel(sf.to_stop_id)}</span>
+                            <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate"><RouteLabel from={stopLabel(sf.from_stop_id)} to={stopLabel(sf.to_stop_id)} /></span>
                             {isEditing ? (
                               <div className="flex items-center gap-1 shrink-0">
                                 <input type="number" value={editPairFareInput} onChange={(e) => setEditPairFareInput(e.target.value)} className="w-20 px-1.5 py-0.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />

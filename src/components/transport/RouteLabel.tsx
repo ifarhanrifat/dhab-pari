@@ -23,6 +23,17 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 const URDU_SCRIPT = /[؀-ۿݐ-ݿ]/
 const isUrduScript = (s: string) => URDU_SCRIPT.test(s)
 
+// Same from/to + same direction logic as RouteLabel, for the handful
+// of places that can't render a component at all: a native <option>'s
+// text content (browsers only ever show its plain text, never child
+// elements) and WhatsApp/SMS message strings. Still no bidi risk from
+// embedding the arrow directly, since this returns one already-ordered
+// plain string rather than relying on the browser's own bidi algorithm
+// to reorder From/Arrow/To at render time.
+export function routeArrowText(from: string, to: string): string {
+  return isUrduScript(from) && isUrduScript(to) ? `${from} ← ${to}` : `${from} → ${to}`
+}
+
 export function RouteLabel({ from, to, className = '' }: { from: string; to: string; className?: string }) {
   const rtl = isUrduScript(from) && isUrduScript(to)
   const Arrow = rtl ? ArrowLeft : ArrowRight

@@ -37,6 +37,7 @@ import { FareBandPicker, type FareBand } from '@/components/shared/FareBandPicke
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { FairPriceHint } from '@/components/mobility/FairPriceHint'
 import { StatusPill } from '@/components/ui/StatusPill'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -323,7 +324,7 @@ export default function MyVehicleTripsPage() {
               <div key={tr.id} className="bg-white border border-[#e5e2d0] rounded-2xl p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-sans text-[13px] font-semibold text-[#1e293b] truncate flex items-center gap-1"><MapPin size={12} className="shrink-0 text-[#166534]" /> {isUrdu && tr.origin_ur ? tr.origin_ur : tr.origin} → {isUrdu && tr.destination_ur ? tr.destination_ur : tr.destination}</p>
+                    <p className="font-sans text-[13px] font-semibold text-[#1e293b] truncate flex items-center gap-1"><MapPin size={12} className="shrink-0 text-[#166534]" /> <RouteLabel from={isUrdu && tr.origin_ur ? tr.origin_ur : tr.origin} to={isUrdu && tr.destination_ur ? tr.destination_ur : tr.destination} /></p>
                     <p className="font-sans text-[12px] text-[#64748b] mt-0.5">{new Date(tr.travel_date).toLocaleDateString('en-GB')} · {tr.seats_available} {t('mk.seatsLabel')} · {fmt(tr.listed_fare_per_seat_pkr)} {t('mk.perSeat')}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">

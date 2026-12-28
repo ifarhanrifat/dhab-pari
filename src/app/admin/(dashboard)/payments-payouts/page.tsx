@@ -29,6 +29,7 @@ import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { formatPkr } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface BookingRow {
   id: string; source: 'app' | 'counter'; ticket_no: string | null; passenger_name: string; passenger_mobile: string | null
@@ -193,7 +194,7 @@ export default function AdminPaymentsPayoutsPage() {
                     <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">
                       {b.passenger_name}{b.passenger_mobile ? <span className="font-normal text-dp-on-surface-variant ltr-num"> · {b.passenger_mobile}</span> : null}
                     </p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{b.origin} → {b.destination} · {b.owner_name}</p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate"><RouteLabel from={b.origin} to={b.destination} /> · {b.owner_name}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">
                       {b.seats} {t('mk.seatsLabel')}{b.ticket_no ? <span className="ltr-num"> · #{b.ticket_no}</span> : null}
                     </p>

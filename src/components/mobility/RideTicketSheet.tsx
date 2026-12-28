@@ -36,6 +36,7 @@ import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
 import { RateAndReport } from '@/components/portal/RateAndReport'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 export interface RideTicketInfo {
   bookingId: string
@@ -591,7 +592,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 rider's own chosen drop-off stop, often short of it) was
                 on hand -- same optional-field pattern as boardLabel just
                 below, which already got this right. */}
-            <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold">{info.boardLabel ?? info.origin} → {info.alightLabel ?? info.destination}</p></div>
+            <div className="col-span-2"><p className="text-[#64748b] text-[10.5px]">{t('mv.fromToLabel')}</p><p className="font-semibold"><RouteLabel from={info.boardLabel ?? info.origin} to={info.alightLabel ?? info.destination} /></p></div>
             {/* B4, Dec 27 deep retest: the raw ISO string ("2026-12-29")
                 used to show as-is -- same DD/MM/YYYY format RouteGroupPanel
                 already uses for the same field elsewhere. */}

@@ -26,6 +26,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const AMENITIES = ['has_ac', 'has_wifi', 'has_charging', 'has_toilet'] as const
 const AMENITY_LABEL_KEY: Record<(typeof AMENITIES)[number], string> = {
@@ -135,7 +136,7 @@ export default function FleetOffersPage() {
                       <p className="font-sans text-[13px] font-extrabold text-[#1e293b] ltr-num whitespace-nowrap">{r.vehicle?.vehicle_number || r.vehicle?.vehicle_type || r.vehicle?.owner_name}</p>
                       <p className="font-sans text-[10.5px] text-[#94a3b8] whitespace-nowrap">{r.vehicle?.vehicle_type}</p>
                     </td>
-                    <td className="px-3.5 py-2.5 font-sans text-[11.5px] text-[#64748b] whitespace-nowrap">{r.origin} → {r.destination}</td>
+                    <td className="px-3.5 py-2.5 font-sans text-[11.5px] text-[#64748b] whitespace-nowrap"><RouteLabel from={r.origin} to={r.destination} /></td>
                     <td className="px-3.5 py-2.5">
                       {r.service_class ? (
                         <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold whitespace-nowrap">{t(`mv.serviceClass.${r.service_class}`)}</span>

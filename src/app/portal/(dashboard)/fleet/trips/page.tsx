@@ -23,6 +23,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { TripCorrectionPanel } from '@/components/mobility/TripCorrectionPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -83,7 +84,7 @@ export default function FleetTripsPage() {
           <div className="flex flex-col gap-3">
             <div>
               <h1 className="font-bold text-[16px] text-[#1e293b]">{detail.owner_name} · {detail.vehicle_type}</h1>
-              <p className="font-sans text-[13px] text-[#64748b] mt-0.5">{detail.origin} → {detail.destination} · {detail.travel_date}</p>
+              <p className="font-sans text-[13px] text-[#64748b] mt-0.5"><RouteLabel from={detail.origin} to={detail.destination} /> · {detail.travel_date}</p>
             </div>
 
             <TripCorrectionPanel
@@ -135,7 +136,7 @@ export default function FleetTripsPage() {
           {runs.map((r) => (
             <button key={r.id} onClick={() => openRun(r.id)} className="w-full text-start bg-white border border-[#e5e2d0] rounded-xl p-3.5 cursor-pointer">
               <p className="font-sans text-[13.5px] font-semibold text-[#1e293b] truncate">{r.owner_name} <span className="font-normal text-[#64748b]">· {r.vehicle_type}</span></p>
-              <p className="font-sans text-[12px] text-[#64748b] truncate">{r.origin} → {r.destination} · {r.direction}</p>
+              <p className="font-sans text-[12px] text-[#64748b] truncate"><RouteLabel from={r.origin} to={r.destination} /> · {r.direction}</p>
               <p className="font-sans text-[11px] text-[#64748b]">{fmtDateTime(r.started_at)}{r.ended_at ? ` – ${fmtDateTime(r.ended_at)}` : ` · ${t('th.inProgressLabel')}`}</p>
             </button>
           ))}

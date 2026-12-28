@@ -18,6 +18,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import { TrustPill, type Trust } from '@/components/shared/TrustBadge'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { nextEscalationMinutesRemaining } from '@/lib/rideEscalation'
@@ -107,7 +108,7 @@ export default function RideDispatchPage() {
       <div className="bg-gradient-to-r from-[#005A36] to-[#166534] rounded-2xl p-4 text-white">
         <p className="text-[12px] font-bold text-white/75 uppercase tracking-[0.05em]">{req.category_emoji} {isUrdu && req.category_name_ur ? req.category_name_ur : req.category_name}</p>
         <div className="flex items-center gap-1.5 mt-1 text-[14px] font-bold">
-          <MapPin size={14} className="shrink-0" /> {req.pickup_label} → {req.dropoff_label}
+          <MapPin size={14} className="shrink-0" /> <RouteLabel from={req.pickup_label} to={req.dropoff_label} />
         </div>
         <p className="text-[12px] text-white/80 mt-1 ltr-num">{req.distance_km.toFixed(1)} km</p>
         <p className="font-extrabold text-[22px] mt-2 ltr-num">{fmt(req.fare_pkr)}</p>

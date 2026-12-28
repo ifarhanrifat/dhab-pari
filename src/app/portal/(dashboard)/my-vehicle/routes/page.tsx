@@ -36,6 +36,7 @@ import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { TicketBoardSheet } from '@/components/mobility/TicketBoardSheet'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
 import { today as pktToday, pktNow } from '@/lib/dateRangePresets'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -829,7 +830,7 @@ export default function MyVehicleRoutesPage() {
           <p className="font-sans text-[12px] font-bold text-amber-900 uppercase tracking-[0.05em]">{t('mv.coveringTodayHeading')}</p>
           {coveringToday.map((c) => (
             <button key={c.route_id} type="button" onClick={() => setGroupRouteId(c.route_id)} className="flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 cursor-pointer">
-              <span className="font-sans text-[13px] font-semibold text-[#1e293b] truncate">{c.origin} → {c.destination}</span>
+              <span className="font-sans text-[13px] font-semibold text-[#1e293b] truncate"><RouteLabel from={c.origin} to={c.destination} /></span>
               <span className="font-sans text-[10.5px] text-amber-700 shrink-0">{c.reason === 'admin_assigned' ? t('mv.coveringReasonAdminAssigned') : t('mv.coveringReasonDriverRequested')}</span>
             </button>
           ))}
@@ -1209,7 +1210,7 @@ export default function MyVehicleRoutesPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-sans text-[13.5px] font-semibold text-[#1e293b] truncate flex items-center gap-1">
-                      <Signpost size={12} className="shrink-0 text-[#166534]" /> {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}
+                      <Signpost size={12} className="shrink-0 text-[#166534]" /> <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} />
                       {r.service_code && <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10px] font-bold ltr-num">{r.service_code}</span>}
                     </p>
                     <p className="font-sans text-[12px] text-[#64748b] mt-0.5">

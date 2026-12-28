@@ -24,6 +24,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletPinPicker = dynamic(() => import('@/components/shared/LeafletPinPicker'), { ssr: false })
 const LeafletSinglePinPicker = dynamic(() => import('@/components/shared/LeafletSinglePinPicker'), { ssr: false })
@@ -1055,7 +1056,7 @@ function AdminVehiclesInner() {
                 {notStarted.map((r) => (
                   <div key={r.route_id} className="flex flex-col gap-1.5 bg-dp-surface-container rounded-lg px-3 py-2.5">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-sans text-[13px] text-dp-on-surface">{r.origin} → {r.destination} · {r.owner_name}{r.is_monthly_fixed ? ` · ${t('mv.monthlyFixedBadge')}` : ''}</span>
+                      <span className="font-sans text-[13px] text-dp-on-surface"><RouteLabel from={r.origin} to={r.destination} /> · {r.owner_name}{r.is_monthly_fixed ? ` · ${t('mv.monthlyFixedBadge')}` : ''}</span>
                       <span className="font-sans text-[11.5px] text-dp-on-surface-variant shrink-0 ltr-num">{r.departure_time?.slice(0, 5)} · {r.rider_count} {t('mk.seatsLabel')}</span>
                     </div>
                     {subFor === r.route_id ? (
@@ -1209,7 +1210,7 @@ function AdminVehiclesInner() {
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-sans text-[14.5px] font-bold text-dp-on-surface flex items-center gap-1.5">
                     <MapPin size={14} className="text-dp-secondary shrink-0" />
-                    {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}
+                    <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} />
                   </p>
                   <span className={`shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${r.classification === 'intercity' ? 'bg-sky-100 text-sky-700' : 'bg-violet-100 text-violet-700'}`}>
                     {r.classification === 'intercity' ? t('mk.intercity') : t('mk.outOfCity')}
@@ -1239,7 +1240,7 @@ function AdminVehiclesInner() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-sans text-[13px] font-semibold text-dp-on-surface truncate">
-                          {b.vehicle_routes ? `${isUrdu && b.vehicle_routes.origin_ur ? b.vehicle_routes.origin_ur : b.vehicle_routes.origin} → ${isUrdu && b.vehicle_routes.destination_ur ? b.vehicle_routes.destination_ur : b.vehicle_routes.destination}` : '—'}
+                          {b.vehicle_routes ? <RouteLabel from={isUrdu && b.vehicle_routes.origin_ur ? b.vehicle_routes.origin_ur : b.vehicle_routes.origin} to={isUrdu && b.vehicle_routes.destination_ur ? b.vehicle_routes.destination_ur : b.vehicle_routes.destination} /> : '—'}
                         </p>
                         <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{new Date(b.travel_date).toLocaleDateString('en-GB')} · {b.seats} {t('mk.seatsLabel')}</p>
                       </div>

@@ -16,6 +16,7 @@ import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
 
 interface FleetVehicle { id: string }
 interface Route { id: string; origin: string; destination: string; fare_per_seat_pkr: number }
@@ -96,7 +97,7 @@ export default function FleetFareRequestsPage() {
         <p className="font-sans text-[11.5px] text-[#64748b] mb-2.5">{t('mv.fareRequestHint')}</p>
         <select value={routeId} onChange={(e) => setRouteId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2">
           <option value="">{t('mv.selectRoutePlaceholder')}</option>
-          {routes.map((r) => <option key={r.id} value={r.id}>{r.origin} → {r.destination} (₨{fmt(r.fare_per_seat_pkr)})</option>)}
+          {routes.map((r) => <option key={r.id} value={r.id}>{routeArrowText(r.origin, r.destination)} (₨{fmt(r.fare_per_seat_pkr)})</option>)}
         </select>
         {routeId && (
           <>
@@ -123,7 +124,7 @@ export default function FleetFareRequestsPage() {
               return (
                 <div key={r.id} className="bg-white border border-[#e5e2d0] rounded-lg px-3 py-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-sans text-[12.5px] font-semibold text-[#1e293b]">{r.origin} → {r.destination}</span>
+                    <span className="font-sans text-[12.5px] font-semibold text-[#1e293b]"><RouteLabel from={r.origin} to={r.destination} /></span>
                     <span className="px-2 py-0.5 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(`mv.fareStatus_${r.status}`)}</span>
                   </div>
                   <p className="font-sans text-[11px] text-[#64748b] mt-1 ltr-num">₨{fmt(r.current_fare_per_seat_pkr)} → ₨{fmt(r.requested_fare_per_seat_pkr)}</p>

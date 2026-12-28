@@ -23,6 +23,7 @@ import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { LifecycleBookingsList } from '@/components/mobility/LifecycleBookingsList'
 import { CallButton } from '@/components/portal/CallButton'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 function fmt(n: number) { return Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 
@@ -134,7 +135,7 @@ export default function MyRentalBookingsPage() {
           {returnOffers.map((o) => (
             <div key={o.id} className="bg-[#FFFBEB] border border-[#fde68a] rounded-2xl p-3.5 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-sans text-[13px] font-semibold text-[#92400e]">{o.from_address} → {o.to_address}</p>
+                <p className="font-sans text-[13px] font-semibold text-[#92400e]"><RouteLabel from={o.from_address} to={o.to_address} /></p>
                 <span className="shrink-0 flex items-center gap-1.5">
                   <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#92400e] text-white">
                     {o.status === 'activated' ? t('vp.returnOfferActiveLabel') : t('vp.returnOfferPendingLabel')}
@@ -184,7 +185,7 @@ export default function MyRentalBookingsPage() {
           <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.05em]">{t('mv.swapVehicleHeading')}</p>
           {bookings.filter((b) => ['accepted', 'in_progress'].includes(b.status)).map((b) => (
             <div key={b.id} className="bg-white border border-[#e5e2d0] rounded-xl p-3 flex items-center justify-between gap-2">
-              <span className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate">{b.from_address} → {b.to_address}</span>
+              <span className="font-sans text-[12.5px] font-semibold text-[#1e293b] truncate"><RouteLabel from={b.from_address} to={b.to_address} /></span>
               <button onClick={() => setSwapBookingId(b.id)} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
                 <Repeat size={11} /> {t('mv.swapBtn')}
               </button>

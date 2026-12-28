@@ -28,6 +28,7 @@ import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { OwnReturnLegSheet } from '@/components/mobility/OwnReturnLegSheet'
 import { friendlyError } from '@/lib/errors'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
+import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
 
 interface VehicleLite {
   id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
@@ -896,7 +897,7 @@ export default function BusesPage() {
         <div className="bg-white border border-[#e5e7eb] rounded-[20px] p-3.5 flex items-center justify-between gap-3 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.35)]">
           <div className="min-w-0">
             <p className="font-sans text-[13.5px] font-bold text-[#0f172a] truncate">
-              {cityOptions.find((c) => c.key === fromCity)?.label} → {cityOptions.find((c) => c.key === toCity)?.label}
+              <RouteLabel from={cityOptions.find((c) => c.key === fromCity)?.label ?? ''} to={cityOptions.find((c) => c.key === toCity)?.label ?? ''} />
             </p>
             <p className="font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">
               {departDate}{tripType === 'roundtrip' ? ` ⇄ ${returnDate}` : ''} · {t('rw.seats').replace('{n}', String(seatsWanted))}
@@ -1005,8 +1006,10 @@ export default function BusesPage() {
           <div className="flex items-center justify-between gap-3">
             <p className="font-sans text-[13px] font-bold text-[#0f172a]">
               {t('bus.searchResultsHeading').replace('{n}', String(legResults.routes.length + legResults.trips.length + legReturnMatches.length))
-                .replace('{from}', cityOptions.find((c) => c.key === (activeTab === 'return' ? toCity : fromCity))?.label ?? '')
-                .replace('{to}', cityOptions.find((c) => c.key === (activeTab === 'return' ? fromCity : toCity))?.label ?? '')}
+                .replace('{route}', routeArrowText(
+                  cityOptions.find((c) => c.key === (activeTab === 'return' ? toCity : fromCity))?.label ?? '',
+                  cityOptions.find((c) => c.key === (activeTab === 'return' ? fromCity : toCity))?.label ?? ''
+                ))}
             </p>
             {cheapestLegFare != null && <p className="font-sans text-[11.5px] font-bold text-[#166534] shrink-0">{t('bus.cheapestFareLabel')} ₨{fmt(cheapestLegFare)}</p>}
           </div>

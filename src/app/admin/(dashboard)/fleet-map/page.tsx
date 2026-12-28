@@ -19,6 +19,7 @@ import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import type { MapPin } from '@/components/shared/LeafletMap'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -99,7 +100,7 @@ export default function AdminFleetMapPage() {
                     <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">
                       {r.owner_name} <span className="font-normal text-dp-on-surface-variant">· {r.vehicle_number ?? r.vehicle_type}</span>
                     </p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.fleet_name} · {r.origin} → {r.destination}</p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant truncate">{r.fleet_name} · <RouteLabel from={r.origin ?? ''} to={r.destination ?? ''} /></p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">
                       {r.last_seen_at ? `${t('fm.lastPing')}: ${fmtPKT(r.last_seen_at)}` : t('fm.neverSeen')}
                     </p>

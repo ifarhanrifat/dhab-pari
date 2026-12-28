@@ -36,6 +36,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { useDriverJobsBadge } from '@/components/mobility/DriverJobsBadgeContext'
 import { getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import { CityReturnDemandCard } from '@/components/mobility/CityReturnDemandCard'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; vehicle_number: string; is_online: boolean; total_seats: number
@@ -275,7 +276,7 @@ export default function MyVehicleHomePage() {
           <span className="shrink-0 w-10 h-10 rounded-full bg-[#F0FDF4] flex items-center justify-center"><Repeat size={18} className="text-[#166534]" /></span>
           <span className="flex-1 min-w-0">
             <span className="block font-sans text-[13px] font-bold text-[#005A36] truncate">
-              {isUrdu && myActiveRoute.origin_ur ? myActiveRoute.origin_ur : myActiveRoute.origin} → {isUrdu && myActiveRoute.destination_ur ? myActiveRoute.destination_ur : myActiveRoute.destination}
+              <RouteLabel from={isUrdu && myActiveRoute.origin_ur ? myActiveRoute.origin_ur : myActiveRoute.origin} to={isUrdu && myActiveRoute.destination_ur ? myActiveRoute.destination_ur : myActiveRoute.destination} />
             </span>
             <span className="block font-sans text-[10.5px] text-[#64748b] mt-0.5 ltr-num">
               {myActiveRoute.is_monthly_fixed && `✅ ${t('mv.monthlyFixedBadge')} · `}

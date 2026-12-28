@@ -53,6 +53,7 @@ import { TransportTopBar } from '@/components/transport/TransportTopBar'
 import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
+import { routeArrowText } from '@/components/transport/RouteLabel'
 
 interface FleetRow { id: string; name: string }
 interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null; is_active: boolean }
@@ -234,7 +235,7 @@ export default function AdminTransportOverviewPage() {
     ...staleRoutes.map((s) => ({
       id: `stale-${s.route_id}`,
       icon: ShieldAlert,
-      text: t('ato.staleRouteText').replace('{origin}', s.origin).replace('{destination}', s.destination).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)).replace('{date}', fmtDateEn(s.date)),
+      text: t('ato.staleRouteText').replace('{route}', routeArrowText(s.origin, s.destination)).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)).replace('{date}', fmtDateEn(s.date)),
       // 2.5, Dec 24 review: a route that never ran has no run row, so
       // /admin/trip-history (a past-runs list, no filter support
       // anyway) was the wrong destination -- the per-vehicle panel can

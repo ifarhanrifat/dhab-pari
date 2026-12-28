@@ -42,6 +42,7 @@ import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/
 import { TravelResultsPanel } from '@/components/mobility/TravelResultsPanel'
 import type { MapPin as LeafletPin } from '@/components/shared/LeafletMap'
 import { SITE } from '@/lib/constants'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 
 function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180
@@ -434,7 +435,7 @@ export default function MobilityHomePage() {
                   {standingRequest.status === 'matched' ? t('mb.rideHomeMatchedText') : t('mb.rideHomeWaitingText')}
                 </p>
                 <p className="font-sans text-[11.5px] text-[#92400e]">
-                  {standingRequest.origin_label} ← {isUrdu && standingRequest.city_name_ur ? standingRequest.city_name_ur : standingRequest.city_name}
+                  <RouteLabel from={standingRequest.origin_label} to={isUrdu && standingRequest.city_name_ur ? standingRequest.city_name_ur : standingRequest.city_name} />
                 </p>
                 <p className="font-sans text-[10.5px] text-[#92400e]/70 ltr-num">
                   {t('mb.rideHomeExpiresLabel')}: {new Date(standingRequest.expires_at).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })}

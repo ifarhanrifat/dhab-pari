@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, Building2, Search } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetStatusPill } from '@/components/portal/FleetPanel'
+import { RouteLabel } from '@/components/transport/RouteLabel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -140,7 +141,7 @@ export default function FleetTerminalSchedulePage() {
                   return (
                     <div key={r.stop_id} className="px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{originDisplay} → {destDisplay}{r.is_two_way ? ` · ${t('mv.twoWayBadgeLabel')}` : ''}</p>
+                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><RouteLabel from={originDisplay} to={destDisplay} />{r.is_two_way ? ` · ${t('mv.twoWayBadgeLabel')}` : ''}</p>
                         {(arr || dep) && (
                           <FleetStatusPill tone="blue">
                             {arr ? `${t('mv.stopArrivesLabel')} ${arr}` : ''}{arr && dep ? ' · ' : ''}{dep ? `${t('mv.stopDepartsLabel')} ${dep}` : ''}
