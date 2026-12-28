@@ -130,11 +130,14 @@ test('retest 1.3: a return-only scheduled day no longer fails start_route_run on
 // (earnings - vehicle_expenses) but M7 (1233) fixed only
 // fleet_pl_report to also subtract marketplace/staff commission and
 // salary -- overview kept the old, overstated number ever since.
-// qafleetowner2026 owns exactly one fleet with exactly one vehicle
-// and no other vehicle/staff relationship (confirmed live), so the
-// two totals are directly comparable -- any other QA owner with more
-// than one fleet or an outside vehicle would make this assertion
-// meaningless, not stricter.
+// qafleetowner2026 owns exactly one fleet (its vehicles are the real
+// QA-BUS-01/02/03 fleet, not just their own single vehicle) and has
+// no other own-vehicle or staff-of-another-fleet relationship
+// (confirmed live) -- fleet_dashboard_summary's own-fleet UNION
+// branch and fleet_pl_report's p_fleet_id loop both end up summing
+// the exact same vehicle set, so the two totals are directly
+// comparable. Any QA owner with a second fleet or an outside vehicle
+// would make this assertion meaningless, not stricter.
 const QA_SINGLE_FLEET_ID = '0ad2186e-6cd6-4369-81f2-74bda2d30558'
 
 test('retest 2.1: fleet overview profit matches fleet reports profit for the same owner', async () => {
