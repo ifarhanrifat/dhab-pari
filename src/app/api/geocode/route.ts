@@ -57,6 +57,26 @@ function parseCoord(raw: string | null, min: number, max: number): number | null
   return n
 }
 
+// Dec 28 incident: Photon (the free, no-SLA upstream this route proxies)
+// throttled/blocked Vercel's outbound IP after a rate-limit test fired
+// a burst of concurrent requests at it -- with no timeout here, every
+// subsequent call just hung until Vercel's own function-duration limit
+// killed it, which looks identical to a crash (empty body, bare 500) to
+// any caller, instead of a clean, recognizable upstream failure.
+const PHOTON_TIMEOUT_MS = 5000
+
+async function fetchPhoton(url: string, init?: RequestInit): Promise<Response | null> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), PHOTON_TIMEOUT_MS)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createServerClient(
@@ -86,8 +106,8 @@ export async function GET(req: NextRequest) {
     await logGeocodeAttempt(admin, ip, 'search')
 
     const params = new URLSearchParams({ q, limit: '6', lang: 'en', bbox: PK_BBOX })
-    const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`)
-    if (!res.ok) return NextResponse.json({ features: [] }, { status: 502 })
+    const res = await fetchPhoton(`https://photon.komoot.io/api/?${params.toString()}`)
+    if (!res || !res.ok) return NextResponse.json({ features: [] }, { status: 502 })
     return NextResponse.json(await res.json())
   }
 
@@ -106,8 +126,8 @@ export async function GET(req: NextRequest) {
     const params = new URLSearchParams({ lon: String(lon), lat: String(lat) })
     if (lang === 'en') params.set('lang', 'en')
     const url = `https://photon.komoot.io/reverse?${params.toString()}`
-    const res = await fetch(url, lang === 'ur' ? { headers: { 'Accept-Language': 'ur' } } : undefined)
-    if (!res.ok) return NextResponse.json({ features: [] }, { status: 502 })
+    const res = await fetchPhoton(url, lang === 'ur' ? { headers: { 'Accept-Language': 'ur' } } : undefined)
+    if (!res || !res.ok) return NextResponse.json({ features: [] }, { status: 502 })
     return NextResponse.json(await res.json())
   }
 

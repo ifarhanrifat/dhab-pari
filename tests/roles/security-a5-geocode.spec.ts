@@ -54,26 +54,51 @@ test('geocode: malformed/injected lat-lon input is refused with a 400, not silen
 })
 
 test('geocode: hammering the endpoint past its per-IP rate cap gets a 429', async ({ context }) => {
-  // 31 sequential round trips (each a real DB check + a real Photon
-  // fetch) comfortably clear the default 45s test timeout's margin.
-  test.setTimeout(90_000)
+  test.setTimeout(60_000)
 
   const page = await signInAsQaRole(context, 'rider')
   const windowStart = new Date().toISOString()
 
   try {
-    let lastStatus = 0
-    let lastBody: { error?: string } = {}
-    // 30/min is the cap -- send 31.
-    for (let i = 0; i < 31; i++) {
-      const lat = (31.5 + i * 0.001).toFixed(4)
-      const lon = (74.3 + i * 0.001).toFixed(4)
-      const res = await page.request.get(`${BASE_URL}/api/geocode?mode=reverse&lat=${lat}&lon=${lon}`)
-      lastStatus = res.status()
-      lastBody = await res.json()
+    // Confirmed live: 31 real sequential round trips (each a real DB
+    // check + a real Photon fetch, ~2.5s apart) take ~80s end to end --
+    // longer than the 60s sliding window, so the earliest requests age
+    // back out before the 30th ever lands and the cap never trips.
+    // Firing many requests at Photon concurrently is worse: its free
+    // public instance doesn't take a burst from one IP gracefully, and
+    // once it throttles/blocks an IP every call (including real ones)
+    // starts failing until that clears -- a real Dec 28 incident, not
+    // a theoretical risk. So: exactly one real request to learn this
+    // run's real request_ip (same non-spoofable header resolution
+    // getClientIp uses) and let it be the real row #1, then top up
+    // directly in the DB (no further Photon calls) to the 30/min cap,
+    // then one single final real request that must see count >= 30 and
+    // get rejected before ever reaching Photon -- two real Photon calls
+    // total, never a burst.
+    const first = await page.request.get(`${BASE_URL}/api/geocode?mode=reverse&lat=31.5&lon=74.3`)
+    expect(first.status(), 'first request should succeed and get logged').toBe(200)
+
+    const { data: row } = await admin.from('geocode_proxy_attempts')
+      .select('request_ip').gte('created_at', windowStart).order('created_at', { ascending: false }).limit(1).single()
+    const ip = row!.request_ip as string
+
+    // 1 real row already logged above; top up to the 30/min cap rather
+    // than assuming a clean baseline -- count whatever's already live
+    // for this IP in the same 60s window isGeocodeRateLimited checks.
+    const oneMinAgo = new Date(Date.now() - 60_000).toISOString()
+    const { count } = await admin.from('geocode_proxy_attempts')
+      .select('id', { count: 'exact', head: true }).eq('request_ip', ip).gte('created_at', oneMinAgo)
+    const toSeed = Math.max(0, 30 - (count ?? 0))
+    if (toSeed > 0) {
+      await admin.from('geocode_proxy_attempts').insert(
+        Array.from({ length: toSeed }, () => ({ request_ip: ip, mode: 'reverse' as const }))
+      )
     }
-    expect(lastStatus).toBe(429)
-    expect(lastBody.error).toMatch(/too many requests/i)
+
+    const limited = await page.request.get(`${BASE_URL}/api/geocode?mode=reverse&lat=31.501&lon=74.301`)
+    expect(limited.status()).toBe(429)
+    const limitedBody = await limited.json()
+    expect(limitedBody.error).toMatch(/too many requests/i)
   } finally {
     // No clean per-resource key to scope this to (unlike ticket_no for
     // transport_track_attempts) -- a timestamp window around this test's
