@@ -1,0 +1,56 @@
+-- Dec 29 fix order, A4: "Coaster fare is different on every screen."
+-- Seen: ₨4,200 on /transport, ₨16,617 everywhere else (marketplace
+-- card, route panel, counter, driver walk-in) for the same route/pair.
+--
+-- Real cause, confirmed live via read-only queries and a direct REST
+-- call to route_fare_quote: there is only ONE fare source already --
+-- route_headline_fare_per_seat (1169), granted to both anon and
+-- authenticated, wraps route_fare_quote (1153/1305/1316) in its own
+-- BEGIN/EXCEPTION so a quote failure falls back to the route's stale
+-- raw fare_per_seat_pkr column instead of surfacing an error. The
+-- "failure" that fallback was written for was a genuine bug (1316's
+-- cast fix); but route_fare_quote, route_zone_fare_by_city and
+-- haversine_km were only ever GRANTed to authenticated, never anon --
+-- so for anyone NOT signed in, the inner call always "fails" with
+-- permission denied, caught by that same EXCEPTION, and the ONE
+-- public, pre-login surface (/transport) silently shows the stale
+-- column while every signed-in surface shows the real, live quote.
+-- Confirmed directly: as the db-query CLI role (itself lacking this
+-- grant), route_headline_fare_per_seat(vr) returns 4200; the identical
+-- quote called via REST with a role that DOES have the grant returns
+-- 16617 -- same route, same stop pair, same function, different
+-- caller privilege is the only variable.
+--
+-- Fix: grant anon the same EXECUTE these already have for
+-- authenticated, so /transport's logged-out fare display goes through
+-- the same live quote as every other surface instead of silently
+-- degrading to a stale column. All three are STABLE/SECURITY DEFINER
+-- fare-math helpers with no side effects and no sensitive data --
+-- /transport is explicitly meant to show real fares to a browsing,
+-- not-yet-signed-in visitor, so this isn't a new exposure.
+--
+-- Separate, NOT fixed here (a pricing judgment call, not a bug):
+-- whether ₨16,617 is itself the fare this route should show at all.
+-- It's real: QA-COA-03 has no explicit route_stop_fares row for
+-- Peshawar->Karachi, so route_fare_quote's stop_pair branch falls
+-- through to its distance estimate (haversine ~1,108 km * this
+-- route's own (10+20)/2 = 15 ₨/km mid-rate ≈ 16,617) -- the exact
+-- figure the live report saw. 10-20 ₨/km is a flat rate with no
+-- distance-based degression, which is a very large per-seat figure
+-- projected over a full intercity haul (real bus fares for this route
+-- historically ran ₨3,800-4,200) but a perfectly normal one over a
+-- short/local pair -- this is the actual shape of "leaking into the
+-- per-seat price" the fix order's own hypothesis pointed at, just one
+-- layer removed from a literal leaked total/per-km value. Whether the
+-- right fix is a real route_stop_fares row for this pair (owner,
+-- set_route_stop_fare) or a lower per-km range for long-haul routes is
+-- the fleet owner's own pricing call, not something to silently patch
+-- with an invented number -- flagged in the morning report instead.
+--
+-- Check query (read-only, safe to run before/after applying):
+--   select has_function_privilege('anon', 'route_fare_quote(uuid,uuid,uuid,integer,boolean)', 'EXECUTE');
+-- Expect false before, true after.
+
+GRANT EXECUTE ON FUNCTION public.route_fare_quote(uuid, uuid, uuid, integer, boolean) TO anon;
+GRANT EXECUTE ON FUNCTION public.route_zone_fare_by_city(uuid, varchar, varchar) TO anon;
+GRANT EXECUTE ON FUNCTION public.haversine_km(numeric, numeric, numeric, numeric) TO anon;
