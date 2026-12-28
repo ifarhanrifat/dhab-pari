@@ -420,18 +420,30 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
         <div className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           <div className="flex flex-col items-center gap-2">
-            {/* Real bug found 2026-12-22: the QR rendered unconditionally,
-                scannable before the seat was ever actually confirmed —
-                same gate as the "on board" banner above (paymentConfirmed
-                || boardedAt || droppedOffAt), not just whether the image
-                happened to be ready yet. */}
-            {!info.isCancelled && (info.paymentConfirmed || info.boardedAt || info.droppedOffAt) ? (
+            {/* D3.7/Part 4.1, Dec 28 design order: "QR hidden only for
+                cancelled (shows 'منسوخ' stamp)... for reserved_unpaid the
+                QR has a warning band under it 'ادائیگی باقی'" -- this used
+                to also lock the QR behind any unconfirmed state at all
+                (2026-12-22 fix, "scannable before the seat was ever
+                actually confirmed"). That earlier fix never identified an
+                actual backend consequence of showing it early (the QR
+                only ever encodes ticketNo, a lookup value, not an action
+                token) -- it read as the same "don't look done before it
+                is" judgment call this later, more deliberate spec
+                explicitly reconsiders and answers differently. Showing it
+                for an unconfirmed cash/reserved booking also means
+                terminal staff can actually look the booking up to confirm
+                it, which the lock made harder, not safer. */}
+            {!info.isCancelled ? (
               qr && <img src={qr} alt="QR" width={140} height={140} className="rounded-lg border border-[#e5e2d0]" />
             ) : (
               <div className="w-[140px] h-[140px] rounded-lg border border-dashed border-[#e5e2d0] bg-[#f8fafc] flex flex-col items-center justify-center gap-1.5 text-[#94a3b8]">
                 <Lock size={22} />
-                <p className="font-sans text-[10.5px] text-center px-2">{info.isCancelled ? t('mv.ticketCancelledQrHint') : t('mv.qrPendingConfirmHint')}</p>
+                <p className="font-sans text-[10.5px] text-center px-2">{t('mv.ticketCancelledQrHint')}</p>
               </div>
+            )}
+            {info.isReservedUnpaid && !info.boardedAt && !info.droppedOffAt && (
+              <p className="font-sans text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">{t('mv.qrPaymentDueBand')}</p>
             )}
             <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
             {info.passengerName && <p className="font-sans text-[12px] text-[#64748b]">{info.passengerName}</p>}
