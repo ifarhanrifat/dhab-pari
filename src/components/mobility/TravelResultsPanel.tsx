@@ -74,6 +74,7 @@ interface RouteRow {
   service_name: string; service_name_ur: string | null; service_logo_url: string | null; route_duration_min: number | null
   departure_time: string | null; return_departure_time: string | null; is_two_way: boolean
   classification: string; is_monthly_fixed: boolean; is_sleeper: boolean; total_seats: number; seats_available: number
+  has_ac: boolean; has_wifi: boolean; has_charging: boolean; has_toilet: boolean
 }
 interface VehicleCategory {
   id: string; key: string; name: string; name_ur: string | null; emoji: string; base_fare_pkr: number; per_km_pkr: number; out_of_city_base_fare_pkr: number | null; out_of_city_per_km_pkr: number | null; category_group: 'passenger' | 'loading' | 'machinery'; out_of_city_eligible: boolean; ride_group: string | null; variant_filter: string | null
@@ -821,9 +822,24 @@ function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
           </span>
         </div>
       </div>
-      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ltr-num ${full ? 'bg-rose-50 text-rose-600' : r.seats_available <= 3 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-        <Users size={10} /> {full ? t('vp.notEnoughSeats') : t('vp.seatsLeftLabel').replace('{n}', String(r.seats_available))}
-      </span>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ltr-num ${full ? 'bg-rose-50 text-rose-600' : r.seats_available <= 3 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+          <Users size={10} /> {full ? t('vp.notEnoughSeats') : t('vp.seatsLeftLabel').replace('{n}', String(r.seats_available))}
+        </span>
+        {/* D3.2, Dec 28 design order: trip cards had no amenities at
+            all -- same vehicle-level has_ac/has_wifi/has_charging/
+            has_toilet fields and pill style RouteDetailPanel's own
+            amenities block already settled on (Part I, same order),
+            not the deprecated vehicle_routes.amenities array. */}
+        {(r.has_ac || r.has_wifi || r.has_charging || r.has_toilet) && (
+          <div className="flex flex-wrap items-center gap-1">
+            {r.has_ac && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-semibold">{t('bd.acLabel')}</span>}
+            {r.has_wifi && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-semibold">{t('bd.wifiLabel')}</span>}
+            {r.has_charging && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-semibold">{t('bd.chargingLabel')}</span>}
+            {r.has_toilet && <span className="px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-semibold">{t('bd.toiletLabel')}</span>}
+          </div>
+        )}
+      </div>
     </Link>
   )
 }
