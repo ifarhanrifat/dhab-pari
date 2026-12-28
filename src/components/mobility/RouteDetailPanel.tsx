@@ -298,12 +298,19 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           // so SeatPickerField's isSleeper prop was always undefined --
           // the already-built berth layout (seatGrid.ts's sleeper_2x1)
           // never actually rendered for any sleeper bus.
-          supabase.from('vehicles').select('id, owner_name, vehicle_type, total_seats, commission_mode, category_id, vehicle_number, is_sleeper, ladies_seat_numbers, has_ac, has_wifi, has_charging, has_toilet').eq('id', r.vehicle_id).single(),
+          // A1, Dec 29 fix order: this used to be a raw
+          // supabase.from('vehicles').select(...) -- `authenticated`
+          // never had GRANT SELECT on vehicles at all (1332's own
+          // header comment found the same gap), so this 403'd on
+          // every load, vehicle stayed null, and SeatPickerField never
+          // got anything to size itself against. Same curated,
+          // non-financial-field RPC convention as vehicle_kind_for_booking.
+          supabase.rpc('vehicle_booking_profile', { p_vehicle_id: r.vehicle_id }).single(),
           supabase.rpc('vehicle_bookable', { p_vehicle_id: r.vehicle_id }),
           supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order').eq('route_id', r.id).order('stop_order'),
           supabase.rpc('vehicle_payment_info', { p_vehicle_id: r.vehicle_id }),
         ])
-        setVehicle(v)
+        setVehicle(v as Vehicle | null)
         setBookable(bk !== false)
         setStops(st ?? [])
         const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[]; bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null } | null
@@ -319,8 +326,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         // seat numbers, so Book always failed. vehicle_kind_for_booking
         // reads the exact same vehicle_categories join the booking RPC
         // itself uses, with no RLS gate, so it resolves for everyone.
-        if (v?.id) {
-          supabase.rpc('vehicle_kind_for_booking', { p_vehicle_id: v.id })
+        if ((v as Vehicle | null)?.id) {
+          supabase.rpc('vehicle_kind_for_booking', { p_vehicle_id: (v as Vehicle).id })
             .then(({ data: kind }) => setVehicleKind((kind as string | null) ?? null))
         }
         if (r.is_monthly_fixed) {
