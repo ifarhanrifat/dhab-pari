@@ -26,12 +26,25 @@ const isUrduScript = (s: string) => URDU_SCRIPT.test(s)
 // Same from/to + same direction logic as RouteLabel, for the handful
 // of places that can't render a component at all: a native <option>'s
 // text content (browsers only ever show its plain text, never child
-// elements) and WhatsApp/SMS message strings. Still no bidi risk from
-// embedding the arrow directly, since this returns one already-ordered
-// plain string rather than relying on the browser's own bidi algorithm
-// to reorder From/Arrow/To at render time.
+// elements) and WhatsApp/SMS message strings.
+//
+// B5, Dec 29 fix order: "راولپنڈی ← کراچی reads backwards." RouteLabel
+// below gets this right because its dir="rtl" sits on a real inline-
+// flex element -- that genuinely reverses its DOM-order children, so
+// with `from` first in markup it lands on the visual right, and a
+// left-pointing arrow toward `to` on the left is then correct. This
+// function has no element to hang a dir on -- it's plain text dropped
+// into whatever paragraph calls it, and that paragraph's own
+// <html dir="ltr"> never flips (same reason the Dec 23 fix above cites).
+// Without an isolated RTL embedding, two Urdu-script runs separated by
+// a neutral arrow still lay out in logical (source) order under an
+// LTR base direction -- `from` stays leftmost, `to` stays rightmost,
+// same as plain English -- so a left-pointing arrow between them
+// pointed from `to` toward `from`, backwards. Always → fixes it; this
+// returns one already-ordered plain string rather than relying on the
+// browser's own bidi algorithm to reorder From/Arrow/To at render time.
 export function routeArrowText(from: string, to: string): string {
-  return isUrduScript(from) && isUrduScript(to) ? `${from} ← ${to}` : `${from} → ${to}`
+  return `${from} → ${to}`
 }
 
 export function RouteLabel({ from, to, className = '' }: { from: string; to: string; className?: string }) {

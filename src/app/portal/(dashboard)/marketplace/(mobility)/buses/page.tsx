@@ -28,12 +28,14 @@ import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { OwnReturnLegSheet } from '@/components/mobility/OwnReturnLegSheet'
 import { friendlyError } from '@/lib/errors'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
+import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
 
 interface VehicleLite {
   id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
   is_sleeper?: boolean | null
   logo_url: string | null; fleet_id?: string | null
+  vehicle_categories?: { name_ur: string | null } | null
   fleets: { name: string; name_ur: string | null; logo_url: string | null; fleet_help_numbers: { phone: string; is_main: boolean }[] | null } | null
 }
 // Part 1 of the 2026-12-26 relayed order: fleets has RLS enabled with
@@ -217,7 +219,11 @@ export default function BusesPage() {
     // migration 1203, just never applied to this, the actual public
     // booking page). vehicles!inner + a vehicles.is_active filter so the
     // parent route row drops out entirely instead of just nulling the embed.
-    const veh = 'vehicles!inner(id, owner_name, vehicle_type, model, color, total_seats, has_ac, is_sleeper, vehicle_number, logo_url, fleet_id, is_active, fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
+    // B5/B12, Dec 29 fix order: vehicle_type rendered raw ("Bus"/
+    // "Coaster" even in Urdu mode) -- vehicle_categories.name_ur
+    // confirmed grantable to `authenticated` (has_table_privilege,
+    // read-only check), joined in for vehicleDisplayName() below.
+    const veh = 'vehicles!inner(id, owner_name, vehicle_type, model, color, total_seats, has_ac, is_sleeper, vehicle_number, logo_url, fleet_id, is_active, category_id, vehicle_categories(name_ur), fleets(name, name_ur, logo_url, fleet_help_numbers(phone, is_main)))'
     Promise.all([
       // 2.2, 2026-12-24: fare_per_seat_pkr is the raw column -- stale
       // for terminal_zone/stop_pair routes, which no real booking ever
@@ -318,10 +324,14 @@ export default function BusesPage() {
   }, [user, searched, fromCity, toCity, departDate, returnDate, tripType])
 
   const nm = (en: string, ur: string | null) => (isUrdu && ur ? ur : en)
+  // B5, Dec 29 fix order: Intl's 'ur-PK' locale still prints a bare
+  // English "AM"/"PM" suffix in this environment -- the rest of the
+  // app's time strings go through formatUrduTime12's spelled-out
+  // period word (صبح/دوپہر/شام/رات) instead; this file reimplemented
+  // its own timeLabel via toLocaleTimeString rather than reusing it.
   const timeLabel = (tm: string | null) => {
     if (!tm) return '—'
-    const [h, m] = tm.split(':').map(Number)
-    return new Date(2000, 0, 1, h, m).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: 'numeric', minute: '2-digit' })
+    return isUrdu ? formatUrduTime12(tm) : formatTime12(new Date(`2000-01-01T${tm}`))
   }
   // Real bug found 2026-12-22: route_duration_min was shown as a raw
   // minute count (e.g. "1440 min" for a 24-hour route) with no
@@ -451,8 +461,13 @@ export default function BusesPage() {
   // charge the same standard fare, almost every card showed the
   // ribbon. Picks exactly one winner (the first at the cheapest fare,
   // in the same order the cards already render) regardless of ties.
+  // B5, Dec 29 fix order: with only one comparable result on screen,
+  // "best choice" has nothing to be better than -- it was still
+  // trivially "the cheapest of one" and showed the ribbon anyway.
   const legBestChoiceId = useMemo(() => {
     if (cheapestLegFare == null) return null
+    const candidateCount = legResults.routes.filter((r) => !r.is_monthly_fixed).length + legResults.trips.length + legReturnMatches.length
+    if (candidateCount <= 1) return null
     const found = legResults.routes.find((r) => !r.is_monthly_fixed && r.fare_per_seat_pkr === cheapestLegFare)
       ?? legResults.trips.find((o) => o.listed_fare_per_seat_pkr === cheapestLegFare)
       ?? legReturnMatches.find((r) => r.fare_per_seat_pkr === cheapestLegFare)
@@ -659,7 +674,7 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.destination, r.destination_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model, isUrdu ? r.vehicles.vehicle_categories?.name_ur : null) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {!r.is_monthly_fixed ? seatsLeftLabel(r.id, rowDate, r.vehicles?.total_seats) : (r.vehicles?.total_seats != null && <span className="flex items-center gap-1"><Users size={11} /> {r.vehicles.total_seats} {t('bus.seatsShort')}</span>)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.departure_time)}</span></span>
@@ -730,7 +745,7 @@ export default function BusesPage() {
             <ArrowRight size={13} className="shrink-0 rtl:rotate-180 text-[#94a3b8]" />
             <bdi className="truncate">{nm(r.origin, r.origin_ur)}</bdi>
           </p>
-          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
+          <p className="font-sans text-[11.5px] text-[#64748b] truncate mt-0.5">{r.vehicles ? vehicleDisplayName(r.vehicles.vehicle_type, r.vehicles.model, isUrdu ? r.vehicles.vehicle_categories?.name_ur : null) : '—'} · <bdi>{nm(r.service_name ?? '', r.service_name_ur ?? null)}</bdi>{r.vehicles?.vehicle_number ? ` · ${r.vehicles.vehicle_number}` : ''}{r.service_help_number ? <> · <span className="ltr-num">{r.service_help_number}</span></> : ''}</p>
           <div className="mt-1.5 flex items-center gap-2.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
             {seatsLeftLabel(r.id, effDate, r.vehicles?.total_seats)}
             <span className="flex items-center gap-1"><Clock size={11} /> <span className="ltr-num">{timeLabel(r.return_departure_time)}</span></span>
@@ -1013,7 +1028,8 @@ export default function BusesPage() {
 
           <div className="flex items-center justify-between gap-3">
             <p className="font-sans text-[13px] font-bold text-[#0f172a]">
-              {t('bus.searchResultsHeading').replace('{n}', String(legResults.routes.length + legResults.trips.length + legReturnMatches.length))
+              {t(legResults.routes.length + legResults.trips.length + legReturnMatches.length === 1 ? 'bus.searchResultsHeadingSingular' : 'bus.searchResultsHeading')
+                .replace('{n}', String(legResults.routes.length + legResults.trips.length + legReturnMatches.length))
                 .replace('{route}', routeArrowText(
                   cityOptions.find((c) => c.key === (activeTab === 'return' ? toCity : fromCity))?.label ?? '',
                   cityOptions.find((c) => c.key === (activeTab === 'return' ? fromCity : toCity))?.label ?? ''
@@ -1038,7 +1054,8 @@ export default function BusesPage() {
           ...g.trips.map((o) => o.listed_fare_per_seat_pkr),
         ].filter((f): f is number => f != null)
         const groupCheapest = groupFares.length ? Math.min(...groupFares) : null
-        const groupBestChoiceId = groupCheapest == null ? null
+        // B5: same "nothing to compare against" guard as legBestChoiceId above.
+        const groupBestChoiceId = groupCheapest == null || groupFares.length <= 1 ? null
           : (g.routes.find((r) => !r.is_monthly_fixed && r.fare_per_seat_pkr === groupCheapest)
             ?? g.trips.find((o) => o.listed_fare_per_seat_pkr === groupCheapest))?.id ?? null
         return (
@@ -1062,7 +1079,7 @@ export default function BusesPage() {
               <bdi>{nm(crossTenantTarget.row.origin, crossTenantTarget.row.origin_ur)}</bdi> → <bdi>{nm(crossTenantTarget.row.destination, crossTenantTarget.row.destination_ur)}</bdi>
             </p>
             <p className="font-sans text-[12.5px] text-[#64748b]">
-              {crossTenantTarget.row.vehicles ? vehicleDisplayName(crossTenantTarget.row.vehicles.vehicle_type, crossTenantTarget.row.vehicles.model) : '—'} · {crossTenantTarget.row.vehicles?.owner_name}
+              {crossTenantTarget.row.vehicles ? vehicleDisplayName(crossTenantTarget.row.vehicles.vehicle_type, crossTenantTarget.row.vehicles.model, isUrdu ? crossTenantTarget.row.vehicles.vehicle_categories?.name_ur : null) : '—'} · {crossTenantTarget.row.vehicles?.owner_name}
             </p>
             {crossTenantTarget.kind === 'route' && (
               bookingLegTab ? (
