@@ -54,18 +54,18 @@ interface Passenger {
 interface Chalan {
   route_id: string; origin: string; destination: string; travel_date: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
   run_started_at: string | null; run_ended_at: string | null
-  onboard_now: Passenger[]; next_stops: { label: string; passengers: Passenger[] }[]
+  onboard_now: Passenger[]; next_stops: { label: string; label_ur: string | null; passengers: Passenger[] }[]
   total_confirmed_count: number; total_unconfirmed_count: number; cash_collected_pkr: number
   by_source: { source: 'manual' | 'app'; seats: number }[]
   by_counter: { counter_id: string | null; counter_name: string | null; city: string | null; seats: number }[]
   adjacency_warnings: { seat_a: number; seat_b: number }[]
 }
 interface StopRow {
-  id: string; label: string; stop_order: number; counter_id: string | null
+  id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null
   counter_name: string | null; counter_city: string | null; arrival_time: string | null; departure_time: string | null
 }
 interface StopChallanRow {
-  id: string; stop_id: string | null; stop_label: string | null; terminal_city: string | null; terminal_name: string | null
+  id: string; stop_id: string | null; stop_label: string | null; stop_label_ur: string | null; terminal_city: string | null; terminal_name: string | null
   expected_count: number; boarded_count: number; no_show_count: number
   cash_collected_pkr: number; digital_collected_pkr: number; driver_advance_pkr: number; other_cash_pkr: number
   note: string | null; closed_at: string
@@ -253,11 +253,11 @@ export default function FleetChalanPage() {
     if (!routeId) { setStops([]); return }
     (async () => {
       const { data } = await supabase.from('route_stops')
-        .select('id, label, stop_order, counter_id, arrival_time, departure_time, fleet_counters(name, city)')
+        .select('id, label, label_ur, stop_order, counter_id, arrival_time, departure_time, fleet_counters(name, city)')
         .eq('route_id', routeId).order('stop_order')
-      const rows = ((data ?? []) as unknown as { id: string; label: string; stop_order: number; counter_id: string | null; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
+      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
         .map((r) => ({
-          id: r.id, label: r.label, stop_order: r.stop_order, counter_id: r.counter_id,
+          id: r.id, label: r.label, label_ur: r.label_ur, stop_order: r.stop_order, counter_id: r.counter_id,
           counter_name: r.fleet_counters?.name ?? null, counter_city: r.fleet_counters?.city ?? null,
           arrival_time: r.arrival_time, departure_time: r.departure_time,
         }))
@@ -375,7 +375,7 @@ export default function FleetChalanPage() {
   const originStopRow = stops.find((s) => s.stop_order === 0)
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
     { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: originStopRow?.counter_id ?? null },
-    ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label, counterId: s.counter_id })),
+    ...sequencedStops.map((s) => ({ key: s.id, label: s.counter_name ? `${s.counter_name} · ${s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label), counterId: s.counter_id })),
   ]
   const visibleStopOptions = isLockedToOwnTerminal
     ? stopOptions.filter((o) => o.counterId === myCounterId)
@@ -682,7 +682,7 @@ export default function FleetChalanPage() {
                 return (
                   <button key={s.id} onClick={() => setSelectedStopKey(s.id)} className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer text-start ${selectedStopKey === s.id ? 'bg-[#F0FDF4] border border-[#166534]' : 'bg-[#F9F9F6] border border-transparent'}`}>
                     <div className="min-w-0">
-                      <p className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{s.counter_name ? `${s.counter_name} · ${s.counter_city}` : s.label}</p>
+                      <p className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{s.counter_name ? `${s.counter_name} · ${s.counter_city}` : (isUrdu && s.label_ur ? s.label_ur : s.label)}</p>
                       {(s.arrival_time || s.departure_time) && (
                         <p className="font-sans text-[10px] text-[#94a3b8] ltr-num">{s.arrival_time ? s.arrival_time.slice(0, 5) : ''}{s.departure_time ? ` – ${s.departure_time.slice(0, 5)}` : ''}</p>
                       )}
@@ -808,7 +808,7 @@ export default function FleetChalanPage() {
 
           {chalan.next_stops.map((grp) => (
             <FleetPanel key={grp.label}>
-              <FleetPanelHead icon={<MapPin size={14} />} title={<span className="flex items-center gap-1"><ChevronRight size={12} className={isUrdu ? 'rotate-180' : ''} /> {t('mv.nextStopLabel')}: {grp.label}</span>}
+              <FleetPanelHead icon={<MapPin size={14} />} title={<span className="flex items-center gap-1"><ChevronRight size={12} className={isUrdu ? 'rotate-180' : ''} /> {t('mv.nextStopLabel')}: {isUrdu && grp.label_ur ? grp.label_ur : grp.label}</span>}
                 action={<span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748b] font-sans text-[10px] font-bold ltr-num">{grp.passengers.length}</span>} />
               <div className="flex flex-col divide-y divide-[#f1f5f9]">{grp.passengers.map(renderRow)}</div>
             </FleetPanel>
@@ -829,7 +829,7 @@ export default function FleetChalanPage() {
                     {masterChallan.stop_challans.map((sc) => (
                       <div key={sc.id} className="py-2">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-sans text-[12px] font-bold text-[#1e293b]">{sc.terminal_name ? `${sc.terminal_name} · ${sc.terminal_city}` : sc.stop_label ?? t('mv.originStopOption')}</p>
+                          <p className="font-sans text-[12px] font-bold text-[#1e293b]">{sc.terminal_name ? `${sc.terminal_name} · ${sc.terminal_city}` : (isUrdu && sc.stop_label_ur ? sc.stop_label_ur : sc.stop_label) ?? t('mv.originStopOption')}</p>
                           <FleetStatusPill tone="green">{t('mv.closedLabel')}</FleetStatusPill>
                         </div>
                         <p className="font-sans text-[10.5px] text-[#64748b] mt-1">

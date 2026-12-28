@@ -64,7 +64,7 @@ interface MyRoute {
   fleet_id: string; is_co_driver: boolean; route_duration_min: number | null
 }
 interface StopRow {
-  id: string; label: string; stop_order: number; counter_id: string | null; counter_name: string | null; counter_city: string | null
+  id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; counter_name: string | null; counter_city: string | null
   lat: number | null; lng: number | null; arrival_time: string | null; departure_time: string | null
 }
 interface Passenger {
@@ -185,8 +185,9 @@ const fmtEtaDuration = formatMinutesDuration
 // counter_name · counter_city over the raw label; this just adds the
 // one fallback none of them had for when both are empty, instead of
 // silently showing nothing.
-function stopDisplayLabel(s: { label: string; counter_name: string | null; counter_city: string | null; stop_order: number }, t: (key: string, fallback?: string) => string): string {
+function stopDisplayLabel(s: { label: string; label_ur: string | null; counter_name: string | null; counter_city: string | null; stop_order: number }, t: (key: string, fallback?: string) => string, isUrdu: boolean): string {
   if (s.counter_name) return `${s.counter_name} · ${s.counter_city}`
+  if (isUrdu && s.label_ur) return s.label_ur
   if (s.label) return s.label
   return t('mv.genericStopLabel').replace('{n}', String(s.stop_order))
 }
@@ -661,7 +662,7 @@ function DriveOperationsPageInner() {
     (async () => {
       const [{ data }, { data: vr }, { data: staffed }] = await Promise.all([
         supabase.from('route_stops')
-          .select('id, label, stop_order, counter_id, lat, lng, arrival_time, departure_time, fleet_counters(name, city)')
+          .select('id, label, label_ur, stop_order, counter_id, lat, lng, arrival_time, departure_time, fleet_counters(name, city)')
           .eq('route_id', routeId).order('stop_order'),
         supabase.from('vehicle_routes').select('route_path').eq('id', routeId).single(),
         supabase.rpc('route_staffed_stop_ids', { p_route_id: routeId }),
@@ -672,9 +673,9 @@ function DriveOperationsPageInner() {
       // stop without a counter_id (most of them) had no coordinates at
       // all here — route_stops.lat/lng (717) are real, NOT NULL columns
       // on every stop regardless of a terminal link; use those directly.
-      const rows = ((data ?? []) as unknown as { id: string; label: string; stop_order: number; counter_id: string | null; lat: number; lng: number; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
+      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; lat: number; lng: number; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
         .map((r) => ({
-          id: r.id, label: r.label, stop_order: r.stop_order, counter_id: r.counter_id,
+          id: r.id, label: r.label, label_ur: r.label_ur, stop_order: r.stop_order, counter_id: r.counter_id,
           counter_name: r.fleet_counters?.name ?? null, counter_city: r.fleet_counters?.city ?? null,
           lat: r.lat, lng: r.lng,
           arrival_time: r.arrival_time, departure_time: r.departure_time,
@@ -1176,7 +1177,7 @@ function DriveOperationsPageInner() {
   const isLockedToOwnTerminal = !!myCounterId
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
     { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: null },
-    ...sequencedStops.map((s) => ({ key: s.id, label: stopDisplayLabel(s, t), counterId: s.counter_id })),
+    ...sequencedStops.map((s) => ({ key: s.id, label: stopDisplayLabel(s, t, isUrdu), counterId: s.counter_id })),
   ]
   // Real gap raised by the user: this dropdown used to list every stop on
   // the route flatly — ones already closed today, and ones that have
@@ -1186,7 +1187,7 @@ function DriveOperationsPageInner() {
   // is just the matching UI declutter, not the only guard).
   const closedStopKeys = new Set((masterChallan?.stop_challans ?? []).map((sc) => sc.stop_id ?? 'origin'))
   const nextStopKey = chalan && chalan.next_stops.length > 0
-    ? sequencedStops.find((s) => stopDisplayLabel(s, t) === chalan.next_stops[0].label)?.id ?? null
+    ? sequencedStops.find((s) => s.label === chalan.next_stops[0].label)?.id ?? null
     : null
   const visibleStopOptions = stopOptions
     .filter((o) => !isLockedToOwnTerminal || o.counterId === myCounterId)
@@ -1519,7 +1520,7 @@ function DriveOperationsPageInner() {
         const mapPins: LeafletPin[] = [
           ...stopsWithCoords.map((s): LeafletPin => ({
             lat: s.lat!, lng: s.lng!, iconHtml: STOP_PIN_ICON_HTML, color: '#d4a13c',
-            popupHtml: `<b>${stopDisplayLabel(s, t)}</b>`,
+            popupHtml: `<b>${stopDisplayLabel(s, t, isUrdu)}</b>`,
           })),
           ...catchRequests.filter((r) => !r.seat_accepted_at && r.catch_lat != null && r.catch_lng != null).map((r): LeafletPin => ({
             lat: r.catch_lat!, lng: r.catch_lng!, emoji: '🙋', color: '#c73c3c',
@@ -1570,7 +1571,7 @@ function DriveOperationsPageInner() {
         // one place "next stop" info needs to live now, so the
         // redundant floating map card this view also had is gone.
         const stopBeltRows = sequencedStops.filter((s) => s.lat != null && s.lng != null).map((s) => {
-          const label = stopDisplayLabel(s, t)
+          const label = stopDisplayLabel(s, t, isUrdu)
           const dist = kmAheadOf(s.lat!, s.lng!)
           // Recheck, 2026-12-23, item B9: a stop the driver has already
           // physically driven past but never formally closed at the stop
@@ -2571,8 +2572,8 @@ function DriveOperationsPageInner() {
                     {direction !== 'return' && stops.length > 0 && (
                       <FleetFormField label={t('mv.alightStopLabel')} full>
                         <select value={walkupAlightStopId} onChange={(e) => setWalkupAlightStopId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
-                          <option value="">{stopDisplayLabel(stops[stops.length - 1], t)}</option>
-                          {stops.map((s) => <option key={s.id} value={s.id}>{stopDisplayLabel(s, t)}</option>)}
+                          <option value="">{stopDisplayLabel(stops[stops.length - 1], t, isUrdu)}</option>
+                          {stops.map((s) => <option key={s.id} value={s.id}>{stopDisplayLabel(s, t, isUrdu)}</option>)}
                         </select>
                       </FleetFormField>
                     )}

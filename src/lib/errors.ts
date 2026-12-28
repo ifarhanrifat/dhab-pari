@@ -196,6 +196,13 @@ const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> 
   { re: /^Only (\d+) seat\(s\) left on this vehicle\.$/, ur: (m) => `اس گاڑی میں صرف ${m[1]} نشست(یں) باقی ہیں۔` },
   { re: /^Only (\d+) seat\(s\) available on this trip\.$/, ur: (m) => `اس سفر میں صرف ${m[1]} نشست(یں) دستیاب ہیں۔` },
   { re: /^Already (\d+) seat\(s\) booked — can't set free seats below that\.$/, ur: (m) => `پہلے ہی ${m[1]} نشست(یں) بک ہو چکی ہیں — خالی نشستیں اس سے کم نہیں کی جا سکتیں۔` },
+  // Section 4, Dec 28 design pass: record_manual_booking/record_manual_
+  // return_booking (976/977/979) raise this in plain English for a
+  // van-kind vehicle sold with no seat numbers -- the driver walk-up
+  // form auto-assigns seats now so this rarely fires there anymore, but
+  // the message itself was never translated and can still surface from
+  // any other caller.
+  { re: /^Pick exactly (\d+) seat\(s\)\.$/, ur: (m) => `${m[1]} نشست(یں) درست تعداد میں منتخب کریں۔` },
 ]
 
 function translateAddaMessage(raw: string): string | null {
