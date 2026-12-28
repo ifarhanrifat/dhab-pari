@@ -170,7 +170,8 @@ export default function FleetChalanPage() {
       setIsOwner(!!f?.is_owner)
       if (f) {
         const { data: counterData } = await supabase.rpc('my_counter')
-        const myCounter = (counterData as { id: string } | null)?.id ?? null
+        const myCounterRow = counterData as { id: string; city: string } | null
+        const myCounter = myCounterRow?.id ?? null
         setMyCounterId(myCounter)
 
         // 2026-11-20: 926 — accountants are blocked from booking writes
@@ -201,6 +202,21 @@ export default function FleetChalanPage() {
         if (staffCtx?.role === 'terminal_staff' && myCounter) {
           const { data: myStops } = await supabase.from('route_stops').select('route_id').eq('counter_id', myCounter).in('route_id', opts.map((o) => o.route_id))
           const myRouteIds = new Set((myStops ?? []).map((s: { route_id: string }) => s.route_id))
+          // H8, overnight order Dec 28: this only ever matched a real
+          // route_stops row -- a route whose own origin city IS this
+          // counter's city (the normal case: the bus literally starts
+          // here, so nothing ever gave it its own route_stops row,
+          // same gap fleet_terminal_schedule's synthetic origin/
+          // destination branches (1203) already exist to cover) was
+          // invisible to this picker even though this counter is
+          // exactly where that bus departs from.
+          if (myCounterRow?.city) {
+            const myCity = myCounterRow.city.toLowerCase()
+            for (const o of opts) {
+              if (myRouteIds.has(o.route_id)) continue
+              if (o.origin.toLowerCase() === myCity || o.destination.toLowerCase() === myCity) myRouteIds.add(o.route_id)
+            }
+          }
           if (myRouteIds.size > 0) opts = opts.filter((o) => myRouteIds.has(o.route_id))
         }
         setRoutes(opts)
