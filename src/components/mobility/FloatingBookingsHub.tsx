@@ -32,6 +32,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
 import { formatUrduDateShort, formatTime12 } from '@/lib/urduFormat'
+import { today as pktToday } from '@/lib/dateRangePresets'
 import { RequestWaitingSheet, type WaitingKind, type WaitingSummary } from '@/components/mobility/RequestWaitingSheet'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { BookingLifecycleSheet, type LifecycleKind } from '@/components/mobility/BookingLifecycleSheet'
@@ -333,7 +334,13 @@ export function FloatingBookingsHub() {
       // hold, A1/1287-1291) used to drop off this list entirely the
       // moment it was placed -- a rider had no way back into a seat
       // they'd just reserved except the toast shown at booking time.
-      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, status, seat_accepted_at, boarded_at, dropped_off_at, direction, seat_type, payment_hold_expires_at, announced_proof_url, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed', 'reserved_unpaid']).is('dropped_off_at', null).gte('travel_date', new Date().toISOString().slice(0, 10)),
+      // A3/A6, Dec 29 fix order: raw new Date().toISOString() is a UTC
+      // instant -- during the ~5 hours after PKT midnight it still
+      // reads "yesterday", so this floor let yesterday's (already-past)
+      // bookings keep passing >= floor and show up here as upcoming --
+      // exactly A6's "My bookings Upcoming includes the Dec 27/28
+      // trips" symptom.
+      supabase.from('ride_bookings').select('id, route_id, seats, travel_date, total_amount_pkr, created_at, ticket_no, status, seat_accepted_at, boarded_at, dropped_off_at, direction, seat_type, payment_hold_expires_at, announced_proof_url, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode)), adda_queue_entries(addas(name, name_ur))').eq('portal_user_id', user!.id).in('status', ['announced', 'confirmed', 'reserved_unpaid']).is('dropped_off_at', null).gte('travel_date', pktToday()),
       supabase.from('ride_dispatch_requests').select('id, pickup_label, dropoff_label, fare_pkr, created_at').eq('initiator_portal_user_id', user!.id).eq('status', 'open'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_parcel_deliveries'),

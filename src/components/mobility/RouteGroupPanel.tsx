@@ -31,6 +31,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import type { LeafletMapHandle, MapPin } from '@/components/shared/LeafletMap'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -206,7 +207,10 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
     setRunBusy(true)
     if (direction === 'outbound' && (detail?.roster_today.length ?? 0) > 0) {
       const presentIds = Object.entries(rosterChecks).filter(([, present]) => present).map(([id]) => id)
-      const { error: attErr } = await supabase.rpc('take_attendance', { p_route_id: routeId, p_run_date: new Date().toISOString().slice(0, 10), p_present_subscription_ids: presentIds })
+      // A3, Dec 29 fix order: raw new Date().toISOString() could record
+      // attendance under yesterday's PKT date for the ~5 hours after
+      // midnight.
+      const { error: attErr } = await supabase.rpc('take_attendance', { p_route_id: routeId, p_run_date: pktToday(), p_present_subscription_ids: presentIds })
       if (attErr) { setRunBusy(false); toast.error(friendlyError(attErr, undefined, isUrdu)); return }
     }
     if (direction === 'outbound') {

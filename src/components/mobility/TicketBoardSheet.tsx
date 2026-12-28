@@ -13,6 +13,7 @@ import { friendlyError } from '@/lib/errors'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface FoundTicket {
   id: string; source: 'manual' | 'app'; passenger_name: string; passenger_mobile: string | null
@@ -20,7 +21,9 @@ interface FoundTicket {
   ticket_no: string | null; boarded_at: string | null
 }
 
-function today() { return new Date().toISOString().slice(0, 10) }
+// A3, Dec 29 fix order: raw new Date().toISOString() is a UTC instant
+// -- still "yesterday" for the ~5 hours after PKT midnight.
+function today() { return pktToday() }
 
 export function TicketBoardSheet({ vehicleId, onClose }: { vehicleId: string; onClose: () => void }) {
   const { t } = useLocale()

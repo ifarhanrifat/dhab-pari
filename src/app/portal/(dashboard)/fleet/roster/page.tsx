@@ -53,10 +53,14 @@ interface LeaveRow { fleet_staff_id: string; driver_name: string; leave_date: st
 interface DriverOption { id: string; full_name: string }
 
 function today() { return pktToday() }
+// A3, Dec 29 fix order: this used to parse dateStr as local time then
+// re-emit via toISOString (UTC) -- the same device-timezone-dependent
+// shift pktToday() exists to avoid, just applied to date arithmetic
+// instead of "today" itself. Date.UTC keeps the whole round trip in
+// one fixed zone, never the device's ambient one.
 function addDays(dateStr: string, n: number) {
-  const d = new Date(dateStr + 'T00:00:00')
-  d.setDate(d.getDate() + n)
-  return d.toISOString().slice(0, 10)
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 function fmtTime(t: string | null) {
   if (!t) return null

@@ -13,6 +13,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface DayAvail { is_running: boolean; available: number | null }
 
@@ -34,7 +35,16 @@ export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, 
 }) {
   const { t, isUrdu } = useLocale()
   const supabase = createClient()
-  const todayIso = toISO(new Date())
+  // A3, Dec 29 fix order: new Date() here is the device's own ambient
+  // clock/timezone, not necessarily PKT -- the 2026-12-26 fix above
+  // only solved the UTC-round-trip half of this bug. Seeding from
+  // pktToday()'s Y-M-D as local-midnight components (not a live
+  // timestamp) keeps every other local-getter call below self-
+  // consistent while actually anchoring to Asia/Karachi.
+  const todayIso = (() => {
+    const [y, m, d] = pktToday().split('-').map(Number)
+    return toISO(new Date(y, m - 1, d))
+  })()
   const floor = minDate && minDate > todayIso ? minDate : todayIso
 
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(new Date(value || floor)))

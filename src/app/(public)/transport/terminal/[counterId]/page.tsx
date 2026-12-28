@@ -13,6 +13,7 @@ import { MapPin, Phone, Clock, Building2, Ticket } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { formatUrduTime12 } from '@/lib/urduFormat'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface TerminalDetail {
   id: string; city: string; city_ur: string | null; name: string | null; name_ur: string | null
@@ -69,8 +70,10 @@ export default function TerminalPage() {
   // login a second time) — today's date, since this list is already
   // scoped to today's departures only.
   const book = async (routeId: string) => {
-    const today = new Date().toISOString().slice(0, 10)
-    const next = `/portal/marketplace/buses?open=${routeId}&date=${encodeURIComponent(today)}`
+    // A3, Dec 29 fix order: this was my own raw new Date().toISOString()
+    // from the 1333 commit -- same UTC-instant-vs-PKT bug as everywhere
+    // else in this sweep.
+    const next = `/portal/marketplace/buses?open=${routeId}&date=${encodeURIComponent(pktToday())}`
     const { data: u } = await supabase.auth.getUser()
     router.push(u.user ? next : `/portal/login?next=${encodeURIComponent(next)}`)
   }

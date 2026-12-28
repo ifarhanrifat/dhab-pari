@@ -24,6 +24,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { TripCorrectionPanel } from '@/components/mobility/TripCorrectionPanel'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -36,7 +37,12 @@ interface RunDetail {
   driver_timeline: DriverEntry[]
 }
 
-function today() { return new Date().toISOString().slice(0, 10) }
+// A3, Dec 29 fix order: raw new Date().toISOString() is a UTC instant
+// -- for the ~5 hours after PKT midnight it's still "yesterday" in
+// UTC, so this (and the date-range default below) silently showed the
+// wrong day. pktToday() is the shared Asia/Karachi-fixed helper
+// already used across most of this app's other date defaults.
+function today() { return pktToday() }
 function fmtDateTime(iso: string | null) { return iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' }) : '—' }
 
 export default function FleetTripsPage() {
@@ -46,7 +52,10 @@ export default function FleetTripsPage() {
 
   const [loading, setLoading] = useState(true)
   const [runs, setRuns] = useState<RunRow[]>([])
-  const [from, setFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 13); return d.toISOString().slice(0, 10) })
+  const [from, setFrom] = useState(() => {
+    const [y, m, d] = pktToday().split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d - 13)).toISOString().slice(0, 10)
+  })
   const [to, setTo] = useState(today())
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [detail, setDetail] = useState<RunDetail | null>(null)

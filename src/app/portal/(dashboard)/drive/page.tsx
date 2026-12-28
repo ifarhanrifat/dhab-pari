@@ -43,6 +43,7 @@ import { formatUrduDateShort, formatTime12, formatUrduTime12, formatMinutesDurat
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { notifyTripEnded } from '@/lib/tripEndedEvent'
 import { printNodeInPopup } from '@/lib/receiptExport'
+import { today as pktToday } from '@/lib/dateRangePresets'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { ImageUpload } from '@/components/admin/ImageUpload'
@@ -128,7 +129,10 @@ interface JobCalendarEntry {
 interface LeaveDay { the_date: string; reason: string | null }
 
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
-function today() { return new Date().toISOString().slice(0, 10) }
+// A3, Dec 29 fix order: raw new Date().toISOString() is a UTC instant
+// -- still "yesterday" for the ~5 hours after PKT midnight. pktToday()
+// is the shared Asia/Karachi-fixed helper.
+function today() { return pktToday() }
 // 944: minutes from now until today's scheduled departure_time
 // ("HH:MM:SS"), in Asia/Karachi — negative once departure has passed.
 function minutesUntilDeparture(departureTime: string | null): number | null {
@@ -508,7 +512,11 @@ function DriveOperationsPageInner() {
   useEffect(() => {
     if (!user) return
     const from = today()
-    const to = new Date(Date.now() + 13 * 86400000).toISOString().slice(0, 10)
+    // A3, Dec 29 fix order: Date.now() + fixed ms offset is the same
+    // raw-UTC-instant bug as today() above. Compute from the already-
+    // PKT-correct `from` string via Date.UTC instead.
+    const [fy, fm, fd] = from.split('-').map(Number)
+    const to = new Date(Date.UTC(fy, fm - 1, fd + 13)).toISOString().slice(0, 10)
     supabase.rpc('my_driver_job_calendar', { p_date_from: from, p_date_to: to }).then(({ data }) => {
       const rows = (data ?? []) as (JobCalendarEntry | { leave_dates: LeaveDay[] })[]
       const leaveRow = rows.find((r): r is { leave_dates: LeaveDay[] } => 'leave_dates' in r)

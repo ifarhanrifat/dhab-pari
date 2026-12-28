@@ -30,6 +30,7 @@ import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCa
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
+import { today as pktToday } from '@/lib/dateRangePresets'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 // 2026-11-19: real bug fix — is_two_way is what actually decides
@@ -96,11 +97,14 @@ interface FreeChild { full_name: string; age: string }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
-// Same local-date bug as AvailabilityCalendarPicker.tsx (2026-12-26):
-// toISOString() converts to UTC first — in Pakistan (UTC+5) this
-// function returned yesterday's date for the first ~5 hours of every
-// day. Read local calendar fields directly instead.
-function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+// A3, Dec 29 fix order: the 2026-12-26 fix noted here (reading the
+// device's own local getFullYear/getMonth/getDate instead of
+// toISOString) only actually fixes this when the device's ambient
+// timezone happens to be PKT -- live-reproduced this still
+// defaulting to yesterday's date at 01:07 PKT, so that wasn't always
+// true. pktToday() is a fixed UTC+5 offset, immune to the device's
+// own clock/timezone setting either way.
+function today() { return pktToday() }
 // Best-effort match — bookings don't carry a stop_id, just an origin
 // city string, so this is a city-name match against the fleet's own
 // counters rather than a real foreign key.

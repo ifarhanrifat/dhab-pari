@@ -82,11 +82,15 @@ interface MasterChallan {
 function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
 function today() { return pktToday() }
 
+// A3, Dec 29 fix order: this used to parse afterDate as local time,
+// read back next.getDay() (also local) and emit via toISOString
+// (UTC) -- three different implicit timezones in one function. All
+// Date.UTC, so the device's own ambient timezone never enters it.
 function nextScheduledDate(daysOfWeek: number[], afterDate: string): string {
-  const d = new Date(afterDate + 'T00:00:00')
+  const [y, m, d] = afterDate.split('-').map(Number)
   for (let i = 1; i <= 14; i++) {
-    const next = new Date(d); next.setDate(d.getDate() + i)
-    if (daysOfWeek.includes(next.getDay())) return next.toISOString().slice(0, 10)
+    const next = new Date(Date.UTC(y, m - 1, d + i))
+    if (daysOfWeek.includes(next.getUTCDay())) return next.toISOString().slice(0, 10)
   }
   return afterDate
 }
