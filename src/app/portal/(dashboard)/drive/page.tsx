@@ -28,7 +28,7 @@ import {
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X, Menu,
-  Wrench, Car, FileText, Info, ShieldCheck, Printer,
+  Wrench, Car, FileText, Info, ShieldCheck, Printer, XCircle, Circle,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -332,11 +332,21 @@ function DriveOperationsPageInner() {
   // whole checklist with one tap, without actually looking at
   // anything. Every box now starts unticked every time the sheet
   // opens, an active pass/fail call each time.
-  const [inspectionTyresOk, setInspectionTyresOk] = useState(false)
-  const [inspectionLightsOk, setInspectionLightsOk] = useState(false)
-  const [inspectionBrakesOk, setInspectionBrakesOk] = useState(false)
-  const [inspectionMirrorsOk, setInspectionMirrorsOk] = useState(false)
-  const [inspectionDocumentsOk, setInspectionDocumentsOk] = useState(false)
+  // H5, overnight order Dec 28 (continuation): the previous pass on
+  // this file left this a real 2-state toggle on purpose, flagging
+  // the 3rd state as a schema change needing its own judgment call
+  // (see that commit's own note). Now building the real 3-state:
+  // 'not_checked' (default, unticked) / 'pass' / 'fail' -- a genuine
+  // fail now looks different from never having checked at all, both
+  // in this form and in the owner's alert and inspection history
+  // (1312). Both still block start_route_run identically -- that
+  // part was already correct and needed no change.
+  type CheckStatus = 'not_checked' | 'pass' | 'fail'
+  const [inspectionTyresStatus, setInspectionTyresStatus] = useState<CheckStatus>('not_checked')
+  const [inspectionLightsStatus, setInspectionLightsStatus] = useState<CheckStatus>('not_checked')
+  const [inspectionBrakesStatus, setInspectionBrakesStatus] = useState<CheckStatus>('not_checked')
+  const [inspectionMirrorsStatus, setInspectionMirrorsStatus] = useState<CheckStatus>('not_checked')
+  const [inspectionDocumentsStatus, setInspectionDocumentsStatus] = useState<CheckStatus>('not_checked')
   const [inspectionFuelPct, setInspectionFuelPct] = useState('50')
   // H5, overnight order Dec 28: this defaulted to '100' and was never
   // required -- a driver could submit a pre-trip check without ever
@@ -349,7 +359,7 @@ function DriveOperationsPageInner() {
   // reading that was never taken.
   const [inspectionFuelTouched, setInspectionFuelTouched] = useState(false)
   const [inspectionRemarks, setInspectionRemarks] = useState('')
-  const [lastInspection, setLastInspection] = useState<{ created_at: string; passed: boolean } | null>(null)
+  const [lastInspection, setLastInspection] = useState<{ created_at: string; state: 'passed' | 'failed' | 'incomplete' } | null>(null)
   const [submittingInspection, setSubmittingInspection] = useState(false)
 
   const [showSafetyIncident, setShowSafetyIncident] = useState(false)
@@ -879,13 +889,16 @@ function DriveOperationsPageInner() {
 
   useEffect(() => {
     if (!showVehicleCheck) return
-    setInspectionTyresOk(false); setInspectionLightsOk(false); setInspectionBrakesOk(false)
-    setInspectionMirrorsOk(false); setInspectionDocumentsOk(false); setInspectionFuelPct('50'); setInspectionFuelTouched(false); setInspectionRemarks('')
+    setInspectionTyresStatus('not_checked'); setInspectionLightsStatus('not_checked'); setInspectionBrakesStatus('not_checked')
+    setInspectionMirrorsStatus('not_checked'); setInspectionDocumentsStatus('not_checked'); setInspectionFuelPct('50'); setInspectionFuelTouched(false); setInspectionRemarks('')
     const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
     if (!vehicleId) return
     supabase.rpc('latest_vehicle_inspection', { p_vehicle_id: vehicleId }).then(({ data }) => {
-      const d = data as { created_at: string; tyres_ok: boolean; lights_ok: boolean; brakes_ok: boolean; mirrors_ok: boolean; documents_ok: boolean } | null
-      setLastInspection(d ? { created_at: d.created_at, passed: d.tyres_ok && d.lights_ok && d.brakes_ok && d.mirrors_ok && d.documents_ok } : null)
+      const d = data as { created_at: string; tyres_status: CheckStatus; lights_status: CheckStatus; brakes_status: CheckStatus; mirrors_status: CheckStatus; documents_status: CheckStatus } | null
+      if (!d) { setLastInspection(null); return }
+      const statuses = [d.tyres_status, d.lights_status, d.brakes_status, d.mirrors_status, d.documents_status]
+      const state = statuses.includes('fail') ? 'failed' : statuses.includes('not_checked') ? 'incomplete' : 'passed'
+      setLastInspection({ created_at: d.created_at, state })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showVehicleCheck])
@@ -895,8 +908,10 @@ function DriveOperationsPageInner() {
     if (!vehicleId) return
     setSubmittingInspection(true)
     const { error } = await supabase.rpc('submit_vehicle_inspection', {
-      p_vehicle_id: vehicleId, p_tyres_ok: inspectionTyresOk, p_lights_ok: inspectionLightsOk, p_brakes_ok: inspectionBrakesOk,
-      p_mirrors_ok: inspectionMirrorsOk, p_documents_ok: inspectionDocumentsOk,
+      p_vehicle_id: vehicleId, p_tyres_ok: inspectionTyresStatus === 'pass', p_lights_ok: inspectionLightsStatus === 'pass', p_brakes_ok: inspectionBrakesStatus === 'pass',
+      p_mirrors_ok: inspectionMirrorsStatus === 'pass', p_documents_ok: inspectionDocumentsStatus === 'pass',
+      p_tyres_status: inspectionTyresStatus, p_lights_status: inspectionLightsStatus, p_brakes_status: inspectionBrakesStatus,
+      p_mirrors_status: inspectionMirrorsStatus, p_documents_status: inspectionDocumentsStatus,
       p_fuel_level_pct: inspectionFuelTouched ? Number(inspectionFuelPct) : null, p_remarks: inspectionRemarks.trim() || null,
     })
     setSubmittingInspection(false)
@@ -2732,7 +2747,9 @@ function DriveOperationsPageInner() {
               {lastInspection && (
                 <p className="font-sans text-[11px] text-[#7a857d]">
                   {t('dr.lastCheckLabel')}: {new Date(lastInspection.created_at).toLocaleString('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}
-                  {' · '}<span style={{ color: lastInspection.passed ? '#166534' : '#b91c1c', fontWeight: 700 }}>{lastInspection.passed ? t('dr.lastCheckPassed') : t('dr.lastCheckFailed')}</span>
+                  {' · '}<span style={{ color: lastInspection.state === 'passed' ? '#166534' : lastInspection.state === 'failed' ? '#b91c1c' : '#b45309', fontWeight: 700 }}>
+                    {t(lastInspection.state === 'passed' ? 'dr.lastCheckPassed' : lastInspection.state === 'failed' ? 'dr.lastCheckFailed' : 'dr.lastCheckIncomplete')}
+                  </span>
                 </p>
               )}
 
@@ -2742,16 +2759,26 @@ function DriveOperationsPageInner() {
                 </div>
                 <div className="p-2.5 flex flex-col gap-1.5">
                   {([
-                    ['dr.tyresLabel', inspectionTyresOk, setInspectionTyresOk],
-                    ['dr.lightsLabel', inspectionLightsOk, setInspectionLightsOk],
-                    ['dr.brakesLabel', inspectionBrakesOk, setInspectionBrakesOk],
-                    ['dr.mirrorsLabel', inspectionMirrorsOk, setInspectionMirrorsOk],
-                    ['dr.documentsLabel', inspectionDocumentsOk, setInspectionDocumentsOk],
-                  ] as [string, boolean, (v: boolean) => void][]).map(([labelKey, val, setter]) => (
-                    <button key={labelKey} type="button" onClick={() => setter(!val)} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer" style={{ background: '#F9F9F6' }}>
+                    ['dr.tyresLabel', inspectionTyresStatus, setInspectionTyresStatus],
+                    ['dr.lightsLabel', inspectionLightsStatus, setInspectionLightsStatus],
+                    ['dr.brakesLabel', inspectionBrakesStatus, setInspectionBrakesStatus],
+                    ['dr.mirrorsLabel', inspectionMirrorsStatus, setInspectionMirrorsStatus],
+                    ['dr.documentsLabel', inspectionDocumentsStatus, setInspectionDocumentsStatus],
+                  ] as [string, CheckStatus, (v: CheckStatus) => void][]).map(([labelKey, val, setter]) => (
+                    <div key={labelKey} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg" style={{ background: '#F9F9F6' }}>
                       <span className="font-sans text-[12.5px]" style={{ color: '#16221c' }}>{t(labelKey)}</span>
-                      <span className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: val ? '#166534' : '#eeece3', color: val ? '#fff' : '#94a3b8' }}><CheckCircle2 size={15} /></span>
-                    </button>
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => setter('fail')} aria-label={t('dr.checkFailLabel')}
+                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
+                          style={{ background: val === 'fail' ? '#b91c1c' : '#eeece3', color: val === 'fail' ? '#fff' : '#94a3b8' }}><XCircle size={15} /></button>
+                        <button type="button" onClick={() => setter('not_checked')} aria-label={t('dr.checkNotCheckedLabel')}
+                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
+                          style={{ background: val === 'not_checked' ? '#b45309' : '#eeece3', color: val === 'not_checked' ? '#fff' : '#94a3b8' }}><Circle size={15} /></button>
+                        <button type="button" onClick={() => setter('pass')} aria-label={t('dr.checkPassLabel')}
+                          className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer"
+                          style={{ background: val === 'pass' ? '#166534' : '#eeece3', color: val === 'pass' ? '#fff' : '#94a3b8' }}><CheckCircle2 size={15} /></button>
+                      </div>
+                    </div>
                   ))}
                   <div className="px-2.5 py-2">
                     <p className="font-sans text-[11px] mb-1 ltr-num" style={{ color: '#7a857d' }}>{t('dr.fuelLevelLabel')} ({inspectionFuelTouched ? `${inspectionFuelPct}%` : t('dr.fuelLevelNotSetLabel')})</p>
