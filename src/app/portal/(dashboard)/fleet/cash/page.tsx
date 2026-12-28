@@ -323,8 +323,14 @@ export default function FleetCashPage() {
         <div className="grid grid-cols-2 gap-2">
           <FleetStat label={t('mv.grossTodayLabel')} value={`₨${fmt(channels.total_pkr)}`} />
           <FleetStat label={t('mv.channelOnlineLabel')} value={`₨${fmt(channels.online_pkr)}`} />
-          <FleetStat label={t('mv.cashWithTerminalsLabel')} value={`₨${fmt(counterCash.reduce((s, c) => s + Number(c.cash_in_hand_pkr), 0))}`} />
-          <FleetStat label={t('mv.cashWithDriversLabel')} value={`₨${fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}`} valueClassName="text-[#b45309]" />
+          {/* H6, overnight order Dec 28: this tile's own number is an
+              unremitted running balance, but it sits right beside the
+              Collection Channels panel's "Terminal" percentage bar,
+              which is today's revenue flow -- two different kinds of
+              number that happened to look comparable with nothing to
+              tell them apart. A short foot caption, no logic change. */}
+          <FleetStat label={t('mv.cashWithTerminalsLabel')} value={`₨${fmt(counterCash.reduce((s, c) => s + Number(c.cash_in_hand_pkr), 0))}`} foot={t('mv.cashBalanceNotTodayHint')} />
+          <FleetStat label={t('mv.cashWithDriversLabel')} value={`₨${fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}`} valueClassName="text-[#b45309]" foot={t('mv.cashBalanceNotTodayHint')} />
         </div>
       )}
 

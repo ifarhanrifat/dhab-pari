@@ -138,6 +138,12 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   // to each terminal's own page, matched by city same as
   // RideTicketSheet's own counter lookup.
   const [terminalCounters, setTerminalCounters] = useState<{ id: string; city: string }[]>([])
+  // H6, overnight order Dec 28: the deposit-apply and mid-route-catch
+  // payment dropdowns below always offered bank/Easypaisa/JazzCash
+  // regardless of whether the fleet had actually configured that
+  // channel -- same gap RideTicketSheet had. Real channels, from the
+  // same vehicle_payment_info call this panel already makes.
+  const [payChannels, setPayChannels] = useState<{ bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null }>({ bank_account_number: null, easypaisa_number: null, jazzcash_number: null })
   const [loading, setLoading] = useState(true)
   const [travelDate, setTravelDate] = useState(initialDate ?? '')
   const [available, setAvailable] = useState<number | null>(null)
@@ -300,9 +306,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         setVehicle(v)
         setBookable(bk !== false)
         setStops(st ?? [])
-        const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[] } | null
+        const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[]; bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null } | null
         setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
         setTerminalCounters(payInfo?.counters ?? [])
+        setPayChannels({ bank_account_number: payInfo?.bank_account_number ?? null, easypaisa_number: payInfo?.easypaisa_number ?? null, jazzcash_number: payInfo?.jazzcash_number ?? null })
         if (v?.category_id) {
           supabase.from('vehicle_categories').select('vehicle_kind').eq('id', v.category_id).single()
             .then(({ data: vc }) => setVehicleKind(vc?.vehicle_kind ?? null))
@@ -621,6 +628,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     if (!route || !selectedBoardStopId) { toast.error(t('mv.pickBoardStopLabel')); return }
     if (isSeatNumbered && !selectedMonthlySeat) { toast.error(t('mv.pickASeatError')); return }
     if (!isPerOrder && (depositPreview?.deposit_pkr ?? 0) > 0 && !applyProofPath) { toast.error(t('g.uploadPaymentScreenshot')); return }
+    if (!isPerOrder && (
+      (applyMethod === 'bank' && !payChannels.bank_account_number)
+      || (applyMethod === 'easypaisa' && !payChannels.easypaisa_number)
+      || (applyMethod === 'jazzcash' && !payChannels.jazzcash_number)
+    )) { toast.error(t('mv.noPaymentInfoYetHint')); return }
     setApplying(true)
     const { error } = await supabase.rpc('apply_for_monthly_seat', {
       p_route_id: route.id, p_board_stop_id: selectedBoardStopId,
@@ -677,6 +689,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     if (!route || !catchPoint || !catchAlightStopId) { toast.error(t('mv.pickBoardStopLabel')); return }
     if (isSeatNumbered && catchSelectedSeats.length !== catchSeats) { toast.error(t('mv.pickASeatError')); return }
     if (!isPerOrder && !catchProofPath) { toast.error(t('g.uploadPaymentScreenshot')); return }
+    if (!isPerOrder && (
+      (catchMethod === 'bank' && !payChannels.bank_account_number)
+      || (catchMethod === 'easypaisa' && !payChannels.easypaisa_number)
+      || (catchMethod === 'jazzcash' && !payChannels.jazzcash_number)
+    )) { toast.error(t('mv.noPaymentInfoYetHint')); return }
     setCatchSubmitting(true)
     const { data, error } = await supabase.rpc('place_ride_booking', {
       p_route_id: route.id, p_travel_date: todayStr(), p_seats: catchSeats, p_method: isPerOrder ? 'direct' : catchMethod, p_proof_url: isPerOrder ? null : catchProofPath,
@@ -1136,9 +1153,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 <>
                   <select value={applyMethod} onChange={(e) => setApplyMethod(e.target.value)} className="input-field">
                     <option value="cash">{t('w.cash')}</option>
-                    <option value="jazzcash">{t('w.jazzcash')}</option>
-                    <option value="easypaisa">{t('w.easypaisa')}</option>
-                    <option value="bank">{t('a.bank')}</option>
+                    {payChannels.jazzcash_number && <option value="jazzcash">{t('w.jazzcash')}</option>}
+                    {payChannels.easypaisa_number && <option value="easypaisa">{t('w.easypaisa')}</option>}
+                    {payChannels.bank_account_number && <option value="bank">{t('a.bank')}</option>}
                   </select>
                   <DonationReceiptUpload onUpload={setApplyProofPath} />
                 </>
@@ -1207,9 +1224,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                       <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.paymentMethod')}</label>
                       <select value={catchMethod} onChange={(e) => setCatchMethod(e.target.value)} className="input-field">
                         <option value="cash">{t('w.cash')}</option>
-                        <option value="jazzcash">{t('w.jazzcash')}</option>
-                        <option value="easypaisa">{t('w.easypaisa')}</option>
-                        <option value="bank">{t('a.bank')}</option>
+                        {payChannels.jazzcash_number && <option value="jazzcash">{t('w.jazzcash')}</option>}
+                        {payChannels.easypaisa_number && <option value="easypaisa">{t('w.easypaisa')}</option>}
+                        {payChannels.bank_account_number && <option value="bank">{t('a.bank')}</option>}
                       </select>
                     </div>
                     <div className="mt-3">

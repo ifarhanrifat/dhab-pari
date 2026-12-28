@@ -29,8 +29,8 @@ type ReportType = 'pl' | 'bookings' | 'occupancy' | 'expenses' | 'commission' | 
 
 interface FleetVehicleSummary {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
-  today_earnings_pkr: number; today_expenses_pkr: number; today_profit_pkr: number
-  month_earnings_pkr: number; month_expenses_pkr: number; month_profit_pkr: number
+  today_earnings_pkr: number; today_expenses_pkr: number; today_commission_pkr: number; today_profit_pkr: number
+  month_earnings_pkr: number; month_expenses_pkr: number; month_commission_pkr: number; month_profit_pkr: number
   wallet_balance_pkr: number
 }
 interface ExpenseTxn { txn_no: string; id: string; expense_date: string; owner_name: string; category: string; note: string | null; amount_pkr: number }
@@ -76,7 +76,11 @@ export default function FleetReportsPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(today())
 
-  const [pl, setPl] = useState<{ vehicles: FleetVehicleSummary[]; fleet_today_profit_pkr: number; fleet_month_profit_pkr: number; cash_in_counters_pkr?: number; cash_with_drivers_pkr?: number } | null>(null)
+  const [pl, setPl] = useState<{
+    vehicles: FleetVehicleSummary[]; fleet_today_profit_pkr: number; fleet_month_profit_pkr: number
+    cash_in_counters_pkr?: number; cash_with_drivers_pkr?: number
+    staff_commission_month_pkr?: number; salary_paid_month_pkr?: number
+  } | null>(null)
   const [expenses, setExpenses] = useState<ExpenseTxn[]>([])
   const [salaries, setSalaries] = useState<SalaryTxn[]>([])
   const [ledgerLines, setLedgerLines] = useState<LedgerTxn[]>([])
@@ -180,7 +184,18 @@ export default function FleetReportsPage() {
           placeholder figures with nothing to honestly reproduce. */}
       <div className="grid grid-cols-3 gap-2">
         <FleetStat label={t('mv.grossRevenueLabel')} value={`₨${fmt((pl?.vehicles ?? []).reduce((s, v) => s + Number(v.month_earnings_pkr), 0))}`} />
-        <FleetStat label={t('mv.operatingCostsLabel')} value={`₨${fmt((pl?.vehicles ?? []).reduce((s, v) => s + Number(v.month_expenses_pkr), 0))}`} />
+        {/* H6, overnight order Dec 28: this used to total only
+            month_expenses_pkr (vehicle_expenses), so Gross − this tile
+            never equalled Trip contribution next to it -- fleet_pl_
+            report's own profit figure (true source of Trip contribution)
+            also deducts each vehicle's marketplace commission plus the
+            fleet-level staff commission and salary payouts, none of
+            which this tile ever counted. Now the same three deductions,
+            so these three tiles are arithmetically consistent. */}
+        <FleetStat label={t('mv.operatingCostsLabel')} value={`₨${fmt(
+          (pl?.vehicles ?? []).reduce((s, v) => s + Number(v.month_expenses_pkr) + Number(v.month_commission_pkr ?? 0), 0)
+          + Number(pl?.staff_commission_month_pkr ?? 0) + Number(pl?.salary_paid_month_pkr ?? 0)
+        )}`} />
         {/* P17, 2026-12-24: "Trip contribution" and "Wallet" below were
             unexplained jargon -- a title tooltip, same minimal fix on
             both, no layout change. */}

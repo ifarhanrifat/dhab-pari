@@ -207,7 +207,16 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   const [qr, setQr] = useState('')
   const [showPay, setShowPay] = useState(false)
   const [payInfo, setPayInfo] = useState<PaymentInfo | null>(null)
-  const [payMethod, setPayMethod] = useState('bank')
+  // H6, overnight order Dec 28: this defaulted to 'bank' and the
+  // dropdown below unconditionally offered bank/Easypaisa/JazzCash
+  // regardless of whether the fleet had actually configured that
+  // channel -- a rider could submit a "bank transfer" payment claim
+  // against a fleet with no bank_account_number on file at all, the
+  // exact ghost claim the owner's own Cash tab (mv.noPaymentInfoYetHint)
+  // says doesn't exist. Now defaults to 'cash' (always real) and is
+  // corrected to the first genuinely configured channel once payInfo
+  // loads, below.
+  const [payMethod, setPayMethod] = useState('cash')
   const [proofPath, setProofPath] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -231,7 +240,14 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
   // Loaded eagerly (not just when "pay now" is tapped) so the company
   // name/help-number strip above always has it ready.
   useEffect(() => {
-    supabase.rpc('vehicle_payment_info', { p_vehicle_id: info.vehicleId }).then(({ data }) => setPayInfo(data as PaymentInfo | null))
+    supabase.rpc('vehicle_payment_info', { p_vehicle_id: info.vehicleId }).then(({ data }) => {
+      const p = data as PaymentInfo | null
+      setPayInfo(p)
+      if (p?.bank_account_number) setPayMethod('bank')
+      else if (p?.easypaisa_number) setPayMethod('easypaisa')
+      else if (p?.jazzcash_number) setPayMethod('jazzcash')
+      else setPayMethod('cash')
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.vehicleId])
 
@@ -268,6 +284,11 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
 
   const submitProof = async () => {
     if (!proofPath) { toast.error(t('g.uploadPaymentScreenshot')); return }
+    if (
+      (payMethod === 'bank' && !payInfo?.bank_account_number)
+      || (payMethod === 'easypaisa' && !payInfo?.easypaisa_number)
+      || (payMethod === 'jazzcash' && !payInfo?.jazzcash_number)
+    ) { toast.error(t('mv.noPaymentInfoYetHint')); return }
     setSubmitting(true)
     const { error } = await supabase.rpc('submit_booking_payment_proof', { p_booking_id: info.bookingId, p_method: payMethod, p_proof_url: proofPath })
     setSubmitting(false)
@@ -637,9 +658,9 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                   <div>
                     <label className="block font-sans text-[11px] font-semibold text-[#92400e] mb-1">{t('w.paymentMethod')}</label>
                     <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="input-field">
-                      <option value="bank">{t('a.bank')}</option>
-                      <option value="easypaisa">{t('w.easypaisa')}</option>
-                      <option value="jazzcash">{t('w.jazzcash')}</option>
+                      {payInfo?.bank_account_number && <option value="bank">{t('a.bank')}</option>}
+                      {payInfo?.easypaisa_number && <option value="easypaisa">{t('w.easypaisa')}</option>}
+                      {payInfo?.jazzcash_number && <option value="jazzcash">{t('w.jazzcash')}</option>}
                       <option value="cash">{t('w.cash')}</option>
                     </select>
                   </div>
