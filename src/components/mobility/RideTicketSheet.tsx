@@ -35,7 +35,7 @@ import { FleetStatusPill } from '@/components/portal/FleetPanel'
 import { TrackBusSheet } from '@/components/mobility/TrackBusSheet'
 import { RateAndReport } from '@/components/portal/RateAndReport'
 import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
-import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
+import { formatUrduTime12, formatTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 
 export interface RideTicketInfo {
@@ -546,7 +546,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
           ) : !info.boardedAt && info.delayMinutes != null && (
             <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center">
               <p className="font-sans text-[12.5px] font-bold text-[#b91c1c] ltr-num">
-                {t('mv.delayedBadge').replace('{n}', String(info.delayMinutes))}{info.delayAutoDetected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
+                {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(info.delayMinutes, t))}{info.delayAutoDetected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
               </p>
               {info.delayNote && <p className="font-sans text-[11.5px] text-[#991b1b] mt-0.5"><bdi>{info.delayNote}</bdi></p>}
             </div>

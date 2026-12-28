@@ -112,7 +112,7 @@ export function DateChips({ value, onChange, datesWithTrips, className = '' }: {
   const today = new Date()
   const quickDates = useMemo(() => [toISO(today), toISO(addDays(today, 1)), toISO(addDays(today, 2))], []) // eslint-disable-line react-hooks/exhaustive-deps
   const quickLabels = isUrdu ? ['آج', 'کل', 'پرسوں'] : ['Today', 'Tomorrow', 'Day after']
-  const isCustom = !quickDates.includes(value)
+  const isCustom = !!value && !quickDates.includes(value)
 
   return (
     <>
