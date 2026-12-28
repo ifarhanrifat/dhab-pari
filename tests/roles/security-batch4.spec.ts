@@ -102,3 +102,25 @@ test('L22: the return leg cannot be started more than 2 hours before its own ret
     await admin.from('vehicle_routes').update({ return_departure_time: before!.return_departure_time }).eq('id', PK_ROUTE_PESHAWAR_KHI)
   }
 })
+
+// Retest 1.3, Dec 28: this route's days_of_week (outbound) is
+// [0,2,4,6] and return_days_of_week is [1,3,5] -- start_route_run
+// always checked days_of_week regardless of direction, so a real
+// return-leg start on a return-only day (today, Monday) failed with
+// "This route is not scheduled to run today", even though the route
+// really does run its return leg today. No synthetic completed-
+// outbound setup here on purpose -- today genuinely has no completed
+// outbound run yet, so a correctly-passing day check should still
+// stop one step later, on "finish today's departure run first",
+// before the stake charge or any insert -- proving the day check
+// itself let the call through without any live side effects to clean
+// up. If this ever starts failing on a day that isn't in either
+// days_of_week array, that's the test, not the route — rerun it on a
+// day this route actually runs.
+test('retest 1.3: a return-only scheduled day no longer fails start_route_run on "not scheduled to run today"', async () => {
+  const driver = await clientForPortalUsername('qadrivercoaster3')
+  const { error } = await driver.rpc('start_route_run', { p_route_id: PK_ROUTE_PESHAWAR_KHI, p_direction: 'return' })
+  expect(error).toBeTruthy()
+  expect(error?.message).not.toMatch(/not scheduled to run today/i)
+  expect(error?.message).toMatch(/finish today.?s departure run/i)
+})

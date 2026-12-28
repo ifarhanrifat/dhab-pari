@@ -443,6 +443,13 @@ function DriveOperationsPageInner() {
   const [lateStartReasonInput, setLateStartReasonInput] = useState('')
   const [startStakeInfo, setStartStakeInfo] = useState<{ applies: boolean; stake_pkr: number; balance_pkr: number; can_afford: boolean } | null>(null)
   const [routeLateness, setRouteLateness] = useState<{ state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null } | null>(null)
+  // Retest 1.3, Dec 28: whichever direction fleet_vehicle_schedule
+  // says is actually scheduled today -- null when both run (or
+  // neither does, 'not_scheduled_today' already covers that). Used
+  // below to default direction instead of always starting on
+  // 'outbound', which is what let the driver home card offer a
+  // return-only day's unscheduled outbound trip.
+  const scheduledDirectionAppliedRef = useRef<string | null>(null)
 
   // Trip-scoped chat (938) — a new, route+date-scoped chat, separate
   // from the village-carpool system's route_chat_messages (deliberately
@@ -1125,8 +1132,15 @@ function DriveOperationsPageInner() {
   useEffect(() => {
     if (!fleetId || !routeId || (chalan?.run_started_at && !chalan?.run_ended_at)) { setRouteLateness(null); return }
     supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: fleetId }).then(({ data }) => {
-      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null }[] | null)?.find((r) => r.route_id === routeId)
+      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null; scheduled_direction_today: Direction | null }[] | null)?.find((r) => r.route_id === routeId)
       setRouteLateness(row ? { state: row.state, delay_minutes: row.delay_minutes, not_run_reason: row.not_run_reason, not_run_reason_ur: row.not_run_reason_ur } : null)
+      // Retest 1.3: only today's actually-scheduled leg should be the
+      // default view -- applied once per route load so it doesn't
+      // fight a driver who then taps the other direction's own tab.
+      if (row?.scheduled_direction_today && scheduledDirectionAppliedRef.current !== routeId) {
+        scheduledDirectionAppliedRef.current = routeId
+        setDirection(row.scheduled_direction_today)
+      }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fleetId, routeId, chalan?.run_started_at, chalan?.run_ended_at])
@@ -2027,7 +2041,7 @@ function DriveOperationsPageInner() {
                             this shortcut stayed enabled for the same
                             route/day. Same three checks as the Trip
                             tab's own Start button below. */}
-                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
                           <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
                         </button>
                         {tooEarlyToStart && (
@@ -2449,6 +2463,14 @@ function DriveOperationsPageInner() {
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1.5 bg-[#1f2937] text-white font-semibold">
                       {t('mv.scheduleNotRun')}{(isUrdu ? routeLateness.not_run_reason_ur : routeLateness.not_run_reason) ? ` — ${isUrdu ? routeLateness.not_run_reason_ur : routeLateness.not_run_reason}` : ''}
                     </p>
+                  ) : routeLateness?.state === 'not_scheduled_today' ? (
+                    // Retest 1.3: this direction's day doesn't match
+                    // the route's schedule today -- same slot the
+                    // 'not_run' badge above uses, routeRunState.ts's
+                    // own label/Urdu text for this state.
+                    <p className="font-sans text-[10.5px] rounded-lg px-2 py-1.5 bg-[#F1F5F9] text-[#64748b] font-semibold">
+                      {t('mv.scheduleNotScheduledToday')}
+                    </p>
                   ) : routeLateness?.delay_minutes != null && (
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1 bg-rose-50 text-rose-700 font-semibold">
                       {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(routeLateness.delay_minutes, t))}
@@ -2461,7 +2483,7 @@ function DriveOperationsPageInner() {
                   )}
                   {/* L22, Dec 27 fix order: see tooEarlyToStart's own
                       comment above -- same fix, same caveat (outbound only). */}
-                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
                     className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
                     <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
                   </button>

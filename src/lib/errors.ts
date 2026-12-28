@@ -174,9 +174,18 @@ const ADDA_EXACT: Record<string, string> = {
   // (1257) — no portal session here, so an English-only error stood
   // out against an otherwise bilingual screen.
   'No booking found for that ticket number and mobile number.': 'اس ٹکٹ نمبر اور موبائل نمبر کے لیے کوئی بکنگ نہیں ملی۔',
+  // Retest 1.3/1.4, Dec 28: start_route_run's day-of-week and vehicle-
+  // check guards (1317) — the driver home screen is otherwise Urdu.
+  'This route is not scheduled to run today.': 'یہ روٹ آج نہیں چلتا۔',
+  'Submit a passing vehicle check for today before starting.': 'شروع کرنے سے پہلے آج کی گاڑی چیک مکمل اور پاس کریں۔',
 }
 
 const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> = [
+  // Restored alongside the return-leg cutoff itself in 1317 (see that
+  // migration's note) — the outbound half was already live and
+  // untranslated too, so both get a pattern here together.
+  { re: /^Too early to start — (.+?) departs at (.+?), up to 2 hours before is allowed\.$/, ur: (m) => `ابھی جلدی ہے — ${m[1]} سے روانگی ${m[2]} پر ہے، 2 گھنٹے پہلے تک شروع کیا جا سکتا ہے۔` },
+  { re: /^Too early to start the return — (.+?) departs at (.+?), up to 2 hours before is allowed\.$/, ur: (m) => `واپسی کے لیے ابھی جلدی ہے — ${m[1]} سے روانگی ${m[2]} پر ہے، 2 گھنٹے پہلے تک شروع کیا جا سکتا ہے۔` },
   { re: /^You need to be at the adda to check in — you appear to be ([\d.]+) km away\.$/, ur: (m) => `چیک ان کے لیے آپ کا اڈے پر ہونا ضروری ہے — آپ تقریباً ${m[1]} کلومیٹر دور معلوم ہوتے ہیں۔` },
   { re: /^Enter how many seats are actually free \(1 to (\d+)\)\.$/, ur: (m) => `بتائیں کتنی نشستیں واقعی خالی ہیں (1 سے ${m[1]} تک)۔` },
   { re: /^This adda only runs (.+?) to (.+?) — check in during those hours, or ask the committee about night service\.$/, ur: (m) => `یہ اڈا صرف ${m[1]} سے ${m[2]} تک چلتا ہے — انہی اوقات میں چیک ان کریں، یا رات کی سروس کے بارے میں کمیٹی سے پوچھیں۔` },
