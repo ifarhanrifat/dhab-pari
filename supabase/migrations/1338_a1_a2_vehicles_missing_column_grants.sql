@@ -1,0 +1,51 @@
+-- Dec 29 fix order, A1/A2 root cause, part 2. While tracing A1/A2
+-- (1336, 1337) I found the real, more precise shape of the bug:
+-- `vehicles` isn't missing a table-level GRANT SELECT for
+-- `authenticated` at all (1332's own header comment said that, but
+-- undersold it) -- it has ~56 individual COLUMN-level SELECT grants
+-- already, added incrementally over the table's life. A handful of
+-- columns, mostly added later, never got the matching column grant:
+--
+--   select attname from pg_attribute where attrelid = 'vehicles'::regclass
+--     and attacl is null and attnum > 0 and not attisdropped;
+--   -> owner_mobile, owner_whatsapp, current_lat, current_lng,
+--      bank_account_title, bank_name, bank_account_number,
+--      easypaisa_number, easypaisa_account_title, jazzcash_number,
+--      jazzcash_account_title, is_test, archived_at, archived_by,
+--      photo_urls, has_charging, has_wifi, has_toilet, seat_layout,
+--      other_features, ladies_seat_numbers, retired_at, retired_reason,
+--      retired_by
+--
+-- Most of that list is correctly ungranted -- financial account
+-- details, owner contact numbers, live GPS, and internal
+-- audit/admin fields have no business being readable by any
+-- authenticated rider via direct REST, which is exactly why this
+-- project reaches for a SECURITY DEFINER RPC instead whenever those
+-- are needed (vehicle_payment_info, vehicle_booking_profile, etc.).
+--
+-- But has_charging/has_wifi/has_toilet/seat_layout/other_features/
+-- ladies_seat_numbers are plain non-financial display and seating
+-- data, already relied on by real client-side code that has no RPC
+-- at all for it -- VehicleCatalogForm.tsx (the owner's own vehicle
+-- edit screen) selects seat_layout and ladies_seat_numbers directly
+-- and has presumably been silently 403ing for owners too, not just
+-- riders/counter-staff. Granting these at the column level, matching
+-- the existing per-column convention for this table exactly, fixes
+-- the root cause everywhere at once rather than requiring a new RPC
+-- at every future call site that needs one of these fields.
+-- photo_urls is included for the same reason even though no current
+-- frontend code reads it yet (checked: no call site does) -- B6
+-- ("no photos" on the rider bus page) is a separate, still-open gap,
+-- nobody has wired photo display in at all, not this grant.
+--
+-- (anon already has stray table-level grants here too, but every RLS
+-- policy on this table is scoped `TO authenticated` only -- anon gets
+-- zero rows regardless of any grant, so there's nothing to tighten or
+-- loosen for anon specifically; left untouched.)
+GRANT SELECT (has_charging, has_wifi, has_toilet, seat_layout, other_features, ladies_seat_numbers, photo_urls)
+  ON vehicles TO authenticated;
+
+-- Read-only check: run after applying.
+-- select has_wifi, has_charging, has_toilet, seat_layout, ladies_seat_numbers, photo_urls
+--   from vehicles where vehicle_number = 'QA-BUS-02';
+-- (run this as an authenticated role, e.g. via the app itself -- the CLI's own role bypasses grants entirely, so it will succeed either way and isn't a real check.)

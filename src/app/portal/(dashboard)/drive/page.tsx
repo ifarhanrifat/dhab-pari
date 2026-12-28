@@ -1073,9 +1073,17 @@ function DriveOperationsPageInner() {
     const r = routes.find((x) => x.id === routeId)
     if (!r) { setVehicleSeating(null); return }
     (async () => {
-      const { data: v } = await supabase.from('vehicles').select('total_seats, category_id').eq('id', r.vehicle_id).single()
-      const { data: vc } = v?.category_id ? await supabase.from('vehicle_categories').select('vehicle_kind').eq('id', v.category_id).single() : { data: null }
-      setVehicleSeating(v ? { totalSeats: v.total_seats, isVanKind: vc?.vehicle_kind === 'van' } : null)
+      // A2, Dec 29 fix order: this used to be two raw .from('vehicles')/
+      // .from('vehicle_categories') selects -- authenticated has no
+      // GRANT SELECT on either table at all (see migration 1336's
+      // header), so both 403'd for every driver account, vehicleSeating
+      // stayed null, and the auto-assign-next-free-seat logic below
+      // never ran -- a walk-up sale on a van-kind vehicle always hit
+      // "Pick exactly 1 seat(s)." Same curated RPC fleet/bookings'
+      // counter sale form now uses (migration 1337).
+      const { data } = await supabase.rpc('vehicle_seating_profile', { p_vehicle_ids: [r.vehicle_id] })
+      const v = ((data as { total_seats: number; is_van_kind: boolean }[] | null) ?? [])[0] ?? null
+      setVehicleSeating(v ? { totalSeats: v.total_seats, isVanKind: v.is_van_kind } : null)
     })()
   }, [routeId, routes]) // eslint-disable-line react-hooks/exhaustive-deps
 
