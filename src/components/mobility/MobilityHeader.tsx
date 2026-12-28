@@ -37,7 +37,15 @@ import { usePortalMobileNavToggle } from '@/components/portal/PortalMobileNavCon
 // desktop is unaffected) drops the whole bar at the 1024px point the
 // recheck named; the caller is then responsible for giving the bell a
 // home in its own page header at that width.
-export function MobilityHeader({ hideAtLg = false }: { hideAtLg?: boolean } = {}) {
+// B11, Dec 29 fix order: "Header still 'ڈھاب پڑی پورٹل · سواری، خریداری
+// اور مشینری'" on a terminal-staff counter page -- that subtitle is this
+// component's own rider/consumer-marketplace tagline (Rides, Shopping
+// and Machinery), shown below md where fleet pages have no title block
+// of their own to replace it with. Not wrong on a genuine mobility/
+// marketplace screen, but out of place for fleet staff, who only ever
+// see this bar for its bell/menu/language toggle. Opt-in, off by
+// default, same convention as hideAtLg.
+export function MobilityHeader({ hideAtLg = false, hideSubtitle = false }: { hideAtLg?: boolean; hideSubtitle?: boolean } = {}) {
   const { t, isUrdu, setLocale } = useLocale()
   const site = useSite()
   const openMobileNav = usePortalMobileNavToggle()
@@ -84,7 +92,9 @@ export function MobilityHeader({ hideAtLg = false }: { hideAtLg?: boolean } = {}
             of a name that's already configured correctly elsewhere. */}
         <div dir={isUrdu ? 'rtl' : 'ltr'} className="min-w-0 text-start">
           <p className="font-bold text-[13px] leading-tight whitespace-nowrap">{isUrdu ? site.nameUrdu : site.name} {t('mb.portalSuffix')}</p>
-          <p className="text-[9.5px] leading-tight text-[#bbf7d0] whitespace-nowrap overflow-hidden text-ellipsis">{t('mb.headerSubtitle')}</p>
+          {!hideSubtitle && (
+            <p className="text-[9.5px] leading-tight text-[#bbf7d0] whitespace-nowrap overflow-hidden text-ellipsis">{t('mb.headerSubtitle')}</p>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">

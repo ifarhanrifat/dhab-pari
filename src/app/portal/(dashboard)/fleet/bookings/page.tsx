@@ -527,7 +527,7 @@ export default function FleetBookingsPage() {
       p_this_month: monthMode && !monthModeAllTime,
     })
     setSearching(false)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     setFound((data ?? []) as FoundBooking[])
   }
 
@@ -703,7 +703,7 @@ export default function FleetBookingsPage() {
       p_discount_pct: discountPct, p_discount_value: discountValue,
       p_override_reason: fareIsOverridden ? fareOverrideReason.trim() : null,
     })
-    if (error) { setRecording(false); toast.error(friendlyError(error)); return }
+    if (error) { setRecording(false); toast.error(friendlyError(error, undefined, isUrdu)); return }
     const outboundId = (data as { id?: string } | null)?.id
     const pendingApproval = (data as { pickup_approval_status?: string } | null)?.pickup_approval_status === 'pending'
     let anyLadiesWarning = ((data as { ladies_seat_warning_seats?: number[] } | null)?.ladies_seat_warning_seats?.length ?? 0) > 0
@@ -740,7 +740,7 @@ export default function FleetBookingsPage() {
         // error, so a failed round-trip attempt leaves nothing behind,
         // matching what the single error message already implies.
         await supabase.rpc('cancel_manual_booking', { p_id: outboundId, p_reason: 'Return leg could not be booked — outbound auto-cancelled.' })
-        setRecording(false); toast.error(friendlyError(returnError)); return
+        setRecording(false); toast.error(friendlyError(returnError, undefined, isUrdu)); return
       }
       returnTicketNo = (returnData as { ticket_no?: string } | null)?.ticket_no
       returnTotal = (returnData as { total_amount_pkr?: number } | null)?.total_amount_pkr
@@ -799,7 +799,7 @@ export default function FleetBookingsPage() {
       ? await supabase.rpc('board_manual_ticket', { p_id: b.id, p_luggage_note: note })
       : await supabase.rpc('board_ride_bookings', { p_booking_ids: [b.id], p_luggage_note: note })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.boardedToast'))
     runSearch()
   }
@@ -900,7 +900,7 @@ export default function FleetBookingsPage() {
     const params = b.source === 'manual' ? { p_id: b.id } : { p_booking_id: b.id }
     const { data, error } = await supabase.rpc(rpc, params)
     setCancelQuoteLoading(false)
-    if (error) { toast.error(friendlyError(error)); setCancelling(null); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); setCancelling(null); return }
     setCancelQuote(data as { refund_pct: number; refund_amount_pkr: number; total_amount_pkr: number })
   }
 
@@ -912,7 +912,7 @@ export default function FleetBookingsPage() {
     const params = b.source === 'manual' ? { p_id: b.id, p_reason: cancelReason.trim() } : { p_booking_id: b.id, p_reason: cancelReason.trim() }
     const { error } = await supabase.rpc(rpc, params)
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.bookingCancelledToast'))
     setCancelling(null)
     runSearch()
@@ -934,7 +934,7 @@ export default function FleetBookingsPage() {
     // (828/898, widened+fixed in 962) — not a second mechanism.
     const { error } = await supabase.rpc('mark_rider_no_show', { p_booking_id: b.id })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.noShowMarkedToast'))
     runSearch()
   }
@@ -951,7 +951,7 @@ export default function FleetBookingsPage() {
       p_booking_id: reassigning.id, p_new_route_id: reassignRouteId, p_new_travel_date: reassignDate || null,
     })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.seatReassignedToast'))
     setReassigning(null); setReassignRouteId(''); setReassignDate('')
     runSearch()
@@ -970,7 +970,7 @@ export default function FleetBookingsPage() {
       : { p_booking_id: rescheduling.id, p_new_travel_date: rescheduleDate, p_seat_numbers: seatNumbers }
     const { error } = await supabase.rpc(rpc, params)
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     // 1161-item-3: this toast used to always say "date changed", even
     // when the date input was left untouched and only the seat moved.
     toast.success(rescheduleDate === rescheduling.travel_date ? t('mv.seatChangedToast') : t('mv.bookingRescheduledToast'))
@@ -1003,7 +1003,7 @@ export default function FleetBookingsPage() {
       p_board_stop_id: correctBoardStopId, p_alight_stop_id: correctAlightStopId, p_total_amount_pkr: amt,
     })
     setBusyId(null)
-    if (error) { toast.error(friendlyError(error)); return }
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('mv.bookingCorrectedToast'))
     setCorrecting(null)
     runSearch()
@@ -1038,24 +1038,33 @@ export default function FleetBookingsPage() {
           source='manual' with a counter_id is a real terminal sale,
           source='manual' with none is a counter-less (driver/roadside)
           sale — the only two real channels manual bookings can be. */}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
-          <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.allBookingsTodayLabel')}</p>
-          <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.length}</p>
+      {/* B11, Dec 29 fix order: "4 count tiles on top of the counter
+          form" -- this channel-split KPI row is genuinely useful to an
+          owner/manager, but terminal_staff's whole reason to be on this
+          page is the booking form below it, pushed a full scroll down
+          by 4 tiles reporting on channels (online, driver-on-road) that
+          aren't even this role's own job. Same role gate the counter
+          override dropdown just below already uses. */}
+      {staffContext?.role !== 'terminal_staff' && (
+        <div className="grid grid-cols-2 gap-2">
+          <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
+            <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.allBookingsTodayLabel')}</p>
+            <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.length}</p>
+          </div>
+          <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
+            <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.onlineBookingsLabel')}</p>
+            <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'app').length}</p>
+          </div>
+          <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
+            <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.terminalBookingsLabel')}</p>
+            <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'manual' && b.counter_id).length}</p>
+          </div>
+          <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
+            <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.driverOnRoadBookingsLabel')}</p>
+            <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'manual' && !b.counter_id).length}</p>
+          </div>
         </div>
-        <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
-          <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.onlineBookingsLabel')}</p>
-          <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'app').length}</p>
-        </div>
-        <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
-          <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.terminalBookingsLabel')}</p>
-          <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'manual' && b.counter_id).length}</p>
-        </div>
-        <div className="bg-white border border-[#e5e2d0] rounded-xl p-2.5">
-          <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.driverOnRoadBookingsLabel')}</p>
-          <p className="font-sans text-[17px] font-extrabold text-[#1e293b] ltr-num mt-0.5">{found.filter((b) => b.source === 'manual' && !b.counter_id).length}</p>
-        </div>
-      </div>
+      )}
 
       {/* 1160-item-0: a fixed phone-only "new booking" button so finding
           the walk-up form doesn't depend on noticing the (non-button)
