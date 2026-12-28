@@ -45,9 +45,11 @@ async function clientForPortalUsername(username: string): Promise<SupabaseClient
 
 const PK_ROUTE_RWP_KHI = '1004334c-33d6-4847-a7b7-4d884ee6d4de' // one-way, van, 08:00
 const QASTAFFPESHAWAR_COUNTER_ID = 'e4e151c3-1dc0-4ba6-9f7a-339237492fac' // GT Road Terminal
-// QA Lahore-Multan Express -- a different fleet so its own
-// return_days_of_week ([0,2,4,6], unlike QA-COA-03's [1,3,5]) is
-// guaranteed to include whatever "today" actually is when this runs.
+// QA Lahore-Multan Express -- a different fleet from PK_ROUTE_RWP_KHI,
+// so the two tests don't collide. Its real return_days_of_week
+// ([0,2,4,6]) does NOT cover every day (this test caught that the hard
+// way on a Monday) -- the return-leg test below temporarily widens it
+// to include whatever "today" actually is, then restores it.
 const LHE_MULTAN_ROUTE = '522b4fbc-9d6b-47dd-a9db-b88b74b5f53e'
 const QAMULTANTERMINAL_COUNTER_ID = 'd05869cb-ba89-4af8-9acf-e28e0a4324da'
 const today = new Date().toISOString().slice(0, 10)
@@ -82,6 +84,16 @@ test('B1: a counter return-leg sale is refused once today\'s return run has alre
   const staff = await clientForPortalUsername('qamultanterminal')
   const { data: existingDelay } = await admin.from('route_day_delays').select('*').eq('route_id', LHE_MULTAN_ROUTE).eq('direction', 'return').eq('travel_date', today).maybeSingle()
   if (existingDelay) await admin.from('route_day_delays').delete().eq('route_id', LHE_MULTAN_ROUTE).eq('direction', 'return').eq('travel_date', today)
+  // The route's real return_days_of_week may not include today -- widen
+  // it for the duration of this test so the completed-run guard this
+  // test targets is actually what fires, not an unrelated day-of-week
+  // rejection, then put the original array back.
+  const todayDow = new Date().getDay()
+  const { data: routeRow } = await admin.from('vehicle_routes').select('return_days_of_week').eq('id', LHE_MULTAN_ROUTE).single()
+  const originalReturnDays: number[] = routeRow!.return_days_of_week
+  if (!originalReturnDays.includes(todayDow)) {
+    await admin.from('vehicle_routes').update({ return_days_of_week: [...originalReturnDays, todayDow] }).eq('id', LHE_MULTAN_ROUTE)
+  }
   const { data: run, error: runErr } = await admin.from('route_runs').insert({
     route_id: LHE_MULTAN_ROUTE, direction: 'return',
     started_at: new Date(Date.now() - 2 * 3600000).toISOString(), ended_at: new Date(Date.now() - 3600000).toISOString(),
@@ -97,5 +109,8 @@ test('B1: a counter return-leg sale is refused once today\'s return run has alre
   } finally {
     await admin.from('route_runs').delete().eq('id', run!.id)
     if (existingDelay) await admin.from('route_day_delays').insert(existingDelay)
+    if (!originalReturnDays.includes(todayDow)) {
+      await admin.from('vehicle_routes').update({ return_days_of_week: originalReturnDays }).eq('id', LHE_MULTAN_ROUTE)
+    }
   }
 })
