@@ -612,9 +612,17 @@ export default function BusesPage() {
   // date (legTab set) matching today — a recurring weekly route being
   // browsed with no date chosen yet isn't "departed," it just hasn't
   // been asked about for a specific day.
+  // A6, Dec 29 fix order: this only ever flagged "today, past departure
+  // time" -- a date strictly in the past (e.g. a stale ?date= from an
+  // old notification/share link, or a tab left open since before
+  // midnight) fell through its own `date !== pktToday()` guard and
+  // read as a perfectly normal, bookable, same-as-tomorrow result.
+  // Keep the name (both call sites already read it as "is this result
+  // stale"), widen what it covers.
   const hasDepartedToday = (date: string | undefined, timeStr: string | null) => {
-    if (!date || !timeStr) return false
-    if (date !== pktToday()) return false
+    if (!date) return false
+    if (date < pktToday()) return true
+    if (!timeStr || date !== pktToday()) return false
     return timeStr.slice(0, 5) <= pktNowTimeHHMM()
   }
   const scheduleOrDateLine = (r: RouteRow, legTab?: 'departure' | 'return') => {
@@ -637,7 +645,7 @@ export default function BusesPage() {
     // safe without a legTab.
     const departed = hasDepartedToday(rowDate, legTab === 'return' ? r.return_departure_time : r.departure_time)
     return (
-      <div key={r.id} role="button" tabIndex={0} onClick={() => openRoute(r, legTab)} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70' : 'bg-white border-[#e5e7eb]'}`}>
+      <div key={r.id} role="button" tabIndex={0} onClick={() => { if (departed) return; openRoute(r, legTab) }} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
         {isBestChoice && !departed && bestChoiceRibbon}
         {departed && (
           <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-[#94a3b8] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
@@ -677,7 +685,7 @@ export default function BusesPage() {
           ) : (
             <>
               {r.fare_per_seat_pkr != null && <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(r.fare_per_seat_pkr)}</p>}
-              <span className={`inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold ${departed ? 'bg-[#94a3b8] text-white' : 'bg-[#15803d] text-white'}`}>{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>
+              {!departed && <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-[#15803d] text-white">{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>}
             </>
           )}
         </div>
