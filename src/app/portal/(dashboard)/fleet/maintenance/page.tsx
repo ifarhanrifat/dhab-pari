@@ -114,6 +114,17 @@ export default function FleetMaintenancePage() {
     setSavingStatusId(id)
     const { error } = await supabase.rpc('set_maintenance_order_status', { p_id: id, p_status: status })
     setSavingStatusId(null)
+    // Section 3, Dec 28: entering in_progress/hold with real future
+    // bookings on this bus now asks for a handling choice (migration
+    // 1323) rather than silently taking it out of service -- this
+    // screen has no "move to another bus" picker built yet, so point
+    // staff at the one place that does (Bus Management's own retire
+    // flow handles the simpler cancel-and-refund case) instead of
+    // forwarding the raw, developer-facing "pass p_handling" message.
+    if (error && /upcoming booked seat/i.test(error.message)) {
+      toast.error(t('mv.maintenanceHoldHasBookingsHint'))
+      return
+    }
     if (error) { toast.error(friendlyError(error)); return }
     setStatusDraft((d) => { const next = { ...d }; delete next[id]; return next })
     load()

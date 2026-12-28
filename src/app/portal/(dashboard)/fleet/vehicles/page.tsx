@@ -18,6 +18,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { VehicleCatalogForm } from '@/components/mobility/VehicleCatalogForm'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 interface FleetVehicle {
   id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; portal_user_id: string
@@ -35,8 +36,18 @@ interface VehicleDocRow { vehicle_id: string; status: 'valid' | 'expiring_soon' 
 // bus. fleet_vehicle_schedule (903) and fleet_maintenance_orders (892)
 // already carry this fleet-wide; no new backend concept, just real
 // derived state, never fabricated.
-type Availability = 'on_trip' | 'at_terminal' | 'maintenance' | 'available' | 'no_route'
-function availabilityFor(vehicleId: string, schedule: ScheduleRow[], openMaintenance: Set<string>): Availability {
+// Section 3, overnight order Dec 28 (Rizwan's own ask): 'retired' is
+// the one genuinely new state here -- checked first since it
+// overrides everything else (a retired bus has no meaningful trip/
+// maintenance state anymore). 'maintenance' keeps its existing, wider
+// meaning (any open work order, including a merely 'scheduled' future
+// visit) -- this pill was always advisory-only; whether a bus in an
+// 'in_progress'/'hold' order is actually blocked from new bookings is
+// now real (migration 1323's vehicle_is_in_workshop/is_active
+// recompute), just not re-derived a second time here.
+type Availability = 'retired' | 'on_trip' | 'at_terminal' | 'maintenance' | 'available' | 'no_route'
+function availabilityFor(vehicleId: string, schedule: ScheduleRow[], openMaintenance: Set<string>, retiredIds: Set<string>): Availability {
+  if (retiredIds.has(vehicleId)) return 'retired'
   if (openMaintenance.has(vehicleId)) return 'maintenance'
   const row = schedule.find((s) => s.vehicle_id === vehicleId)
   if (!row) return 'no_route'
@@ -45,10 +56,10 @@ function availabilityFor(vehicleId: string, schedule: ScheduleRow[], openMainten
   return 'available'
 }
 const AVAIL_TONE: Record<Availability, 'blue' | 'red' | 'green' | 'gray'> = {
-  on_trip: 'blue', at_terminal: 'blue', maintenance: 'red', available: 'green', no_route: 'gray',
+  retired: 'gray', on_trip: 'blue', at_terminal: 'blue', maintenance: 'red', available: 'green', no_route: 'gray',
 }
 const AVAIL_LABEL_KEY: Record<Availability, string> = {
-  on_trip: 'mv.availOnTripLabel', at_terminal: 'mv.availAtTerminalLabel', maintenance: 'mv.availMaintenanceLabel',
+  retired: 'mv.availRetiredLabel', on_trip: 'mv.availOnTripLabel', at_terminal: 'mv.availAtTerminalLabel', maintenance: 'mv.availMaintenanceLabel',
   available: 'mv.availAvailableLabel', no_route: 'mv.availNoRouteLabel',
 }
 
@@ -100,6 +111,10 @@ export default function FleetVehiclesPage() {
   const [savingBus, setSavingBus] = useState(false)
   const [schedule, setSchedule] = useState<ScheduleRow[]>([])
   const [openMaintenance, setOpenMaintenance] = useState<Set<string>>(new Set())
+  const [retiredIds, setRetiredIds] = useState<Set<string>>(new Set())
+  const [pendingRetire, setPendingRetire] = useState<FleetVehicle | null>(null)
+  const [retireRefundPrompt, setRetireRefundPrompt] = useState<FleetVehicle | null>(null)
+  const [retiring, setRetiring] = useState(false)
   const [docs, setDocs] = useState<VehicleDocRow[]>([])
   // 2026-11-18: real gap caught on review — the mockup's Fleet register
   // panel has a search box + vehicle-type filter; this page had neither.
@@ -133,6 +148,14 @@ export default function FleetVehiclesPage() {
       setSchedule((sched ?? []) as ScheduleRow[])
       setOpenMaintenance(new Set(((maint ?? []) as MaintenanceOrder[]).filter((m) => m.status !== 'completed').map((m) => m.vehicle_id)))
       setDocs((docRows ?? []) as VehicleDocRow[])
+      // Section 3, Dec 28: retired_at isn't on my_fleet_vehicles' own
+      // return shape -- a separate, narrow read rather than widening
+      // that RPC for one new field this page alone needs so far.
+      const vehicleIds = ((v ?? []) as FleetVehicle[]).map((row) => row.id)
+      if (vehicleIds.length > 0) {
+        const { data: retiredRows } = await supabase.from('vehicles').select('id, retired_at').in('id', vehicleIds).not('retired_at', 'is', null)
+        setRetiredIds(new Set(((retiredRows ?? []) as Array<{ id: string }>).map((r) => r.id)))
+      }
     }
     setLoading(false)
   }
@@ -199,6 +222,51 @@ export default function FleetVehiclesPage() {
     setPendingReassign(null)
   }
 
+  // Section 3, Dec 28: retiring a bus with real future bookings asks
+  // for a handling choice (migration 1323) -- no "swap to another bus"
+  // picker built yet in this pass (that's a bigger, separate UI; the
+  // backend primitive, swap_route_vehicle, is ready for it), so this
+  // screen offers the other real option a bus owner can act on alone
+  // right now: cancel and refund those seats, with its own separate
+  // confirmation before actually doing that.
+  const confirmRetire = async () => {
+    if (!pendingRetire) return
+    setRetiring(true)
+    const { error } = await supabase.rpc('retire_vehicle', { p_vehicle_id: pendingRetire.id, p_reason: t('mv.retiredByOwnerReason') })
+    setRetiring(false)
+    if (error && /upcoming booked seat/i.test(error.message)) {
+      setRetireRefundPrompt(pendingRetire)
+      return
+    }
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.vehicleRetiredToast'))
+    setPendingRetire(null)
+    load()
+  }
+
+  const confirmRetireWithRefund = async () => {
+    if (!retireRefundPrompt) return
+    setRetiring(true)
+    const { error } = await supabase.rpc('retire_vehicle', {
+      p_vehicle_id: retireRefundPrompt.id, p_reason: t('mv.retiredByOwnerReason'), p_handling: 'refund',
+    })
+    setRetiring(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.vehicleRetiredToast'))
+    setRetireRefundPrompt(null)
+    setPendingRetire(null)
+    load()
+  }
+
+  const returnToService = async (v: FleetVehicle) => {
+    setRetiring(true)
+    const { error } = await supabase.rpc('unretire_vehicle', { p_vehicle_id: v.id })
+    setRetiring(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.vehicleReturnedToServiceToast'))
+    load()
+  }
+
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
   if (staffRole === 'terminal_staff') return <FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.terminalStaffNoVehiclesAccessHint')} backLabel={t('mv.backToBoardBtn')} />
@@ -254,7 +322,7 @@ export default function FleetVehiclesPage() {
 
       <div className="grid grid-cols-2 gap-2.5">
         <FleetStat label={t('mv.statTotalVehiclesLabel')} value={vehicles.length} icon={<Bus size={12} />} />
-        <FleetStat label={t('mv.statAvailableForScheduleLabel')} value={vehicles.filter((v) => availabilityFor(v.id, schedule, openMaintenance) === 'available').length} />
+        <FleetStat label={t('mv.statAvailableForScheduleLabel')} value={vehicles.filter((v) => availabilityFor(v.id, schedule, openMaintenance, retiredIds) === 'available').length} />
         <FleetStat label={t('mv.statInMaintenanceLabel')} value={vehicles.filter((v) => openMaintenance.has(v.id)).length} valueClassName="text-[#b45309]" />
         <FleetStat label={t('mv.statDocsExpiringLabel')} value={vehicles.filter((v) => ['expiring_soon', 'expired'].includes(docStateFor(v.id, docs))).length} valueClassName="text-[#b91c1c]" />
       </div>
@@ -303,7 +371,7 @@ export default function FleetVehiclesPage() {
               </div>
               <div className="flex items-center gap-1.5 mt-2">
                 <FleetStatusPill tone={DOC_TONE[docStateFor(v.id, docs)]}>{t(DOC_LABEL_KEY[docStateFor(v.id, docs)])}</FleetStatusPill>
-                <FleetStatusPill tone={AVAIL_TONE[availabilityFor(v.id, schedule, openMaintenance)]}>{t(AVAIL_LABEL_KEY[availabilityFor(v.id, schedule, openMaintenance)])}</FleetStatusPill>
+                <FleetStatusPill tone={AVAIL_TONE[availabilityFor(v.id, schedule, openMaintenance, retiredIds)]}>{t(AVAIL_LABEL_KEY[availabilityFor(v.id, schedule, openMaintenance, retiredIds)])}</FleetStatusPill>
                 <Link href={`/portal/fleet/bus/${v.id}`} className="ms-auto font-sans text-[11px] font-bold text-dp-secondary">{t('mv.viewBusPageLink')}</Link>
               </div>
               {drivers.length > 0 && (
@@ -342,6 +410,17 @@ export default function FleetVehiclesPage() {
                   <Milestone size={13} /> {t('mv.manageRoutesBtn')}
                 </Link>
               </div>
+              {canAdminister && (
+                retiredIds.has(v.id) ? (
+                  <button onClick={() => returnToService(v)} disabled={retiring} className="mt-1.5 w-full py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer disabled:opacity-50">
+                    {t('mv.returnToServiceBtn')}
+                  </button>
+                ) : (
+                  <button onClick={() => setPendingRetire(v)} disabled={retiring} className="mt-1.5 w-full py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">
+                    {t('mv.retireVehicleBtn')}
+                  </button>
+                )
+              )}
             </div>
           ))}
         </div>
@@ -433,6 +512,10 @@ export default function FleetVehiclesPage() {
           </FleetFormGrid>
         </MobilityBottomSheet>
       )}
+      <ConfirmDialog open={!!pendingRetire} title={pendingRetire?.vehicle_number ?? t('action.confirm')} message={t('mv.confirmRetireHint')}
+        confirmLabel={t('mv.retireVehicleBtn')} onConfirm={confirmRetire} onCancel={() => setPendingRetire(null)} />
+      <ConfirmDialog open={!!retireRefundPrompt} title={retireRefundPrompt?.vehicle_number ?? t('action.confirm')} message={t('mv.retireRefundInsteadHint')}
+        confirmLabel={t('mv.retireRefundInsteadBtn')} onConfirm={confirmRetireWithRefund} onCancel={() => setRetireRefundPrompt(null)} />
     </div>
   )
 }
