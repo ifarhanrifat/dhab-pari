@@ -20,8 +20,9 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityHeader } from '@/components/mobility/MobilityHeader'
 import { FleetNoAccess } from '@/components/portal/FleetPanel'
+import { FleetBottomNav, type FleetRole } from '@/components/portal/FleetBottomNav'
 
-function Chrome({ children }: { children: React.ReactNode }) {
+function Chrome({ children, fleetRole }: { children: React.ReactNode; fleetRole: FleetRole }) {
   const { isUrdu } = useLocale()
   const pathname = usePathname()
   // Recheck, 2026-12-23, item 1 / item 14, 2026-12-24: scoped to just
@@ -46,19 +47,18 @@ function Chrome({ children }: { children: React.ReactNode }) {
     <div className="min-h-[calc(100vh-1px)] md:min-h-0 bg-[#e5e2d0] md:bg-transparent sm:py-5 md:py-0 -m-4 sm:-m-6 md:m-0">
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="sm:max-w-[460px] md:max-w-none bg-[#F9F9F6] md:bg-transparent min-h-[calc(100vh-1px)] sm:min-h-[calc(100vh-40px)] md:min-h-0 sm:shadow-[0_25px_50px_-12px_rgba(0,0,0,.35)] md:shadow-none">
         <MobilityHeader hideAtLg={hideHeaderAtLg} />
-        {/* 2026-11-17: real complaint, confirmed against the SAFAR
-            mockup directly — it has no bottom tab bar at all, just the
-            one sidebar nav. FleetBottomNav's 5 tabs (Dashboard/
-            Bookings/Expenses/Cash/Reports) were already fully
-            duplicated inside PortalSidebar's fleetChildren list (which
-            also has the other 10 fleet destinations the tab bar never
-            had room for) — reachable from this same header's hamburger
-            button (MobilityHeader's openMobileNav). Removing the
-            second, narrower nav instead of maintaining two competing
-            ones; pb reduced since content no longer needs to clear a
-            bottom nav bar. */}
-        <div className="p-3.5 pb-8 md:p-0 md:pt-5">{children}</div>
+        {/* Dec 28 design order, Part 3: FleetBottomNav is back, but not
+            as the same duplicate that got it removed 2026-11-17 (its 5
+            tabs were a full copy of the hamburger drawer's own 5-of-15
+            destinations). This one carries only each role's handful of
+            spec'd destinations, with a "More" tab (owner/manager) that
+            opens that same drawer for everything else instead of
+            re-listing it — one source of truth, not two. pb restored
+            on phone to clear it; unaffected at md+, where it doesn't
+            render at all (sidebar already covers every destination). */}
+        <div className="p-3.5 pb-24 md:p-0 md:pt-5 md:pb-0">{children}</div>
       </div>
+      <FleetBottomNav role={fleetRole} />
     </div>
   )
 }
@@ -70,11 +70,17 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   const supabase = createClient()
   const [checked, setChecked] = useState(false)
   const [isManager, setIsManager] = useState(false)
+  const [fleetRole, setFleetRole] = useState<FleetRole>(null)
 
   useEffect(() => {
     if (!user) return
     supabase.rpc('my_managed_fleet').then(({ data }) => {
-      setIsManager(!!(data as { fleet_id: string } | null)?.fleet_id)
+      const managed = data as { fleet_id?: string; is_owner?: boolean; role?: string } | null
+      setIsManager(!!managed?.fleet_id)
+      // Same precedence PortalSidebar's own fleetRole already uses: an
+      // owner who ALSO has a fleet_staff row (e.g. also tagged
+      // fleet_manager) is still "owner" first.
+      setFleetRole(managed?.is_owner ? 'owner' : (managed?.role as FleetRole) ?? null)
       setChecked(true)
     })
   }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,8 +106,8 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   // land somewhere else with nothing said about why. Same standard
   // no-access layout every role-gated fleet page already uses.
   if (!isManager && !isFleetHome) {
-    return <Chrome><FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.notFleetMemberHint')} backHref="/portal" backLabel={t('x.backToPortal')} /></Chrome>
+    return <Chrome fleetRole={null}><FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.notFleetMemberHint')} backHref="/portal" backLabel={t('x.backToPortal')} /></Chrome>
   }
 
-  return <Chrome>{children}</Chrome>
+  return <Chrome fleetRole={fleetRole}>{children}</Chrome>
 }
