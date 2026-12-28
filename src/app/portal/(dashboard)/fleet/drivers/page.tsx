@@ -82,8 +82,19 @@ export default function FleetDriversPage() {
       <FleetPanel>
         <FleetPanelHead icon={<IdCard size={14} />} title={t('mv.driverRosterHeading')} description={t('mv.panelDesc.drivers')}
           action={<>
-            <FleetStatusPill tone="blue">{roster.filter((r) => r.status === 'on_trip').length} {t('mv.onTripLabel')}</FleetStatusPill>
-            <FleetStatusPill tone="green">{roster.filter((r) => r.status === 'free').length} {t('mv.freeLabel')}</FleetStatusPill>
+            {/* H10, overnight order Dec 28 (item 11): fleet_driver_roster
+                returns one row per VEHICLE (so a vehicle with nobody
+                assigned still gets a row, counted here as if it were a
+                driver) -- this page's own total disagreed with staff/
+                page.tsx's real fleet_staff-based "Drivers" count by
+                exactly however many vehicles have nobody assigned.
+                Pills below now count actual assigned drivers only, with
+                unassigned vehicles broken out as their own figure. */}
+            <FleetStatusPill tone="blue">{roster.filter((r) => r.status === 'on_trip' && r.fleet_staff_id).length} {t('mv.onTripLabel')}</FleetStatusPill>
+            <FleetStatusPill tone="green">{roster.filter((r) => r.status === 'free' && r.fleet_staff_id).length} {t('mv.freeLabel')}</FleetStatusPill>
+            {roster.some((r) => !r.fleet_staff_id) && (
+              <FleetStatusPill tone="amber">{roster.filter((r) => !r.fleet_staff_id).length} {t('mv.unassignedVehicleLabel')}</FleetStatusPill>
+            )}
           </>} />
         {roster.length === 0 ? (
           <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noVehiclesYetHint')}</p>

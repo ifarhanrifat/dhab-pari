@@ -85,7 +85,13 @@ export default function FleetStaffPage() {
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [counters, setCounters] = useState<Counter[]>([])
   const [phone, setPhone] = useState('')
-  const [inviteRole, setInviteRole] = useState<string>('fleet_manager')
+  // H10, overnight order Dec 28 (item 9): defaulted to 'fleet_manager'
+  // -- an owner who didn't notice the dropdown could invite someone at
+  // a significant permission level without ever consciously choosing
+  // it. No default now; the select and the submit guard below both
+  // force an explicit pick, same pattern the counter select already
+  // uses for terminal_staff.
+  const [inviteRole, setInviteRole] = useState<string>('')
   const [inviteCounterId, setInviteCounterId] = useState('')
   const [adding, setAdding] = useState(false)
   const [invites, setInvites] = useState<StaffInvite[]>([])
@@ -177,6 +183,7 @@ export default function FleetStaffPage() {
   // not a one-click add).
   const inviteStaff = async () => {
     if (!fleetId || !phone.trim()) { toast.error(t('mv.enterStaffPhoneError')); return }
+    if (!inviteRole) { toast.error(t('mv.selectRoleRequiredOption')); return }
     if (inviteRole === 'terminal_staff' && !inviteCounterId) { toast.error(t('mv.terminalStaffNeedsCounterHint')); return }
     setAdding(true)
     const { data, error } = await supabase.rpc('invite_fleet_staff', {
@@ -193,6 +200,7 @@ export default function FleetStaffPage() {
       toast.success(t('mv.staffInviteSentToast'))
     }
     setPhone('')
+    setInviteRole('')
     setInviteCounterId('')
     load()
   }
@@ -464,7 +472,9 @@ export default function FleetStaffPage() {
                     drivers -- the placeholder said "driver" regardless. */}
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('mv.staffPhonePlaceholder')}
                   className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-lg font-sans text-[13px] ${!inviteRole ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
+                  <option value="">{t('mv.selectRoleRequiredOption')}</option>
                   {INVITE_ROLES.map((r) => <option key={r} value={r}>{t(`mv.role.${r}`)}</option>)}
                 </select>
                 {inviteRole === 'terminal_staff' && (
