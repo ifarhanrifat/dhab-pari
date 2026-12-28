@@ -258,7 +258,15 @@ export default function FleetDeparturesBoardPage() {
 
           {/* Desktop table -- same rows, same data, laid out across
               columns instead of three mostly-empty stacked cards. */}
-          <FleetPanel className="hidden md:block overflow-x-auto">
+          {/* Part E continuation, Dec 28: FleetPanel's own base class
+              hardcodes overflow-hidden (for its rounded corners) --
+              appending overflow-x-auto here fought that instead of
+              overriding it, so the last column (the sell/board button)
+              was clipped at the card edge instead of scrolling into
+              view. A dedicated inner scroll wrapper doesn't fight
+              FleetPanel's own clip at all. */}
+          <FleetPanel className="hidden md:block">
+            <div className="overflow-x-auto">
             <table className="w-full text-start">
               <thead>
                 <tr className="border-b border-[#f1f5f9]">
@@ -308,6 +316,7 @@ export default function FleetDeparturesBoardPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </FleetPanel>
         </>
       )}
