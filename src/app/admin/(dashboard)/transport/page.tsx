@@ -55,7 +55,7 @@ import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/trans
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
 
 interface FleetRow { id: string; name: string }
-interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null }
+interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null; is_active: boolean }
 interface RouteRow { id: string; vehicle_id: string; is_active: boolean }
 interface BookingRow { id: string; route_id: string; total_amount_pkr: number }
 interface StaleRoute { route_id: string; vehicle_id: string; origin: string; destination: string; departure_time: string; date: string; owner_name: string }
@@ -246,6 +246,15 @@ export default function AdminTransportOverviewPage() {
 
   const fleetRows: FleetTableRow[] = fleets.map((f) => {
     const fleetVehicleIds = new Set(vehicles.filter((v) => v.fleet_id === f.id).map((v) => v.id))
+    // 2.7, retest Dec 28: this card counted every vehicle ever assigned
+    // to the fleet (blocked/retired included), while the owner's own
+    // dashboard (fleet_pl_report, fleet_dashboard_summary) only ever
+    // sums is_active vehicles -- same fleet, two different "vehicle
+    // count" definitions. Match the owner's convention here too; the
+    // other per-fleet figures below (bookings/issues) still use the
+    // full fleetVehicleIds set on purpose, since a now-inactive
+    // vehicle's past booking or still-open doc alert is real history.
+    const activeVehicleCount = vehicles.filter((v) => v.fleet_id === f.id && v.is_active).length
     const activeRouteCount = routes.filter((r) => r.is_active && fleetVehicleIds.has(r.vehicle_id)).length
     const fleetBookings = bookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
     const fleetManualBookings = manualBookings.filter((b) => fleetVehicleIds.has(routeIdToVehicleId.get(b.route_id) ?? ''))
@@ -253,7 +262,7 @@ export default function AdminTransportOverviewPage() {
     const cashToday = fleetCash[f.id] ?? 0
     const openIssues = docAlerts.filter((d) => fleetVehicleIds.has(d.vehicle_id)).length
       + staleRoutes.filter((s) => fleetVehicleIds.has(s.vehicle_id)).length
-    return { id: f.id, name: f.name, vehicleCount: fleetVehicleIds.size, activeRouteCount, bookingsToday, cashToday, openIssues }
+    return { id: f.id, name: f.name, vehicleCount: activeVehicleCount, activeRouteCount, bookingsToday, cashToday, openIssues }
   })
 
   const fleetColumns: ResponsiveTableColumn<FleetTableRow>[] = [
