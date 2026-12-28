@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bus, Search, Users, ArrowRightLeft, Loader2, CircleAlert } from 'lucide-react'
+import { Bus, Search, Users, ArrowRightLeft, Loader2, CircleAlert, Clock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -22,10 +22,30 @@ import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { formatUrduTime12 } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { useFormValidationFocus } from '@/lib/useFormValidationFocus'
+import { DateChips } from '@/components/ui/DateChips'
+import { Chip, ChipRow } from '@/components/ui/Chip'
 
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   fare_per_seat_pkr: number | null; departure_time: string | null; service_class: string | null
+  route_duration_min: number | null
+  company_name?: string | null; company_name_ur?: string | null
+}
+// B7, Dec 29 fix order: cards showed no duration/arrival -- same
+// cross-midnight day-overflow bug as buses/page.tsx's own arrivalLabel
+// (B5), tracked explicitly here instead of silently modulo-ing it away.
+function arrivalAndDuration(departureTime: string | null, durationMin: number | null, isUrdu: boolean): { arrival: string; duration: string } | null {
+  if (!departureTime || durationMin == null) return null
+  const [h, m] = departureTime.split(':').map(Number)
+  const totalMinutesFromMidnight = h * 60 + m + Math.round(durationMin)
+  const dayOffset = Math.floor(totalMinutesFromMidnight / (24 * 60))
+  const total = totalMinutesFromMidnight % (24 * 60)
+  const arrivalTime = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`
+  const arrival = (fmtTime(arrivalTime, isUrdu) ?? '—') + (dayOffset > 0 ? ` (+${dayOffset}d)` : '')
+  const dh = Math.floor(durationMin / 60)
+  const dm = Math.round(durationMin % 60)
+  const duration = dh > 0 ? `${dh}h ${dm}m` : `${dm}m`
+  return { arrival, duration }
 }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -63,9 +83,22 @@ export default function PublicTransportSearchPage() {
 
   useEffect(() => {
     supabase.from('vehicle_routes')
-      .select('id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, service_class')
+      .select('id, origin, origin_ur, destination, destination_ur, fare_per_seat_pkr:route_headline_fare_per_seat, departure_time, service_class, route_duration_min')
       .eq('is_active', true).order('departure_time')
-      .then(({ data }) => { setRoutes((data ?? []) as RouteRow[]); setLoading(false) })
+      .then(async ({ data }) => {
+        const rows = (data ?? []) as RouteRow[]
+        // B7, Dec 29 fix order: vehicles/fleets have no anon SELECT RLS
+        // policy at all, so a direct embed from here would silently come
+        // back empty -- public_route_companies (1344, not yet applied)
+        // is a curated, non-financial RPC for exactly this.
+        if (rows.length) {
+          const { data: companies } = await supabase.rpc('public_route_companies', { p_route_ids: rows.map((r) => r.id) })
+          const byId = new Map(((companies ?? []) as { route_id: string; company_name: string | null; company_name_ur: string | null }[]).map((c) => [c.route_id, c]))
+          for (const r of rows) { const c = byId.get(r.id); r.company_name = c?.company_name ?? null; r.company_name_ur = c?.company_name_ur ?? null }
+        }
+        setRoutes(rows)
+        setLoading(false)
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -80,15 +113,28 @@ export default function PublicTransportSearchPage() {
 
   const isDeparted = (r: RouteRow) => date === today() && !!r.departure_time && r.departure_time <= pktNowTimeHHMM()
 
-  const results = useMemo(() => {
+  // B7, Dec 29 fix order: "no operator filter" -- chips above the
+  // results, never grouped blocks per company; the list itself stays
+  // flat and sorted by departure_time (already true, the query above
+  // orders by it server-side).
+  const [operator, setOperator] = useState<string | null>(null)
+  const preOperatorResults = useMemo(() => {
     if (!searched) return []
     return routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && !isDeparted(r))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routes, searched, fromCity, toCity, date])
+  const operatorOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const r of preOperatorResults) { if (r.company_name) seen.set(r.company_name, nm(r.company_name, r.company_name_ur ?? null)) }
+    return Array.from(seen.entries()).map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preOperatorResults, isUrdu])
+  const results = useMemo(() => preOperatorResults.filter((r) => !operator || r.company_name === operator), [preOperatorResults, operator])
 
   const search = async () => {
     if (date < today()) setDate(today())
     setSearched(true)
+    setOperator(null)
     setSeatsLoading(true)
     const entries = await Promise.all(
       routes
@@ -142,7 +188,14 @@ export default function PublicTransportSearchPage() {
             {cityOptions.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
         </div>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} min={today()} className="input-field ltr-num" />
+        {/* B7, Dec 29 fix order: "US date '12/29/2026', no آج/کل chips"
+            -- the raw native <input type="date"> rendered in whatever
+            format the browser/OS locale picked (MM/DD/YYYY here), with
+            no quick-pick chips at all. DateChips (src/components/ui/
+            DateChips.tsx) was already built for exactly this during the
+            Dec 28 design pass but never actually wired into a real
+            screen anywhere -- only used in the dev/design preview page. */}
+        <DateChips value={date} onChange={setDate} />
         {flaggedMessage && (
           <span className="flex items-center gap-1 font-sans text-[12.5px]" style={{ color: '#B91C1C' }}>
             <CircleAlert size={13} strokeWidth={2} /> {flaggedMessage}
@@ -170,25 +223,44 @@ export default function PublicTransportSearchPage() {
 
       {searched && (
         <div className="mt-5 flex flex-col gap-2.5">
+          {/* B7, Dec 29 fix order: operator filter chips above the flat
+              results list -- not grouped into per-company blocks. Only
+              worth showing once there's more than one operator to pick
+              between. */}
+          {operatorOptions.length > 1 && (
+            <ChipRow className="mb-1">
+              <Chip selected={!operator} onClick={() => setOperator(null)}>{t('pt.allOperatorsChip')}</Chip>
+              {operatorOptions.map((o) => <Chip key={o.key} selected={operator === o.key} onClick={() => setOperator(o.key)}>{o.label}</Chip>)}
+            </ChipRow>
+          )}
           {results.length === 0 ? (
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant text-center py-8">{t('pt.noRoutesFoundHint')}</p>
           ) : (
-            results.map((r) => (
-              <div key={r.id} className="bg-white border border-dp-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
-                  <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
-                    {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
-                  </p>
-                  <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
-                    <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}
-                  </p>
+            results.map((r) => {
+              const ad = arrivalAndDuration(r.departure_time, r.route_duration_min, isUrdu)
+              return (
+                <div key={r.id} className="bg-white border border-dp-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    {r.company_name && <p className="font-sans text-[11px] font-bold text-dp-secondary truncate"><bdi>{nm(r.company_name, r.company_name_ur ?? null)}</bdi>{r.service_class ? ` · ${r.service_class}` : ''}</p>}
+                    <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
+                    <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
+                      {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
+                    </p>
+                    {ad && (
+                      <p className="font-sans text-[11px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5 ltr-num">
+                        <Clock size={10} /> {t('pt.arrivesLabel')} {ad.arrival} · {ad.duration}
+                      </p>
+                    )}
+                    <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
+                      <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}
+                    </p>
+                  </div>
+                  <button onClick={() => bookRoute(r.id)} className="shrink-0 px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">
+                    {t('pt.bookBtn')}
+                  </button>
                 </div>
-                <button onClick={() => bookRoute(r.id)} className="shrink-0 px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">
-                  {t('pt.bookBtn')}
-                </button>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       )}

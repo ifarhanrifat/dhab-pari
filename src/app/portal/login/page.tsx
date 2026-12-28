@@ -64,9 +64,16 @@ function PortalLoginInner() {
   // the pre-login /transport search page). Donor/civic visitors (no
   // `next`, or any other `next`) keep the exact title they've always
   // had.
-  const isFleetBound = safeNext.startsWith('/portal/fleet') || safeNext.startsWith('/portal/drive')
-    || safeNext.startsWith('/portal/my-vehicle') || safeNext.startsWith('/portal/marketplace')
-    || safeNext.startsWith('/transport')
+  // B7, Dec 29 fix order: the Dec 27 widening above correctly stopped
+  // riders from seeing the donor/civic title, but it pointed every
+  // mobility entry point at p.fleetPortalTitle ("Fleet Login") --
+  // right for actual fleet staff (/portal/fleet, /portal/drive,
+  // /portal/my-vehicle), confusing for a rider who just wants to book
+  // a seat and never touches fleet management. Split the rider-facing
+  // paths (/transport, /portal/marketplace) into their own title.
+  const isFleetStaffBound = safeNext.startsWith('/portal/fleet') || safeNext.startsWith('/portal/drive')
+    || safeNext.startsWith('/portal/my-vehicle')
+  const isRiderBound = safeNext.startsWith('/portal/marketplace') || safeNext.startsWith('/transport')
 
   useEffect(() => {
     if (lockedUntil === 0) return
@@ -171,7 +178,7 @@ function PortalLoginInner() {
             <span className="font-urdu font-bold text-[22px] text-[#033a22]">{(isUrdu ? site.nameUrdu : site.name).charAt(0)}</span>
           )}
         </div>
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isFleetBound ? 'p.fleetPortalTitle' : 'p.portalTitle')}</h1>
+        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isFleetStaffBound ? 'p.fleetPortalTitle' : isRiderBound ? 'p.riderPortalTitle' : 'p.portalTitle')}</h1>
         <p className="font-sans text-[15px] text-slate-500 mt-1">{committeeLabel}</p>
       </div>
 
