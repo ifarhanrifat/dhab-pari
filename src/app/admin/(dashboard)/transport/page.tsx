@@ -58,7 +58,7 @@ interface FleetRow { id: string; name: string }
 interface VehicleRow { id: string; fleet_id: string | null; vehicle_type: string; vehicle_number: string | null }
 interface RouteRow { id: string; vehicle_id: string; is_active: boolean }
 interface BookingRow { id: string; route_id: string; total_amount_pkr: number }
-interface StaleRoute { route_id: string; vehicle_id: string; origin: string; destination: string; departure_time: string; owner_name: string }
+interface StaleRoute { route_id: string; vehicle_id: string; origin: string; destination: string; departure_time: string; date: string; owner_name: string }
 interface DocAlert { vehicle_id: string; document_type: string; expiry_date: string; status: 'expired' | 'expiring_soon' | 'valid' }
 interface RouteRun { id: string; route_id: string; started_at: string; ended_at: string | null }
 interface FleetTableRow { id: string; name: string; vehicleCount: number; activeRouteCount: number; bookingsToday: number; cashToday: number; openIssues: number }
@@ -77,6 +77,13 @@ function fmtTimeEn(t: string | null) {
   const ampm = hour >= 12 ? 'PM' : 'AM'
   const h12 = hour % 12 === 0 ? 12 : hour % 12
   return `${h12}:${m} ${ampm}`
+}
+// H9, overnight order Dec 28: this alert only ever showed a bare
+// time ("scheduled 8:00 AM"), ambiguous once viewed later the same
+// day or from a stale fetch.
+function fmtDateEn(d: string | null) {
+  if (!d) return ''
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short' })
 }
 
 export default function AdminTransportOverviewPage() {
@@ -227,7 +234,7 @@ export default function AdminTransportOverviewPage() {
     ...staleRoutes.map((s) => ({
       id: `stale-${s.route_id}`,
       icon: ShieldAlert,
-      text: t('ato.staleRouteText').replace('{origin}', s.origin).replace('{destination}', s.destination).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)),
+      text: t('ato.staleRouteText').replace('{origin}', s.origin).replace('{destination}', s.destination).replace('{owner}', s.owner_name).replace('{time}', fmtTimeEn(s.departure_time)).replace('{date}', fmtDateEn(s.date)),
       // 2.5, Dec 24 review: a route that never ran has no run row, so
       // /admin/trip-history (a past-runs list, no filter support
       // anyway) was the wrong destination -- the per-vehicle panel can
