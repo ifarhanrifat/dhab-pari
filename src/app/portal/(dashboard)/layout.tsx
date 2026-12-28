@@ -132,7 +132,13 @@ export default function PortalDashboardLayout({ children }: { children: React.Re
         )}
         {/* Stays up on every page until enough people have joined. */}
         {!isMobility && <PoolAppealBanner />}
-        <main className="p-4 sm:p-6 md:p-10 max-w-[1400px] print:p-0 print:max-w-none">
+        {/* mx-auto: without it this box (capped at 1400px) sat flush
+            against its own left edge no matter the text direction,
+            dumping all the leftover width as one dead gap on the right
+            -- on a wide desktop window that gap sat visibly between the
+            page content and the sidebar. Centering it splits that slack
+            evenly instead of hoarding it on one side. */}
+        <main className="p-4 sm:p-6 md:p-10 max-w-[1400px] mx-auto print:p-0 print:max-w-none">
           <PortalMobileNavProvider onOpen={() => setMobileOpen(true)}>{children}</PortalMobileNavProvider>
         </main>
       </div>

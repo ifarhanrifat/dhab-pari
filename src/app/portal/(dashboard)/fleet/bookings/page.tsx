@@ -37,7 +37,7 @@ interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; v
 // vehicle running the SAME route_id back — there is no separate
 // reverse-direction route row to search for, which is the wrong
 // model the old Return flow was built on.
-interface Route { id: string; origin: string; destination: string; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null; luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean }
+interface Route { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null; luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean }
 // 2026-11-17: real gap confirmed by deep audit and the user directly —
 // "what if there will be 100+ buses and hundreds of routes, how would
 // we book the manual ride as per the demand and search of the rider?"
@@ -348,7 +348,7 @@ export default function FleetBookingsPage() {
             // buses/page.tsx's rider-facing list, so this form's
             // pre-fill matches what the rider app shows before staff
             // ever picks a stop pair.
-            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
+            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
             supabase.from('vehicles').select('id, total_seats, is_sleeper, vehicle_categories(vehicle_kind)').in('id', vehicleIds),
           ])
           const seatingById = new Map((vDetails ?? []).map((d: unknown) => {
@@ -394,7 +394,7 @@ export default function FleetBookingsPage() {
     if (!vid) { setRoutes([]); setRouteId(''); return }
     const [{ data: r }, { data: v }] = await Promise.all([
       // B2: same real-fare alias as the batched load above.
-      supabase.from('vehicle_routes').select('id, origin, destination, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
+      supabase.from('vehicle_routes').select('id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
       supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind), ladies_seat_numbers').eq('id', vid).single(),
     ])
     const loadedRoutes = (r ?? []) as Route[]
@@ -1058,7 +1058,7 @@ export default function FleetBookingsPage() {
       {/* Record a new booking */}
       <FleetPanel>
         {routeId ? (
-          <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? `${selectedRoute.origin} → ${selectedRoute.destination}` : undefined} />
+          <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} description={selectedRoute ? `${isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin} → ${isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination}` : undefined} />
         ) : (
           <button type="button" onClick={openTripPicker} className="w-full text-start cursor-pointer">
             <FleetPanelHead icon={<Plus size={14} />} title={t('mv.recordBookingBtn')} />
@@ -1075,7 +1075,7 @@ export default function FleetBookingsPage() {
         {routeId ? (
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 border border-[#166534] bg-[#F0FDF4] rounded-lg mb-2.5">
             <div className="min-w-0">
-              <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{selectedRoute?.origin} → {selectedRoute?.destination}</p>
+              <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate">{isUrdu && selectedRoute?.origin_ur ? selectedRoute.origin_ur : selectedRoute?.origin} → {isUrdu && selectedRoute?.destination_ur ? selectedRoute.destination_ur : selectedRoute?.destination}</p>
               <p className="font-sans text-[11px] text-[#64748b] truncate ltr-num">
                 {vehicles.find((v) => v.id === vehicleId)?.vehicle_number || vehicles.find((v) => v.id === vehicleId)?.vehicle_type}
                 {selectedRoute?.departure_time ? ` · ${formatUrduTime12(selectedRoute.departure_time)}` : ''}
@@ -1118,7 +1118,7 @@ export default function FleetBookingsPage() {
                     <button key={r.id} type="button" onClick={() => selectSearchResult(r)}
                       className="flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg cursor-pointer text-start">
                       <div className="min-w-0">
-                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{r.origin} → {r.destination}</p>
+                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}</p>
                         <p className="font-sans text-[10.5px] text-[#64748b] truncate ltr-num">
                           {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
                         </p>
@@ -1418,7 +1418,7 @@ export default function FleetBookingsPage() {
                 {isReturn && (
                   <div className="bg-[#f8f6ee] rounded-lg p-2.5 mb-2.5 flex flex-col gap-2">
                     <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748b]">{t('mv.returnJourneyHeading')}</p>
-                    <p className="font-sans text-[11px] font-bold text-[#166534]">{selectedRoute.destination} → {selectedRoute.origin}</p>
+                    <p className="font-sans text-[11px] font-bold text-[#166534]">{isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} → {isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin}</p>
                     <label className="block font-sans text-[11px] font-bold text-[#64748b] -mb-1">{t('mv.returnDateLabel')}</label>
                     <button type="button" onClick={() => setShowReturnDatePicker(true)}
                       className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] cursor-pointer bg-white">
@@ -1672,7 +1672,7 @@ export default function FleetBookingsPage() {
                       className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="">{t('mv.pickAnotherBusPlaceholder')}</option>
                       {allRoutes.filter((r) => r.id !== b.route_id).map((r) => (
-                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {r.origin} → {r.destination}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
+                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {isUrdu && r.origin_ur ? r.origin_ur : r.origin} → {isUrdu && r.destination_ur ? r.destination_ur : r.destination}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
                       ))}
                     </select>
                     <div className="flex gap-2">
