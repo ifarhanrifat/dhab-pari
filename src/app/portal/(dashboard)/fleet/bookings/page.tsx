@@ -350,11 +350,17 @@ export default function FleetBookingsPage() {
             // pre-fill matches what the rider app shows before staff
             // ever picks a stop pair.
             supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
-            supabase.from('vehicles').select('id, total_seats, is_sleeper, vehicle_categories(vehicle_kind)').in('id', vehicleIds),
+            // A2, Dec 29 fix order: a raw .from('vehicles') select used
+            // to sit here -- authenticated has no GRANT SELECT on
+            // vehicles at all (see migration 1336's header for the
+            // full trace), so this 403'd for every counter-staff
+            // account, seatingById stayed empty, and the seat picker
+            // never rendered for any route in this list.
+            supabase.rpc('vehicle_seating_profile', { p_vehicle_ids: vehicleIds }),
           ])
-          const seatingById = new Map((vDetails ?? []).map((d: unknown) => {
-            const row = d as { id: string; total_seats: number; is_sleeper: boolean; vehicle_categories: { vehicle_kind: string } | null }
-            return [row.id, { total_seats: row.total_seats, is_sleeper: row.is_sleeper, is_van_kind: row.vehicle_categories?.vehicle_kind === 'van' }]
+          const seatingById = new Map<string, { total_seats: number; is_sleeper: boolean; is_van_kind: boolean }>((vDetails ?? []).map((d: unknown) => {
+            const row = d as { id: string; total_seats: number; is_sleeper: boolean; is_van_kind: boolean }
+            return [row.id, { total_seats: row.total_seats, is_sleeper: row.is_sleeper, is_van_kind: row.is_van_kind }]
           }))
           const vehicleById = new Map(loadedVehicles.map((lv) => [lv.id, lv]))
           let merged = ((r ?? []) as (Route & { vehicle_id: string; service_code: string | null })[]).map((route): SearchableRoute | null => {
@@ -396,15 +402,17 @@ export default function FleetBookingsPage() {
     const [{ data: r }, { data: v }] = await Promise.all([
       // B2: same real-fare alias as the batched load above.
       supabase.from('vehicle_routes').select('id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').eq('vehicle_id', vid).eq('is_active', true),
-      supabase.from('vehicles').select('total_seats, is_sleeper, category_id, vehicle_categories(vehicle_kind), ladies_seat_numbers').eq('id', vid).single(),
+      // A2, Dec 29 fix order: same raw .from('vehicles') 403 as the
+      // batched preload above -- see migration 1337's header.
+      supabase.rpc('vehicle_seating_profile', { p_vehicle_ids: [vid] }),
     ])
     const loadedRoutes = (r ?? []) as Route[]
     setRoutes(loadedRoutes)
     const wanted = pendingRouteId || presetRouteId
     setRouteId(wanted && loadedRoutes.some((lr) => lr.id === wanted) ? wanted : '')
     setPendingRouteId(null)
-    const vv = v as { total_seats: number; is_sleeper: boolean; vehicle_categories: { vehicle_kind: string } | null; ladies_seat_numbers: number[] | null } | null
-    setSeating(vv ? { totalSeats: vv.total_seats, isVanKind: vv.vehicle_categories?.vehicle_kind === 'van', isSleeper: vv.is_sleeper, ladiesSeatNumbers: vv.ladies_seat_numbers } : null)
+    const vv = ((v as { total_seats: number; is_sleeper: boolean; is_van_kind: boolean; ladies_seat_numbers: number[] | null }[] | null) ?? [])[0] ?? null
+    setSeating(vv ? { totalSeats: vv.total_seats, isVanKind: vv.is_van_kind, isSleeper: vv.is_sleeper, ladiesSeatNumbers: vv.ladies_seat_numbers } : null)
   }
 
   useEffect(() => { if (vehicleId) loadRoutesFor(vehicleId) }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
