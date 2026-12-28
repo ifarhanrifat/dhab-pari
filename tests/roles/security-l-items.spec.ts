@@ -169,7 +169,8 @@ test('L17: a confirmed counter remittance shows who recorded it and who confirme
 const PK_ROUTE_PESHAWAR_KHI = '6ffbb14e-ff87-4087-b9ad-d97928c3a8a4'
 
 test('L2: a counter sale must match the route\'s real zone fare, not its bare per-seat default', async () => {
-  const { data: route } = await admin.from('vehicle_routes').select('days_of_week').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
+  const { data: route } = await admin.from('vehicle_routes')
+    .select('days_of_week, fare_per_km_min_pkr, fare_per_km_max_pkr').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
   const runDays = route!.days_of_week as number[]
   let travelDate = ''
   for (let i = 1; i < 15; i++) {
@@ -177,6 +178,22 @@ test('L2: a counter sale must match the route\'s real zone fare, not its bare pe
     if (runDays.includes(d.getUTCDay())) { travelDate = d.toISOString().slice(0, 10); break }
   }
   expect(travelDate).toBeTruthy()
+
+  // This route's fare_mode is 'stop_pair' with no route_stop_fares row
+  // for the full Peshawar-Karachi leg (confirmed live, and M4 in
+  // security-batch3b.spec.ts relies on that same absence to test its
+  // own distance fallback) -- so route_fare_quote's real "usual fare"
+  // here is the haversine-distance figure, not a configured zone fare.
+  // Same formula M4 uses.
+  const { data: stops } = await admin.from('route_stops').select('lat, lng, stop_order').eq('route_id', PK_ROUTE_PESHAWAR_KHI).order('stop_order')
+  const origin = stops![0]; const dest = stops![stops!.length - 1]
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const r = 6371
+  const dLat = toRad(dest.lat - origin.lat); const dLng = toRad(dest.lng - origin.lng)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(origin.lat)) * Math.cos(toRad(dest.lat)) * Math.sin(dLng / 2) ** 2
+  const km = r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  const midRate = ((route!.fare_per_km_min_pkr ?? 0) + (route!.fare_per_km_max_pkr ?? 0)) / 2
+  const realFare = Math.round(km * midRate)
 
   const fleetManager = await clientForPortalUsername('qastaffrawalpindi')
   const { error: wrongErr } = await fleetManager.rpc('record_manual_booking', {
@@ -188,7 +205,7 @@ test('L2: a counter sale must match the route\'s real zone fare, not its bare pe
 
   const { data: ok, error: okErr } = await fleetManager.rpc('record_manual_booking', {
     p_route_id: PK_ROUTE_PESHAWAR_KHI, p_travel_date: travelDate,
-    p_seats: 1, p_passenger_name: 'L2 Test', p_total_amount_pkr: 3800, p_seat_numbers: [1],
+    p_seats: 1, p_passenger_name: 'L2 Test', p_total_amount_pkr: realFare, p_seat_numbers: [1],
   })
   expect(okErr).toBeFalsy()
   await admin.from('manual_ride_bookings').delete().eq('id', (ok as { id: string }).id)
