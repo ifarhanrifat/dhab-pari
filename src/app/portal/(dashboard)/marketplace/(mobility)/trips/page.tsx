@@ -48,7 +48,7 @@ import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/Ride
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 
 type Kind = 'trip' | 'hourly' | 'equipment' | 'ride' | 'shadi' | 'cityPurchase' | 'rental' | 'parcel' | 'dispatch' | 'shop' | 'rideDispatch' | 'monthly'
-interface BookingRow { id: string; rawId: string; kind: Kind; title: string; subtitle: string; amount: number | null; status: 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed'; date: string; href: string | null; note?: string; routeId?: string | null; proofUrl?: string | null; ticket?: RideTicketInfo; isLiveRoute?: boolean }
+interface BookingRow { id: string; rawId: string; kind: Kind; title: string; subtitle: string; amount: number | null; status: 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'reserved_unpaid'; date: string; href: string | null; note?: string; routeId?: string | null; proofUrl?: string | null; ticket?: RideTicketInfo; isLiveRoute?: boolean }
 // Real ask: hourly/equipment/ride rows used to send the rider to a
 // generic, unscoped browse page instead of their own booking — these 3
 // now pop up that one booking's own status/actions instead (see
@@ -61,6 +61,9 @@ function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFr
 const STATUS_STYLE: Record<BookingRow['status'], { bg: string; fg: string }> = {
   pending: { bg: '#fef3c7', fg: '#92400e' }, confirmed: { bg: '#dcfce7', fg: '#166534' },
   declined: { bg: '#fee2e2', fg: '#b91c1c' }, cancelled: { bg: '#f1f5f9', fg: '#64748b' }, completed: { bg: '#e0f2fe', fg: '#0369a1' },
+  // A5, Dec 29 fix order: same warning tint StatusPill/STATUS_MAP
+  // (src/lib/status.ts) already uses for reserved_unpaid elsewhere.
+  reserved_unpaid: { bg: '#fef3c7', fg: '#92400e' },
 }
 // Per-kind icon + tint for each row's leading badge, matching the reference
 // design's tinted-icon-circle pattern on its own bookings list — reuses the
@@ -77,7 +80,7 @@ const KIND_TINT: Record<Kind, string> = {
 // reference's 4 (requested/accepted/ontheway/completed) — every kind here only
 // ever actually passes through 3, so the progress dots stay honest to that
 // instead of padding in a 4th step nothing ever reaches.
-const STEP: Record<BookingRow['status'], number> = { pending: 0, confirmed: 1, completed: 2, declined: 0, cancelled: 0 }
+const STEP: Record<BookingRow['status'], number> = { pending: 0, confirmed: 1, completed: 2, declined: 0, cancelled: 0, reserved_unpaid: 0 }
 // dispatch_calls/parcel_deliveries add a few statuses the original 4-kind
 // mapping never had to handle: 'no_answer' (nobody picked up — a dead end,
 // same bucket as declined), 'approved'/'picked_up'/'delivered' (driver
@@ -199,7 +202,13 @@ export default function TripsPage() {
       // seat_accepted_at (not raw status) to tell those apart correctly;
       // this list never did, so it showed "Confirmed" for a seat that's
       // genuinely still pending.
-      const rideStatus = b.dropped_off_at ? 'completed' : (b.status === 'announced' && !b.seat_accepted_at) ? 'pending' : mapStatus(b.status)
+      // A5, Dec 29 fix order: mapStatus has no reserved_unpaid case
+      // (falls through to its generic 'pending' default, "Waiting for
+      // driver") -- the pill already reads this status correctly via
+      // STATUS_MAP/src/lib/status.ts as "Payment due"/"ادائیگی باقی".
+      // Same word now applies here instead of a second, different one
+      // for the same booking.
+      const rideStatus = b.dropped_off_at ? 'completed' : b.status === 'reserved_unpaid' ? 'reserved_unpaid' : (b.status === 'announced' && !b.seat_accepted_at) ? 'pending' : mapStatus(b.status)
       // F5, Dec 27 fix order: refund_pct/refund_amount_pkr were already
       // computed and stored by cancel_ride_booking on every cancellation,
       // but never shown anywhere in the rider's own bookings list --
