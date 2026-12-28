@@ -124,3 +124,27 @@ test('retest 1.3: a return-only scheduled day no longer fails start_route_run on
   expect(error?.message).not.toMatch(/not scheduled to run today/i)
   expect(error?.message).toMatch(/finish today.?s departure run/i)
 })
+
+// Retest 2.1, Dec 28: fleet_dashboard_summary (overview) and
+// fleet_pl_report (reports) started out with the same profit formula
+// (earnings - vehicle_expenses) but M7 (1233) fixed only
+// fleet_pl_report to also subtract marketplace/staff commission and
+// salary -- overview kept the old, overstated number ever since.
+// qafleetowner2026 owns exactly one fleet with exactly one vehicle
+// and no other vehicle/staff relationship (confirmed live), so the
+// two totals are directly comparable -- any other QA owner with more
+// than one fleet or an outside vehicle would make this assertion
+// meaningless, not stricter.
+const QA_SINGLE_FLEET_ID = '0ad2186e-6cd6-4369-81f2-74bda2d30558'
+
+test('retest 2.1: fleet overview profit matches fleet reports profit for the same owner', async () => {
+  const owner = await clientForPortalUsername('qafleetowner2026')
+  const { data: overview, error: overviewErr } = await owner.rpc('fleet_dashboard_summary')
+  const { data: report, error: reportErr } = await owner.rpc('fleet_pl_report', { p_fleet_id: QA_SINGLE_FLEET_ID })
+  expect(overviewErr).toBeFalsy()
+  expect(reportErr).toBeFalsy()
+  expect((overview as { fleet_month_profit_pkr: number }).fleet_month_profit_pkr)
+    .toBe((report as { fleet_month_profit_pkr: number }).fleet_month_profit_pkr)
+  expect((overview as { fleet_today_profit_pkr: number }).fleet_today_profit_pkr)
+    .toBe((report as { fleet_today_profit_pkr: number }).fleet_today_profit_pkr)
+})
