@@ -20,7 +20,7 @@ import { SeatPicker } from '@/components/mobility/SeatPicker'
 
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; color: string | null; model: string | null; has_ac: boolean; model_year: number | null
-  offers_hourly: boolean; offers_shadi: boolean; offers_rental: boolean; is_sleeper: boolean
+  offers_hourly: boolean; offers_shadi: boolean; offers_rental: boolean; is_sleeper: boolean; seat_layout: string | null
   hourly_rate_pkr: number | null; hourly_included_km: number | null; hourly_overage_per_km_pkr: number | null
   shadi_full_day_rate_pkr: number | null; shadi_vehicle_class: string | null
   rental_tier: string | null
@@ -47,7 +47,7 @@ function fmt(n: number) {
 }
 
 interface DocStatus { document_type: string; expiry_date: string; file_url: string | null; days_remaining: number; status: 'valid' | 'expiring_soon' | 'expired' }
-const DOC_TYPES = ['route_permit', 'fitness_certificate', 'insurance', 'driver_licence'] as const
+const DOC_TYPES = ['route_permit', 'fitness_certificate', 'insurance', 'driver_licence', 'tracker_certificate'] as const
 
 export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleId: string; showHeading?: boolean }) {
   const { t, isUrdu } = useLocale()
@@ -67,6 +67,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
   const [offersShadi, setOffersShadi] = useState(false)
   const [offersRental, setOffersRental] = useState(false)
   const [isSleeper, setIsSleeper] = useState(false)
+  const [seatLayout, setSeatLayout] = useState('')
   const [shadiVehicleClass, setShadiVehicleClass] = useState<string>('')
   const [shadiClasses, setShadiClasses] = useState<ShadiClass[]>([])
   const [rentalTier, setRentalTier] = useState<string>('')
@@ -85,13 +86,14 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
   useEffect(() => {
     if (!vehicleId) return
     setLoading(true)
-    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind), ladies_seat_numbers, fleet_id')
+    supabase.from('vehicles').select('id, owner_name, vehicle_type, color, model, model_year, has_ac, offers_hourly, offers_shadi, offers_rental, is_sleeper, seat_layout, hourly_rate_pkr, hourly_included_km, hourly_overage_per_km_pkr, shadi_full_day_rate_pkr, shadi_vehicle_class, rental_tier, total_seats, vehicle_categories(vehicle_kind), ladies_seat_numbers, fleet_id')
       .eq('id', vehicleId).maybeSingle().then(async ({ data }) => {
         setVehicle(data as unknown as Vehicle)
         if (data) {
           setColor(data.color ?? ''); setModel(data.model ?? ''); setModelYear(data.model_year ?? null); setHasAc(data.has_ac)
           setOffersHourly(data.offers_hourly); setOffersShadi(data.offers_shadi); setOffersRental(data.offers_rental)
           setIsSleeper(data.is_sleeper ?? false)
+          setSeatLayout((data as unknown as Vehicle).seat_layout ?? '')
           setShadiVehicleClass(data.shadi_vehicle_class ?? '')
           setRentalTier(data.rental_tier ?? '')
           setLadiesSeats((data as unknown as Vehicle).ladies_seat_numbers ?? [])
@@ -140,11 +142,12 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
     const { error } = await supabase.rpc('set_vehicle_catalog_prefs', {
       p_vehicle_id: vehicle.id, p_color: color, p_model: model, p_has_ac: hasAc, p_offers_hourly: offersHourly, p_offers_shadi: offersShadi, p_offers_rental: offersRental,
       p_shadi_vehicle_class: shadiVehicleClass || null, p_rental_tier: rentalTier || null, p_model_year: modelYear, p_is_sleeper: isSleeper,
+      p_seat_layout: seatLayout || null,
     })
     setSaving(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('g.saveChanges'))
-    setVehicle((v) => v ? { ...v, color: color.trim() || null, model: model.trim() || null, model_year: modelYear, has_ac: hasAc, offers_hourly: offersHourly, offers_shadi: offersShadi, offers_rental: offersRental, is_sleeper: isSleeper, shadi_vehicle_class: shadiVehicleClass || v.shadi_vehicle_class, rental_tier: rentalTier || v.rental_tier } : v)
+    setVehicle((v) => v ? { ...v, color: color.trim() || null, model: model.trim() || null, model_year: modelYear, has_ac: hasAc, offers_hourly: offersHourly, offers_shadi: offersShadi, offers_rental: offersRental, is_sleeper: isSleeper, seat_layout: seatLayout || v.seat_layout, shadi_vehicle_class: shadiVehicleClass || v.shadi_vehicle_class, rental_tier: rentalTier || v.rental_tier } : v)
   }
 
   // B6, Dec 27 deep retest: owner-configurable ladies-only seats (1298/1299)
@@ -323,6 +326,18 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
             <span className="font-sans text-[13.5px] text-[#1e293b]">{t('mv.isSleeperLabel')}</span>
           </label>
           <p className="font-sans text-[11px] text-[#64748b] mt-1.5">{t('mv.isSleeperHint')}</p>
+        </div>
+      )}
+
+      {vehicle?.vehicle_categories?.vehicle_kind === 'van' && (vehicle.total_seats ?? 0) >= 10 && (
+        <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
+          <label className="block font-sans text-[12px] font-semibold text-[#64748b] mb-1">{t('mv.seatLayoutLabel')}</label>
+          <select value={seatLayout} onChange={(e) => setSeatLayout(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+            <option value="">—</option>
+            <option value="2+2">{t('mv.seatLayout2plus2')}</option>
+            <option value="2+1">{t('mv.seatLayout2plus1')}</option>
+            <option value="sleeper">{t('mv.seatLayoutSleeper')}</option>
+          </select>
         </div>
       )}
 

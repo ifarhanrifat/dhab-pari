@@ -66,7 +66,7 @@ const DOC_LABEL_KEY: Record<DocState, string> = {
   expired: 'mv.docStatusExpired', expiring_soon: 'mv.docStatusExpiringSoon', valid: 'mv.docStatusValid', not_set: 'mv.docStatusNotSet',
 }
 
-const emptyBusForm = { category_id: '', model: '', color: '', vehicle_number: '', total_seats: '', has_ac: false, model_year: '', primary_driver_fleet_staff_id: '' }
+const emptyBusForm = { category_id: '', model: '', color: '', vehicle_number: '', total_seats: '', has_ac: false, model_year: '', primary_driver_fleet_staff_id: '', seat_layout: '' }
 
 // 2026-11-17: real complaint — "how to know which driver is where
 // from this window during selecting driver?" A bare name + a route
@@ -146,17 +146,26 @@ export default function FleetVehiclesPage() {
   // 888: "Add a bus" used to link to the driver-invite page — confirmed
   // live, that only lets someone ELSE self-register their own vehicle.
   // This creates the vehicle directly, right now, owner-authored.
+  const selectedBusCategoryName = categories.find((c) => c.id === busForm.category_id)?.name
+  const busCategoryNeedsSeatLayout = selectedBusCategoryName === 'Bus' || selectedBusCategoryName === 'Coaster'
+
   const createBus = async () => {
     if (!busForm.category_id || !busForm.total_seats) { toast.error(t('mv.busCategorySeatsRequiredError')); return }
     // D, Dec 27 fix order: registration number was optional here even
     // though the table already enforces it's unique (mig 1131) -- a
     // bus with no plate on file couldn't be told apart from another.
     if (!busForm.vehicle_number.trim()) { toast.error(t('mv.busVehicleNumberRequiredError')); return }
+    // D continuation, Dec 28: a bus/coaster's seating can't be told
+    // apart from total_seats alone (2+1 business class vs a sleeper
+    // coach of the same count) -- required at creation, same as the
+    // backend's own check in create_fleet_vehicle_direct (1310).
+    if (busCategoryNeedsSeatLayout && !busForm.seat_layout) { toast.error(t('mv.seatLayoutRequiredError')); return }
     setSavingBus(true)
     const { error } = await supabase.rpc('create_fleet_vehicle_direct', {
       p_fleet_id: fleetId, p_category_id: busForm.category_id, p_model: busForm.model || null, p_color: busForm.color || null,
       p_vehicle_number: busForm.vehicle_number || null, p_total_seats: Number(busForm.total_seats), p_has_ac: busForm.has_ac,
       p_model_year: busForm.model_year ? Number(busForm.model_year) : null, p_primary_driver_fleet_staff_id: busForm.primary_driver_fleet_staff_id || null,
+      p_seat_layout: busForm.seat_layout || null,
     })
     setSavingBus(false)
     if (error) { toast.error(friendlyError(error)); return }
@@ -371,6 +380,16 @@ export default function FleetVehiclesPage() {
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </FleetFormField>
+            {busCategoryNeedsSeatLayout && (
+              <FleetFormField label={`${t('mv.seatLayoutLabel')} *`} full>
+                <select value={busForm.seat_layout} onChange={(e) => setBusForm({ ...busForm, seat_layout: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                  <option value="">—</option>
+                  <option value="2+2">{t('mv.seatLayout2plus2')}</option>
+                  <option value="2+1">{t('mv.seatLayout2plus1')}</option>
+                  <option value="sleeper">{t('mv.seatLayoutSleeper')}</option>
+                </select>
+              </FleetFormField>
+            )}
             <FleetFormField label={t('vr.modelSearchPlaceholder')}>
               <input value={busForm.model} onChange={(e) => setBusForm({ ...busForm, model: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
