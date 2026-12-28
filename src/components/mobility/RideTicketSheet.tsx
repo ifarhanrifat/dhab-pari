@@ -24,7 +24,7 @@
 
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Ticket as TicketIcon, X, Landmark, CreditCard, Lock } from 'lucide-react'
+import { Ticket as TicketIcon, X, Landmark, CreditCard, Lock, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -445,7 +445,15 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             {info.isReservedUnpaid && !info.boardedAt && !info.droppedOffAt && (
               <p className="font-sans text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">{t('mv.qrPaymentDueBand')}</p>
             )}
-            <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
+            {/* Part 4.1, Dec 28 design order: "ٹکٹ نمبر (Inter, copy icon)"
+                -- same CopyRow convention BankAccountCard.tsx already uses. */}
+            <div className="flex items-center gap-1.5">
+              <p className="font-mono text-[20px] font-bold tracking-wide ltr-num">{info.ticketNo}</p>
+              <button type="button" title={t('p.copy')} onClick={() => { navigator.clipboard.writeText(info.ticketNo); toast.success(t('p.copied')) }}
+                className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] cursor-pointer">
+                <Copy size={13} />
+              </button>
+            </div>
             {info.passengerName && <p className="font-sans text-[12px] text-[#64748b]">{info.passengerName}</p>}
             {info.seatType && (
               <p className="font-sans text-[11px] font-semibold text-dp-secondary bg-dp-secondary-container/40 rounded-full px-2.5 py-0.5">
@@ -645,6 +653,10 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 already uses for the same field elsewhere. */}
             <div><p className="text-[#64748b] text-[10.5px]">{t('mv.travelDateLabel')}</p><p className="font-semibold ltr-num">{new Date(info.travelDate).toLocaleDateString('en-GB')}</p></div>
             <div><p className="text-[#64748b] text-[10.5px]">{t('mk.seatsLabel')}</p><p className="font-semibold ltr-num">{info.seats}{info.seatNumbers?.length ? ` (#${info.seatNumbers.join(', ')})` : ''}</p></div>
+            {/* Part 4.1, Dec 28 design order: "بس" grid cell -- the plate
+                number already reaches this sheet (shown in the company
+                strip above), just missing from the main info grid. */}
+            {info.vehicleNumber && <div><p className="text-[#64748b] text-[10.5px]">{t('mv.busLabel')}</p><p className="font-semibold ltr-num">{info.vehicleNumber}</p></div>}
             {arrival && (
               <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}{info.durationMin != null ? ` · ${fmtDuration(info.durationMin)}` : ''}</p></div>
             )}
