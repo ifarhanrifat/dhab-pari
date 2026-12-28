@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Eye, EyeOff, HeartHandshake, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Eye, EyeOff, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useSite } from '@/components/layout/SiteProvider'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { savePasswordCredential } from '@/lib/savePasswordCredential'
@@ -156,8 +156,20 @@ function PortalLoginInner() {
   return (
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="min-h-screen bg-dp2-surface flex flex-col items-center justify-center px-4 py-10" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 40px)' }}>
       <div className="mb-8 flex flex-col items-center text-center">
-        <div className="w-14 h-14 rounded-full flex items-center justify-center text-white mb-4" style={{ background: 'linear-gradient(135deg,#005A36,#166534)' }}>
-          <HeartHandshake size={26} />
+        {/* Dec 28 design order, D2.4: "logo" — this used to be a generic
+            HeartHandshake icon on a hardcoded green gradient, unrelated
+            to the signed-out visitor's actual tenant. Same logo-circle
+            PortalHeader already renders once signed in (site.logoUrl,
+            falling back to the tenant name's first letter on
+            dp2-gold), so the brand is consistent across the sign-in
+            boundary instead of changing the moment you log in. */}
+        <div className="relative w-14 h-14 rounded-full overflow-hidden flex items-center justify-center bg-dp2-gold shadow-[0_0_0_2px_rgba(212,175,55,.5)] mb-4">
+          {site.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={site.logoUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <span className="font-urdu font-bold text-[22px] text-[#033a22]">{(isUrdu ? site.nameUrdu : site.name).charAt(0)}</span>
+          )}
         </div>
         <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isFleetBound ? 'p.fleetPortalTitle' : 'p.portalTitle')}</h1>
         <p className="font-sans text-[15px] text-slate-500 mt-1">{committeeLabel}</p>

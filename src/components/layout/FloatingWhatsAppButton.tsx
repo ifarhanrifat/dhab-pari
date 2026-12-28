@@ -21,29 +21,28 @@ import { useFloatingDock } from '@/components/layout/FloatingDockContext'
 // has a "Report Issue" tile that opens this exact same wa.me chat, so
 // there's no loss of functionality, just one less floating control
 // competing with the page's own content.
+//
+// Dec 28 design order, D2.1: generalized the growing list above to
+// every signed-in dashboard screen, not just the five call-out routes
+// that had each been separately reported — every one of those was the
+// same complaint (a marketing contact bubble cluttering a work screen
+// that already has its own way to reach support), and the dashboard's
+// own sidebar/PortalHeader always has one too. Pre-auth portal pages
+// (login, signup, password recovery, welcome) are a real exception,
+// not an oversight: someone locked out of their account still benefits
+// from a visible "message us" option there.
+const PORTAL_AUTH_FLOW_PREFIXES = ['/portal/login', '/portal/signup', '/portal/forgot-password', '/portal/forgot-username', '/portal/reset-password', '/portal/welcome']
 export function FloatingWhatsAppButton() {
   const pathname = usePathname()
   const site = useSite()
   const { bookingsHubVisible } = useFloatingDock()
   if (pathname?.startsWith('/admin')) return null
-  // Fix-list, 2026-12-22: "must never sit behind the bottom menu or
-  // cover content." The shop screens have their own bottom tab bar
-  // (ShopBottomNav) whose callers reserve just enough bottom padding to
-  // clear THAT bar — this bubble floats above it, in the one strip of
-  // bottom-right content that padding never accounted for. Same reason
-  // the 3 routes below (each with their own bottom nav) are already
-  // excluded.
-  // Recheck, 2026-12-23: "staff pages" (fleet owner/manager/terminal
-  // staff/accountant) found this floating circle redundant clutter over
-  // their own screens too -- same reasoning as /portal/drive above, and
-  // the fleet sidebar already has its own equivalent contact path.
-  if (pathname?.startsWith('/portal/my-vehicle') || pathname?.startsWith('/portal/marketplace') || pathname?.startsWith('/portal/drive') || pathname?.startsWith('/portal/my-shop') || pathname?.startsWith('/portal/fleet')) return null
-  // Real overlap found live, 2026-12-23: FloatingBookingsHub only
-  // renders once it actually has an active booking/job to show, so it
-  // can appear on ANY /portal/(dashboard) page (fleet/*, my-shop/*,
-  // donate, etc.), not just the three routes above where it's always
-  // on. Both sit bottom-right at the same z-index — defer to the hub
-  // on whichever page that happens to be true today.
+  if (pathname?.startsWith('/portal/') && !PORTAL_AUTH_FLOW_PREFIXES.some((p) => pathname.startsWith(p))) return null
+  // FloatingBookingsHub only ever mounts inside the /portal/(dashboard)
+  // shell, so the line above already excludes every page it could be
+  // showing on — this is dead weight on every other route, kept only
+  // so a future dashboard exception doesn't silently reopen the old
+  // bottom-right overlap this used to guard against.
   if (bookingsHubVisible) return null
   // A tenant that hasn't set a WhatsApp number yet gets no floating button
   // at all, rather than a dead link to nowhere.

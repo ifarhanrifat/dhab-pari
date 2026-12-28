@@ -123,11 +123,21 @@ export default function PortalDashboardLayout({ children }: { children: React.Re
             wasn't, so the driver/rider saw two top bars. Gated the same
             way PortalHeader already is. */}
         {!isMobility && (
-          <div className="sticky top-0 z-40 bg-dp2-primary" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-            {/* Same red belt as the website, scoped to the appeals aimed at
-                this user — targeted ones appear here even when not public. */}
-            <AnnouncementBar source="portal" />
-            <PortalHeader onMenuToggle={() => setMobileOpen(true)} />
+          <div className="sticky top-0 z-40">
+            {/* D2.1: PortalHeader itself is white now, not the brand
+                green — but the installed Android app's status bar still
+                renders in that green (layout.tsx's themeColor meta), so
+                this strip alone keeps covering the safe-area inset in
+                that same color. Without it, the system status bar and
+                the page directly under it would be two different
+                colors with a visible seam between them. */}
+            <div className="bg-dp2-primary" style={{ height: 'env(safe-area-inset-top, 0px)' }} />
+            <div className="bg-white">
+              {/* Same red belt as the website, scoped to the appeals aimed at
+                  this user — targeted ones appear here even when not public. */}
+              <AnnouncementBar source="portal" />
+              <PortalHeader onMenuToggle={() => setMobileOpen(true)} />
+            </div>
           </div>
         )}
         {/* Stays up on every page until enough people have joined. */}

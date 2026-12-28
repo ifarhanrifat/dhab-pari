@@ -124,10 +124,16 @@ export function PortalNotificationBell({ embedded = false }: { embedded?: boolea
   // header it was meant to belong to). embedded=false (default): the
   // original fixed floating button, still used standalone on desktop
   // where there's no header bar for it to sit inside.
+  //
+  // D2.1: PortalHeader's bar is now white, not green — the icon/hover
+  // colors below used to assume a dark bar (white icon, white/10 hover
+  // tint); both flipped to the same dark-on-light look the standalone
+  // (non-embedded) variant already uses, since this is the only
+  // embedded call site.
   const buttonCls = embedded
-    ? 'relative w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 transition-all cursor-pointer'
+    ? 'relative w-9 h-9 flex items-center justify-center rounded-full text-dp2-primary hover:bg-dp2-surface transition-all cursor-pointer'
     : 'relative w-10 h-10 flex items-center justify-center bg-white border border-dp2-card-border rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer'
-  const iconColorCls = embedded ? 'text-white' : 'text-dp2-primary'
+  const iconColorCls = 'text-dp2-primary'
 
   return (
     <>
