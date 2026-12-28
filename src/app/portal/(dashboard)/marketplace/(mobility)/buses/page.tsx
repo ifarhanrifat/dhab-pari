@@ -347,11 +347,16 @@ export default function BusesPage() {
   // 5.2: the review wants a departure AND an arrival time on each
   // card — route_duration_min is the only arrival signal on file, so
   // the arrival clock time is just departure + duration.
+  // B5: the %(24*60) below threw away any day overflow with no trace
+  // of it left -- a route whose duration crosses midnight showed a
+  // bare arrival clock time with nothing marking it as the next day.
   const arrivalLabel = (departureTime: string | null, durationMin: number | null) => {
     if (!departureTime || durationMin == null) return null
     const [h, m] = departureTime.split(':').map(Number)
-    const total = (h * 60 + m + Math.round(durationMin)) % (24 * 60)
-    return timeLabel(`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`)
+    const totalMinutesFromMidnight = h * 60 + m + Math.round(durationMin)
+    const dayOffset = Math.floor(totalMinutesFromMidnight / (24 * 60))
+    const total = totalMinutesFromMidnight % (24 * 60)
+    return timeLabel(`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`) + (dayOffset > 0 ? ` (+${dayOffset}d)` : '')
   }
   // Falls back to the bus's total seat count (old behaviour) while the
   // real availability for this route+date hasn't been fetched yet.
