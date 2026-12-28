@@ -28,6 +28,7 @@ import { LogOut, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { SITE } from '@/lib/constants'
+import { Badge } from '@/components/ui/Badge'
 
 export interface TransportNavItem {
   href: string
@@ -88,9 +89,7 @@ export function TransportShell({ navItems, roleLabel, userName, onLogout, childr
         <Icon size={20} strokeWidth={2} className="shrink-0" />
         <span className="min-w-0 truncate">{item.label}</span>
         {!!item.badge && item.badge > 0 && (
-          <span className="ms-auto shrink-0 bg-red-600 text-white text-[11px] font-bold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
-            {item.badge > 99 ? '99+' : item.badge}
-          </span>
+          <span className="ms-auto shrink-0"><Badge count={item.badge} /></span>
         )}
       </Link>
     )

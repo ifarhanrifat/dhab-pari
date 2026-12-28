@@ -19,6 +19,7 @@ import { Menu, ChevronLeft, ChevronRight, Search, Bell } from 'lucide-react'
 import Link from 'next/link'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useTransportDrawer } from './TransportShell'
+import { Badge } from '@/components/ui/Badge'
 
 export type TransportDateRange = 'today' | 'week' | 'month'
 
@@ -100,9 +101,7 @@ export function TransportTopBar({ title, backHref, right, search, dateRange, not
         >
           <Bell size={20} />
           {notificationCount > 0 && (
-            <span className="absolute top-1.5 end-1.5 bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
-              {notificationCount > 99 ? '99+' : notificationCount}
-            </span>
+            <span className="absolute top-1.5 end-1.5"><Badge count={notificationCount} /></span>
           )}
         </button>
       )}

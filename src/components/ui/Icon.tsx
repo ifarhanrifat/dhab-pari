@@ -1,6 +1,6 @@
 import {
   BusFront, Bus, Armchair, BedSingle, Building2, MapPin, Ticket, QrCode, ScanLine, Banknote, Landmark, Wallet,
-  ShipWheel, Navigation, Phone, MessageCircle, Snowflake, Wifi, PlugZap, Cookie, Utensils, GlassWater, Tv, Bath, Luggage, Venus,
+  ShipWheel, Navigation, Phone, MessageCircle, Snowflake, Wifi, PlugZap, Cookie, Utensils, GlassWater, Tv, Bath, Luggage, Venus, MoreVertical,
 } from 'lucide-react'
 import type { LucideIcon, LucideProps } from 'lucide-react'
 
@@ -13,7 +13,7 @@ import type { LucideIcon, LucideProps } from 'lucide-react'
 // here.
 export type IconMeaning =
   | 'bus' | 'coaster' | 'seat' | 'berth' | 'terminal' | 'stop' | 'ticket' | 'qr' | 'scan' | 'cash' | 'transfer' | 'wallet'
-  | 'driver' | 'track' | 'call' | 'whatsapp' | 'ac' | 'wifi' | 'charging' | 'snacks' | 'meal' | 'water' | 'tv' | 'toilet' | 'luggage' | 'ladies'
+  | 'driver' | 'track' | 'call' | 'whatsapp' | 'ac' | 'wifi' | 'charging' | 'snacks' | 'meal' | 'water' | 'tv' | 'toilet' | 'luggage' | 'ladies' | 'more'
 
 export const ICON_MEANING: Record<IconMeaning, LucideIcon> = {
   bus: BusFront,
@@ -42,6 +42,7 @@ export const ICON_MEANING: Record<IconMeaning, LucideIcon> = {
   toilet: Bath,
   luggage: Luggage,
   ladies: Venus,
+  more: MoreVertical,
 }
 
 // Icons this app must mirror under RTL (direction arrows/chevrons/

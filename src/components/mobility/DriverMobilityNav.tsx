@@ -37,7 +37,7 @@ export function DriverMobilityNav({ jobsBadge = 0 }: { jobsBadge?: number }) {
             <span className="relative text-[17px] leading-none">
               {tab.emoji}
               {tab.badge > 0 && (
-                <span className="absolute -top-1.5 -end-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#b91c1c] text-white text-[9px] font-bold flex items-center justify-center leading-none">{tab.badge}</span>
+                <span className="absolute -top-1.5 -end-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#b91c1c] text-white text-[9px] font-bold flex items-center justify-center leading-none">{tab.badge > 9 ? '9+' : tab.badge}</span>
               )}
             </span>
             <span className="font-sans text-[9px]" style={{ fontWeight: tab.active ? 700 : 500 }}>{tab.label}</span>

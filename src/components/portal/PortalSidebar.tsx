@@ -9,6 +9,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useSite } from '@/components/layout/SiteProvider'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
+import { Badge } from '@/components/ui/Badge'
 import {
   LayoutDashboard, HeartHandshake, Droplets, Repeat, MessageSquare,
   MessageSquareWarning, Droplet, LogOut, X, UserCog, ArrowLeftCircle, HandHeart, Vote, Briefcase,
@@ -756,9 +757,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                     <Icon size={18} className="me-3 shrink-0" />
                     <span className="min-w-0 truncate" dir={item.href === '/portal/fleet' ? 'ltr' : undefined}>{item.tKey ? t(item.tKey, item.label) : item.label}</span>
                     {count > 0 ? (
-                      <span className="ms-auto shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${count} new`}>
-                        {count > 99 ? '99+' : count}
-                      </span>
+                      <span className="ms-auto shrink-0" aria-label={`${count} new`}><Badge count={count} /></span>
                     ) : liveCount != null && (
                       <span className={`ms-auto shrink-0 text-[11px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center ltr-num ${isActive ? 'bg-slate-900/10 text-slate-900' : 'bg-white/15 text-white/80'}`}>
                         {liveCount}
@@ -789,9 +788,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                   <GroupIcon size={18} className="me-3 shrink-0" />
                   <span className="min-w-0 truncate" dir={entry.groupKey === 'fleet' ? 'ltr' : undefined}>{t(entry.tKey, entry.label)}</span>
                   {groupBadgeTotal > 0 && (
-                    <span className="ms-auto me-1.5 shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${groupBadgeTotal} new`}>
-                      {groupBadgeTotal > 99 ? '99+' : groupBadgeTotal}
-                    </span>
+                    <span className="ms-auto me-1.5 shrink-0" aria-label={`${groupBadgeTotal} new`}><Badge count={groupBadgeTotal} /></span>
                   )}
                   <ChevronDown size={15} className={`shrink-0 transition-transform ${groupBadgeTotal > 0 ? '' : 'ms-auto'} ${expanded ? 'rotate-180' : ''}`} />
                 </button>
@@ -824,9 +821,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
                             <Icon size={16} className="me-3 shrink-0" />
                             <span className="min-w-0 truncate" dir={item.href === '/portal/fleet' ? 'ltr' : undefined}>{item.tKey ? t(item.tKey, item.label) : item.label}</span>
                             {count > 0 ? (
-                              <span className="ms-auto shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${count} new`}>
-                                {count > 99 ? '99+' : count}
-                              </span>
+                              <span className="ms-auto shrink-0" aria-label={`${count} new`}><Badge count={count} /></span>
                             ) : liveCount != null && (
                               <span className={`ms-auto shrink-0 text-[11px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center ltr-num ${isActive ? 'bg-slate-900/10 text-slate-900' : 'bg-white/15 text-white/80'}`}>
                                 {liveCount}
@@ -854,12 +849,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
               <Icon size={18} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{item.tKey ? t(item.tKey, item.label) : item.label}</span>
               {count > 0 && (
-                <span
-                  className="ms-auto shrink-0 bg-red-600 text-white text-[12px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center"
-                  aria-label={`${count} new`}
-                >
-                  {count > 99 ? '99+' : count}
-                </span>
+                <span className="ms-auto shrink-0" aria-label={`${count} new`}><Badge count={count} /></span>
               )}
             </Link>
           )

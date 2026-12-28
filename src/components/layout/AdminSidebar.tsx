@@ -82,6 +82,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useSystemAccess } from '@/hooks/useSystemAccess'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
+import { Badge } from '@/components/ui/Badge'
 import { MODULES } from '@/lib/constants'
 
 interface LeafItem {
@@ -510,9 +511,7 @@ export function AdminSidebar({ mobileOpen = false, onMobileClose }: AdminSidebar
                   <GroupIcon size={18} className="me-3 shrink-0" />
                   <span className="min-w-0 truncate">{t(entry.tKey, entry.label)}</span>
                   {groupBadgeTotal > 0 && (
-                    <span className="ms-auto me-1.5 shrink-0 bg-dp-error text-white text-[11px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${groupBadgeTotal} awaiting action`}>
-                      {groupBadgeTotal > 99 ? '99+' : groupBadgeTotal}
-                    </span>
+                    <span className="ms-auto me-1.5 shrink-0" aria-label={`${groupBadgeTotal} awaiting action`}><Badge count={groupBadgeTotal} /></span>
                   )}
                   <ChevronDown size={15} className={`shrink-0 transition-transform ${groupBadgeTotal > 0 ? '' : 'ms-auto'} ${expanded ? 'rotate-180' : ''}`} />
                 </button>
@@ -534,9 +533,7 @@ export function AdminSidebar({ mobileOpen = false, onMobileClose }: AdminSidebar
                           <Icon size={16} className="me-3 shrink-0" />
                           <span className="min-w-0 truncate">{item.tKey ? t(item.tKey, item.label) : item.label}</span>
                           {count > 0 && (
-                            <span className="ms-auto shrink-0 bg-dp-error text-white text-[11px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center" aria-label={`${count} awaiting action`}>
-                              {count > 99 ? '99+' : count}
-                            </span>
+                            <span className="ms-auto shrink-0" aria-label={`${count} awaiting action`}><Badge count={count} /></span>
                           )}
                         </Link>
                       )
@@ -565,12 +562,7 @@ export function AdminSidebar({ mobileOpen = false, onMobileClose }: AdminSidebar
               <Icon size={18} className="me-3 shrink-0" />
               <span className="min-w-0 truncate">{item.tKey ? t(item.tKey, item.label) : item.label}</span>
               {count > 0 && (
-                <span
-                  className="ms-auto shrink-0 bg-dp-error text-white text-[11px] font-bold font-sans rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center"
-                  aria-label={`${count} awaiting action`}
-                >
-                  {count > 99 ? '99+' : count}
-                </span>
+                <span className="ms-auto shrink-0" aria-label={`${count} awaiting action`}><Badge count={count} /></span>
               )}
             </Link>
           )
