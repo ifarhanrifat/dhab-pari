@@ -1036,9 +1036,28 @@ export default function MyVehicleRoutesPage() {
                 <p className="font-sans text-[10.5px] text-[#64748b] mt-1">{t('mv.baseFareHint')}</p>
               </FleetFormField>
             ) : !form.is_monthly_fixed && (
-              <FleetFormField label={t('mk.totalFareLabel')}>
-                <input type="number" value={form.total_fare_pkr} onChange={(e) => setForm((f) => ({ ...f, total_fare_pkr: e.target.value }))} placeholder={t('mv.totalFarePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-              </FleetFormField>
+              // Part I, overnight order Dec 28: "Bus" and "Coaster"
+              // category rows are both vehicle_kind='van' (confirmed
+              // live against vehicle_categories -- there's no separate
+              // bus/coaster kind), the same per-seat-priced vehicles
+              // RouteDetailPanel's own isSeatNumbered already treats as
+              // seat-numbered. "Total fare for a full vehicle" is
+              // whole-vehicle-hire framing, wrong for a route that's
+              // actually sold seat by seat -- same per-seat framing the
+              // isFleetRouteForm branch right above already uses,
+              // reused here rather than inventing new copy. form.
+              // total_fare_pkr itself is untouched either way; this
+              // only changes the label/placeholder/hint shown.
+              isVanKindRoute ? (
+                <FleetFormField label={t('mv.baseFareLabel')} full>
+                  <input type="number" value={form.total_fare_pkr} onChange={(e) => setForm((f) => ({ ...f, total_fare_pkr: e.target.value }))} placeholder={t('mv.baseFarePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                  <p className="font-sans text-[10.5px] text-[#64748b] mt-1">{t('mv.baseFareHint')}</p>
+                </FleetFormField>
+              ) : (
+                <FleetFormField label={t('mk.totalFareLabel')}>
+                  <input type="number" value={form.total_fare_pkr} onChange={(e) => setForm((f) => ({ ...f, total_fare_pkr: e.target.value }))} placeholder={t('mv.totalFarePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                </FleetFormField>
+              )
             )}
           </FleetFormGrid>
           {/* Retest found (2026-12-22): this note describes the
@@ -1046,11 +1065,16 @@ export default function MyVehicleRoutesPage() {
               below), which doesn't happen for a fleet route -- the
               fleet branch's own field already takes a per-seat fare
               directly. Showing it unconditionally contradicted the
-              fleet branch's own per-seat label/placeholder/hint. */}
-          {!isFleetRouteForm && totalSeats != null && (
+              fleet branch's own per-seat label/placeholder/hint.
+              Part I, Dec 28: same exclusion now applies to the non-
+              fleet van-kind (bus/coaster) branch right above, which
+              also takes a per-seat fare directly -- dividing it by
+              seats again here would double-divide an already-per-seat
+              number. */}
+          {!isFleetRouteForm && !isVanKindRoute && totalSeats != null && (
             <p className="font-sans text-[10.5px] text-[#64748b] -mt-1">{t('mv.yourVehicleSeatsNote').replace('{n}', String(totalSeats))}</p>
           )}
-          {!isFleetRouteForm && !form.is_monthly_fixed && routeFairPerSeat != null && (
+          {!isFleetRouteForm && !isVanKindRoute && !form.is_monthly_fixed && routeFairPerSeat != null && (
             <p className="font-sans text-[11.5px] text-[#166534] bg-[#F0FDF4] border border-[#bbf7d0] rounded-lg px-2.5 py-1.5">
               {t('mv.routeFairPriceHint').replace('{perSeat}', fmt(Math.round(routeFairPerSeat))).replace('{total}', fmt(Math.round(routeFairPerSeat * (totalSeats ?? 1)))).replace('{n}', String(totalSeats ?? 1))}
             </p>

@@ -22,7 +22,16 @@ import type { MapPin } from '@/components/shared/LeafletMap'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
-const FEATURE_KEYS = ['reading_light', 'cctv', 'curtains', 'blanket', 'water_bottle', 'entertainment_screen', 'music_system', 'first_aid_kit']
+// Part I, overnight order Dec 28: the old vehicle_routes.amenities
+// enum (886) had 7 values -- ac/wifi/charging/toilet already map onto
+// the fixed has_* columns, water_bottle and entertainment_screen
+// already cover water/tv here. 'meal' had no equivalent at all, added
+// below. NOTE: the historical per-route meal/tv/water flags
+// themselves could not be migrated -- migration 1305 already dropped
+// vehicle_routes.amenities entirely when it was applied live, before
+// this fix could run; this only closes the capability gap going
+// forward; see the morning report for the full writeup.
+const FEATURE_KEYS = ['reading_light', 'cctv', 'curtains', 'blanket', 'water_bottle', 'entertainment_screen', 'music_system', 'first_aid_kit', 'meal']
 
 interface BusDetail {
   vehicle: {
