@@ -1083,7 +1083,14 @@ export default function BusesPage() {
           // stays null, not 'departure') fell through this ternary to
           // undefined, silently discarding the date the rider actually
           // searched for and reopening the date box empty.
-          initialDate={bookingLegTab === 'return' ? returnDate : departDate}
+          // Retest 1.5, Dec 28: that same null-bookingLegTab case is
+          // also how the public /transport page's own "Book" link
+          // lands here (?open=routeId&date=...) -- departDate is this
+          // page's own From/To search widget state, always defaulting
+          // to today, so a future-dated search still opened on today.
+          // bookDate (set from the URL's date param, above) is the
+          // one that actually carries what the rider searched for.
+          initialDate={bookingLegTab === 'return' ? returnDate : bookingLegTab === 'departure' ? departDate : (bookDate || departDate)}
           initialSeats={bookingLegTab ? seatsWanted : undefined}
           onBooked={handleLegBooked}
           compact={!!bookingLegTab}
