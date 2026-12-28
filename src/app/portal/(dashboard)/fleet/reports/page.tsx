@@ -25,7 +25,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today as pktToday, monthStart as pktMonthStart } from '@/lib/dateRangePresets'
 
-type ReportType = 'pl' | 'bookings' | 'expenses' | 'commission' | 'remittances' | 'salaries'
+type ReportType = 'pl' | 'bookings' | 'occupancy' | 'expenses' | 'commission' | 'remittances' | 'salaries'
 
 interface FleetVehicleSummary {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
@@ -40,6 +40,10 @@ interface RemittanceTxn { id: string; created_at: string; amount_pkr: number; no
 interface BookingSummaryRow {
   travel_date: string; manual_count: number; manual_amount_pkr: number
   online_confirmed_count: number; online_confirmed_amount_pkr: number; online_unconfirmed_count: number; online_unconfirmed_amount_pkr: number
+}
+interface OccupancyRow {
+  route_id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
+  travel_date: string; total_seats: number; booked_seats: number; occupancy_pct: number | null
 }
 
 function fmt(n: number) {
@@ -78,6 +82,7 @@ export default function FleetReportsPage() {
   const [ledgerLines, setLedgerLines] = useState<LedgerTxn[]>([])
   const [remittances, setRemittances] = useState<RemittanceTxn[]>([])
   const [bookingSummary, setBookingSummary] = useState<BookingSummaryRow[]>([])
+  const [occupancy, setOccupancy] = useState<OccupancyRow[]>([])
 
   useEffect(() => {
     if (!user) return
@@ -120,6 +125,11 @@ export default function FleetReportsPage() {
     supabase.rpc('fleet_booking_summary', { p_fleet_id: fleetId, p_from: from, p_to: to }).then(({ data }) => setBookingSummary((data ?? []) as BookingSummaryRow[]))
   }, [fleetId, reportType, from, to, canSeeReports]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!fleetId || reportType !== 'occupancy' || !canSeeReports) return
+    supabase.rpc('fleet_occupancy_report', { p_fleet_id: fleetId, p_from: from, p_to: to }).then(({ data }) => setOccupancy((data ?? []) as OccupancyRow[]))
+  }, [fleetId, reportType, from, to, canSeeReports]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const inRange = (iso: string) => iso >= from && iso <= to
   const visibleExpenses = useMemo(() => expenses.filter((e) => inRange(e.expense_date)), [expenses, from, to])
   const visibleSalaries = useMemo(() => salaries.filter((s) => inRange(s.paid_on)), [salaries, from, to])
@@ -127,7 +137,7 @@ export default function FleetReportsPage() {
   const visibleRemittances = useMemo(() => remittances.filter((r) => inRange(r.created_at.slice(0, 10))), [remittances, from, to])
 
   const reportTitles: Record<ReportType, string> = {
-    pl: t('mv.fleetPLHeading'), bookings: t('mv.bookingSummaryHeading'), expenses: t('mv.vehicleExpensesHeading'), commission: t('mv.commissionSettlementsHeading'),
+    pl: t('mv.fleetPLHeading'), bookings: t('mv.bookingSummaryHeading'), occupancy: t('mv.occupancyReportHeading'), expenses: t('mv.vehicleExpensesHeading'), commission: t('mv.commissionSettlementsHeading'),
     remittances: t('mv.remittanceHistoryHeading'), salaries: t('mv.staffSalariesHeading'),
   }
 
@@ -181,20 +191,24 @@ export default function FleetReportsPage() {
           a grid of named cards you pick from, not just a dropdown.
           Additive: the select below still works exactly as before,
           this is just a second, more visual way to set the same
-          `reportType` state. Deliberately only the 6 reports this app
-          can actually back with real data (Trip P&L ≈ pl, Booking
-          channel ≈ bookings, Vehicle expenses, Driver settlement ≈
-          commission+salaries, Terminal cash ≈ remittances) — "Bus
-          utilisation" and "Rental profitability" aren't included since
-          neither distance/occupancy nor rental-revenue breakdown exists
-          anywhere in this app yet; faking those cards would show a
-          report with nothing real behind it. */}
+          `reportType` state. Deliberately only the reports this app can
+          actually back with real data (Trip P&L ≈ pl, Booking channel ≈
+          bookings, Vehicle expenses, Driver settlement ≈ commission+
+          salaries, Terminal cash ≈ remittances). "Seat occupancy"
+          (Part J, overnight order Dec 28) joined this list once
+          fleet_occupancy_report (1308) gave it a real aggregate to back
+          it with — route_seats_available's own booked-seat counting,
+          reused rather than reinvented. "Rental profitability" still
+          isn't included — no rental-revenue breakdown exists anywhere
+          in this app yet; faking that card would show a report with
+          nothing real behind it. */}
       <FleetPanel>
         <FleetPanelHead icon={<BarChart3 size={14} />} title={t('mv.reportCatalogueHeading')} description={t('mv.reportCatalogueDesc')} />
         <FleetPanelBody className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {([
             ['pl', t('mv.fleetPLHeading'), t('mv.reportDesc.pl')],
             ['bookings', t('mv.bookingSummaryHeading'), t('mv.reportDesc.bookings')],
+            ['occupancy', t('mv.occupancyReportHeading'), t('mv.reportDesc.occupancy')],
             ['expenses', t('mv.vehicleExpensesHeading'), t('mv.reportDesc.expenses')],
             ['commission', t('mv.commissionSettlementsHeading'), t('mv.reportDesc.commission')],
             ...(isOwner ? [['remittances', t('mv.remittanceHistoryHeading'), t('mv.reportDesc.remittances')] as [ReportType, string, string]] : []),
@@ -219,6 +233,7 @@ export default function FleetReportsPage() {
           <select value={reportType} onChange={(e) => setReportType(e.target.value as ReportType)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
             <option value="pl">{t('mv.fleetPLHeading')}</option>
             <option value="bookings">{t('mv.bookingSummaryHeading')}</option>
+            <option value="occupancy">{t('mv.occupancyReportHeading')}</option>
             <option value="expenses">{t('mv.vehicleExpensesHeading')}</option>
             <option value="commission">{t('mv.commissionSettlementsHeading')}</option>
             {isOwner && <option value="remittances">{t('mv.remittanceHistoryHeading')}</option>}
@@ -325,6 +340,50 @@ export default function FleetReportsPage() {
                           <td className="px-3.5 py-2.5 text-end"><span className="ltr-num">{r.manual_count}</span></td>
                           <td className="px-3.5 py-2.5 text-end text-[#166534] font-bold"><span className="ltr-num">{r.online_confirmed_count}</span></td>
                           <td className="px-3.5 py-2.5 text-end text-[#92400e]"><span className="ltr-num">{r.online_unconfirmed_count}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </FleetPanel>
+          )
+        })()}
+
+        {reportType === 'occupancy' && (() => {
+          const avgPct = occupancy.length > 0
+            ? occupancy.reduce((s, r) => s + (r.occupancy_pct ?? 0), 0) / occupancy.length
+            : null
+          const totalBooked = occupancy.reduce((s, r) => s + r.booked_seats, 0)
+          return (
+            <FleetPanel>
+              <FleetPanelHead icon={<Ticket size={14} />} title={t('mv.occupancyReportHeading')} description={<span className="ltr-num">{fmtDate(from)} – {fmtDate(to)}</span>} />
+              <div className="grid grid-cols-2 gap-2 p-2.5 border-b border-[#f1f5f9] bg-[#F9F9F6]">
+                <FleetStat label={t('mv.occupancyAvgLabel')} value={avgPct != null ? `${Math.round(avgPct)}%` : '—'} valueClassName="text-[#166534]" />
+                <FleetStat label={t('mv.occupancySeatsLabel')} value={totalBooked} />
+              </div>
+              {occupancy.length === 0 ? (
+                <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noOccupancyDataHint')}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-start border-collapse">
+                    <thead>
+                      <tr className="text-[#94a3b8] text-[9.5px] font-sans font-bold uppercase tracking-[0.05em] border-b border-[#f1f5f9] bg-[#F9F9F6]">
+                        <th className="px-3.5 py-2 text-start">{t('w.date')}</th>
+                        <th className="px-3.5 py-2 text-start">{t('mv.routeLabel')}</th>
+                        <th className="px-3.5 py-2 text-end">{t('mv.occupancySeatsLabel')}</th>
+                        <th className="px-3.5 py-2 text-end">{t('mv.occupancyReportHeading')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-sans text-[12.5px]">
+                      {occupancy.map((r, i) => (
+                        <tr key={`${r.route_id}-${r.travel_date}-${i}`} className="border-t border-[#f1f5f9]">
+                          <td className="px-3.5 py-2.5 text-[#94a3b8]"><span className="ltr-num">{fmtDate(r.travel_date)}</span></td>
+                          <td className="px-3.5 py-2.5"><bdi>{isUrdu && r.origin_ur ? r.origin_ur : r.origin}</bdi> → <bdi>{isUrdu && r.destination_ur ? r.destination_ur : r.destination}</bdi></td>
+                          <td className="px-3.5 py-2.5 text-end"><span className="ltr-num">{r.booked_seats} / {r.total_seats}</span></td>
+                          <td className="px-3.5 py-2.5 text-end font-bold ltr-num" style={{ color: (r.occupancy_pct ?? 0) >= 70 ? '#166534' : (r.occupancy_pct ?? 0) >= 40 ? '#92400e' : '#b91c1c' }}>
+                            {r.occupancy_pct != null ? `${r.occupancy_pct}%` : '—'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
