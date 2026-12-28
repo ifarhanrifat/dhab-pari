@@ -18,7 +18,7 @@ import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetNoAcces
 interface Terminal { id: string; name: string; city: string }
 interface DutyShift { vehicle_number: string | null; route_label: string | null; shift_start: string; shift_end: string | null }
 interface DriverProfile {
-  full_name: string; mobile: string | null; photo_url: string | null
+  full_name: string; full_name_ur: string | null; mobile: string | null; photo_url: string | null
   license_number: string | null; license_expiry: string | null; license_status: 'none' | 'expired' | 'expiring_soon' | 'valid'
   cnic_number: string | null; home_terminal: Terminal | null
   rating: { average: number | null; count: number }
@@ -51,6 +51,7 @@ export default function DriverProfilePage() {
   const [licenseExpiry, setLicenseExpiry] = useState('')
   const [cnicNumber, setCnicNumber] = useState('')
   const [homeTerminalId, setHomeTerminalId] = useState('')
+  const [fullNameUr, setFullNameUr] = useState('')
   const [saving, setSaving] = useState(false)
 
   const load = async () => {
@@ -60,6 +61,7 @@ export default function DriverProfilePage() {
     setProfile(p)
     setLicenseNumber(p.license_number ?? ''); setLicenseExpiry(p.license_expiry ?? '')
     setCnicNumber(p.cnic_number ?? ''); setHomeTerminalId(p.home_terminal?.id ?? '')
+    setFullNameUr(p.full_name_ur ?? '')
     const { data: mine } = await supabase.rpc('my_managed_fleet')
     const f = mine as { fleet_id: string; is_owner: boolean; role: string | null } | null
     setCanEdit(!!f && (f.is_owner || f.role === 'fleet_manager'))
@@ -75,7 +77,7 @@ export default function DriverProfilePage() {
     setSaving(true)
     const { error: err } = await supabase.rpc('set_fleet_driver_profile', {
       p_fleet_staff_id: fleetStaffId, p_license_number: licenseNumber || null, p_license_expiry: licenseExpiry || null,
-      p_cnic_number: cnicNumber || null, p_home_terminal_id: homeTerminalId || null,
+      p_cnic_number: cnicNumber || null, p_home_terminal_id: homeTerminalId || null, p_full_name_ur: fullNameUr || null,
     })
     setSaving(false)
     if (err) { toast.error(friendlyError(err)); return }
@@ -89,7 +91,9 @@ export default function DriverProfilePage() {
 
   return (
     <div className="flex flex-col gap-3 max-w-xl">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><IdCard size={19} /> {profile.full_name}</h1>
+      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
+        <IdCard size={19} /> {isUrdu && profile.full_name_ur ? profile.full_name_ur : profile.full_name}
+      </h1>
 
       <FleetPanel>
         <FleetPanelHead icon={<Phone size={14} />} title={t('dp.contactHeading')}
@@ -121,6 +125,9 @@ export default function DriverProfilePage() {
                   <option value="">{t('dp.noTerminalOption')}</option>
                   {terminals.map((term) => <option key={term.id} value={term.id}>{term.name} · {term.city}</option>)}
                 </select>
+              </FleetFormField>
+              <FleetFormField label={t('dp.fullNameUrLabel')} full>
+                <input value={fullNameUr} onChange={(e) => setFullNameUr(e.target.value)} dir="rtl" className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12.5px]" />
               </FleetFormField>
             </FleetFormGrid>
             <button onClick={save} disabled={saving} className="mt-3 w-full py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold">

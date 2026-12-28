@@ -21,8 +21,10 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 
 interface ScheduleRow {
   stop_id: string; counter_id: string; terminal_city: string; terminal_name: string | null
+  terminal_city_ur: string | null; terminal_name_ur: string | null
   arrival_time: string | null; departure_time: string | null; stop_order: number
-  route_id: string; origin: string; destination: string; is_two_way: boolean; days_of_week: number[]
+  route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null
+  is_two_way: boolean; days_of_week: number[]
   vehicle_number: string | null; vehicle_type: string
 }
 
@@ -118,17 +120,27 @@ export default function FleetTerminalSchedulePage() {
         terminalKeys.map((key) => {
           const [city, name] = key.split('|')
           const entries = filtered.filter((r) => r.terminal_city === city && (r.terminal_name ?? '') === name)
+          // Part F continuation, Dec 28: fleet_counters.city_ur/name_ur
+          // (1146/1244) already carry real Urdu for every real
+          // terminal, including this one — fleet_terminal_schedule
+          // (1311) just never returned them, so this heading had
+          // nothing to fall back to despite the data being there.
+          const first = entries[0]
+          const cityDisplay = isUrdu && first?.terminal_city_ur ? first.terminal_city_ur : city
+          const nameDisplay = isUrdu && first?.terminal_name_ur ? first.terminal_name_ur : name
           return (
             <FleetPanel key={key}>
-              <FleetPanelHead icon={<Building2 size={14} />} title={name ? `${city} · ${name}` : city}
+              <FleetPanelHead icon={<Building2 size={14} />} title={nameDisplay ? `${cityDisplay} · ${nameDisplay}` : cityDisplay}
                 description={t('mv.stopsThroughThisTerminalLabel').replace('{n}', String(entries.length))} />
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
                 {entries.map((r) => {
                   const arr = fmtTime(r.arrival_time); const dep = fmtTime(r.departure_time)
+                  const originDisplay = isUrdu && r.origin_ur ? r.origin_ur : r.origin
+                  const destDisplay = isUrdu && r.destination_ur ? r.destination_ur : r.destination
                   return (
                     <div key={r.stop_id} className="px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{r.origin} → {r.destination}{r.is_two_way ? ` · ${t('mv.twoWayBadgeLabel')}` : ''}</p>
+                        <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{originDisplay} → {destDisplay}{r.is_two_way ? ` · ${t('mv.twoWayBadgeLabel')}` : ''}</p>
                         {(arr || dep) && (
                           <FleetStatusPill tone="blue">
                             {arr ? `${t('mv.stopArrivesLabel')} ${arr}` : ''}{arr && dep ? ' · ' : ''}{dep ? `${t('mv.stopDepartsLabel')} ${dep}` : ''}

@@ -18,7 +18,8 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/LocationPickerSheet'
 
 interface Counter {
-  id: string; city: string; name: string | null; cash_office_code: string | null; manager_name: string | null
+  id: string; city: string; name: string | null; city_ur: string | null; name_ur: string | null
+  cash_office_code: string | null; manager_name: string | null
   today_bookings_count: number; lat: number | null; lng: number | null; cash_in_hand_pkr: number
   address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null
 }
@@ -242,11 +243,18 @@ export default function FleetCountersPage() {
                 squeezed illegibly on a phone width (confirmed live).
                 Switched to the same card-list pattern as Vehicles/
                 Dashboard instead of cramming more into the table. */}
-            {filteredCounters.map((c) => (
+            {filteredCounters.map((c) => {
+              // Part F continuation, Dec 28: city_ur/name_ur were
+              // already returned by my_fleet_counters (1245) but never
+              // rendered here -- the terminal list stayed English-only
+              // in Urdu mode despite the data existing.
+              const cCityDisplay = isUrdu && c.city_ur ? c.city_ur : c.city
+              const cNameDisplay = isUrdu && c.name_ur ? c.name_ur : c.name
+              return (
               <div key={c.id} className="px-3.5 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{c.city}{c.name ? ` · ${c.name}` : ''}</p>
+                    <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{cCityDisplay}{cNameDisplay ? ` · ${cNameDisplay}` : ''}</p>
                     <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.managedByLabel')}: {c.manager_name || '—'}</p>
                   </div>
                   <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold ltr-num whitespace-nowrap">{c.today_bookings_count} {t('mv.todayLabel')}</span>
@@ -260,7 +268,7 @@ export default function FleetCountersPage() {
                 </div>
                 {(c.address || c.phone || c.opening_hours) && (
                   <p className="font-sans text-[11px] text-[#64748b] mt-1.5 truncate">
-                    {[c.address, c.phone, c.opening_hours].filter(Boolean).join(' · ')}
+                    {[isUrdu && c.address_ur ? c.address_ur : c.address, c.phone, c.opening_hours].filter(Boolean).join(' · ')}
                   </p>
                 )}
                 <div className="flex items-center justify-between mt-2">
@@ -277,7 +285,8 @@ export default function FleetCountersPage() {
                   )}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </FleetPanel>
