@@ -48,7 +48,7 @@ import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { TripStatusPill } from '@/components/ui/TripStatusPill'
-import type { StatusCode } from '@/lib/status'
+import { rideBookingStatusCode, type StatusCode } from '@/lib/status'
 
 type Kind = 'trip' | 'hourly' | 'equipment' | 'ride' | 'shadi' | 'cityPurchase' | 'rental' | 'parcel' | 'dispatch' | 'shop' | 'rideDispatch' | 'monthly'
 interface BookingRow { id: string; rawId: string; kind: Kind; title: string; subtitle: string; amount: number | null; status: 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'reserved_unpaid'; date: string; href: string | null; note?: string; routeId?: string | null; proofUrl?: string | null; ticket?: RideTicketInfo; isLiveRoute?: boolean; tripStatusCode?: StatusCode }
@@ -233,14 +233,7 @@ export default function TripsPage() {
       // wired into a real screen until now. "Awaiting driver" has no
       // code in that table (it's a distinct, pre-acceptance state the
       // table was never meant to cover) and keeps the plain pill below.
-      const tripStatusCode: StatusCode | undefined =
-        b.dropped_off_at ? 'completed'
-        : b.boarded_at ? 'boarded'
-        : b.status === 'reserved_unpaid' ? 'reserved_unpaid'
-        : b.status === 'cancelled' ? 'cancelled'
-        : (b.status === 'announced' && !b.seat_accepted_at) ? undefined
-        : rideStatus === 'confirmed' ? 'confirmed'
-        : undefined
+      const tripStatusCode: StatusCode | undefined = rideBookingStatusCode(b)
       // F5, Dec 27 fix order: refund_pct/refund_amount_pkr were already
       // computed and stored by cancel_ride_booking on every cancellation,
       // but never shown anywhere in the rider's own bookings list --

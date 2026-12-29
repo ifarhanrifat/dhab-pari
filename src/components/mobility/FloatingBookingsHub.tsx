@@ -40,7 +40,7 @@ import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { useFloatingDock } from '@/components/layout/FloatingDockContext'
-import { statusFor } from '@/lib/status'
+import { statusFor, rideBookingStatusCode } from '@/lib/status'
 
 type ItemState = 'ongoing' | 'searching' | 'action' | 'waiting'
 
@@ -698,13 +698,16 @@ export function FloatingBookingsHub() {
       // the generic 'waiting' state/label is simply wrong for that
       // common case, and gave no distinct wording for a boarded rider
       // either.
+      // Dec 29 third retest item 3: this used to check boarded_at/
+      // seat_accepted_at by hand and only special-cased
+      // reserved_unpaid -- a pay_at_boarding booking that's already
+      // status='confirmed' but never got its own seat_accepted_at
+      // fell through to the generic "payment pending" wording while
+      // My bookings correctly said "کنفرم". rideBookingStatusCode is
+      // the one shared rule both screens now use.
+      const rbStatusCode = rideBookingStatusCode(b)
       const seatStatusLabel = isLive ? undefined
-        : b.boarded_at ? t('dock.seatBoardedLabel')
-        : b.seat_accepted_at ? t('dock.seatConfirmedLabel')
-        // H1: a reserved_unpaid hold was never "sent for confirmation"
-        // (seatPaymentPendingLabel's own wording) -- it's a cash-at-
-        // boarding hold with its own auto-release clock.
-        : b.status === 'reserved_unpaid' ? (isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn)
+        : rbStatusCode ? (isUrdu ? statusFor(rbStatusCode).wordUr : statusFor(rbStatusCode).wordEn)
         : t('dock.seatPaymentPendingLabel')
       out.push({ key: `s-${b.id}`, role: 'rider', Icon: Bus, label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
         statusLabelOverride: seatStatusLabel,

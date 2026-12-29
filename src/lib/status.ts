@@ -55,3 +55,23 @@ export const STATUS_MAP: Record<StatusCode, StatusEntry> = {
 export function statusFor(code: StatusCode): StatusEntry {
   return STATUS_MAP[code]
 }
+
+// Dec 29 third retest item 3: My bookings (trips/page.tsx's own
+// tripStatusCode) and the floating pill (FloatingBookingsHub.tsx)
+// each worked out a ride booking's StatusCode by hand, and drifted --
+// a pay_at_boarding booking reads status='confirmed' immediately
+// (place_ride_booking accepts it on the spot) but never gets a
+// seat_accepted_at, so the pill's own check order fell past its
+// boarded_at/seat_accepted_at cases straight to the generic
+// "payment pending" label while the list correctly said "کنفرم".
+// One rule, shared, instead of two hand-rolled copies that can
+// re-diverge.
+export function rideBookingStatusCode(b: { status: string; seat_accepted_at: string | null; boarded_at: string | null; dropped_off_at: string | null }): StatusCode | undefined {
+  if (b.dropped_off_at) return 'completed'
+  if (b.boarded_at) return 'boarded'
+  if (b.status === 'reserved_unpaid') return 'reserved_unpaid'
+  if (b.status === 'cancelled') return 'cancelled'
+  if (b.status === 'announced' && !b.seat_accepted_at) return undefined
+  const confirmedLike = ['confirmed', 'accepted', 'announced', 'in_progress', 'approved', 'picked_up', 'delivered']
+  return confirmedLike.includes(b.status) ? 'confirmed' : undefined
+}
