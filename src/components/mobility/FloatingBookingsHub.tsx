@@ -31,7 +31,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
-import { formatUrduDateShort, formatTime12 } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { RequestWaitingSheet, type WaitingKind, type WaitingSummary } from '@/components/mobility/RequestWaitingSheet'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
@@ -154,14 +154,14 @@ function useNow(enabled: boolean) {
 }
 
 function Countdown({ target, now, label }: { target: number; now: number; label: string }) {
+  const { t } = useLocale()
   const diff = Math.max(0, Math.round((target - now) / 1000))
   const past = target <= now
-  // B2: h alone went uncapped past 24 ("565h 2m" for a trip over 23
-  // days out) -- switch to a day+hour format once it's a full day away.
-  const d = Math.floor(diff / 86400)
-  const h = Math.floor((diff % 86400) / 3600)
-  const m = Math.floor((diff % 3600) / 60)
-  const text = past ? label : d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`
+  // B21, Dec 29 fix order: this pill's own countdown was raw "12h 45m"
+  // English regardless of locale while the card right below it showed
+  // "12 گھنٹے 46 منٹ" via formatMinutesDuration -- same house helper,
+  // already used elsewhere in this app, just never wired in here.
+  const text = past ? label : formatMinutesDuration(diff / 60, t)
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-sans text-[10.5px] font-bold ltr-num shrink-0 ${past ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#fff7ed] text-[#c2410c]'}`}>
       {!past && <span className="w-1.5 h-1.5 rounded-full bg-[#f97316] animate-pulse" />}
