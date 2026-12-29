@@ -143,11 +143,24 @@ export default function BusesPage() {
     const openDate = searchParams.get('date')
     if (openDate) setBookDate(openDate)
   }, [searchParams])
+  // Order 1 item 2.5: the public /transport car section's own "Book"
+  // deep-links here the same way a route result already does (?open=),
+  // just for a trip offer id instead -- needs the full TripRow once
+  // `trips` loads, so it's a separate effect keyed off that, not
+  // searchParams itself.
+  const [openTripIdParam, setOpenTripIdParam] = useState<string | null>(null)
+  useEffect(() => { setOpenTripIdParam(searchParams.get('openTrip')) }, [searchParams])
   const [bookSeats, setBookSeats] = useState(1)
   const [bookDate, setBookDate] = useState('')
   const [booking, setBooking] = useState(false)
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [trips, setTrips] = useState<TripRow[]>([])
+  useEffect(() => {
+    if (!openTripIdParam || trips.length === 0) return
+    const trip = trips.find((o) => o.id === openTripIdParam)
+    if (trip) { openTrip(trip); setOpenTripIdParam(null) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTripIdParam, trips])
   const [coverPhotoByVehicleId, setCoverPhotoByVehicleId] = useState<Map<string, string>>(new Map())
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -290,6 +303,16 @@ export default function BusesPage() {
       setTrips([...ownTrips, ...nearbyTrips])
       setLoading(false)
     })
+  }, [user])
+
+  // Order 1 item 2.4: a vehicle-owning rider gets a small link to
+  // share their own trip, next to the new car section below.
+  const [ownsVehicle, setOwnsVehicle] = useState(false)
+  useEffect(() => {
+    if (!user) return
+    const supabase = createClient()
+    supabase.from('vehicles').select('id').eq('portal_user_id', user.id).eq('is_active', true).maybeSingle()
+      .then(({ data }) => setOwnsVehicle(!!data))
   }, [user])
 
   // Order 1 item 1: restoring "catch a running bus from a stop ahead"
@@ -570,11 +593,16 @@ export default function BusesPage() {
     if (r.source_tenant_name) { setBookSeats(legTab ? seatsWanted : 1); setBookDate(legDate); setCrossTenantTarget({ kind: 'route', row: r }) }
     else setOpenRouteId(r.id)
   }
+  // Order 1 item 2.3: an own-village car trip used to jump straight to
+  // /shared, losing whatever From/To search the rider was in the middle
+  // of -- the same in-place seat sheet a cross-tenant trip already uses
+  // (confirmCrossTenantBooking already calls book_trip_offer either way)
+  // now opens for BOTH, keeping the search behind it either way.
   const openTrip = (o: TripRow, legTab?: 'departure' | 'return') => {
     setBookingLegTab(legTab ?? null)
     if (tripType === 'roundtrip' && legTab === 'departure') setRoundTripGroupId(crypto.randomUUID())
-    if (o.source_tenant_name) { setBookSeats(legTab ? seatsWanted : 1); setCrossTenantTarget({ kind: 'trip', row: o }) }
-    else router.push('/portal/marketplace/shared')
+    setBookSeats(legTab ? seatsWanted : 1)
+    setCrossTenantTarget({ kind: 'trip', row: o })
   }
 
   const confirmCrossTenantBooking = async () => {
@@ -881,6 +909,15 @@ export default function BusesPage() {
         </div>
       </div>
 
+      {/* Order 1 item 2.4: a vehicle owner gets a small way back to their
+          own trip-sharing screen right from the page they'd otherwise
+          only ever browse other people's buses/cars on. */}
+      {ownsVehicle && (
+        <Link href="/portal/my-vehicle/trips" className="self-start font-sans text-[12px] font-bold text-[#7c3aed] underline">
+          {t('bus.shareOwnVehicleTripLink')}
+        </Link>
+      )}
+
       {/* 2026-11-22: real ask — a proper step-based search, matching how
           an air-ticket round trip actually works: From/To → one-way or
           round trip → departure (and return) date → seat count → one
@@ -1109,9 +1146,28 @@ export default function BusesPage() {
           {legResults.routes.length === 0 && legResults.trips.length === 0 && legReturnMatches.length === 0 && (
             <p className="text-center font-sans text-[13px] text-[#64748b] py-10">{t('bus.noResultsForPairHint')}</p>
           )}
-          {legResults.routes.map((r) => renderRoute(r, activeTab, r.id === legBestChoiceId))}
-          {legResults.trips.map((o) => renderTrip(o, activeTab, o.id === legBestChoiceId))}
-          {legReturnMatches.map((r) => renderOwnReturnLeg(r, r.id === legBestChoiceId, activeTab))}
+          {/* Order 1 item 2: cars sharing this exact route, as their own
+              section rather than silently mixed into the bus list (the
+              only thing distinguishing a renderTrip card before this was
+              its dashed border) -- shown first, with its own hint, when
+              no bus matched at all. */}
+          {(() => {
+            const hasBuses = legResults.routes.length > 0 || legReturnMatches.length > 0
+            const busSection = (
+              <>
+                {legResults.routes.map((r) => renderRoute(r, activeTab, r.id === legBestChoiceId))}
+                {legReturnMatches.map((r) => renderOwnReturnLeg(r, r.id === legBestChoiceId, activeTab))}
+              </>
+            )
+            const carSection = legResults.trips.length > 0 && (
+              <div className="flex flex-col gap-2.5">
+                {!hasBuses && <p className="font-sans text-[12.5px] font-semibold text-[#7c3aed]">{t('bus.noBusesCarsHint')}</p>}
+                <p className="font-sans text-[12.5px] font-bold text-[#0f172a]">{t('bus.carsSectionHeading')}</p>
+                {legResults.trips.map((o) => renderTrip(o, activeTab, o.id === legBestChoiceId))}
+              </div>
+            )
+            return hasBuses ? <>{busSection}{carSection}</> : <>{carSection}{busSection}</>
+          })()}
         </section>
       ) : (
       <>
@@ -1139,11 +1195,13 @@ export default function BusesPage() {
       )}
 
       {crossTenantTarget && (
-        <MobilityBottomSheet title={t('bus.crossTenantSheetTitle')} onClose={() => setCrossTenantTarget(null)}>
+        <MobilityBottomSheet title={crossTenantTarget.row.source_tenant_name ? t('bus.crossTenantSheetTitle') : t('bus.confirmBookingBtn')} onClose={() => setCrossTenantTarget(null)}>
           <div className="flex flex-col gap-3">
-            <p className="font-sans text-[11.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1 self-start">
-              <MapPinned size={12} /> {crossTenantTarget.row.source_tenant_name}
-            </p>
+            {crossTenantTarget.row.source_tenant_name && (
+              <p className="font-sans text-[11.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1 self-start">
+                <MapPinned size={12} /> {crossTenantTarget.row.source_tenant_name}
+              </p>
+            )}
             <p className="font-sans text-[15px] font-bold text-[#0f172a]">
               <bdi>{nm(crossTenantTarget.row.origin, crossTenantTarget.row.origin_ur)}</bdi> → <bdi>{nm(crossTenantTarget.row.destination, crossTenantTarget.row.destination_ur)}</bdi>
             </p>

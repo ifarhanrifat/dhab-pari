@@ -25,6 +25,10 @@ import { useFormValidationFocus } from '@/lib/useFormValidationFocus'
 import { DateChips } from '@/components/ui/DateChips'
 import { Chip, ChipRow } from '@/components/ui/Chip'
 
+interface PublicTripOffer {
+  id: string; vehicle_type: string; vehicle_number: string | null; company_name: string | null; company_name_ur: string | null
+  departure_time_estimate: string | null; seats_available: number; listed_fare_per_seat_pkr: number
+}
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   fare_per_seat_pkr: number | null; departure_time: string | null; service_class: string | null
@@ -87,6 +91,7 @@ export default function PublicTransportSearchPage() {
   // route the driver has actually started, with seats still open,
   // stays in the results here too instead of being filtered out.
   const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }>>({})
+  const [carOffers, setCarOffers] = useState<PublicTripOffer[]>([])
   const [seatsLoading, setSeatsLoading] = useState(false)
   const fromRef = useRef<HTMLSelectElement>(null)
   const toRef = useRef<HTMLSelectElement>(null)
@@ -171,6 +176,12 @@ export default function PublicTransportSearchPage() {
     )
     setSeatsLoading(false)
     setSeatsByRoute(Object.fromEntries(entries))
+    // Order 1 item 2.5: same "cars sharing this route" section
+    // buses/page.tsx now shows, read-only here -- exact origin/
+    // destination/date match via public_open_trip_offers (1371, not
+    // anon-grantable browse_open_trip_offers is destination-only).
+    const { data: offers } = await supabase.rpc('public_open_trip_offers', { p_origin: fromCity, p_destination: toCity, p_travel_date: date })
+    setCarOffers((offers ?? []) as PublicTripOffer[])
   }
 
   const bookRoute = async (routeId: string) => {
@@ -186,6 +197,15 @@ export default function PublicTransportSearchPage() {
     // bookmark or shared link had to sign in a second time for no
     // reason). portal/login itself has no auth-check-on-mount redirect,
     // so this has to be handled at the source.
+    const { data } = await supabase.auth.getUser()
+    router.push(data.user ? next : `/portal/login?next=${encodeURIComponent(next)}`)
+  }
+
+  // Order 1 item 2.5: same sign-in-then-deep-link pattern as bookRoute
+  // above, for a car trip offer instead -- buses/page.tsx's own
+  // ?openTrip= (1370 commit) resolves it once `trips` loads there.
+  const bookTrip = async (tripId: string) => {
+    const next = `/portal/marketplace/buses?openTrip=${tripId}`
     const { data } = await supabase.auth.getUser()
     router.push(data.user ? next : `/portal/login?next=${encodeURIComponent(next)}`)
   }
@@ -258,7 +278,7 @@ export default function PublicTransportSearchPage() {
               {operatorOptions.map((o) => <Chip key={o.key} selected={operator === o.key} onClick={() => setOperator(o.key)}>{o.label}</Chip>)}
             </ChipRow>
           )}
-          {results.length === 0 ? (
+          {results.length === 0 && carOffers.length === 0 ? (
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant text-center py-8">{t('pt.noRoutesFoundHint')}</p>
           ) : (
             results.map((r) => {
@@ -300,6 +320,30 @@ export default function PublicTransportSearchPage() {
                 </div>
               )
             })
+          )}
+          {/* Order 1 item 2.5: read-only here (no in-place booking without
+              a session) -- same "no bus found" framing buses/page.tsx uses
+              when it's the only thing in the results. */}
+          {carOffers.length > 0 && (
+            <div className="flex flex-col gap-2.5 mt-1">
+              {results.length === 0 && <p className="font-sans text-[12.5px] font-semibold text-[#7c3aed]">{t('bus.noBusesCarsHint')}</p>}
+              <p className="font-sans text-[12.5px] font-bold text-dp-on-surface">{t('bus.carsSectionHeading')}</p>
+              {carOffers.map((o) => (
+                <div key={o.id} className="bg-white border border-dashed border-[#94a3b8] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[11px] font-bold text-[#7c3aed] truncate">{o.vehicle_type}{o.vehicle_number ? ` · ${o.vehicle_number}` : ''}</p>
+                    <p className="font-sans text-[13px] font-bold text-dp-on-surface truncate"><bdi>{nm(o.company_name ?? '', o.company_name_ur)}</bdi></p>
+                    <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5 ltr-num">
+                      {fmtTime(o.departure_time_estimate, isUrdu) ?? '—'} · <Users size={11} /> {o.seats_available} {t('bus.seatsLeft')}
+                    </p>
+                  </div>
+                  <div className="text-end shrink-0 flex flex-col items-end gap-1">
+                    <p className="font-sans text-[14px] font-black text-[#14532d] ltr-num">₨{fmt(o.listed_fare_per_seat_pkr)}</p>
+                    <button onClick={() => bookTrip(o.id)} className="px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">{t('pt.bookBtn')}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

@@ -209,6 +209,16 @@ export default function MobilityHomePage() {
   // rather than pushing a new route.
   const [results, setResults] = useState<{ toId: string; fromLat: string | null; fromLng: string | null; fromName: string | null } | null>(null)
 
+  // Order 1 item 2.4: same small link buses/page.tsx now shows a
+  // vehicle-owning rider, here too.
+  const [ownsVehicle, setOwnsVehicle] = useState(false)
+  useEffect(() => {
+    if (!user) return
+    supabase.from('vehicles').select('id').eq('portal_user_id', user.id).eq('is_active', true).maybeSingle()
+      .then(({ data }) => setOwnsVehicle(!!data))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
   useEffect(() => {
     supabase.from('cities').select('id, name, name_ur, lat, lng').eq('is_active', true).order('display_order').then(({ data }) => setCities(data ?? []))
     supabase.from('addas').select('id, name, name_ur, lat, lng').eq('is_active', true).order('name').then(({ data }) => {
@@ -376,6 +386,12 @@ export default function MobilityHomePage() {
           ))}
         </div>
       </div>
+
+      {ownsVehicle && (
+        <Link href="/portal/my-vehicle/trips" className="font-sans text-[12px] font-bold text-[#7c3aed] underline mb-2 -mt-1">
+          {t('bus.shareOwnVehicleTripLink')}
+        </Link>
+      )}
 
       {/* Full-bleed map — breaks out of this layout's own p-3.5 padding
           (see marketplace/(mobility)/layout.tsx) so it genuinely reaches
