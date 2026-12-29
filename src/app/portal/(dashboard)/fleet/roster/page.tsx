@@ -67,7 +67,7 @@ interface RosterRow {
 // an owner is already reassigning a driver.
 const LONG_DUTY_HOURS = 12
 interface LeaveRow { fleet_staff_id: string; driver_name: string; leave_date: string; reason: string | null }
-interface DriverOption { id: string; full_name: string }
+interface DriverOption { id: string; full_name: string; home_terminal_city: string | null }
 
 function today() { return pktToday() }
 // A3, Dec 29 fix order: this used to parse dateStr as local time then
@@ -149,7 +149,7 @@ export default function FleetRosterPage() {
         supabase.rpc('fleet_route_roster', { p_fleet_id: f.fleet_id, p_date_from: dateFrom, p_date_to: dateTo }),
         supabase.rpc('fleet_driver_leave_list', { p_fleet_id: f.fleet_id, p_date_from: dateFrom, p_date_to: dateTo }),
       ])
-      setDrivers(((s ?? []) as { id: string; full_name: string; role: string }[]).filter((x) => x.role === 'driver').map((x) => ({ id: x.id, full_name: x.full_name })))
+      setDrivers(((s ?? []) as { id: string; full_name: string; role: string; home_terminal_city: string | null }[]).filter((x) => x.role === 'driver').map((x) => ({ id: x.id, full_name: x.full_name, home_terminal_city: x.home_terminal_city })))
       setRoster((r ?? []) as RosterRow[])
       setLeaveList((l ?? []) as LeaveRow[])
     }
@@ -422,12 +422,28 @@ export default function FleetRosterPage() {
                         {r.duty_hours > LONG_DUTY_HOURS && <p className="font-sans text-[11px] text-[#b45309] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2 py-1.5">{t('mv.rosterSecondDriverHint').replace('{hours}', String(r.duty_hours))}</p>}
                         <select value={reassignDriver} onChange={(e) => setReassignDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                           <option value="">{t('mv.rosterMarkNeedsCoverOption')}</option>
-                          {drivers.map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}</option>)}
+                          {drivers.map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
                         </select>
+                        {/* Round 7, item 12: "a driver with no home
+                            terminal can be assigned to a Rawalpindi
+                            departure with no location check" -- no
+                            check of any kind existed, for any driver,
+                            not even one with a home terminal set
+                            elsewhere. A visible warning, not a hard
+                            block -- a driver's real location can
+                            legitimately differ from their home
+                            terminal on a given day. */}
+                        {(() => {
+                          const picked = drivers.find((dr) => dr.id === reassignDriver)
+                          if (!picked) return null
+                          if (!picked.home_terminal_city) return <p className="font-sans text-[11px] text-[#b45309] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2 py-1.5">{t('mv.driverNoHomeTerminalWarning')}</p>
+                          if (picked.home_terminal_city !== r.origin) return <p className="font-sans text-[11px] text-[#b45309] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2 py-1.5">{t('mv.driverHomeTerminalMismatchWarning').replace('{city}', picked.home_terminal_city).replace('{origin}', r.origin)}</p>
+                          return null
+                        })()}
                         {r.requires_second_driver && (
                           <select value={reassignCoDriver} onChange={(e) => setReassignCoDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                             <option value="">{t('mv.rosterMarkNoCoDriverOption')}</option>
-                            {drivers.filter((dr) => dr.id !== reassignDriver).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}</option>)}
+                            {drivers.filter((dr) => dr.id !== reassignDriver).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
                           </select>
                         )}
                         <input value={reassignNote} onChange={(e) => setReassignNote(e.target.value)} placeholder={t('mv.rosterNotePlaceholder')} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
