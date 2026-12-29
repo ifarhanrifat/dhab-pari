@@ -31,7 +31,15 @@ interface Departure {
   current_driver_name: string | null
   seats_booked_count: number; boarded_count: number
 }
-interface Board { counter_id: string | null; counter_city: string | null; counter_name: string | null; departures: Departure[] }
+interface Board {
+  counter_id: string | null; counter_city: string | null; counter_name: string | null; departures: Departure[]
+  // B16, Dec 29 fix order: owner/manager/accountant have no fixed
+  // counter_id the way terminal_staff do -- my_terminal_departures_board
+  // (1349) now also returns every one of the fleet's terminals (for a
+  // filter dropdown) and whether the caller is genuinely fixed to one.
+  counters: { id: string; city: string; name: string | null }[]
+  fixed_to_counter: boolean
+}
 
 // 2.1, 2026-12-24: now a shared import (src/lib/mobility/routeRunState)
 // instead of a hand-kept copy of /portal/fleet/page.tsx's own table —
@@ -81,10 +89,12 @@ export default function FleetDeparturesBoardPage() {
   const [loading, setLoading] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
   const [role, setRole] = useState<string | null>(null)
+  // B16: '' means "all terminals" for a caller not fixed to one.
+  const [counterFilter, setCounterFilter] = useState('')
 
   useEffect(() => {
     if (!user) return
-    supabase.rpc('my_terminal_departures_board').then(({ data }) => {
+    supabase.rpc('my_terminal_departures_board', { p_counter_id: counterFilter || null }).then(({ data }) => {
       setBoard(data as Board)
       setLoading(false)
     })
@@ -94,7 +104,8 @@ export default function FleetDeparturesBoardPage() {
     // drop it only for that role, other roles reaching this board (e.g.
     // a fleet_manager checking a specific terminal) keep the back link.
     supabase.rpc('my_fleet_landing_role').then(({ data }) => setRole(data as string | null))
-  }, [user])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, counterFilter])
 
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
 
@@ -120,29 +131,25 @@ export default function FleetDeparturesBoardPage() {
     </div>
   )
 
-  if (!board?.counter_id) {
-    // P10, 2026-12-24: an owner/manager/accountant reaching this board
-    // without a "my counter" context used to get the exact same hint as
-    // an unassigned terminal_staff member -- "ask your fleet owner",
-    // nonsensical when the viewer IS the owner. This board itself has no
-    // way to switch terminals (my_terminal_departures_board only ever
-    // resolves the caller's own assignment), so rather than fake a
-    // picker here, point non-staff roles at the real per-terminal
-    // schedule page that already exists.
-    const isStaffRole = role === 'terminal_staff'
+  // B16, Dec 29 fix order: this used to be a dead end for every caller
+  // with no fixed counter_id -- an owner/fleet_manager/accountant, not
+  // just an unassigned terminal_staff member. A terminal_staff member
+  // who genuinely has no counter assigned yet still needs this real
+  // dead-end (there's nothing for them to see or pick); everyone else
+  // now gets the full board below instead, with a terminal filter.
+  if (role === 'terminal_staff' && !board?.fixed_to_counter) {
     return (
       <div className="tr-shell flex flex-col gap-3">
         {header}
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
           <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
-          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-2">{t(isStaffRole ? 'mv.noCounterAssignedToYouHint' : 'mv.ownerNoCounterHint')}</p>
-          {!isStaffRole && (
-            <Link href="/portal/fleet/terminal-schedule" className="px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12px] font-bold">{t('mv.viewTerminalScheduleBtn')}</Link>
-          )}
+          <p className="font-sans text-[12.5px] text-[#64748b] text-center py-2">{t('mv.noCounterAssignedToYouHint')}</p>
         </div>
       </div>
     )
   }
+
+  if (!board) return null
 
   // Recheck, 2026-12-23, item C14: fleet_vehicle_schedule() (which this
   // board's own RPC wraps) deliberately returns EVERY route at the fleet,
@@ -167,12 +174,23 @@ export default function FleetDeparturesBoardPage() {
   return (
     <div className="tr-shell flex flex-col gap-3">
       {header}
-      <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t('mv.departuresBoardHint')}</p>
+      {/* B16, Dec 29 fix order: "through your terminal only" read wrong
+          once this could also show every terminal at once; and an
+          owner/manager/accountant (never fixed to one counter) gets an
+          actual filter here instead of the old dead-end redirect. */}
+      <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t(board.fixed_to_counter ? 'mv.departuresBoardHint' : 'mv.departuresBoardAllTerminalsHint')}</p>
+      {!board.fixed_to_counter && board.counters.length > 0 && (
+        <select value={counterFilter} onChange={(e) => setCounterFilter(e.target.value)}
+          className="-mt-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] self-start">
+          <option value="">{t('mv.allTerminalsOption')}</option>
+          {board.counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.city} · ${c.name}` : c.city}</option>)}
+        </select>
+      )}
 
       {todaysDepartures.length === 0 ? (
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
           <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
-          <p className="font-sans text-[12.5px] text-[#94a3b8] text-center py-2">{t('mv.noDeparturesTodayHint')}</p>
+          <p className="font-sans text-[12.5px] text-[#94a3b8] text-center py-2">{t(board.fixed_to_counter || counterFilter ? 'mv.noDeparturesTodayHint' : 'mv.noDeparturesTodayAnyTerminalHint')}</p>
           {nextRunDate && (
             <p className="font-sans text-[11px] text-[#94a3b8]">
               {t('mv.nextDepartureDayLabel')} <span dir="auto">{nextRunDate.toLocaleDateString(isUrdu ? 'ur-PK' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
