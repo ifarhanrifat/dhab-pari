@@ -178,6 +178,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [submitting, setSubmitting] = useState(false)
   const [ticketView, setTicketView] = useState<RideTicketInfo | null>(null)
   const [bookable, setBookable] = useState(true)
+  // Dec 29 retest, item 2.1: shown/disabled before a tap, not just a
+  // nicer error after one -- same check enforce_fleet_company_profile_
+  // before_booking already runs server-side on the insert (1351/1355).
+  const [companyProfileBlocked, setCompanyProfileBlocked] = useState(false)
   const [stops, setStops] = useState<Stop[]>([])
   const [showGroup, setShowGroup] = useState(false)
   const [monthlyDetail, setMonthlyDetail] = useState<MonthlyDetail | null>(null)
@@ -314,6 +318,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         ])
         setVehicle(v as Vehicle | null)
         setBookable(bk !== false)
+        supabase.rpc('route_sale_blocked_by_company_profile', { p_route_id: r.id }).then(({ data }) => setCompanyProfileBlocked(!!data))
         setStops(st ?? [])
         const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[]; bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null } | null
         setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
@@ -1459,7 +1464,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {!submitting && !(isSeatNumbered && selectedSeats.length !== seats) && (((!usesFareQuote || !!alightStopId) && total <= 0) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
                   <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.fareNotReadyHint')}</p>
                 )}
-                <button onClick={submit} disabled={submitting || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:cursor-not-allowed">
+                {!submitting && companyProfileBlocked && (
+                  <p className="font-sans text-[12px] text-dp-error bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.companyProfileBlockedHint')}</p>
+                )}
+                <button onClick={submit} disabled={submitting || companyProfileBlocked || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote) || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:cursor-not-allowed">
                   {submitting ? t('mp.placingBooking') : t('mp.bookSeatsBtn')}
                 </button>
               </>

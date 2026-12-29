@@ -129,7 +129,10 @@ DECLARE v_fleet_id uuid;
 BEGIN
   SELECT v.fleet_id INTO v_fleet_id FROM vehicle_routes vr JOIN vehicles v ON v.id = vr.vehicle_id WHERE vr.id = NEW.route_id;
   IF v_fleet_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fleet_help_numbers WHERE fleet_id = v_fleet_id AND is_main AND confirmed) THEN
-    RAISE EXCEPTION 'This operator has not finished setting up their company profile yet — booking is not available.' USING ERRCODE = 'P0001';
+    -- Dec 29 retest 2.1: was English-only (1198/1351/1354) -- same
+    -- bilingual-in-one-string convention the two-driver message below
+    -- already uses, Urdu first.
+    RAISE EXCEPTION 'کمپنی کی تصدیق ابھی مکمل نہیں ہوئی — بکنگ دستیاب نہیں — This operator has not finished setting up their company profile yet, booking is not available.' USING ERRCODE = 'P0001';
   END IF;
 
   IF route_requires_second_driver(NEW.route_id)
