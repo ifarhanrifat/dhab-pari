@@ -42,6 +42,12 @@ interface RosterRow {
   driver_fleet_staff_id: string | null; driver_name: string | null; via: string
   is_override: boolean; override_note: string | null; driver_on_leave: boolean
   duty_hours: number
+  // Dec 29 retest, Part C 1.2: real per-day second-driver coverage and
+  // a rest-rule check, computed live by fleet_route_roster (1356) --
+  // not just a long-duty hint anymore.
+  requires_second_driver: boolean
+  co_driver_fleet_staff_id: string | null; co_driver_name: string | null; co_driver_via: string
+  rest_violation: boolean
 }
 // 2.7, Dec 24 review: "offer a second driver for trips over 12 hours"
 // -- a soft nudge, not a hard rule (there's no relief-driver field to
@@ -95,6 +101,7 @@ export default function FleetRosterPage() {
 
   const [reassignKey, setReassignKey] = useState<string | null>(null)
   const [reassignDriver, setReassignDriver] = useState('')
+  const [reassignCoDriver, setReassignCoDriver] = useState('')
   const [reassignNote, setReassignNote] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -135,6 +142,7 @@ export default function FleetRosterPage() {
     const key = `${row.route_id}|${row.the_date}`
     setReassignKey(key)
     setReassignDriver(row.driver_fleet_staff_id ?? '')
+    setReassignCoDriver(row.co_driver_fleet_staff_id ?? '')
     setReassignNote(row.override_note ?? '')
   }
 
@@ -143,8 +151,19 @@ export default function FleetRosterPage() {
     const { error } = await supabase.rpc('set_route_day_driver', {
       p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignDriver || null, p_note: reassignNote.trim() || null,
     })
+    if (error) { setSaving(false); toast.error(friendlyError(error)); return }
+    // Dec 29 retest, Part C 1.2: only write the co-driver slot for
+    // routes that actually need one, and only when it changed --
+    // set_route_day_co_driver runs the same rest-gap check as the
+    // primary driver's own RPC above, so this can still fail on its
+    // own (e.g. the chosen second driver needs rest elsewhere).
+    if (row.requires_second_driver && reassignCoDriver !== (row.co_driver_fleet_staff_id ?? '')) {
+      const { error: coError } = await supabase.rpc('set_route_day_co_driver', {
+        p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignCoDriver || null,
+      })
+      if (coError) { setSaving(false); toast.error(friendlyError(coError)); return }
+    }
     setSaving(false)
-    if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.rosterUpdatedToast'))
     setReassignKey(null)
     load()
@@ -324,6 +343,15 @@ export default function FleetRosterPage() {
                       {r.driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                       {r.is_override && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.rosterOverrideBadge')}</span>}
                       {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold ltr-num">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
+                      {r.requires_second_driver && !r.co_driver_fleet_staff_id && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.rosterNeedsSecondDriverBadge')}</span>
+                      )}
+                      {r.rest_violation && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.rosterRestViolationBadge')}</span>
+                      )}
+                      {r.requires_second_driver && r.co_driver_name && (
+                        <span className="font-sans text-[10px] text-[#64748b]">{t('mv.coDriverLabel')}: {r.co_driver_name}</span>
+                      )}
                     </div>
                     {reassignKey === key ? (
                       <div className="flex flex-col gap-1.5 mt-2 pt-2 border-t border-[#f1f5f9]">
@@ -332,6 +360,12 @@ export default function FleetRosterPage() {
                           <option value="">{t('mv.rosterMarkNeedsCoverOption')}</option>
                           {drivers.map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}</option>)}
                         </select>
+                        {r.requires_second_driver && (
+                          <select value={reassignCoDriver} onChange={(e) => setReassignCoDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
+                            <option value="">{t('mv.rosterMarkNoCoDriverOption')}</option>
+                            {drivers.filter((dr) => dr.id !== reassignDriver).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}</option>)}
+                          </select>
+                        )}
                         <input value={reassignNote} onChange={(e) => setReassignNote(e.target.value)} placeholder={t('mv.rosterNotePlaceholder')} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
                         <div className="flex gap-2">
                           <button onClick={() => saveReassign(r)} disabled={saving} className="flex-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">{saving ? t('action.saving') : t('action.save')}</button>

@@ -461,6 +461,11 @@ function DriveOperationsPageInner() {
   const [lateStartReasonInput, setLateStartReasonInput] = useState('')
   const [startStakeInfo, setStartStakeInfo] = useState<{ applies: boolean; stake_pkr: number; balance_pkr: number; can_afford: boolean } | null>(null)
   const [routeLateness, setRouteLateness] = useState<{ state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null } | null>(null)
+  // Dec 29 retest, Part C 1.3: the same "دوسرا ڈرائیور چاہیے" gate
+  // start_route_run enforces server-side (1355) shown here too, so a
+  // driver sees the block before tapping Start rather than only after
+  // a failed attempt.
+  const [needsSecondDriver, setNeedsSecondDriver] = useState(false)
   // Retest 1.3, Dec 28: whichever direction fleet_vehicle_schedule
   // says is actually scheduled today -- null when both run (or
   // neither does, 'not_scheduled_today' already covers that). Used
@@ -1153,6 +1158,20 @@ function DriveOperationsPageInner() {
     supabase.rpc('vehicle_ride_stake_info', { p_vehicle_id: vehicleId }).then(({ data: s }) => setStartStakeInfo(s ?? null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, routes, chalan?.run_started_at, chalan?.run_ended_at])
+
+  useEffect(() => {
+    if (!routeId) { setNeedsSecondDriver(false); return }
+    let cancelled = false
+    Promise.all([
+      supabase.rpc('route_requires_second_driver', { p_route_id: routeId }),
+      supabase.rpc('effective_route_co_driver', { p_route_id: routeId, p_date: pktToday() }),
+    ]).then(([{ data: requires }, { data: coDriver }]) => {
+      if (cancelled) return
+      const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null } | null
+      setNeedsSecondDriver(!!requires && !co?.fleet_staff_id)
+    })
+    return () => { cancelled = true }
+  }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 2.5, Dec 24 review: "the 2 PM trip still offered start trip at 7:30
   // PM" -- this screen never showed how late a not-yet-started trip
@@ -2079,7 +2098,10 @@ function DriveOperationsPageInner() {
                             this shortcut stayed enabled for the same
                             route/day. Same three checks as the Trip
                             tab's own Start button below. */}
-                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                        {needsSecondDriver && (
+                          <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
+                        )}
+                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
                           <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
                         </button>
                         {tooEarlyToStart && (
@@ -2463,9 +2485,12 @@ function DriveOperationsPageInner() {
                       {t('mv.startingStakeNote').replace('{stake}', String(startStakeInfo.stake_pkr)).replace('{balance}', String(Math.round(startStakeInfo.balance_pkr)))}
                     </p>
                   )}
+                  {needsSecondDriver && (
+                    <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
+                  )}
                   {/* L22, Dec 27 fix order: see tooEarlyToStart's own
                       comment above -- same fix, same caveat (outbound only). */}
-                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
                     className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
                     <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
                   </button>
