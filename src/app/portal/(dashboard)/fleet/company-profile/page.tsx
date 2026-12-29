@@ -118,6 +118,14 @@ export default function FleetCompanyProfilePage() {
     setSavingEdit(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.helpNumberUpdatedToast'))
+    // Dec 29 retest 2.2: update_fleet_help_number always sets
+    // confirmed = true on save (1200) -- the badge just never showed
+    // it without a hard reload. Update local state immediately instead
+    // of only waiting on load()'s own round trip below.
+    const savedId = editingId
+    setProfile((p) => p && {
+      ...p, help_numbers: p.help_numbers.map((h) => h.id === savedId ? { ...h, label: editLabel.trim(), phone: editPhone.trim(), confirmed: true } : h),
+    })
     setEditingId(null); load()
   }
 
