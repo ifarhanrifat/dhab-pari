@@ -71,6 +71,11 @@ export default function PublicTransportSearchPage() {
 
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [loading, setLoading] = useState(true)
+  // Dec 29 second retest item 4: route_sale_blocked_by_company_profile
+  // (1357/1360) only showed up once a rider tapped through to the
+  // route panel -- bulk-fetched here (1363) so the card itself can
+  // hide the Book button before that happens.
+  const [blockedByRoute, setBlockedByRoute] = useState<Record<string, boolean>>({})
   const [fromCity, setFromCity] = useState('')
   const [toCity, setToCity] = useState('')
   const [date, setDate] = useState(today())
@@ -95,6 +100,8 @@ export default function PublicTransportSearchPage() {
           const { data: companies } = await supabase.rpc('public_route_companies', { p_route_ids: rows.map((r) => r.id) })
           const byId = new Map(((companies ?? []) as { route_id: string; company_name: string | null; company_name_ur: string | null }[]).map((c) => [c.route_id, c]))
           for (const r of rows) { const c = byId.get(r.id); r.company_name = c?.company_name ?? null; r.company_name_ur = c?.company_name_ur ?? null }
+          const { data: blocked } = await supabase.rpc('route_sale_blocked_by_company_profile_bulk', { p_route_ids: rows.map((r) => r.id) })
+          setBlockedByRoute(Object.fromEntries(((blocked ?? []) as { route_id: string; blocked: boolean }[]).map((b) => [b.route_id, b.blocked])))
         }
         setRoutes(rows)
         setLoading(false)
@@ -255,9 +262,13 @@ export default function PublicTransportSearchPage() {
                       <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}
                     </p>
                   </div>
-                  <button onClick={() => bookRoute(r.id)} className="shrink-0 px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">
-                    {t('pt.bookBtn')}
-                  </button>
+                  {blockedByRoute[r.id] ? (
+                    <p className="shrink-0 font-sans text-[11px] text-dp-error text-right max-w-[90px]">{t('mv.companyProfileBlockedHint')}</p>
+                  ) : (
+                    <button onClick={() => bookRoute(r.id)} className="shrink-0 px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">
+                      {t('pt.bookBtn')}
+                    </button>
+                  )}
                 </div>
               )
             })

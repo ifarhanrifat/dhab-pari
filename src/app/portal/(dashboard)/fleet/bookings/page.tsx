@@ -177,6 +177,14 @@ export default function FleetBookingsPage() {
   const [routeSearchQuery, setRouteSearchQuery] = useState('')
   const [seatsAvailByRoute, setSeatsAvailByRoute] = useState<Record<string, number>>({})
   const [staffContext, setStaffContext] = useState<StaffContext | null>(null)
+  // Dec 29 second retest item 4: the online booking gate
+  // (route_sale_blocked_by_company_profile, 1357/1360) only showed up
+  // in the rider-facing route panel -- a counter staffer filled out
+  // this whole manual-sale form and only hit the server-side block
+  // after submitting. Every route here belongs to the one fleet this
+  // page manages, so the block state is the same for all of them --
+  // one fetch, not one per route.
+  const [companyProfileBlocked, setCompanyProfileBlocked] = useState(false)
   const [passengerHistory, setPassengerHistory] = useState<PassengerHistory | null>(null)
   const [counters, setCounters] = useState<Counter[]>([])
   const [counterId, setCounterId] = useState('')
@@ -410,6 +418,9 @@ export default function FleetBookingsPage() {
           }
           merged.sort((a, b) => minutesUntilNextDeparture(a.departure_time) - minutesUntilNextDeparture(b.departure_time))
           setAllRoutes(merged)
+          if (merged.length) {
+            supabase.rpc('route_sale_blocked_by_company_profile', { p_route_id: merged[0].id }).then(({ data }) => setCompanyProfileBlocked(!!data))
+          }
         }
       }
       setLoading(false)
@@ -1532,6 +1543,8 @@ export default function FleetBookingsPage() {
 
             {isAccountantBlocked ? (
               <p className="font-sans text-[12px] text-[#b91c1c] text-center py-2">{t('mv.accountantBookingsBlockedHint')}</p>
+            ) : companyProfileBlocked ? (
+              <p className="font-sans text-[12px] text-dp-error bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-center">{t('mv.companyProfileBlockedHint')}</p>
             ) : (
               <button onClick={recordBooking} disabled={recording} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
                 {recording ? t('action.loading') : t('mv.recordBookingBtn')}

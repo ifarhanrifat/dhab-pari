@@ -64,14 +64,14 @@ interface RouteRow {
   // resolves this correctly (fleet name, falling back to the vehicle's
   // own owner_name for a standalone owner-driver) for the payment
   // sheet; computed here the same way for the result card.
-  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null; service_help_number?: string | null
+  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null; service_help_number?: string | null; service_profile_blocked?: boolean
 }
 interface TripRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   travel_date: string; departure_time_estimate: string | null; seats_available: number; listed_fare_per_seat_pkr: number; trip_type: string | null
   vehicles: VehicleLite | null
   source_tenant_name?: string | null
-  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null; service_help_number?: string | null
+  service_name?: string; service_name_ur?: string | null; service_logo_url?: string | null; service_help_number?: string | null; service_profile_blocked?: boolean
 }
 interface NearbyTehsilRow {
   kind: 'route' | 'trip'; id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -254,8 +254,16 @@ export default function BusesPage() {
         const info = row.vehicles?.fleet_id ? fleetInfoById.get(row.vehicles.fleet_id) : undefined
         return resolveService(row.vehicles, info?.name, info?.logo_url, info?.name_ur, info?.main_help_number)
       }
-      const ownRoutes = rawRoutes.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
-      const ownTrips = rawTrips.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber } })() }))
+      // Dec 29 second retest item 4: route_sale_blocked_by_company_
+      // profile (1357/1360) only showed up once a rider tapped through
+      // to the route panel. fleet_help_numbers' own RLS already only
+      // ever returns a CONFIRMED row to a rider (see resolveService's
+      // comment above), so "this fleet has one but helpNumber resolved
+      // to null anyway" already means exactly what the backend trigger
+      // checks -- no extra RPC needed, this list already has the data.
+      const profileBlocked = (row: { vehicles: VehicleLite | null }, helpNumber: string | null) => !!row.vehicles?.fleet_id && !helpNumber
+      const ownRoutes = rawRoutes.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber, service_profile_blocked: profileBlocked(row, s.helpNumber) } })() }))
+      const ownTrips = rawTrips.map((row) => ({ ...row, ...(() => { const s = serviceFor(row); return { service_name: s.name, service_name_ur: s.nameUr, service_logo_url: s.logoUrl, service_help_number: s.helpNumber, service_profile_blocked: profileBlocked(row, s.helpNumber) } })() }))
       const nearbyRows = ((nearby.data ?? []) as NearbyTehsilRow[])
       const nearbyRoutes: RouteRow[] = nearbyRows.filter((n) => n.kind === 'route').map((n) => {
         const s = resolveService(null, n.fleet_name, n.logo_url, n.fleet_name_ur, n.main_help_number)
@@ -675,9 +683,13 @@ export default function BusesPage() {
     // "Book" button. departDate already defaults to today, so this is
     // safe without a legTab.
     const departed = hasDepartedToday(rowDate, legTab === 'return' ? r.return_departure_time : r.departure_time)
+    // Dec 29 second retest item 4: same route_sale_blocked_by_company_
+    // profile block the route panel already enforces (1357/1360),
+    // shown here on the card itself -- same treatment as departed.
+    const profileBlocked = !!r.service_profile_blocked
     return (
-      <div key={r.id} role="button" tabIndex={0} onClick={() => { if (departed) return; openRoute(r, legTab) }} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
-        {isBestChoice && !departed && bestChoiceRibbon}
+      <div key={r.id} role="button" tabIndex={0} onClick={() => { if (departed || profileBlocked) return; openRoute(r, legTab) }} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed || profileBlocked ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
+        {isBestChoice && !departed && !profileBlocked && bestChoiceRibbon}
         {departed && (
           <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-[#94a3b8] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
             {t('bus.departedBadge')}
@@ -706,6 +718,7 @@ export default function BusesPage() {
             </div>
           )}
           {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
+          {!departed && profileBlocked && <p className="font-sans text-[10.5px] font-semibold text-dp-error mt-1">{t('mv.companyProfileBlockedHint')}</p>}
         </div>
         <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
           {r.is_monthly_fixed ? (
@@ -716,7 +729,7 @@ export default function BusesPage() {
           ) : (
             <>
               {r.fare_per_seat_pkr != null && <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(r.fare_per_seat_pkr)}</p>}
-              {!departed && <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-[#15803d] text-white">{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>}
+              {!departed && !profileBlocked && <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-[#15803d] text-white">{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>}
             </>
           )}
         </div>
