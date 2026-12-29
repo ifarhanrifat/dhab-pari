@@ -38,6 +38,13 @@ interface Counter { id: string; city: string; city_ur: string | null; name: stri
 interface RolePermission { role: string; module: string; can_edit: boolean }
 interface AuditEntry { id: string; actor_name: string | null; action: string; details: Record<string, unknown> | null; created_at: string }
 interface FleetVehicle { id: string; vehicle_number: string | null; vehicle_type: string }
+interface PayrollHistory {
+  balance_owed_pkr: number
+  recent_salary_changes: { id: string; monthly_salary_pkr: number; effective_from: string }[]
+  recent_overtime: { id: string; work_date: string; hours: number | null; amount_pkr: number; note: string | null }[]
+  recent_salary_payments: { id: string; amount_pkr: number; paid_on: string; note: string | null }[]
+  recent_commissions: { id: string; amount_pkr: number; seats: number; status: string; created_at: string }[]
+}
 interface StaffInvite {
   id: string; invited_phone: string; role: string; code: string; created_at: string; expires_at: string
   redeemed_at: string | null; redeemed_full_name: string | null
@@ -133,7 +140,14 @@ export default function FleetStaffPage() {
   const [payrollSettings, setPayrollSettings] = useState<PayrollSettings | null>(null)
   const [payrollDraft, setPayrollDraft] = useState<PayrollSettings | null>(null)
   const [savingPayroll, setSavingPayroll] = useState(false)
-  const [overtimeDraft, setOvertimeDraft] = useState<Record<string, { date: string; hours: string; amount: string }>>({})
+  const [overtimeDraft, setOvertimeDraft] = useState<Record<string, { date: string; hours: string; amount: string; note: string }>>({})
+  // Round 7, item A7: no list/edit/undo for salary/overtime/payment/
+  // commission, and no balance-owed figure -- fleet_staff_payroll_history
+  // (1391) gives the same recent-entries shape the driver already sees
+  // about themselves (my_driver_payroll, 1354), now for the owner too.
+  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null)
+  const [history, setHistory] = useState<Record<string, PayrollHistory>>({})
+  const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null)
   const [shiftDraft, setShiftDraft] = useState<Record<string, { vehicle_id: string; route_id: string; start: string; end: string }>>({})
   const [vehicleRoutes, setVehicleRoutes] = useState<Record<string, { id: string; origin: string; destination: string }[]>>({})
   const [handoverDraft, setHandoverDraft] = useState<Record<string, string>>({})
@@ -287,6 +301,35 @@ export default function FleetStaffPage() {
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.paymentRecordedToast'))
     setPaymentDraft((d) => ({ ...d, [fleetStaffId]: '' }))
+    // A6: this never reloaded, so a balance/history view relying on it
+    // stayed stale until a hard refresh.
+    load()
+    if (openHistoryId === fleetStaffId) loadHistory(fleetStaffId)
+  }
+
+  const loadHistory = async (fleetStaffId: string) => {
+    setLoadingHistoryId(fleetStaffId)
+    const { data, error } = await supabase.rpc('fleet_staff_payroll_history', { p_fleet_staff_id: fleetStaffId })
+    setLoadingHistoryId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    setHistory((h) => ({ ...h, [fleetStaffId]: data as PayrollHistory }))
+  }
+  const toggleHistory = (fleetStaffId: string) => {
+    if (openHistoryId === fleetStaffId) { setOpenHistoryId(null); return }
+    setOpenHistoryId(fleetStaffId)
+    if (!history[fleetStaffId]) loadHistory(fleetStaffId)
+  }
+  const undoOvertime = async (fleetStaffId: string, entryId: string) => {
+    const { error } = await supabase.rpc('delete_staff_overtime_entry', { p_id: entryId })
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.deleted'))
+    load(); loadHistory(fleetStaffId)
+  }
+  const undoPayment = async (fleetStaffId: string, entryId: string) => {
+    const { error } = await supabase.rpc('delete_staff_salary_payment', { p_id: entryId })
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.deleted'))
+    load(); loadHistory(fleetStaffId)
   }
 
   const setRole = async (fleetStaffId: string, role: string) => {
@@ -377,11 +420,13 @@ export default function FleetStaffPage() {
     const { error } = await supabase.rpc('record_staff_overtime', {
       p_fleet_staff_id: fleetStaffId, p_work_date: d.date,
       p_hours: d.hours ? Number(d.hours) : null, p_manual_amount_pkr: d.amount ? Number(d.amount) : null,
+      p_note: d.note || null,
     })
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.overtimeRecordedToast'))
-    setOvertimeDraft((m) => ({ ...m, [fleetStaffId]: { date: '', hours: '', amount: '' } }))
+    setOvertimeDraft((m) => ({ ...m, [fleetStaffId]: { date: '', hours: '', amount: '', note: '' } }))
     load()
+    if (openHistoryId === fleetStaffId) loadHistory(fleetStaffId)
   }
 
   // 2026-11-18: real duty-interval tracking — admin/dispatcher-
@@ -781,16 +826,18 @@ export default function FleetStaffPage() {
                       not a clock-in/out log. Labeling the manual entry
                       clearly instead of pretending a real link exists. */}
                   <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.recordOvertimeLabel')}</p>
-                  <div className="flex gap-2">
-                    <input type="date" value={overtimeDraft[s.id]?.date ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: e.target.value, hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '' } }))}
+                  <div className="flex flex-wrap gap-2">
+                    <input type="date" value={overtimeDraft[s.id]?.date ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: e.target.value, hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '', note: m[s.id]?.note ?? '' } }))}
                       className="w-28 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
                     {payrollSettings?.overtime_calculation === 'manual' ? (
-                      <input type="number" value={overtimeDraft[s.id]?.amount ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: '', amount: e.target.value } }))}
+                      <input type="number" value={overtimeDraft[s.id]?.amount ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: '', amount: e.target.value, note: m[s.id]?.note ?? '' } }))}
                         placeholder={t('mv.overtimeAmountPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
                     ) : payrollSettings?.overtime_calculation === 'hourly_rate' ? (
-                      <input type="number" value={overtimeDraft[s.id]?.hours ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: e.target.value, amount: '' } }))}
+                      <input type="number" value={overtimeDraft[s.id]?.hours ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: e.target.value, amount: '', note: m[s.id]?.note ?? '' } }))}
                         placeholder={t('mv.overtimeHoursPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
                     ) : null}
+                    <input value={overtimeDraft[s.id]?.note ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '', note: e.target.value } }))}
+                      placeholder={t('mv.overtimeReasonPlaceholder')} className="flex-1 min-w-[120px] px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px]" />
                     <button onClick={() => recordOvertime(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.recordOvertimeBtn')}</button>
                   </div>
                   <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-1.5 mb-1">{t('mv.recordPaymentLabel')}</p>
@@ -804,6 +851,11 @@ export default function FleetStaffPage() {
                       seat, credited when this staff member records a
                       sale and reversed if it's later cancelled. */}
                   <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-1.5 pt-1.5 border-t border-[#f1f5f9] mb-1">{t('mv.setCommissionLabel')}</p>
+                  {/* Round 7, item A7: the current rate only ever lived
+                      inside this editable input's own value -- easy to
+                      miss as "the current rate" rather than a stale
+                      placeholder. A plain read-only line above it. */}
+                  <p className="font-sans text-[10.5px] text-[#64748b] mb-1">{t('mv.currentCommissionRateLabel')}: <span className="font-semibold text-[#1e293b] ltr-num">{s.commission_amount_pkr != null ? `₨${fmt(s.commission_amount_pkr)}` : t('mv.usingFleetDefaultHint')}</span></p>
                   <div className="flex gap-2">
                     <input type="number" value={commissionDraft[s.id] ?? (s.commission_amount_pkr != null ? String(s.commission_amount_pkr) : '')}
                       onChange={(e) => setCommissionDraft((d) => ({ ...d, [s.id]: e.target.value }))}
@@ -812,6 +864,62 @@ export default function FleetStaffPage() {
                   </div>
                   {s.commission_amount_pkr != null && (
                     <p className="font-sans text-[10.5px] text-[#166534] mt-1">{t('mv.commissionThisMonthLabel')}: ₨{s.commission_this_month_pkr.toLocaleString()}</p>
+                  )}
+
+                  <button onClick={() => toggleHistory(s.id)} className="flex items-center gap-1 mt-2 pt-2 border-t border-[#f1f5f9] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                    <History size={11} /> {t(openHistoryId === s.id ? 'mv.hidePayrollHistoryBtn' : 'mv.showPayrollHistoryBtn')}
+                  </button>
+                  {openHistoryId === s.id && (
+                    loadingHistoryId === s.id || !history[s.id] ? (
+                      <div className="py-3"><LoadingDots /></div>
+                    ) : (
+                      <div className="mt-1.5 flex flex-col gap-2">
+                        <p className="font-sans text-[11.5px] font-bold">
+                          {t('mv.balanceOwedLabel')}: <span className={`ltr-num ${history[s.id].balance_owed_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'}`}>₨{fmt(history[s.id].balance_owed_pkr)}</span>
+                        </p>
+                        <p className="font-sans text-[9px] text-[#94a3b8]">{t('mv.balanceOwedHint')}</p>
+                        {history[s.id].recent_overtime.length > 0 && (
+                          <div>
+                            <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.recordOvertimeLabel')}</p>
+                            {history[s.id].recent_overtime.map((o) => (
+                              <div key={o.id} className="flex items-center justify-between gap-2 font-sans text-[11px] text-[#1e293b] py-0.5">
+                                <span className="ltr-num truncate">{o.work_date} · ₨{fmt(o.amount_pkr)}{o.note ? ` · ${o.note}` : ''}</span>
+                                <button onClick={() => undoOvertime(s.id, o.id)} className="shrink-0 font-sans text-[10px] font-semibold text-[#b91c1c] cursor-pointer">{t('action.undo')}</button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {history[s.id].recent_salary_payments.length > 0 && (
+                          <div>
+                            <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.recordPaymentLabel')}</p>
+                            {history[s.id].recent_salary_payments.map((p) => (
+                              <div key={p.id} className="flex items-center justify-between gap-2 font-sans text-[11px] text-[#1e293b] py-0.5">
+                                <span className="ltr-num truncate">{p.paid_on} · ₨{fmt(p.amount_pkr)}</span>
+                                <button onClick={() => undoPayment(s.id, p.id)} className="shrink-0 font-sans text-[10px] font-semibold text-[#b91c1c] cursor-pointer">{t('action.undo')}</button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {history[s.id].recent_commissions.length > 0 && (
+                          <div>
+                            <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.setCommissionLabel')}</p>
+                            {history[s.id].recent_commissions.map((c) => (
+                              <p key={c.id} className="font-sans text-[11px] text-[#1e293b] py-0.5 ltr-num">
+                                {new Date(c.created_at).toLocaleDateString()} · {c.seats} {t('mv.todayLabel')} · ₨{fmt(c.amount_pkr)} {c.status === 'reversed' ? `(${t('mv.commissionReversedLabel')})` : ''}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                        {history[s.id].recent_salary_changes.length > 0 && (
+                          <div>
+                            <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.payPlanLabel')}</p>
+                            {history[s.id].recent_salary_changes.map((sc) => (
+                              <p key={sc.id} className="font-sans text-[11px] text-[#1e293b] py-0.5 ltr-num">{sc.effective_from} · ₨{fmt(sc.monthly_salary_pkr)}</p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )
                   )}
                 </div>
               ))}
