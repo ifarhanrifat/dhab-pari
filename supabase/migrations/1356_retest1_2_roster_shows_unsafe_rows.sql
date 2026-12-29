@@ -20,6 +20,10 @@
 --   select jsonb_pretty(fleet_route_roster('0ad2186e-6cd6-4369-81f2-74bda2d30558'::uuid, '2026-12-29'::date, '2027-01-02'::date));
 --   (expect requires_second_driver=true, co_driver_fleet_staff_id populated or null, and rest_violation=true on
 --   QA Driver Bus One's Dec 29/Dec 31 rows and QA Driver Coaster Three's Dec 30/Dec 31 rows.)
+--
+-- Retest item 4.1 (same session, later pass): origin/destination had
+-- no _ur counterpart at all here either -- roster rows could never
+-- have shown anything but English. Added to both legs below.
 
 -- ════════════════════════════════════════════════════════════════
 -- route_day_has_rest_violation: pure read-only check, same conflict
@@ -95,7 +99,7 @@ BEGIN
   RETURN COALESCE((
     SELECT jsonb_agg(row ORDER BY (row->>'the_date')::date, row->>'departure_time') FROM (
       SELECT jsonb_build_object(
-        'route_id', vr.id, 'origin', vr.origin, 'destination', vr.destination, 'departure_time', vr.departure_time,
+        'route_id', vr.id, 'origin', vr.origin, 'destination', vr.destination, 'origin_ur', vr.origin_ur, 'destination_ur', vr.destination_ur, 'departure_time', vr.departure_time,
         'vehicle_number', v.vehicle_number, 'vehicle_type', v.vehicle_type,
         'the_date', d::date, 'is_return_leg', false,
         'driver_fleet_staff_id', eff.fleet_staff_id, 'driver_name', eff.driver_name, 'via', eff.via,
@@ -118,7 +122,7 @@ BEGIN
       UNION ALL
 
       SELECT jsonb_build_object(
-        'route_id', vr.id, 'origin', vr.destination, 'destination', vr.origin, 'departure_time', vr.return_departure_time,
+        'route_id', vr.id, 'origin', vr.destination, 'destination', vr.origin, 'origin_ur', vr.destination_ur, 'destination_ur', vr.origin_ur, 'departure_time', vr.return_departure_time,
         'vehicle_number', v.vehicle_number, 'vehicle_type', v.vehicle_type,
         'the_date', d::date, 'is_return_leg', true,
         'driver_fleet_staff_id', eff.fleet_staff_id, 'driver_name', eff.driver_name, 'via', eff.via,

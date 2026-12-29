@@ -21,7 +21,7 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 export interface PickableStop {
   id: string; label: string; label_ur: string | null; lat: number; lng: number
   counter_id?: string | null; arrival_time?: string | null; departure_time?: string | null
-  terminal_city?: string | null; terminal_name?: string | null
+  terminal_city?: string | null; terminal_city_ur?: string | null; terminal_name?: string | null; terminal_name_ur?: string | null
 }
 
 function fmtTime(t?: string | null) {
@@ -53,7 +53,12 @@ export function TerminalStopPicker({ stops, value, onChange, originLabel, onClos
         </button>
         {stops.map((s) => {
           const isTerminal = !!s.terminal_city
-          const title = isTerminal ? `${s.terminal_city}${s.terminal_name ? ` · ${s.terminal_name}` : ''}` : (isUrdu && s.label_ur ? s.label_ur : s.label)
+          // Dec 29 retest 4.1: terminal_city/name never had a Urdu
+          // fallback at all, unlike the plain-stop label branch right
+          // beside it.
+          const terminalCityLabel = isUrdu && s.terminal_city_ur ? s.terminal_city_ur : s.terminal_city
+          const terminalNameLabel = isUrdu && s.terminal_name_ur ? s.terminal_name_ur : s.terminal_name
+          const title = isTerminal ? `${terminalCityLabel}${terminalNameLabel ? ` · ${terminalNameLabel}` : ''}` : (isUrdu && s.label_ur ? s.label_ur : s.label)
           const arr = fmtTime(s.arrival_time); const dep = fmtTime(s.departure_time)
           return (
             <button key={s.id} type="button" onClick={() => pick(s.id)}

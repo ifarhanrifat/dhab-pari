@@ -58,7 +58,7 @@ interface StaffContext { is_owner: boolean; role: string | null; counter_id: str
 interface PassengerHistory { trip_count: number; last_full_name?: string; last_travel_date?: string; last_origin?: string; last_destination?: string }
 interface FoundBooking {
   id: string; source: 'manual' | 'app'; passenger_name: string; passenger_mobile: string | null
-  route_id: string; origin: string; destination: string; owner_name: string
+  route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; owner_name: string
   travel_date: string; seats: number; amount_pkr: number; status: string; payment_method: string | null
   vehicle_id: string; is_van_kind: boolean; total_seats: number; is_sleeper: boolean; seat_numbers: number[] | null
   ticket_no: string | null; boarded_at: string | null; vehicle_number: string | null; service_code: string | null
@@ -138,6 +138,12 @@ export default function FleetBookingsPage() {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
+  // Dec 29 retest 4.1: the board/alight-stop summary fell back to
+  // bs.terminal_city/bs.label with no Urdu variant at all, same gap as
+  // TerminalStopPicker's own title before this retest.
+  const stopLabel = (s: PickableStop | null | undefined) => s
+    ? (s.terminal_city ? `${isUrdu && s.terminal_city_ur ? s.terminal_city_ur : s.terminal_city}${s.terminal_name ? ` · ${isUrdu && s.terminal_name_ur ? s.terminal_name_ur : s.terminal_name}` : ''}` : (isUrdu && s.label_ur ? s.label_ur : s.label))
+    : null
   // 2026-11-17: deep-linked from the Routes page's "Record walk-up" —
   // a fleet vehicle now lands here with its vehicle/route already
   // picked, instead of a thinner duplicate booking sheet.
@@ -483,9 +489,9 @@ export default function FleetBookingsPage() {
     // a real fleet_counters row (city + optional name), with its own
     // scheduled arrival/departure. Joined directly via PostgREST's
     // nested select since counter_id is a plain FK; no RPC needed.
-    supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order, counter_id, arrival_time, departure_time, fleet_counters(city,name)').eq('route_id', routeId).order('stop_order')
-      .then(({ data }) => setRouteStops(((data ?? []) as unknown as Array<PickableStop & { fleet_counters: { city: string; name: string | null } | null }>).map((s) => ({
-        ...s, terminal_city: s.fleet_counters?.city ?? null, terminal_name: s.fleet_counters?.name ?? null,
+    supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order, counter_id, arrival_time, departure_time, fleet_counters(city,city_ur,name,name_ur)').eq('route_id', routeId).order('stop_order')
+      .then(({ data }) => setRouteStops(((data ?? []) as unknown as Array<PickableStop & { fleet_counters: { city: string; city_ur: string | null; name: string | null; name_ur: string | null } | null }>).map((s) => ({
+        ...s, terminal_city: s.fleet_counters?.city ?? null, terminal_city_ur: s.fleet_counters?.city_ur ?? null, terminal_name: s.fleet_counters?.name ?? null, terminal_name_ur: s.fleet_counters?.name_ur ?? null,
       }))))
   }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -998,9 +1004,9 @@ export default function FleetBookingsPage() {
     setCorrectBoardStopId(b.board_stop_id)
     setCorrectAlightStopId(b.alight_stop_id)
     setCorrectAmount(String(b.amount_pkr))
-    const { data } = await supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order, counter_id, arrival_time, departure_time, fleet_counters(city,name)').eq('route_id', b.route_id).order('stop_order')
-    setCorrectionStops(((data ?? []) as unknown as Array<PickableStop & { fleet_counters: { city: string; name: string | null } | null }>).map((s) => ({
-      ...s, terminal_city: s.fleet_counters?.city ?? null, terminal_name: s.fleet_counters?.name ?? null,
+    const { data } = await supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order, counter_id, arrival_time, departure_time, fleet_counters(city,city_ur,name,name_ur)').eq('route_id', b.route_id).order('stop_order')
+    setCorrectionStops(((data ?? []) as unknown as Array<PickableStop & { fleet_counters: { city: string; city_ur: string | null; name: string | null; name_ur: string | null } | null }>).map((s) => ({
+      ...s, terminal_city: s.fleet_counters?.city ?? null, terminal_city_ur: s.fleet_counters?.city_ur ?? null, terminal_name: s.fleet_counters?.name ?? null, terminal_name_ur: s.fleet_counters?.name_ur ?? null,
     })))
   }
 
@@ -1237,7 +1243,7 @@ export default function FleetBookingsPage() {
                       <span className="font-semibold text-[#166534]">
                         {(() => {
                           const bs = boardStopId ? routeStops.find((s) => s.id === boardStopId) : null
-                          return bs ? (bs.terminal_city ? `${bs.terminal_city}${bs.terminal_name ? ` · ${bs.terminal_name}` : ''}` : bs.label) : selectedRoute.origin
+                          return stopLabel(bs) ?? (isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin)
                         })()}
                       </span>
                     </button>
@@ -1249,7 +1255,7 @@ export default function FleetBookingsPage() {
                       <span className="font-semibold text-[#166534]">
                         {(() => {
                           const as = alightStopId ? routeStops.find((s) => s.id === alightStopId) : null
-                          return as ? (as.terminal_city ? `${as.terminal_city}${as.terminal_name ? ` · ${as.terminal_name}` : ''}` : as.label) : selectedRoute.destination
+                          return stopLabel(as) ?? (isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination)
                         })()}
                       </span>
                     </button>
@@ -1469,7 +1475,7 @@ export default function FleetBookingsPage() {
                       <span className="font-semibold text-[#166534]">
                         {(() => {
                           const bs = returnBoardStopId ? routeStops.find((s) => s.id === returnBoardStopId) : null
-                          return bs ? (bs.terminal_city ? `${bs.terminal_city}${bs.terminal_name ? ` · ${bs.terminal_name}` : ''}` : bs.label) : selectedRoute.destination
+                          return stopLabel(bs) ?? (isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination)
                         })()}
                       </span>
                     </button>
@@ -1639,7 +1645,7 @@ export default function FleetBookingsPage() {
                         stop were already in this row's own data (the
                         RPC already selected them) but never rendered. */}
                     <p className="font-sans text-[10.5px] text-[#94a3b8]">
-                      <RouteLabel from={b.origin} to={b.destination} /> · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
+                      <RouteLabel from={isUrdu && b.origin_ur ? b.origin_ur : b.origin} to={isUrdu && b.destination_ur ? b.destination_ur : b.destination} /> · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
                       {b.return_leg_of && ` · ${t('mv.returnLegTag')}`}
                     </p>
                     {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {b.board_stop_label}</p>}
@@ -1736,14 +1742,14 @@ export default function FleetBookingsPage() {
                         className="flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] cursor-pointer text-start">
                         <span className="text-[#64748b]">{t('mv.boardingStopLabel')}</span>
                         <span className="font-semibold text-[#1e293b] truncate">
-                          {(() => { const s = correctionStops.find((cs) => cs.id === correctBoardStopId); return s ? (s.terminal_city ? `${s.terminal_city}${s.terminal_name ? ` · ${s.terminal_name}` : ''}` : s.label) : (correctBoardStopId ? b.board_stop_label : b.origin) }) ()}
+                          {(() => { const s = correctionStops.find((cs) => cs.id === correctBoardStopId); return stopLabel(s) ?? (correctBoardStopId ? b.board_stop_label : (isUrdu && b.origin_ur ? b.origin_ur : b.origin)) }) ()}
                         </span>
                       </button>
                       <button type="button" onClick={() => setShowCorrectAlightPicker(true)}
                         className="flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] cursor-pointer text-start">
                         <span className="text-[#64748b]">{t('mv.alightStopLabel')}</span>
                         <span className="font-semibold text-[#1e293b] truncate">
-                          {(() => { const s = correctionStops.find((cs) => cs.id === correctAlightStopId); return s ? (s.terminal_city ? `${s.terminal_city}${s.terminal_name ? ` · ${s.terminal_name}` : ''}` : s.label) : (correctAlightStopId ? b.alight_stop_label : t('mv.noStopPickedLabel')) }) ()}
+                          {(() => { const s = correctionStops.find((cs) => cs.id === correctAlightStopId); return stopLabel(s) ?? (correctAlightStopId ? b.alight_stop_label : t('mv.noStopPickedLabel')) }) ()}
                         </span>
                       </button>
                     </div>
@@ -1812,23 +1818,23 @@ export default function FleetBookingsPage() {
       </FleetPanel>
 
       {showStopPicker && selectedRoute && (
-        <TerminalStopPicker stops={routeStops} value={boardStopId} onChange={setBoardStopId} originLabel={selectedRoute.origin} onClose={() => setShowStopPicker(false)} />
+        <TerminalStopPicker stops={routeStops} value={boardStopId} onChange={setBoardStopId} originLabel={isUrdu && selectedRoute.origin_ur ? selectedRoute.origin_ur : selectedRoute.origin} onClose={() => setShowStopPicker(false)} />
       )}
 
       {showAlightStopPicker && selectedRoute && (
-        <TerminalStopPicker stops={routeStops} value={alightStopId} onChange={setAlightStopId} originLabel={selectedRoute.destination} onClose={() => setShowAlightStopPicker(false)} />
+        <TerminalStopPicker stops={routeStops} value={alightStopId} onChange={setAlightStopId} originLabel={isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} onClose={() => setShowAlightStopPicker(false)} />
       )}
 
       {showReturnStopPicker && selectedRoute && (
-        <TerminalStopPicker stops={routeStops} value={returnBoardStopId} onChange={setReturnBoardStopId} originLabel={selectedRoute.destination} onClose={() => setShowReturnStopPicker(false)} />
+        <TerminalStopPicker stops={routeStops} value={returnBoardStopId} onChange={setReturnBoardStopId} originLabel={isUrdu && selectedRoute.destination_ur ? selectedRoute.destination_ur : selectedRoute.destination} onClose={() => setShowReturnStopPicker(false)} />
       )}
 
       {showCorrectBoardPicker && correcting && (
-        <TerminalStopPicker stops={correctionStops} value={correctBoardStopId} onChange={setCorrectBoardStopId} originLabel={correcting.origin} onClose={() => setShowCorrectBoardPicker(false)} />
+        <TerminalStopPicker stops={correctionStops} value={correctBoardStopId} onChange={setCorrectBoardStopId} originLabel={isUrdu && correcting.origin_ur ? correcting.origin_ur : correcting.origin} onClose={() => setShowCorrectBoardPicker(false)} />
       )}
 
       {showCorrectAlightPicker && correcting && (
-        <TerminalStopPicker stops={correctionStops} value={correctAlightStopId} onChange={setCorrectAlightStopId} originLabel={correcting.destination} onClose={() => setShowCorrectAlightPicker(false)} />
+        <TerminalStopPicker stops={correctionStops} value={correctAlightStopId} onChange={setCorrectAlightStopId} originLabel={isUrdu && correcting.destination_ur ? correcting.destination_ur : correcting.destination} onClose={() => setShowCorrectAlightPicker(false)} />
       )}
 
       {showPickupPicker && (
@@ -1878,7 +1884,7 @@ export default function FleetBookingsPage() {
 
       {cancelling && (
         <MobilityBottomSheet title={t('mv.confirmCancelBookingTitle')} onClose={() => setCancelling(null)}>
-          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · <RouteLabel from={cancelling.origin} to={cancelling.destination} /> · <span className="ltr-num">{cancelling.travel_date}</span></p>
+          <p className="font-sans text-[12.5px] text-[#64748b] mb-3">{cancelling.passenger_name} · <RouteLabel from={isUrdu && cancelling.origin_ur ? cancelling.origin_ur : cancelling.origin} to={isUrdu && cancelling.destination_ur ? cancelling.destination_ur : cancelling.destination} /> · <span className="ltr-num">{cancelling.travel_date}</span></p>
           {cancelQuoteLoading ? (
             <div className="py-4"><LoadingDots /></div>
           ) : cancelQuote && (

@@ -73,7 +73,7 @@ interface Passenger {
   amount: number; boarded_at: string | null; dropped_off_at: string | null; status: string; counter_id: string | null
 }
 interface Chalan {
-  origin: string; destination: string; run_started_at: string | null; run_ended_at: string | null
+  origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; run_started_at: string | null; run_ended_at: string | null
   onboard_now: Passenger[]; next_stops: { label: string; passengers: Passenger[] }[]
   total_confirmed_count: number; total_unconfirmed_count: number; cash_collected_pkr: number
 }
@@ -125,7 +125,7 @@ interface ChatMessage {
 // my next job," merging default routes, same-day cover, and any
 // roster-planned day someone else's route was assigned to me.
 interface JobCalendarEntry {
-  route_id: string; origin: string; destination: string; departure_time: string | null
+  route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null
   vehicle_number: string | null; vehicle_type: string; the_date: string; via: string
 }
 interface LeaveDay { the_date: string; reason: string | null }
@@ -1223,7 +1223,7 @@ function DriveOperationsPageInner() {
   const sequencedStops = direction === 'return' ? [...stops].reverse() : stops
   const isLockedToOwnTerminal = !!myCounterId
   const stopOptions: { key: string; label: string; counterId: string | null }[] = [
-    { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan?.origin ?? ''}`, counterId: null },
+    { key: 'origin', label: `${t('mv.originStopOption')} · ${chalan ? cityFrom(chalan) : ''}`, counterId: null },
     ...sequencedStops.map((s) => ({ key: s.id, label: stopDisplayLabel(s, t, isUrdu), counterId: s.counter_id })),
   ]
   // Real gap raised by the user: this dropdown used to list every stop on
@@ -1691,7 +1691,7 @@ function DriveOperationsPageInner() {
             <div className="flex items-center gap-2 px-3.5 py-2 shrink-0 flex-wrap" style={{ background: '#14523c' }}>
               <span className="flex items-center gap-2 rounded-full pe-3 ps-1 py-1" style={{ background: 'rgba(0,0,0,.18)', border: '1px solid rgba(255,255,255,.12)' }}>
                 <span className="rounded-full px-2 py-0.5 font-sans text-[10px] font-bold ltr-num" style={{ background: '#d4a13c', color: '#2a1c05' }}>{currentRoute?.vehicle_number || currentRoute?.vehicle_type || '—'}</span>
-                <RouteLabel from={currentRoute ? cityFrom(currentRoute) : chalan.origin} to={currentRoute ? cityTo(currentRoute) : chalan.destination} className="font-sans text-[12px] font-bold text-white" />
+                <RouteLabel from={currentRoute ? cityFrom(currentRoute) : cityFrom(chalan)} to={currentRoute ? cityTo(currentRoute) : cityTo(chalan)} className="font-sans text-[12px] font-bold text-white" />
               </span>
               <span className="font-sans text-[10.5px] text-[#b7cdc0] truncate">{user?.full_name}</span>
               {sharing && geoError && <span className="font-sans text-[10px] text-amber-200 truncate">· {liveShareErrorHint(geoError, t)}</span>}
@@ -2365,7 +2365,7 @@ function DriveOperationsPageInner() {
                         className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start ${days.length > 1 ? 'cursor-pointer' : ''}`}
                       >
                         <div className="min-w-0">
-                          <RouteLabel from={first.origin} to={first.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
+                          <RouteLabel from={cityFrom(first)} to={cityTo(first)} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                           <p className="font-sans text-[10.5px] text-[#94a3b8]">
                             <span dir="auto">{shortDate(first.the_date)}</span>
                             {first.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(first.departure_time)}</span></> : null}<span className="mx-1.5 opacity-60">·</span><span className="ltr-num" dir="auto">{first.vehicle_number || first.vehicle_type}</span>
@@ -2387,7 +2387,7 @@ function DriveOperationsPageInner() {
                 {overrideJobs.map((j) => (
                   <div key={`${j.route_id}|${j.the_date}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <RouteLabel from={j.origin} to={j.destination} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
+                      <RouteLabel from={cityFrom(j)} to={cityTo(j)} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
                       <p className="font-sans text-[10.5px] text-[#94a3b8]">
                         <span dir="auto">{shortDate(j.the_date)}</span>
                         {j.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(j.departure_time)}</span></> : null}<span className="mx-1.5 opacity-60">·</span><span className="ltr-num" dir="auto">{j.vehicle_number || j.vehicle_type}</span>
@@ -2990,7 +2990,7 @@ function DriveOperationsPageInner() {
               <div ref={manifestRef} className="rounded-2xl p-3.5 flex flex-col gap-2" style={{ background: '#fff', border: '1px solid #e2ded0' }}>
                 <div className="flex items-center justify-between gap-2 pb-2" style={{ borderBottom: '1px solid #e2ded0' }}>
                   <div>
-                    <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}><RouteLabel from={currentRoute?.origin ?? ''} to={currentRoute?.destination ?? ''} /></p>
+                    <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}><RouteLabel from={currentRoute ? cityFrom(currentRoute) : ''} to={currentRoute ? cityTo(currentRoute) : ''} /></p>
                     <p className="font-sans text-[10.5px]" style={{ color: '#7a857d' }}>{today()} · {currentRoute?.vehicle_number ?? '—'}</p>
                   </div>
                   <span className="font-sans text-[11px] font-bold px-2.5 py-1 rounded-full ltr-num" style={{ background: '#e3f2ea', color: '#14523c' }}>{t('dr.manifestTotalLabel')}: {onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>

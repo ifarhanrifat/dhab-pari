@@ -36,12 +36,12 @@ interface RosterRow {
   vehicle_id: string; vehicle_number: string | null; owner_name: string; owner_mobile: string | null; vehicle_type: string
   fleet_staff_id: string | null; driver_name: string | null
   status: 'on_trip' | 'free'
-  active_route: { origin: string; destination: string; started_at: string } | null
+  active_route: { origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; started_at: string } | null
   free_at_station: string | null
 }
 
 export default function FleetDriversPage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
 
@@ -119,7 +119,7 @@ export default function FleetDriversPage() {
                       </td>
                       <td className="px-3.5 py-2.5 font-sans text-[11.5px] text-[#64748b] whitespace-nowrap">
                         {r.status === 'on_trip' && r.active_route
-                          ? `${r.active_route.origin} → ${r.active_route.destination}`
+                          ? `${isUrdu && r.active_route.origin_ur ? r.active_route.origin_ur : r.active_route.origin} → ${isUrdu && r.active_route.destination_ur ? r.active_route.destination_ur : r.active_route.destination}`
                           : r.free_at_station ? r.free_at_station : ''}
                       </td>
                       <td className="px-3.5 py-2.5 text-end">
