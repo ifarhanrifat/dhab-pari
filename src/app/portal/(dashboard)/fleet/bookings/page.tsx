@@ -41,7 +41,7 @@ interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; v
 // vehicle running the SAME route_id back — there is no separate
 // reverse-direction route row to search for, which is the wrong
 // model the old Return flow was built on.
-interface Route { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null; luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean }
+interface Route { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null; fare_per_seat_pkr: number; is_two_way: boolean; fare_mode: string | null; route_duration_min: number | null; luggage_allowance: string | null; reporting_minutes: number | null; cnic_required: boolean; days_of_week: number[] }
 // 2026-11-17: real gap confirmed by deep audit and the user directly —
 // "what if there will be 100+ buses and hundreds of routes, how would
 // we book the manual ride as per the demand and search of the rider?"
@@ -380,7 +380,7 @@ export default function FleetBookingsPage() {
             // buses/page.tsx's rider-facing list, so this form's
             // pre-fill matches what the rider app shows before staff
             // ever picks a stop pair.
-            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required').in('vehicle_id', vehicleIds).eq('is_active', true),
+            supabase.from('vehicle_routes').select('id, vehicle_id, origin, destination, origin_ur, destination_ur, departure_time, fare_per_seat_pkr:route_headline_fare_per_seat, service_code, is_two_way, fare_mode, route_duration_min, luggage_allowance, reporting_minutes, cnic_required, days_of_week').in('vehicle_id', vehicleIds).eq('is_active', true),
             // A2, Dec 29 fix order: a raw .from('vehicles') select used
             // to sit here -- authenticated has no GRANT SELECT on
             // vehicles at all (see migration 1336's header for the
@@ -454,9 +454,17 @@ export default function FleetBookingsPage() {
   const selectSearchResult = (r: SearchableRoute) => { setPendingRouteId(r.id); setVehicleId(r.vehicle_id) }
   const changeRoute = () => { setVehicleId(''); setRouteId(''); setRoutes([]) }
 
+  // Dec 29 third retest item 5: this never checked days_of_week at
+  // all -- a route not running on bookTravelDate still showed up
+  // here with a live seat count, and selling it failed server-side
+  // with an error the counter never saw translated (fixed separately
+  // in errors.ts). Same getDay() convention buses/page.tsx already
+  // uses to match Postgres's own extract(dow).
+  const bookDateDow = bookTravelDate ? new Date(`${bookTravelDate}T00:00:00`).getDay() : null
+  const dayFilteredRoutes = bookDateDow == null ? allRoutes : allRoutes.filter((r) => r.days_of_week.includes(bookDateDow))
   const filteredRoutes = routeSearchQuery.trim()
-    ? allRoutes.filter((r) => `${r.origin} ${r.destination}`.toLowerCase().includes(routeSearchQuery.trim().toLowerCase()))
-    : allRoutes
+    ? dayFilteredRoutes.filter((r) => `${r.origin} ${r.destination}`.toLowerCase().includes(routeSearchQuery.trim().toLowerCase()))
+    : dayFilteredRoutes
 
   // 2026-11-17: only ever computed for whatever's currently filtered
   // (typically a handful of matches, never the whole fleet) — reuses
@@ -497,6 +505,14 @@ export default function FleetBookingsPage() {
   useEffect(() => {
     setBoardStopId(null); setReturnBoardStopId(null); setAlightStopId(null)
     setFareOverrideReason(''); lastAutoFareRef.current = null
+    // Dec 29 third retest item 6: this reset lastAutoFareRef to null
+    // on every route switch but left the typed amount alone -- the
+    // auto-fare effect below then saw amount ("3500", the old route's
+    // fare) no longer match lastAutoFareRef (now null) and read that
+    // mismatch as "staff typed their own number," so it never
+    // refilled with the new route's real suggested fare (and the
+    // stale amount then tripped the fare-override-reason prompt too).
+    setAmount('')
     if (!routeId) { setRouteStops([]); return }
     // 2026-11-19: real terminal model (918) — a stop can be linked to
     // a real fleet_counters row (city + optional name), with its own

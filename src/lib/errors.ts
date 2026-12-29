@@ -115,6 +115,12 @@ export function isPermissionError(error: unknown): boolean {
 // captured and re-inserted — digits and times stay as-is, same convention
 // the rest of this app's Urdu strings already use for {amount}-style values).
 const ADDA_EXACT: Record<string, string> = {
+  // Dec 29 third retest item 5: this RAISE EXCEPTION text (878 and
+  // every manual/ride booking RPC since) came through untranslated at
+  // the counter -- same wording mp.wrongDayError already uses for the
+  // rider-facing version of this exact error.
+  'This route does not run on that day.': 'یہ روٹ اس دن نہیں چلتا — کوئی اور تاریخ منتخب کریں۔',
+  'The return leg does not run on that day.': 'واپسی کا سفر اس دن نہیں چلتا — کوئی اور تاریخ منتخب کریں۔',
   'This adda is not available.': 'یہ اڈا دستیاب نہیں ہے۔',
   'This vehicle is not available.': 'یہ گاڑی دستیاب نہیں ہے۔',
   'You do not manage this vehicle.': 'آپ اس گاڑی کے منتظم نہیں ہیں۔',
