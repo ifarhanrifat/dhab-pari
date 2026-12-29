@@ -92,7 +92,11 @@ export default function TerminalPage() {
     : address ? mapsSearchUrl(terminalName, address) : null
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
+    // Dec 29 live finding: counter screens "share these sizes" with
+    // departures/drive but were never opted into the .tr-shell
+    // scoping hook -- tr-shell carries no styles of its own, this
+    // only changes which size/line-height table applies.
+    <div className="tr-shell max-w-2xl mx-auto px-4 py-8" dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-2.5 mb-5">
         {data.fleet_logo_url ? (
           <img src={data.fleet_logo_url} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />

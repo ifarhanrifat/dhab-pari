@@ -39,7 +39,7 @@ const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr
 
 interface ScheduleCard {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null
-  route_id: string; origin: string; destination: string; service_code: string | null
+  route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; service_code: string | null
   is_active: boolean; departure_time: string | null; return_departure_time: string | null; return_wait_minutes: number | null
   is_two_way: boolean; days_of_week: number[]; return_days_of_week: number[] | null; runs_today: boolean; state: string
   current_driver_name: string; current_driver_phone: string | null; covered_by_substitute: boolean
@@ -76,6 +76,27 @@ function fmt(n: number) {
 // (dates themselves stay English, per Rizwan's own standing call, but
 // times get the Urdu day-period formatting formatUrduTime12 already
 // provides elsewhere) was never applied here.
+// Dec 29 live finding: this dashboard's schedule/summary cards passed
+// raw English s.origin/s.destination straight into RouteLabel
+// regardless of locale, even though fleet_vehicle_schedule (1318)
+// already returns origin_ur/destination_ur. Same nm(en, ur) pattern
+// FloatingBookingsHub.tsx already uses for the same data shape.
+function nm(en: string | null | undefined, ur: string | null | undefined, isUrdu: boolean) { return (isUrdu && ur ? ur : en) ?? '' }
+
+// "Bus"/"Coaster" are the only two vehicle_type values that go through
+// the committee's category system (1310) rather than driver-entered
+// free text -- vehicleDisplayName's own localizedType param needs a
+// real vehicle_categories.name_ur join this dashboard's RPCs don't
+// carry, but these two exact strings already have a stable Urdu
+// rendering elsewhere in the app (vp.rentalTier.bus/coaster) -- reused
+// here rather than adding a near-duplicate key.
+function vehicleTypeDisplay(vehicleType: string, t: (key: string) => string, isUrdu: boolean): string {
+  if (!isUrdu) return vehicleType
+  if (vehicleType === 'Bus') return t('vp.rentalTier.bus')
+  if (vehicleType === 'Coaster') return t('vp.rentalTier.coaster')
+  return vehicleType
+}
+
 function fmtTime(time: string | null, isUrdu: boolean) {
   if (!time) return null
   if (isUrdu) return formatUrduTime12(time)
@@ -625,8 +646,8 @@ export default function FleetDashboardPage() {
                 <div key={s.route_id} className="flex items-center gap-2.5 px-3.5 py-2.5">
                   <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#b91c1c] flex items-center justify-center shrink-0"><Bus size={16} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate ltr-num">{s.vehicle_number || s.vehicle_type}{s.service_code ? ` · ${s.service_code}` : ''}</p>
-                    <p className="font-sans text-[10.5px] text-[#64748b] truncate"><RouteLabel from={s.origin} to={s.destination} /></p>
+                    <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate ltr-num">{s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.service_code ? ` · ${s.service_code}` : ''}</p>
+                    <p className="font-sans text-[10.5px] text-[#64748b] truncate"><RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></p>
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-0.5">
                     <span className="px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num bg-[#FEF2F2] text-[#b91c1c]">
@@ -680,8 +701,8 @@ export default function FleetDashboardPage() {
                 above already relies on for "does this actually go today". */}
             {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
               <div key={s.route_id} className="flex items-center justify-between gap-2 px-3.5 py-2 font-sans text-[11.5px] text-[#64748b]">
-                <span className="ltr-num">{fmtTime(s.departure_time, isUrdu)} · <RouteLabel from={s.origin} to={s.destination} /></span>
-                <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || s.vehicle_type}</span>
+                <span className="ltr-num">{fmtTime(s.departure_time, isUrdu)} · <RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></span>
+                <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}</span>
               </div>
             ))}
           </div>
@@ -799,10 +820,10 @@ export default function FleetDashboardPage() {
                             be driving it today. The driver's name stays
                             visible below, unchanged. */}
                         <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate flex items-center gap-1.5 ltr-num">
-                          {s.vehicle_number || s.vehicle_type}{s.vehicle_number && s.vehicle_type ? ` · ${s.vehicle_type}` : ''}
+                          {s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.vehicle_number && s.vehicle_type ? ` · ${vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}` : ''}
                           {s.service_code && <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold ltr-num">{s.service_code}</span>}
                         </p>
-                        <p className="font-sans text-[12.5px] text-[#64748b] mt-0.5"><RouteLabel from={s.origin} to={s.destination} /></p>
+                        <p className="font-sans text-[12.5px] text-[#64748b] mt-0.5"><RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></p>
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">

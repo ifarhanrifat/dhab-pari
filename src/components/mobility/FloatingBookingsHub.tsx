@@ -438,9 +438,9 @@ export function FloatingBookingsHub() {
       }
 
       for (const item of (driverRouteAddaLive.data ?? []) as Array<
-        | { kind: 'route_ongoing'; route_id: string; origin: string; destination: string; started_at: string }
-        | { kind: 'route_action'; route_id: string; origin: string; destination: string; pending_count: number }
-        | { kind: 'route_idle'; route_id: string; origin: string; destination: string; departure_at_today: string | null; today_run_finished: boolean }
+        | { kind: 'route_ongoing'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; started_at: string }
+        | { kind: 'route_action'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; pending_count: number }
+        | { kind: 'route_idle'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_at_today: string | null; today_run_finished: boolean }
         | { kind: 'adda_ongoing'; entry_id: string; adda_name: string; adda_name_ur: string | null }
         | { kind: 'adda_action'; entry_id: string; adda_name: string; adda_name_ur: string | null; pending_count: number }
       >) {
@@ -454,9 +454,9 @@ export function FloatingBookingsHub() {
         // which /portal/drive already fully owns — so they now route
         // there instead, with ?route= so the right one is pre-selected.
         if (item.kind === 'route_ongoing') {
-          out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
+          out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
         } else if (item.kind === 'route_action') {
-          out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
+          out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
         } else if (item.kind === 'route_idle') {
           // Real bug found 2026-11-07: a permanent, scheduled-today route
           // used to vanish from the hub the instant its run ended and
@@ -477,7 +477,7 @@ export function FloatingBookingsHub() {
           // "due now" pill the moment it passes, with no extra state
           // needed here.
           out.push({
-            key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
+            key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
             dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
             countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
           })
@@ -504,17 +504,17 @@ export function FloatingBookingsHub() {
     // deliberately OUTSIDE the `if (vehicle)` gate so it still runs for
     // someone who drives a route without owning its vehicle.
     for (const item of (myDrivenRoutes.data ?? []) as Array<
-      | { kind: 'route_ongoing'; route_id: string; origin: string; destination: string; started_at: string }
-      | { kind: 'route_action'; route_id: string; origin: string; destination: string; pending_count: number }
-      | { kind: 'route_idle'; route_id: string; origin: string; destination: string; departure_at_today: string | null; today_run_finished: boolean }
+      | { kind: 'route_ongoing'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; started_at: string }
+      | { kind: 'route_action'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; pending_count: number }
+      | { kind: 'route_idle'; route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_at_today: string | null; today_run_finished: boolean }
     >) {
       if (item.kind === 'route_ongoing') {
-        out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
+        out.push({ key: `rto-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'ongoing', since: item.started_at, href: `/portal/drive?route=${item.route_id}` })
       } else if (item.kind === 'route_action') {
-        out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
+        out.push({ key: `rta-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'action', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`, badgeCount: item.pending_count })
       } else {
         out.push({
-          key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, null)} → ${nm(item.destination, null)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
+          key: `rti-${item.route_id}`, role: 'driver', Icon: Bus, label: `${nm(item.origin, item.origin_ur)} → ${nm(item.destination, item.destination_ur)}`, state: 'waiting', since: new Date().toISOString(), href: `/portal/drive?route=${item.route_id}`,
           dateLabel: item.today_run_finished ? t('dock.dutyFinishedToday') : undefined,
           countdownTarget: !item.today_run_finished && item.departure_at_today && !isStaleDuty(item.departure_at_today) ? new Date(item.departure_at_today).getTime() : undefined,
         })

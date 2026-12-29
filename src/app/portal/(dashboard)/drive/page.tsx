@@ -66,6 +66,7 @@ interface MyRoute {
 }
 interface StopRow {
   id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; counter_name: string | null; counter_city: string | null
+  counter_name_ur: string | null; counter_city_ur: string | null
   lat: number | null; lng: number | null; arrival_time: string | null; departure_time: string | null
 }
 interface Passenger {
@@ -88,7 +89,7 @@ interface MasterChallan {
   driver_advances_pkr: number; driver_handovers_pkr: number; driver_cash_float_pkr: number; net_result_pkr: number
   handovers: Handover[]
 }
-interface AttendanceStatus { has_terminal: boolean; counter_city: string | null; counter_name: string | null; checked_in: boolean; since: string | null }
+interface AttendanceStatus { has_terminal: boolean; counter_city: string | null; counter_name: string | null; counter_city_ur: string | null; counter_name_ur: string | null; checked_in: boolean; since: string | null }
 interface PayrollEntry { id: string; amount_pkr: number; [k: string]: unknown }
 interface Payroll {
   pay_frequency: string; current_monthly_salary_pkr: number | null
@@ -191,8 +192,11 @@ const fmtEtaDuration = formatMinutesDuration
 // counter_name · counter_city over the raw label; this just adds the
 // one fallback none of them had for when both are empty, instead of
 // silently showing nothing.
-function stopDisplayLabel(s: { label: string; label_ur: string | null; counter_name: string | null; counter_city: string | null; stop_order: number }, t: (key: string, fallback?: string) => string, isUrdu: boolean): string {
-  if (s.counter_name) return `${s.counter_name} · ${s.counter_city}`
+function stopDisplayLabel(s: { label: string; label_ur: string | null; counter_name: string | null; counter_city: string | null; counter_name_ur?: string | null; counter_city_ur?: string | null; stop_order: number }, t: (key: string, fallback?: string) => string, isUrdu: boolean): string {
+  if (s.counter_name) {
+    if (isUrdu && s.counter_name_ur && s.counter_city_ur) return `${s.counter_name_ur} · ${s.counter_city_ur}`
+    return `${s.counter_name} · ${s.counter_city}`
+  }
   if (isUrdu && s.label_ur) return s.label_ur
   if (s.label) return s.label
   return t('mv.genericStopLabel').replace('{n}', String(s.stop_order))
@@ -687,7 +691,7 @@ function DriveOperationsPageInner() {
     (async () => {
       const [{ data }, { data: vr }, { data: staffed }] = await Promise.all([
         supabase.from('route_stops')
-          .select('id, label, label_ur, stop_order, counter_id, lat, lng, arrival_time, departure_time, fleet_counters(name, city)')
+          .select('id, label, label_ur, stop_order, counter_id, lat, lng, arrival_time, departure_time, fleet_counters(name, city, name_ur, city_ur)')
           .eq('route_id', routeId).order('stop_order'),
         supabase.from('vehicle_routes').select('route_path').eq('id', routeId).single(),
         supabase.rpc('route_staffed_stop_ids', { p_route_id: routeId }),
@@ -698,10 +702,11 @@ function DriveOperationsPageInner() {
       // stop without a counter_id (most of them) had no coordinates at
       // all here — route_stops.lat/lng (717) are real, NOT NULL columns
       // on every stop regardless of a terminal link; use those directly.
-      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; lat: number; lng: number; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string } | null }[])
+      const rows = ((data ?? []) as unknown as { id: string; label: string; label_ur: string | null; stop_order: number; counter_id: string | null; lat: number; lng: number; arrival_time: string | null; departure_time: string | null; fleet_counters: { name: string | null; city: string; name_ur: string | null; city_ur: string | null } | null }[])
         .map((r) => ({
           id: r.id, label: r.label, label_ur: r.label_ur, stop_order: r.stop_order, counter_id: r.counter_id,
           counter_name: r.fleet_counters?.name ?? null, counter_city: r.fleet_counters?.city ?? null,
+          counter_name_ur: r.fleet_counters?.name_ur ?? null, counter_city_ur: r.fleet_counters?.city_ur ?? null,
           lat: r.lat, lng: r.lng,
           arrival_time: r.arrival_time, departure_time: r.departure_time,
         }))
@@ -1993,7 +1998,7 @@ function DriveOperationsPageInner() {
                                   <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchPickupLabel')}</p>
                                   <p className="font-sans text-[13px] font-semibold ltr-num" style={{ color: '#16221c' }}>
                                     {distKm != null ? t('dr.catchPickupAheadValue').replace('{km}', distKm.toFixed(1)) : '—'}
-                                    {alightStop ? ` · ${t('dr.catchRequestAlightLabel').replace('{stop}', alightStop.counter_name ? `${alightStop.counter_name} · ${alightStop.counter_city}` : alightStop.label)}` : ''}
+                                    {alightStop ? ` · ${t('dr.catchRequestAlightLabel').replace('{stop}', stopDisplayLabel(alightStop, t, isUrdu))}` : ''}
                                   </p>
                                 </div>
                                 <div className="rounded-lg px-3 py-2" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
@@ -2331,7 +2336,9 @@ function DriveOperationsPageInner() {
                 <>
                   <p className="font-sans text-[12px] text-[#1e293b]">
                     {attendance.checked_in
-                      ? t('dr.attendanceCheckedInHint').replace('{terminal}', attendance.counter_name ? `${attendance.counter_name} · ${attendance.counter_city}` : attendance.counter_city ?? '').replace('{time}', attendance.since ? formatTime12(new Date(attendance.since)) : '')
+                      ? t('dr.attendanceCheckedInHint').replace('{terminal}', attendance.counter_name
+                          ? (isUrdu && attendance.counter_name_ur && attendance.counter_city_ur ? `${attendance.counter_name_ur} · ${attendance.counter_city_ur}` : `${attendance.counter_name} · ${attendance.counter_city}`)
+                          : attendance.counter_city ?? '').replace('{time}', attendance.since ? formatTime12(new Date(attendance.since)) : '')
                       : t('dr.attendanceNotCheckedInHint')}
                   </p>
                   {attendance.checked_in ? (
@@ -3184,9 +3191,19 @@ function DriveOperationsPageInner() {
           exact bg-dp-primary / active-pill pattern the public site's own
           BottomNav.tsx already established, not a new one-off look. The
           content div's paddingBottom above reserves room so nothing
-          sits hidden behind this. */}
+          sits hidden behind this.
+
+          lg:hidden added live, 2026-12-29: on desktop this fixed element
+          centers against the whole viewport (left-1/2/-translate-x-1/2),
+          while the content column above centers only within the
+          dashboard's <main>, which is itself offset by the sidebar --
+          two different reference frames, so the bar never actually
+          lined up with the cards above it. The sidebar already carries
+          these same links on desktop (BottomNav2.tsx hides its own
+          public-site equivalent the same way), so this is redundant
+          there, not just misplaced. */}
       <nav
-        className="fixed bottom-0 left-0 w-full lg:left-1/2 lg:w-full lg:max-w-[720px] lg:-translate-x-1/2 z-50 flex justify-around items-center px-2 pt-2 bg-dp-primary shadow-lg"
+        className="fixed bottom-0 left-0 w-full lg:hidden z-50 flex justify-around items-center px-2 pt-2 bg-dp-primary shadow-lg"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >
         {([
