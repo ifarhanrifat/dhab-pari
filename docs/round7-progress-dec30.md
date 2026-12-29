@@ -91,11 +91,56 @@ on the other remainings, i will push and allow you in the morning").
     notification-list screen, since `PortalHeader`'s bell is suppressed on every
     `/portal/drive` route.
 
+## Part C: text/translation fixes — DONE (items 17, 18 partially — see notes)
+
+15. **Urdu route-direction, one shared helper everywhere** — fixed on the 3 concretely
+    verifiable surfaces named. Dispatch board and the duty-shift route dropdowns
+    (fleet/staff) were both passing raw English `origin`/`destination` into
+    `<RouteLabel>`/plain concat instead of the `_ur` fields their own backing RPCs
+    already returned — RouteLabel's own `isUrduScript` check correctly (by design)
+    rendered them LTR with an English arrow, so the fix was at the call site, not in
+    RouteLabel. The duty-shift dropdowns also had no `routeArrowText` helper at all —
+    switched to it, matching fleet/bookings' own convention. Also found and fixed
+    `reschedule_ride_booking`'s `route_booking_rescheduled` notification (migration
+    1396), which had `title_ur`/`body_ur` both `NULL` — confirmed live from a real
+    stored row — added Urdu using the same `سے`/`پر` grammar-encodes-direction
+    pattern the function's own `ladies_seat_warning` notification already uses three
+    lines below it. The rest-block message (also named under this item) was already
+    fixed in item 10 this session and is deliberately Latin-script by convention.
+16. **Numbers breaking inside Urdu text** — two concrete fixes, two deferred.
+    `place_ride_booking` (the main booking RPC) built every fare notification with
+    `'Rs '`/`'روپے '` + a bare, uncomma'd number — fixed to `₨` + `to_char(...,
+    'FM999,999,999')` (migration 1396), dry-run verified live: a real seat booking now
+    reads "₨3,500" in both languages. `formatPkr()` put its `-` sign after the already
+    -prefixed `₨` for a negative amount (`₨-10,690`) — fixed to put the sign in front
+    of the whole amount, and switched 4 render call sites that are explicitly styled
+    for negative values (fleet wallet balance, per-vehicle profit, counter/vehicle
+    cash-in-hand) off their own local `fmt()` onto `formatPkr()`. Also switched
+    `.ltr-num`'s `unicode-bidi: embed` to `isolate-override`, reasoned through against
+    MDN/W3C docs as the likely fix for the seat-ratio and duration-number reordering
+    reports, but not confirmed against a live render — flagging for an actual visual
+    check. Deferred, unreproducible in current code: "Jan 2027 21 کو..." (no date
+    helper or `to_char` call anywhere produces that word order) and "اس مہینے کمایا:
+    0Rs" (both call sites for that label already render `₨`+comma correctly).
+17. **Raw audit-log keys** — fixed. `route_vehicle_swapped`, `vehicle_retired`,
+    `counter_remittance_confirmed`, `manual_booking_corrected`, `payment_claim_approved`
+    (plus its untranslated sibling `payment_claim_rejected`) and `help_number_updated`
+    had no EN/UR entry at all, so the audit log rendered the bare action string.
+    Verified each real spelling against its actual `log_fleet_action(...)` call site
+    before adding. A full diff found 22 more untranslated actions, none named — left
+    alone, out of scope for this item.
+18. **Remaining English leftovers** — 3 of 4 fixed. "Coaster/Bus" filter label (raw
+    `category_name` instead of the `_ur` field the vehicle cards two lines below it
+    already use); "0h" (4 places in the driver Pay tab hardcoded a literal `'h'`
+    suffix instead of the existing `dr.hoursUnit` key); English 404 (no root
+    `src/app/not-found.tsx` existed, so a genuinely unmatched top-level path fell
+    through past both already-fixed nested 404 pages to Next's own bare built-in one
+    — added it, verified live via curl). Could not reproduce "Rs on driver pay tab" —
+    every currency render in that tab already uses `₨`; no literal `"Rs"` exists
+    anywhere in that file's current source.
+
 ## Remaining (not started this session)
 
-- **Part C** (15–18): Urdu route-direction (right-to-left city order everywhere),
-  numbers breaking inside Urdu text (isolated spans, ₨ with comma), raw audit-log
-  keys, remaining English leftovers.
 - **Part D** (19–20): `/portal` redirect-on-every-visit bug, "فلیٹ لاگ ان" login label.
 - **Part E** (21–26): wrong WhatsApp help number, menu badges counting own edits,
   full-reload page transitions, counter-manager dropdown guardrails, vehicle list
