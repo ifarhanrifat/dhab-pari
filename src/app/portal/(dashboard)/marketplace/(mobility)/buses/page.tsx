@@ -340,9 +340,13 @@ export default function BusesPage() {
     const total = Math.round(min)
     const h = Math.floor(total / 60)
     const m = total % 60
+    // Dec 29 retest 4.2: "24 گھنٹے" -- Urdu's hour word is spelled out
+    // in full (unlike English's tight "24h"), so it needs the space
+    // English doesn't.
+    const hourSep = isUrdu ? ' ' : ''
     if (h <= 0) return `${m} ${t('bus.durationUnit')}`
-    if (m === 0) return `${h}${t('mv.hoursShortSuffix')}`
-    return `${h}${t('mv.hoursShortSuffix')} ${m} ${t('bus.durationUnit')}`
+    if (m === 0) return `${h}${hourSep}${t('mv.hoursShortSuffix')}`
+    return `${h}${hourSep}${t('mv.hoursShortSuffix')} ${m} ${t('bus.durationUnit')}`
   }
   // 5.2: the review wants a departure AND an arrival time on each
   // card — route_duration_min is the only arrival signal on file, so
@@ -356,7 +360,10 @@ export default function BusesPage() {
     const totalMinutesFromMidnight = h * 60 + m + Math.round(durationMin)
     const dayOffset = Math.floor(totalMinutesFromMidnight / (24 * 60))
     const total = totalMinutesFromMidnight % (24 * 60)
-    return timeLabel(`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`) + (dayOffset > 0 ? ` (+${dayOffset}d)` : '')
+    // Dec 29 retest 4.2: "(+1d)" was a bare English literal regardless
+    // of locale.
+    const dayBadge = dayOffset > 0 ? (isUrdu ? ` +${dayOffset} دن` : ` (+${dayOffset}d)`) : ''
+    return timeLabel(`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`) + dayBadge
   }
   // Falls back to the bus's total seat count (old behaviour) while the
   // real availability for this route+date hasn't been fetched yet.
@@ -952,10 +959,15 @@ export default function BusesPage() {
           instead of a bare pill row, same pattern for vehicle and city. */}
       <p className="flex items-center gap-1.5 font-sans text-[12px] font-bold text-[#334155]"><FilterIcon size={13} className="text-[#166534]" /> {t('bus.filterByVehicleHeading')}</p>
       <div className="flex gap-2 overflow-x-auto hide-scrollbar -mt-1.5">
-        {([null, 'shared', 'car', 'auto', 'bike'] as const).map((g) => (
+        {/* Dec 29 retest 4.2: car/rickshaw/bike never actually post a
+            bus-style scheduled route, so these 3 pills only ever
+            filtered down to an empty, confusing result. "All"/"Shared
+            (bus/van)" are the only two states that ever meant anything
+            different here. */}
+        {([null, 'shared'] as const).map((g) => (
           <button key={g ?? 'all'} onClick={() => setVehicleGroup(g)}
             className={`shrink-0 h-9 px-3.5 rounded-full font-sans text-[12.5px] font-bold border flex items-center gap-1 ${vehicleGroup === g ? 'bg-[#166534] text-white border-[#166534]' : 'bg-white text-[#334155] border-[#e5e7eb]'}`}>
-            {g === null ? t('bus.filterAll') : g === 'shared' ? t('bus.filterShared') : g === 'car' ? t('bus.filterCar') : g === 'auto' ? t('bus.filterAuto') : t('bus.filterBike')}
+            {g === null ? t('bus.filterAll') : t('bus.filterShared')}
             {vehicleGroup === g && <Check size={11} />}
           </button>
         ))}
