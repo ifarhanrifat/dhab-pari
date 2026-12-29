@@ -42,7 +42,8 @@ done / partial / not done (with reason)
 | B17 bookish Urdu labels (wallet figure investigated, deferred) | done (labels); wallet drill-down deferred | `10e3b97e` | `messages.ts` | none | see note below |
 | B18 payment-claims history: passenger/ticket/seats/date, paging, filter, Urdu time | done | `626dadbb` | `fleet/payment-approvals/page.tsx`, `messages.ts` | `1350_b18_payment_claims_history_detail_and_paging.sql` (new, not yet applied) | see note below |
 | B19 block selling until confirmed help number; link to counters | done | `20eeeb7a` | `fleet/company-profile/page.tsx`, `messages.ts` | `1351_b19_require_confirmed_help_number_before_selling.sql` (new, not yet applied) | see note below |
-| B20–B25 | not started | | | | |
+| B20 manager Cash tab hidden without permission; quick-links wording; company profile checked | done; company-profile sub-item checked, found correct | `b38d6934` | `fleet/layout.tsx`, `FleetBottomNav.tsx`, `messages.ts` | none | see note below |
+| B21–B25 | not started | | | | |
 
 ## Part C — driver duty/refund rules
 (not started)
@@ -167,6 +168,9 @@ done / partial / not done (with reason)
 
 28. **B19 (`fleet/company-profile/page.tsx`, `messages.ts`, `1351` new)** — "the only help number is the owner's personal one marked 'غیر تصدیق شدہ' and routes still sell." `enforce_fleet_company_profile_before_booking` (BEFORE INSERT trigger on `ride_bookings`/`manual_ride_bookings`, migration 1198) already existed as exactly this gate, but checked only `exists(... is_main)`, never `confirmed` — an unconfirmed main number passed every time. Added `and confirmed`. Confirmed live via a read-only query that this fleet ("QA Peshawar-Karachi Coaches") is the actual, currently-live instance of the bug: its main help number is unconfirmed right now. Reworded the unconfirmed-number nudge banner to state the real consequence ("bookings are blocked") instead of the old, vaguer wording. "Add fleet terminals (address, map pin, phones, hours) here or link to counters": `fleet_counters` already has all four fields with a full edit UI on the counters page — added a link-through panel instead of duplicating it.
     - `tsc` clean; `eslint` unchanged on both touched files (stash-compared); full build clean. Migration not applied — the trigger fix only takes effect once `1351` is applied; until then the gap it closes is still live.
+
+29. **B20 (`fleet/layout.tsx`, `FleetBottomNav.tsx`, `messages.ts`)** — "Manager: bottom nav still shows 'نقدی' which opens a no-access page; overview shows 'کبھی کبھار استعمال ہونے والے مالک کے ٹولز'." `FleetBottomNav`'s owner/fleet_manager branch showed Cash unconditionally; `cash/page.tsx` was already gated on `can_edit_cash` (H10), the nav just never knew about that flag. `layout.tsx` now also reads `can_edit_cash` off `my_managed_fleet()` and passes it through; the nav drops the Cash tab entirely when it's false. Confirmed live: `fleet_role_permissions` has zero rows granting `fleet_manager` the `'cash'` module on any fleet right now, and a real `fleet_manager` staff row exists — this is currently live for every manager, not a hypothetical. Reworded the quick-links panel heading from "owner's tools" to "management tools" since most of its cards are already shown to and usable by a manager too. Company profile's owner-edit/manager-read-only split: checked `fleet_company_profile` (1200) and the page's `isOwner` branch — already correctly gated on a true `owning_portal_user_id` check, not a bug.
+    - `tsc` clean; `eslint` 0 problems on both touched components (no baseline comparison needed); full build clean.
 
 ## Open / not done, with reason
 (filled in as the run progresses)
