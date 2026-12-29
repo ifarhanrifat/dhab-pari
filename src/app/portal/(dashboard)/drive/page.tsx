@@ -95,6 +95,8 @@ interface Payroll {
   commission_this_month_pkr: number; recent_commissions: (PayrollEntry & { seats: number; status: string; created_at: string })[]
   overtime_this_month_pkr: number; recent_overtime: (PayrollEntry & { work_date: string; hours: number | null; note: string | null })[]
   recent_salary_payments: (PayrollEntry & { paid_on: string; note: string | null })[]
+  hours_driven_this_month: number; overtime_hours_this_month_computed: number
+  overtime_pkr_this_month_computed: number; rest_hours_since_last_duty: number | null
 }
 interface CashPosition { vehicle_id: string; cash_in_hand_pkr: number }
 interface CatchRequestRow {
@@ -2667,6 +2669,20 @@ function DriveOperationsPageInner() {
                 <FleetStat label={t('dr.commissionThisMonthLabel')} icon={<TrendingUp size={12} />} value={`₨${fmt(payroll.commission_this_month_pkr)}`} />
                 <FleetStat label={t('dr.overtimeThisMonthLabel')} icon={<Clock size={12} />} value={`₨${fmt(payroll.overtime_this_month_pkr)}`} />
               </FleetKpiRow>
+              {/* Part C / B23: real figures from recorded duty shifts
+                  (driver_duty_shifts), not the manual log above --
+                  computed overtime is at 2x the hourly rate derived
+                  from the monthly salary (RTWO 1961 s.4, s.8). */}
+              <FleetKpiRow cols={2}>
+                <FleetStat label={t('dr.hoursDrivenThisMonthLabel')} icon={<Clock size={12} />} value={`${fmt(payroll.hours_driven_this_month)}h`} />
+                <FleetStat label={t('dr.restSinceLastDutyLabel')} icon={<Clock size={12} />} value={payroll.rest_hours_since_last_duty != null ? `${fmt(payroll.rest_hours_since_last_duty)}h` : t('dr.noDutyYetHint')} />
+              </FleetKpiRow>
+              {payroll.overtime_hours_this_month_computed > 0 && (
+                <div className="flex items-center justify-between pt-1 border-t border-[#f1f5f9]">
+                  <span className="font-sans text-[11px] text-[#64748b]">{t('dr.computedOvertimeLabel')}</span>
+                  <span className="font-sans text-[12.5px] font-bold text-[#166534] ltr-num">{`${fmt(payroll.overtime_hours_this_month_computed)}h · ₨${fmt(payroll.overtime_pkr_this_month_computed)}`}</span>
+                </div>
+              )}
             </FleetPanelBody>
           </FleetPanel>
 
