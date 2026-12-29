@@ -118,6 +118,7 @@ export default function MyVehicleRoutesPage() {
   const [vehicleId, setVehicleId] = useState<string | null>(null)
   const [isFleetOwner, setIsFleetOwner] = useState(false)
   const [fleetStaffRole, setFleetStaffRole] = useState<string | null>(null)
+  const [scheduleUnlocked, setScheduleUnlocked] = useState(false)
   const [commissionMode, setCommissionMode] = useState<string | null>(null)
   const [totalSeats, setTotalSeats] = useState<number | null>(null)
   const [isSleeper, setIsSleeper] = useState(false)
@@ -340,6 +341,14 @@ export default function MyVehicleRoutesPage() {
         setFleetId(f.fleet_id)
         setIsFleetOwner(!!f.is_owner)
         setFleetStaffRole(f.role ?? null)
+        // Round 7, item A2: the "schedule" staff permission never
+        // actually reached this page -- it gated the whole page purely
+        // on isFleetOwner/fleet_manager, so granting a role "schedule"
+        // access from the Staff page changed nothing here. Reads the
+        // same grant the RPC layer (fleet_staff_schedule_blocked) was
+        // already honoring correctly.
+        const { data: ctx } = await supabase.rpc('my_fleet_staff_context', { p_fleet_id: f.fleet_id })
+        setScheduleUnlocked(!!(ctx as { schedule_unlocked?: boolean } | null)?.schedule_unlocked)
         const { data: counters } = await supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id })
         setFleetCounters((counters ?? []) as typeof fleetCounters)
         const { data: drv } = await supabase.rpc('my_fleet_drivers', { p_fleet_id: f.fleet_id })
@@ -772,7 +781,7 @@ export default function MyVehicleRoutesPage() {
   // this vehicle," which let a terminal_staff/accountant/driver browse
   // and write to every bus in the fleet. A real van owner editing their
   // own vehicle (vehicleId set) is unaffected.
-  const canAdministerFleetVehicle = isFleetOwner || fleetStaffRole === 'fleet_manager'
+  const canAdministerFleetVehicle = isFleetOwner || fleetStaffRole === 'fleet_manager' || scheduleUnlocked
   if (!vehicleId && !canAdministerFleetVehicle) {
     return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.ownerOnlySectionHint')}</p>
   }

@@ -21,6 +21,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     // ── Common actions ───────────────────────────────────────────────────
     'action.save': 'Save',
     'action.saved': 'Saved.',
+    'action.deleted': 'Deleted.',
     'action.saveAll': 'Save All',
     'action.cancel': 'Cancel',
     'action.close': 'Close',
@@ -636,6 +637,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.recordWalkUpBtn': 'Record a walk-up sale', 'mv.recordWalkUpHeading': 'Record a walk-up sale',
     'mv.counterLabel': 'Counter', 'mv.passengerNameLabel': "Passenger's name", 'mv.passengerMobileOptionalLabel': 'Mobile (optional)',
     'mv.fareCollectedLabel': 'Fare collected', 'mv.fillManualBookingError': 'Enter the passenger’s name and the fare collected',
+    'mv.fillDutyShiftError': 'Choose a vehicle and a start time', 'mv.dutyShiftVehicleFieldLabel': 'Vehicle', 'mv.dutyShiftStartFieldLabel': 'Start', 'mv.dutyShiftEndFieldLabel': 'End (optional)', 'mv.dutyShiftRouteFieldLabel': 'Route (optional)', 'mv.noRouteOption': 'No route', 'mv.confirmDeleteShiftHint': 'Delete this duty shift? This cannot be undone.',
     'mv.seatsLabel': 'Seats', 'mv.paymentMethodLabel': 'Payment method',
     'mv.fillManualBookingErrorRoute': 'Pick a route first', 'mv.fillManualBookingErrorName': "Enter the passenger's name",
     'mv.fillManualBookingErrorMobile': "Enter the passenger's mobile number — you'll need it to look them up later",
@@ -6945,6 +6947,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     // ── Common actions ───────────────────────────────────────────────────
     'action.save': 'محفوظ کریں',
     'action.saved': 'محفوظ ہو گیا۔',
+    'action.deleted': 'حذف ہو گیا۔',
     'action.saveAll': 'سب محفوظ کریں',
     'action.cancel': 'منسوخ کریں',
     'action.close': 'بند کریں',
@@ -7541,6 +7544,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.recordWalkUpBtn': 'واک اپ سیل درج کریں', 'mv.recordWalkUpHeading': 'واک اپ سیل درج کریں',
     'mv.counterLabel': 'کاؤنٹر', 'mv.passengerNameLabel': 'مسافر کا نام', 'mv.passengerMobileOptionalLabel': 'موبائل (اختیاری)',
     'mv.fareCollectedLabel': 'وصول شدہ کرایہ', 'mv.fillManualBookingError': 'مسافر کا نام اور وصول شدہ کرایہ درج کریں',
+    'mv.fillDutyShiftError': 'گاڑی اور شروع ہونے کا وقت منتخب کریں', 'mv.dutyShiftVehicleFieldLabel': 'گاڑی', 'mv.dutyShiftStartFieldLabel': 'شروع', 'mv.dutyShiftEndFieldLabel': 'ختم (اختیاری)', 'mv.dutyShiftRouteFieldLabel': 'روٹ (اختیاری)', 'mv.noRouteOption': 'کوئی روٹ نہیں', 'mv.confirmDeleteShiftHint': 'یہ ڈیوٹی شفٹ حذف کریں؟ اسے واپس نہیں لایا جا سکتا۔',
     'mv.seatsLabel': 'سیٹیں', 'mv.paymentMethodLabel': 'ادائیگی کا طریقہ',
     'mv.fillManualBookingErrorRoute': 'پہلے روٹ منتخب کریں', 'mv.fillManualBookingErrorName': 'مسافر کا نام درج کریں',
     'mv.fillManualBookingErrorMobile': 'مسافر کا موبائل نمبر درج کریں — بعد میں تلاش کے لیے ضروری ہے',
