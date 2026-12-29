@@ -20,6 +20,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 interface StaffMember {
   id: string; portal_user_id: string; full_name: string; mobile: string | null; username: string | null
@@ -66,7 +67,8 @@ interface PayrollSettings {
   commission_eligibility: 'confirmed_paid' | 'completed_journey'; default_commission_per_seat_pkr: number | null
 }
 interface RosterShift {
-  id: string; driver_name: string; vehicle_number: string | null; vehicle_type: string; route_label: string | null
+  id: string; driver_name: string; vehicle_id: string; vehicle_number: string | null; vehicle_type: string
+  route_id: string | null; route_label: string | null
   shift_start: string; shift_end: string | null; incident_note: string | null; handover_from_shift_id: string | null; rest_break_count: number
 }
 const PAY_FREQUENCY_SUFFIX_KEY: Record<string, string> = { monthly: 'mv.perMonthSuffixLabel', weekly: 'mv.perWeekSuffixLabel', per_trip: 'mv.perTripSuffixLabel' }
@@ -459,6 +461,36 @@ export default function FleetStaffPage() {
     const { error } = await supabase.rpc('delete_duty_shift', { p_shift_id: shiftId })
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('action.deleted'))
+    load()
+    if (showRoster) loadRoster()
+  }
+  // Round 7, item A1 follow-up: edit_duty_shift (1386) was written but
+  // never actually wired to anything -- only delete was. Same vehicle/
+  // route/start/end fields as the create form, pre-filled from the
+  // roster row (fleet_driver_duty_roster now returns the raw ids, 1392).
+  const [editingShift, setEditingShift] = useState<RosterShift | null>(null)
+  const [editShiftDraft, setEditShiftDraft] = useState({ vehicleId: '', routeId: '', start: '', end: '' })
+  const [savingEditShift, setSavingEditShift] = useState(false)
+  const toDatetimeLocal = (iso: string) => {
+    const d = new Date(iso)
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  }
+  const openEditShift = (r: RosterShift) => {
+    setEditingShift(r)
+    setEditShiftDraft({ vehicleId: r.vehicle_id, routeId: r.route_id ?? '', start: toDatetimeLocal(r.shift_start), end: r.shift_end ? toDatetimeLocal(r.shift_end) : '' })
+    loadVehicleRoutes(r.vehicle_id)
+  }
+  const saveEditShift = async () => {
+    if (!editingShift || !editShiftDraft.vehicleId || !editShiftDraft.start) { toast.error(t('mv.fillDutyShiftError')); return }
+    setSavingEditShift(true)
+    const { error } = await supabase.rpc('edit_duty_shift', {
+      p_shift_id: editingShift.id, p_vehicle_id: editShiftDraft.vehicleId, p_route_id: editShiftDraft.routeId || null,
+      p_shift_start: new Date(editShiftDraft.start).toISOString(), p_shift_end: editShiftDraft.end ? new Date(editShiftDraft.end).toISOString() : null,
+    })
+    setSavingEditShift(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.saved'))
+    setEditingShift(null)
     load()
     if (showRoster) loadRoster()
   }
@@ -969,7 +1001,10 @@ export default function FleetStaffPage() {
                               deleted" -- a wrongly-entered shift had no
                               way to be removed at all (only end/
                               handover existed). */}
-                          <button onClick={() => setPendingDeleteShift({ shiftId: r.id, name: r.driver_name })} className="shrink-0 px-2 py-0.5 rounded-lg border border-[#e5e2d0] font-sans text-[10px] font-semibold text-[#b91c1c] cursor-pointer">{t('action.delete')}</button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button onClick={() => openEditShift(r)} className="px-2 py-0.5 rounded-lg border border-[#e5e2d0] font-sans text-[10px] font-semibold text-[#166534] cursor-pointer">{t('action.edit')}</button>
+                            <button onClick={() => setPendingDeleteShift({ shiftId: r.id, name: r.driver_name })} className="px-2 py-0.5 rounded-lg border border-[#e5e2d0] font-sans text-[10px] font-semibold text-[#b91c1c] cursor-pointer">{t('action.delete')}</button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1248,6 +1283,38 @@ export default function FleetStaffPage() {
         confirmLabel={t('action.delete')} onConfirm={confirmDeleteShiftAction} onCancel={() => setPendingDeleteShift(null)} />
       <ConfirmDialog open={!!pendingCancelInvite} title={pendingCancelInvite?.phone ?? t('action.confirm')} message={t('mv.confirmCancelInviteHint')}
         confirmLabel={t('action.confirm')} onConfirm={confirmCancelInvite} onCancel={() => setPendingCancelInvite(null)} />
+
+      {editingShift && (
+        <MobilityBottomSheet title={`${t('action.edit')} · ${editingShift.driver_name}`} onClose={() => setEditingShift(null)}>
+          <FleetFormGrid>
+            <FleetFormField label={t('mv.dutyShiftVehicleFieldLabel')} full>
+              <select value={editShiftDraft.vehicleId}
+                onChange={(e) => { setEditShiftDraft((d) => ({ ...d, vehicleId: e.target.value, routeId: '' })); loadVehicleRoutes(e.target.value) }}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                {vehicles.map((v) => <option key={v.id} value={v.id}>{v.vehicle_number || v.vehicle_type}</option>)}
+              </select>
+            </FleetFormField>
+            <FleetFormField label={t('mv.dutyShiftRouteFieldLabel')} full>
+              <select value={editShiftDraft.routeId} onChange={(e) => setEditShiftDraft((d) => ({ ...d, routeId: e.target.value }))}
+                disabled={!editShiftDraft.vehicleId} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
+                <option value="">{t('mv.noRouteOption')}</option>
+                {(vehicleRoutes[editShiftDraft.vehicleId] ?? []).map((r) => <option key={r.id} value={r.id}>{r.origin} → {r.destination}</option>)}
+              </select>
+            </FleetFormField>
+            <FleetFormField label={t('mv.dutyShiftStartFieldLabel')}>
+              <input type="datetime-local" value={editShiftDraft.start} onChange={(e) => setEditShiftDraft((d) => ({ ...d, start: e.target.value }))}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </FleetFormField>
+            <FleetFormField label={t('mv.dutyShiftEndFieldLabel')}>
+              <input type="datetime-local" value={editShiftDraft.end} onChange={(e) => setEditShiftDraft((d) => ({ ...d, end: e.target.value }))}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </FleetFormField>
+            <button onClick={saveEditShift} disabled={savingEditShift} className="col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
+              {savingEditShift ? t('action.saving') : t('action.save')}
+            </button>
+          </FleetFormGrid>
+        </MobilityBottomSheet>
+      )}
     </div>
   )
 }
