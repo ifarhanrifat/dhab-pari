@@ -40,6 +40,8 @@ import { today as pktToday } from '@/lib/dateRangePresets'
 import { TripStatusPill } from '@/components/ui/TripStatusPill'
 import { statusFor } from '@/lib/status'
 import type { StatusCode } from '@/lib/status'
+import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -61,7 +63,7 @@ interface Route {
 interface Vehicle {
   id: string; owner_name: string; vehicle_type: string; total_seats: number; commission_mode: string; category_id: string | null; is_sleeper?: boolean; vehicle_number: string | null; ladies_seat_numbers?: number[] | null
   has_ac?: boolean; has_wifi?: boolean; has_charging?: boolean; has_toilet?: boolean; category_name_ur?: string | null
-  logo_url?: string | null; fleet_logo_url?: string | null
+  logo_url?: string | null; fleet_logo_url?: string | null; photo_urls?: string[] | null
 }
 interface Stop { id: string; label: string; label_ur: string | null; lat: number; lng: number; stop_order: number }
 interface MonthlySubscription { id: string; status: string; monthly_fee_pkr: number; queue_position: number | null; scheduled_cancellation_at: string | null }
@@ -130,6 +132,65 @@ function terminalLink(counters: { id: string; city: string }[], city: string, la
   ) : label
 }
 
+// D3.3, Part E Stage E1: a 16:9 swipe strip with dots, sourced from
+// the bus's own uploaded photos (vehicles.photo_urls, 1206) --
+// deliberately separate from the fleet/vehicle logo banner above it,
+// which is a brand mark, not a photo of this specific bus. No photos
+// means no strip, not a placeholder image.
+function TripPhotoStrip({ photos }: { photos: string[] }) {
+  const [active, setActive] = useState(0)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  return (
+    <div className="mt-2">
+      <div
+        ref={scrollerRef}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
+        }}
+        className="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar rounded-lg"
+      >
+        {photos.map((url, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={url + i} src={url} alt="" className="w-full shrink-0 snap-center aspect-video object-cover" />
+        ))}
+      </div>
+      {photos.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5 mt-1.5">
+          {photos.map((_, i) => (
+            <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === active ? 'bg-dp-secondary' : 'bg-dp-outline-variant'}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// D3.4-D3.6: "1 · نشستیں  2 · مسافر  3 · ادائیگی" progress header, shared
+// by all three single-trip booking steps. A completed step is tappable
+// (goes back); the current and upcoming steps aren't, same as the
+// design order's other step flows elsewhere in the app.
+function BookingStepHeader({ step, onBack, t }: { step: 'seats' | 'passengers' | 'payment'; onBack: () => void; t: (k: string) => string }) {
+  const order: Array<'seats' | 'passengers' | 'payment'> = ['seats', 'passengers', 'payment']
+  const idx = order.indexOf(step)
+  const labels = [t('mv.stepSeats'), t('mv.stepPassengers'), t('mv.stepPayment')]
+  return (
+    <div className="flex items-center gap-2 mb-3">
+      {idx > 0 && (
+        <button onClick={onBack} className="font-sans text-[12.5px] font-bold text-dp-secondary cursor-pointer shrink-0">{t('action.back')}</button>
+      )}
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {labels.map((label, i) => (
+          <span key={label} className={`font-sans text-[11.5px] font-bold flex items-center gap-1.5 ${i === idx ? 'text-dp-secondary' : 'text-dp-on-surface-variant'}`}>
+            {i > 0 && <span className="opacity-50">·</span>}
+            {i + 1} · {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked, compact, tripGroupId }: { routeId: string; initialDate?: string; initialSeats?: number; onBooked?: () => void; compact?: boolean; tripGroupId?: string | null }) {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
@@ -158,6 +219,28 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const [available, setAvailable] = useState<number | null>(null)
   const [checkingAvailability, setCheckingAvailability] = useState(false)
   const [seats, setSeats] = useState(initialSeats ?? 1)
+  // D3.4-D3.6, Part E Stage E1: the booking form was one long page
+  // (seats, passengers, payment all inline) -- the design order's own
+  // single most-repeated rider complaint. Split into three real steps,
+  // for the plain scheduled-seat booking flow only; the monthly-
+  // subscription apply flow and the mid-route catch flow just below it
+  // in this same file keep their own existing, already-shipped UI
+  // untouched -- different rules, different risk, out of scope here.
+  const [bookingStep, setBookingStep] = useState<'seats' | 'passengers' | 'payment'>('seats')
+  const [ladiesSeatWarnOpen, setLadiesSeatWarnOpen] = useState(false)
+  const [forSomeoneElse, setForSomeoneElse] = useState(false)
+  // R-5: "اپنے لیے" is the default and prefills from the signed-in
+  // rider's own profile; toggling to "کسی اور کے لیے" clears the
+  // fields for a fresh entry. Blank still means "use my account's own
+  // details" server-side (place_ride_booking's existing fallback) --
+  // this only changes what's shown, not the booking rule itself.
+  useEffect(() => {
+    if (!forSomeoneElse && user) { setPassengerName(user.full_name ?? ''); setPassengerMobile(user.mobile ?? '') }
+  }, [forSomeoneElse, user])
+  // Changing the route or date mid-flow (e.g. reopening this panel for
+  // a different search) should land back on step 1, not strand the
+  // rider on step 2/3 with stale seat picks for a different trip.
+  useEffect(() => { setBookingStep('seats') }, [route?.id, travelDate])
   // Real gap found live, 2026-12-22: no way to put a different rider's
   // name/number on a self-service seat booking -- the ticket, stop
   // desk and roster all just showed the booking account's own name
@@ -498,6 +581,24 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
   const minPerSeatIfFull = isFlex && route?.total_fare_pkr && effectiveSeats ? route.total_fare_pkr / effectiveSeats : 0
   const total = !route ? 0 : usesFareQuote ? (stopPairQuote?.total_pkr ?? 0) : isFlex ? Math.round(seats * estimatedPerSeatNow) : Math.round(seats * route.fare_per_seat_pkr * segmentFraction)
   const isPerOrder = vehicle?.commission_mode === 'per_order'
+  // D3.4: same conditions the final Book button already validated --
+  // reused here as the step 1 "Continue" gate so a rider can never
+  // reach step 2/3 with an incomplete or invalid pick, matching the
+  // one validation rule 2026-12-28's review already asked to keep.
+  const stepOneBlocked = companyProfileBlocked || total <= 0 || (isSeatNumbered && selectedSeats.length !== seats)
+    || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)
+    || (travelDate === todayStr() && !!runStatus?.has_active_run && !!runStatus?.already_passed)
+  // R-5: "picking a seat marked ladies-only as a male passenger later
+  // shows a warning sheet in step 2" -- warn, don't block, same as the
+  // inline note SeatPicker.tsx already shows while picking; this is
+  // the extra, deliberate confirm step the design order asks for
+  // before leaving the seat step at all.
+  const maleOnLadiesSeatNumbers = isSeatNumbered ? selectedSeats.filter((sn) => vehicle?.ladies_seat_numbers?.includes(sn) && selectedSeatGenders[sn] === 'male') : []
+  const goToPassengersStep = () => {
+    if (stepOneBlocked) return
+    if (maleOnLadiesSeatNumbers.length > 0) { setLadiesSeatWarnOpen(true); return }
+    setBookingStep('passengers')
+  }
 
   const submit = async () => {
     if (!route) return
@@ -591,7 +692,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       durationMin: route.route_duration_min,
       luggageAllowance: route.luggage_allowance, reportingMinutes: route.reporting_minutes, cnicRequired: route.cnic_required,
     })
-    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile(''); setSeatType('')
+    setBoardStopId(null); setAlightStopId(null); setSelectedSeats([]); setSeats(1); setPassengerName(''); setPassengerMobile(''); setSeatType(''); setBookingStep('seats'); setForSomeoneElse(false)
     loadMyBookings()
     onBooked?.()
   }
@@ -840,7 +941,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           any image at all, despite the search results list two screens
           back already showing one (same fleet-logo-then-vehicle-logo
           fallback as that list). */}
-      {(vehicle?.fleet_logo_url || vehicle?.logo_url) && (
+      {vehicle?.photo_urls && vehicle.photo_urls.length > 0 ? (
+        <TripPhotoStrip photos={vehicle.photo_urls} />
+      ) : (vehicle?.fleet_logo_url || vehicle?.logo_url) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={vehicle.fleet_logo_url || vehicle.logo_url || ''} alt="" className="w-full h-32 object-cover rounded-lg mt-2" />
       )}
@@ -1319,6 +1422,17 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         {wrongDay && <p className="font-sans text-[12px] text-dp-error mt-1.5">{t('mp.wrongDayError')}</p>}
 
         <div className="mt-4">
+            {/* D3.4-D3.6: the booking form used to be one long page --
+                seats, passengers and payment all inline. Three real
+                steps now, each with its own sticky continue action; the
+                date/board-alight pickers above/below stay visible on
+                step 1 since they're prerequisites to a seat pick, not
+                booking data of their own. */}
+            {!wrongDay && travelDate && (
+              <BookingStepHeader step={bookingStep} onBack={() => setBookingStep(bookingStep === 'payment' ? 'passengers' : 'seats')} t={t} />
+            )}
+            {bookingStep === 'seats' && (
+              <>
             {stops.length > 0 && (
               <div className="mb-4 pb-4 border-b border-dp-outline-variant">
                 <p className="font-sans text-[12px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-2">{t('mv.boardAlightHeading')}</p>
@@ -1407,6 +1521,31 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {isFlex && (
                   <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2">{t('mp.flexEstimateNote').replace('{n}', String(seatsBookedSoFar + seats))}</p>
                 )}
+                {!submitting && isSeatNumbered && selectedSeats.length !== seats && (
+                  <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.pickASeatError')}</p>
+                )}
+                <button onClick={goToPassengersStep} disabled={stepOneBlocked} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  {t('mv.continueBtn')}
+                </button>
+              </>
+            )}
+            {!wrongDay && travelDate && available === 0 && (
+              <p className="font-sans text-[13px] text-dp-error mt-3">{t('mp.fullyBookedError')}</p>
+            )}
+              </>
+            )}
+
+            {bookingStep === 'passengers' && (
+              <>
+                {/* R-5: "اپنے لیے"/"کسی اور کے لیے" only changes the
+                    prefill -- the booking rule underneath (blank means
+                    the account's own details server-side) is unchanged. */}
+                <SegmentedControl
+                  options={[{ value: 'self', label: t('mv.forMyselfOption') }, { value: 'other', label: t('mv.forSomeoneElseOption') }]}
+                  value={forSomeoneElse ? 'other' : 'self'}
+                  onChange={(v) => setForSomeoneElse(v === 'other')}
+                  className="w-full"
+                />
                 <div className="mt-3">
                   <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.passengerOverrideLabel')}</label>
                   <div className="flex gap-2">
@@ -1431,7 +1570,15 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     </select>
                   </div>
                 )}
-                <div className="flex items-center justify-between pt-3 mt-3 border-t border-dp-outline-variant">
+                <button onClick={() => setBookingStep('payment')} className="w-full mt-4 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors">
+                  {t('mv.toPaymentBtn')}
+                </button>
+              </>
+            )}
+
+            {bookingStep === 'payment' && (
+              <>
+                <div className="flex items-center justify-between pt-3 border-t border-dp-outline-variant">
                   <p className="font-sans text-[14px] font-bold text-dp-on-surface">{t('mp.cartTotal')}</p>
                   <p className="font-heading text-[19px] font-bold text-dp-secondary">₨{fmt(total)}</p>
                 </div>
@@ -1445,7 +1592,14 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                      has read the unconfirmed-seat notice and decided to pay.
                      Requiring it here, before the booking even existed,
                      meant a rider could pay for a bus that had already left
-                     with no chance to find that out first.
+                     with no chance to find that out first. Design order
+                     R-6 asks for payment method choice as this third step,
+                     but that would re-introduce exactly the bug this fix
+                     avoided -- rules win over looks on money, per the
+                     order's own stated precedence. This step stays a
+                     review-and-confirm screen; choosing how to actually
+                     pay still happens afterward, from the ticket/waiting
+                     sheet, once the rider has decided to.
                      Real bug found live, 2026-11-23: this reused mv.seat-
                      NeedsDriverConfirmNote ("your seat IS booked but not
                      confirmed"), worded for an existing booking, shown
@@ -1468,9 +1622,6 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     screen saying why -- "already passed today" is the
                     one case that already has its own banner further up
                     this form, so it's deliberately left out here. */}
-                {!submitting && isSeatNumbered && selectedSeats.length !== seats && (
-                  <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.pickASeatError')}</p>
-                )}
                 {/* B4, Dec 29 fix order: this warning used to fire off
                     the bare `total <= 0` check -- true, by design, for
                     every usesFareQuote route until BOTH stops are
@@ -1480,7 +1631,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                     had failed. Gated the total<=0 clause behind
                     alightStopId for fare-quote routes too, matching
                     the stricter clause right after it. */}
-                {!submitting && !(isSeatNumbered && selectedSeats.length !== seats) && (((!usesFareQuote || !!alightStopId) && total <= 0) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
+                {!submitting && (((!usesFareQuote || !!alightStopId) && total <= 0) || (!usesFareQuote && !!alightStopId && segmentFraction <= 0) || (usesFareQuote && !!alightStopId && !stopPairQuote)) && (
                   <p className="font-sans text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mt-3">{t('mv.fareNotReadyHint')}</p>
                 )}
                 {!submitting && companyProfileBlocked && (
@@ -1491,12 +1642,19 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 </button>
               </>
             )}
-            {!wrongDay && travelDate && available === 0 && (
-              <p className="font-sans text-[13px] text-dp-error mt-3">{t('mp.fullyBookedError')}</p>
-            )}
           </div>
       </div>
       )}
+      <ActionConfirmSheet
+        open={ladiesSeatWarnOpen}
+        title={t('mv.ladiesSeatWarnTitle')}
+        fields={[{ label: t('mk.seatsLabel'), value: maleOnLadiesSeatNumbers.join('، ') }]}
+        resultText={t('mv.ladiesSeatWarnBody')}
+        confirmLabel={t('mv.ladiesSeatWarnContinueBtn')}
+        confirmTone="neutral"
+        onConfirm={() => { setLadiesSeatWarnOpen(false); setBookingStep('passengers') }}
+        onCancel={() => setLadiesSeatWarnOpen(false)}
+      />
       {ticketView && <RideTicketSheet info={ticketView} onClose={() => setTicketView(null)} onPaid={loadMyBookings} />}
     </div>
   )
