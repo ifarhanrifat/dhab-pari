@@ -156,12 +156,37 @@ on the other remainings, i will push and allow you in the morning").
     untouched) — fleet staff now always see the ordinary "سائن ان کریں". Verified live
     via curl: `/portal/login?next=/portal/fleet` now returns the plain title.
 
-## Remaining (not started this session)
+## Part E: 3 of 6 fixed, 3 not found in current code
 
-- **Part E** (21–26): wrong WhatsApp help number, menu badges counting own edits,
-  full-reload page transitions, counter-manager dropdown guardrails, vehicle list
-  cross-fleet leak, bus page driver/back-link/native-confirm bugs.
-- Then the separate Part E Stages E2–E10 design order.
+23. **Full-reload page transitions** — fixed. fleet/drivers/page.tsx's "View Profile"
+    link was a plain `<a href>`, forcing a full reload on every click. Switched to
+    `next/link`. Searched the rest of /portal and the shared portal/mobility
+    components for the same pattern — the only other hit is a Leaflet marker popup's
+    injected HTML string, which can't use `next/link` since it isn't React-rendered.
+24. **Counter-manager dropdown guardrails** — fixed. Both the new-counter and
+    edit-counter "Manager" dropdowns (fleet/counters/page.tsx) listed every staff
+    member with no cross-city check at all. Added the same inline warning (not a hard
+    block) item 12 already added for driver assignment — `home_terminal_city` was
+    already returned by `my_fleet_staff()`, just never read by this page.
+26. **Bus page driver + back-link bugs** — fixed. `BusDetailView.tsx` (shared by the
+    portal and admin bus pages) had a plain `<a>` back link (same class of bug as
+    item 23) and showed the driver's name with no way to reach their profile, because
+    `fleet_bus_detail()` never resolved a `fleet_staff_id` for the driver at all.
+    Migration 1397 adds it; dry-run verified live against QA-BUS-01. The name is now
+    a profile link, gated to the portal side (the admin side can't reach that route).
+    Could not find a native-`confirm()` dialog anywhere in this file to fix — none
+    exists in the current code.
+21, 22, 25 — **not found in current code after real investigation**, not guessed at:
+wrong WhatsApp help number (the fleet sidebar's "Help" link already correctly prefers
+a confirmed `fleet_help_numbers` row over the site number, fixed Dec 25; found no
+other WhatsApp-open button anywhere using the owner's own mobile), menu badges
+counting the owner's own edits (`portal_sidebar_badges()` only counts the signed-in
+user's own unread `portal_notifications`; found no notification-insert that targets
+the acting user as recipient), vehicle list showing a bus not in the fleet
+(`my_fleet_vehicles()` is already correctly scoped to the caller's own fleet via a
+`v.fleet_id = f.id` join). These likely need a live repro to pin down.
+
+Then the separate Part E Stages E2–E10 design order — not started.
 
 Test data left live (no in-app delete existed until this round's A5/A7 fixes — can be
 cleaned up now that `delete_fleet_counter`/`delete_staff_overtime_entry`/
