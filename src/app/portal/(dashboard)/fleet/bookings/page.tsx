@@ -30,7 +30,7 @@ import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCa
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
-import { today as pktToday } from '@/lib/dateRangePresets'
+import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { statusFor } from '@/lib/status'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
@@ -106,6 +106,16 @@ function fmt(n: number) {
 // true. pktToday() is a fixed UTC+5 offset, immune to the device's
 // own clock/timezone setting either way.
 function today() { return pktToday() }
+// Dec 29 retest 2.6: the counter's own route picker had no departed/
+// late rule at all -- staff could still sell today's already-departed
+// 7 AM QA-BUS-01 trip. Same rule the rider list's own hasDepartedToday
+// (marketplace/buses/page.tsx) already applies, ported here since
+// that one is file-local, not a shared export.
+function hasDepartedToday(date: string, timeStr: string | null) {
+  if (date < today()) return true
+  if (!timeStr || date !== today()) return false
+  return timeStr.slice(0, 5) <= pktNowTimeHHMM()
+}
 // Best-effort match — bookings don't carry a stop_id, just an origin
 // city string, so this is a city-name match against the fleet's own
 // counters rather than a real foreign key.
@@ -1137,18 +1147,23 @@ export default function FleetBookingsPage() {
               <div className="flex flex-col gap-1.5 mb-2.5 max-h-80 overflow-y-auto">
                 {filteredRoutes.map((r) => {
                   const avail = seatsAvailByRoute[r.id]
+                  const departed = hasDepartedToday(bookTravelDate, r.departure_time)
                   return (
-                    <button key={r.id} type="button" onClick={() => selectSearchResult(r)}
-                      className="flex items-center justify-between gap-2 px-3 py-2 border border-[#e5e2d0] rounded-lg cursor-pointer text-start">
+                    <button key={r.id} type="button" onClick={() => { if (departed) return; selectSearchResult(r) }}
+                      className={`flex items-center justify-between gap-2 px-3 py-2 border rounded-lg text-start ${departed ? 'border-[#e2e8f0] bg-[#f8fafc] opacity-60 cursor-not-allowed' : 'border-[#e5e2d0] cursor-pointer'}`}>
                       <div className="min-w-0">
                         <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
                         <p className="font-sans text-[10.5px] text-[#64748b] truncate ltr-num">
                           {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
                         </p>
                       </div>
-                      <span className={`shrink-0 font-sans text-[10.5px] font-bold ltr-num ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
-                        {avail != null ? (avail > 0 ? t('mv.seatsAvailLabel').replace('{n}', String(avail)) : t('mp.fullyBookedError')) : ''}
-                      </span>
+                      {departed ? (
+                        <span className="shrink-0 font-sans text-[10.5px] font-bold text-[#b91c1c]">{t('bus.departedBadge')}</span>
+                      ) : (
+                        <span className={`shrink-0 font-sans text-[10.5px] font-bold ltr-num ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
+                          {avail != null ? (avail > 0 ? t('mv.seatsAvailLabel').replace('{n}', String(avail)) : t('mp.fullyBookedError')) : ''}
+                        </span>
+                      )}
                     </button>
                   )
                 })}

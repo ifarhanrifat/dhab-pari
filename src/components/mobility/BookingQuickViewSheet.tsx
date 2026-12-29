@@ -55,7 +55,7 @@ interface EquipmentDetail {
   total_amount_pkr: number | null; rate_pkr: number; pin: string | null
   vehicle_id: string; vehicles: { owner_name: string; vehicle_type: string; model: string | null }
 }
-type RideVehicle = { id: string; owner_name: string; vehicle_type: string; model: string | null; vehicle_number: string | null }
+type RideVehicle = { id: string; owner_name: string; vehicle_type: string; model: string | null; vehicle_number: string | null; fleets: { name: string | null } | null }
 interface RideDetail {
   id: string; status: string; total_amount_pkr: number; rejected_reason: string | null; seats: number; travel_date: string
   // Adda-based bookings (checked in at an adda, no posted route) have
@@ -117,7 +117,7 @@ function StatusBanner({ t, status, declineReason }: { t: (k: string, f?: string)
 const HOURLY_SELECT = 'id, status, pickup_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
 const RENTAL_SELECT = 'id, status, from_address, to_address, decline_reason, total_amount_pkr, base_amount_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
 const EQUIPMENT_SELECT = 'id, kind, status, site_address, decline_reason, total_amount_pkr, rate_pkr, pin, vehicle_id, vehicles(owner_name, vehicle_type, model)'
-const RIDE_SELECT = 'id, status, total_amount_pkr, rejected_reason, seats, travel_date, route_id, adda_queue_entry_id, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, vehicles(id, owner_name, vehicle_type, model, vehicle_number)), adda_queue_entries(vehicles(id, owner_name, vehicle_type, model, vehicle_number), addas(name, name_ur))'
+const RIDE_SELECT = 'id, status, total_amount_pkr, rejected_reason, seats, travel_date, route_id, adda_queue_entry_id, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, vehicles(id, owner_name, vehicle_type, model, vehicle_number, fleets(name))), adda_queue_entries(vehicles(id, owner_name, vehicle_type, model, vehicle_number, fleets(name)), addas(name, name_ur))'
 
 export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props) {
   const { t, isUrdu } = useLocale()
@@ -260,9 +260,15 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
               : adda ? `${t('mb.svc.adda')} · ${isUrdu && adda.name_ur ? adda.name_ur : adda.name}` : null
             return (
               <>
+                {/* Dec 29 retest 2.7: this showed the vehicle's own
+                    owner_name (often a driver's personal name, not a
+                    rider-facing identity) -- same company name + plate
+                    convention trips/page.tsx's own row title already
+                    uses (B7, Dec 27), falling back to owner_name only
+                    when there's genuinely no fleet/company profile. */}
                 {vehicle && (
                   <p className="font-sans text-[13.5px] font-bold text-[#1e293b]">
-                    {vehicleDisplayName(vehicle.vehicle_type, vehicle.model)} — {vehicle.owner_name}
+                    {vehicleDisplayName(vehicle.vehicle_type, vehicle.model)} — {[vehicle.fleets?.name ?? vehicle.owner_name, vehicle.vehicle_number].filter(Boolean).join(' · ')}
                   </p>
                 )}
                 {routeLabel && <p className="font-sans text-[12.5px] text-[#64748b]">{routeLabel}</p>}
