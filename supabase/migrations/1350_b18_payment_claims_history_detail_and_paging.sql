@@ -224,10 +224,15 @@ BEGIN
 END;
 $function$;
 
--- p_offset added for real "load more" paging. Signature grows but
--- both existing params keep their position/defaults, so this is a
--- compatible CREATE OR REPLACE -- no DROP needed, verified via
--- pg_proc count = 1 after applying.
+-- p_offset added for real "load more" paging. This was wrong when
+-- first written: adding a trailing parameter does NOT replace the old
+-- signature in place -- confirmed live, applying left both the old
+-- 2-arg (1176) and new 3-arg function coexisting as overloads
+-- (pg_proc count = 2). Every call site already passes p_offset by
+-- name, so it wasn't a live bug, but it's dead, ungoverned clutter --
+-- drop the stale 2-arg overload explicitly, per the standing
+-- "drop the old signature in the same migration" rule.
+DROP FUNCTION IF EXISTS public.fleet_payment_claims_history(uuid, integer);
 create or replace function public.fleet_payment_claims_history(p_fleet_id uuid, p_limit integer DEFAULT 50, p_offset integer DEFAULT 0)
  returns table(id uuid, decider_name varchar, action varchar, details jsonb, created_at timestamptz)
  language sql stable security definer set search_path to 'public'
