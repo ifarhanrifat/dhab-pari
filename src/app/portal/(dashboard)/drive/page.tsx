@@ -2700,14 +2700,27 @@ function DriveOperationsPageInner() {
       )}
 
       {tab === 'pay' && payroll && (
-        <>
+        // Mirrored per-screen like donate/water/wazifa already do (see
+        // LocaleProvider's own note on why the global RTL_READY flag stays
+        // off) -- this tab's markup is plain flex/grid with gap, no physical
+        // ml-/pr-/left- classes, so dir="rtl" mirrors it cleanly. display:
+        // contents keeps the parent's flex-col gap-3 spacing untouched while
+        // still letting dir inherit into every row below.
+        <div dir={isUrdu ? 'rtl' : 'ltr'} className="contents">
           <FleetPanel>
             <FleetPanelHead icon={<Wallet size={14} />} title={t('dr.myPayHeading')} />
             <FleetPanelBody className="p-3.5 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-sans text-[11px] text-[#64748b]">{t('dr.currentSalaryLabel')}</span>
-                <span className="font-sans text-[14px] font-bold text-[#166534] ltr-num">{payroll.current_monthly_salary_pkr != null ? `₨${fmt(payroll.current_monthly_salary_pkr)}` : t('dr.noSalarySetHint')}</span>
-              </div>
+              {payroll.current_monthly_salary_pkr != null ? (
+                <div className="flex items-center justify-between">
+                  <span className="font-sans text-[11px] text-[#64748b]">{t('dr.currentSalaryLabel')}</span>
+                  <span className="font-sans text-[14px] font-bold text-[#166534] ltr-num">{`₨${fmt(payroll.current_monthly_salary_pkr)}`}</span>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-sans text-[11px] text-[#64748b]">{t('dr.currentSalaryLabel')}</span>
+                  <span className="font-sans text-[12px] text-[#94a3b8]">{t('dr.noSalarySetHint')}</span>
+                </div>
+              )}
               <FleetKpiRow cols={2}>
                 <FleetStat label={t('dr.commissionThisMonthLabel')} icon={<TrendingUp size={12} />} value={`₨${fmt(payroll.commission_this_month_pkr)}`} />
                 <FleetStat label={t('dr.overtimeThisMonthLabel')} icon={<Clock size={12} />} value={`₨${fmt(payroll.overtime_this_month_pkr)}`} />
@@ -2718,7 +2731,12 @@ function DriveOperationsPageInner() {
                   from the monthly salary (RTWO 1961 s.4, s.8). */}
               <FleetKpiRow cols={2}>
                 <FleetStat label={t('dr.hoursDrivenThisMonthLabel')} icon={<Clock size={12} />} value={`${fmt(payroll.hours_driven_this_month)}h`} />
-                <FleetStat label={t('dr.restSinceLastDutyLabel')} icon={<Clock size={12} />} value={payroll.rest_hours_since_last_duty != null ? `${fmt(payroll.rest_hours_since_last_duty)}h` : t('dr.noDutyYetHint')} />
+                <FleetStat
+                  label={t('dr.restSinceLastDutyLabel')}
+                  icon={<Clock size={12} />}
+                  value={payroll.rest_hours_since_last_duty != null ? `${fmt(payroll.rest_hours_since_last_duty)}h` : '—'}
+                  foot={payroll.rest_hours_since_last_duty == null ? t('dr.noDutyYetHint') : undefined}
+                />
               </FleetKpiRow>
               {payroll.overtime_hours_this_month_computed > 0 && (
                 <div className="flex items-center justify-between pt-1 border-t border-[#f1f5f9]">
@@ -2780,7 +2798,7 @@ function DriveOperationsPageInner() {
               </button>
             </FleetPanelBody>
           </FleetPanel>
-        </>
+        </div>
       )}
 
       {/* Emergency screen, 2026-12-05: matches the reference mockup's own
