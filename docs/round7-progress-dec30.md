@@ -139,9 +139,25 @@ on the other remainings, i will push and allow you in the morning").
     every currency render in that tab already uses `₨`; no literal `"Rs"` exists
     anywhere in that file's current source.
 
+## Part D: portal navigation fixes — DONE
+
+19. **`/portal` redirect-on-every-visit** — fixed. The dashboard's fleet-role redirect
+    ran unconditionally on every mount, so any fleet role deliberately navigating back
+    to `/portal` (logo, bookmark, browser back) got bounced straight back to their
+    landing page every time, with no way to ever actually see this page again after
+    first sign-in. Added a one-time sessionStorage flag set by login/welcome right
+    before they navigate into `/portal`; the dashboard only runs the redirect check
+    when that flag is present, clearing it immediately either way. Typechecked and
+    lint-clean; not click-through verified in a real browser (no browser tool this
+    session).
+20. **"فلیٹ لاگ ان" login label** — fixed. Fleet staff saw a separate "Fleet Login"
+    heading on the exact same sign-in form every other portal user uses. Removed the
+    fleet-bound title branch entirely (rider-bound and the plain default title are
+    untouched) — fleet staff now always see the ordinary "سائن ان کریں". Verified live
+    via curl: `/portal/login?next=/portal/fleet` now returns the plain title.
+
 ## Remaining (not started this session)
 
-- **Part D** (19–20): `/portal` redirect-on-every-visit bug, "فلیٹ لاگ ان" login label.
 - **Part E** (21–26): wrong WhatsApp help number, menu badges counting own edits,
   full-reload page transitions, counter-manager dropdown guardrails, vehicle list
   cross-fleet leak, bus page driver/back-link/native-confirm bugs.
