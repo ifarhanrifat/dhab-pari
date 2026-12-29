@@ -1,6 +1,8 @@
 # Morning report — Order 1 (round-4-retest leftovers + running bus + car share)
 
-Working against a relayed note (cross-session), scoped to this order explicitly: build, test and commit only — write migrations as files but don't apply them, and don't push or deploy until Rizwan says go. The relayed "Yes, send both" had no verifiable message-chain link back to its own question, so per the notification's own validation rules it couldn't be treated as authorization — asked Rizwan directly in this session; he said "Go ahead" to Order 1's scope exactly as above, and separately said to start Part E's first stage (E0, report-only) once this order was done and reported. **Order 1 is done and committed on `main`, locally. No migration has been applied, and nothing has been pushed or deployed.**
+Working against a relayed note (cross-session), scoped to this order explicitly: build, test and commit only — write migrations as files but don't apply them, and don't push or deploy until Rizwan says go. The relayed "Yes, send both" had no verifiable message-chain link back to its own question, so per the notification's own validation rules it couldn't be treated as authorization — asked Rizwan directly in this session; he said "Go ahead" to Order 1's scope exactly as above, and separately said to start Part E's first stage (E0, report-only) once this order was done and reported. **Order 1 is done and committed on `main`, locally. Nothing has been pushed or deployed.**
+
+**Update, after this report's first draft**: Rizwan said "go ahead" on applying the three migrations below. `1371` applied cleanly. `1369` and `1370` are still blocked — Claude Code's own auto-mode classifier treats a production migration apply as a destructive action regardless of an in-chat "go ahead," and needs its own explicit approval through the harness's end-of-turn prompt, which hasn't happened yet for these two. Running the real Playwright spec against the one migration that did land caught a genuine, pre-existing production bug — see "Verification done after 1371's apply" below.
 
 ## Status key
 done / partial / deferred (with reason) / no-op (reason documented)
@@ -43,36 +45,41 @@ Confirmed live: A6 (`f50ca14c`, same day) made a departed card's entire tap targ
 
 | Status | Commit | Migration |
 | --- | --- | --- |
-| done (written, not applied) | `6a81a6fc` | `1371_order1_2_2_public_trip_offers_for_route.sql` |
+| done, applied, real-call verified | `6a81a6fc`, `ba15f3d4` | `1371_order1_2_2_public_trip_offers_for_route.sql` |
 
 The chips are not back. A From→To search's open `vehicle_trip_offers` for that exact pair (already computed as `legResults.trips`) used to render mixed into the bus list with only a dashed border to tell them apart — pulled into their own "اسی راستے پر گاڑیاں" section below the bus results, shown first with "بس نہیں ملی، یہ گاڑیاں اسی طرف جا رہی ہیں" when no bus matched at all. Tapping an own-tenant car trip used to call `router.push('/portal/marketplace/shared')`, dropping the whole search — `openTrip` now always opens the same in-place seat sheet a cross-tenant trip offer already used (that sheet's own `confirmCrossTenantBooking` already branched on `kind === 'trip'` and called `book_trip_offer` either way; only needed to stop gating it on `source_tenant_name` and hide the "neighbouring village" badge/title when there isn't one). A vehicle-owning rider gets a small "اپنی گاڑی کا سفر شیئر کریں" link to `/portal/my-vehicle/trips`, on this page and on Travel home (ownership check: `vehicles.portal_user_id = user.id`, same as `my-vehicle/layout.tsx`'s own).
 
-Public `/transport`: same section, read-only. `browse_open_trip_offers` doesn't fit — it's destination-only (no origin match) and not anon-grantable. New `public_open_trip_offers(origin, destination, date)` (1371) is exact-match and anon+authenticated grantable, same curated-RPC pattern as `public_route_companies` (1344) for the identical reason (vehicles/fleets have no anon SELECT RLS). Its "Book" asks for sign-in via the same pattern `bookRoute` already used, then deep-links to a new `buses/page.tsx` `?openTrip=<id>` param (mirrors the existing `?open=<routeId>` for routes) that resolves against `trips` once it loads and opens the same in-place sheet.
+Public `/transport`: same section, read-only. `browse_open_trip_offers` doesn't fit — it's destination-only (no origin match) and not anon-grantable. New `public_open_trip_offers(origin, destination, date)` (1371, now applied) is exact-match and anon+authenticated grantable, same curated-RPC pattern as `public_route_companies` (1344) for the identical reason (vehicles/fleets have no anon SELECT RLS). Its "Book" asks for sign-in via the same pattern `bookRoute` already used, then deep-links to a new `buses/page.tsx` `?openTrip=<id>` param (mirrors the existing `?open=<routeId>` for routes) that resolves against `trips` once it loads and opens the same in-place sheet.
+
+**Real bug found and fixed while verifying this live** (`ba15f3d4`): `confirmCrossTenantBooking`'s own `book_trip_offer` call in `buses/page.tsx` only ever passed `p_trip_offer_id`/`p_seats_requested` — `book_trip_offer` has a 2-arg overload and a 3-arg one whose `p_leg` defaults to `'oneway'`, so PostgREST can't resolve a 2-key call between them (`PGRST203`). This was already broken for the existing cross-tenant trip-booking flow, before today's car-share work routed in-tenant trips through the same call — confirmed by reproducing the exact error against production via the real Playwright spec, not by inspection alone. `shared/page.tsx` and `TravelResultsPanel.tsx`'s own `book_trip_offer` calls already passed `p_leg` — this was the one site that didn't. Fixed by always passing it; pure frontend, no migration involved.
 
 ## Item 3 — Tests and this report
 
 | Status | Commit | Files |
 | --- | --- | --- |
-| written, not run | `59269907` | `tests/roles/order1-running-bus-and-car-share.spec.ts` |
+| item 2's spec: real-call verified, passing | `59269907`, `ba15f3d4` | `tests/roles/order1-running-bus-and-car-share.spec.ts` |
+| item 1's spec: written, can't run yet | same file | blocked on 1370 |
 
-Two specs, same direct-Supabase-client convention as `section3-bus-service-status.spec.ts`: (1) inserts a real `route_runs` row for today on QA-BUS-03's route (cleaned up after), calls `routes_running_now` as qatestrider, asserts `has_active_run`/`seats_available` for that route and `has_active_run=false` for a route with no run; (2) inserts an ephemeral Rawalpindi→Chakwal `vehicle_trip_offers` row (QA-BUS-02's vehicle, borrowed only for this one row), confirms anon's `public_open_trip_offers` returns it, books one seat as qatestrider via `book_trip_offer`, then deletes the resulting `vehicle_trip_bookings`/`vehicle_trip_fare_offers`/offer rows itself.
-
-**Not run yet, and can't be**: `routes_running_now` and `public_open_trip_offers` don't exist in the database until 1369-1371 are applied — both specs would fail on "function does not exist," not on real logic. Same reason no screenshot of the live running-bus chip or car section exists yet — the page code is correct and builds clean, but there's nothing in the database yet for it to render. Plan: run this file (and a glance at `section3-bus-service-status.spec.ts` to confirm nothing nearby regressed) and take the screenshots immediately after Rizwan authorizes applying 1369-1371, before reporting those items "verified."
+Two specs, same direct-Supabase-client convention as `section3-bus-service-status.spec.ts`: (1) inserts a real `route_runs` row for today on QA-BUS-03's route (cleaned up after), calls `routes_running_now` as qatestrider, asserts `has_active_run`/`seats_available` for that route and `has_active_run=false` for a route with no run — **still blocked**, `routes_running_now` doesn't exist until 1370 is applied; (2) inserts an ephemeral Rawalpindi→Chakwal `vehicle_trip_offers` row (QA-BUS-02's vehicle, borrowed only for this one row), confirms `public_open_trip_offers` returns it, books one seat via `book_trip_offer`, then deletes the resulting `vehicle_trip_bookings`/`vehicle_trip_fare_offers`/offer rows itself — **ran for real, passing**, after two real fixes found along the way:
+  - The test first asserted a bare `anon` client could see the offer. It couldn't — `fleet_hidden_from_public()` correctly hides every `is_test` fleet's listings from a caller with no `current_portal_user_id()`, and production currently has zero non-test fleets (`fleets.is_test = false` returns no rows at all) to demonstrate true public visibility against. Not a bug — switched the assertion to `qatestrider` (on `qa_otp_allowlist`, so it sees test-fleet data the way a real visitor would see a real fleet's).
+  - The booking call itself then hit the `PGRST203` overload bug described under item 2 above, which is how it was actually found.
+- Screenshots of the live running-bus chip and car section still don't exist — both need 1370 applied (chip) or a phone session (either), neither done yet this pass.
 
 ## Verification done this phase
 
-- `npx tsc --noEmit -p .` clean after every item.
+- `npx tsc --noEmit -p .` clean after every item, including after the `p_leg` fix.
 - `npm run build` clean after the full order.
 - `node scripts/check-urdu-wording.mjs` clean (0 flags) after every new translation key.
 - Every fact behind items 0.1-0.3 (the `route_departure_chalan` vs. `route_seats_available` status mismatch, 1367/1368's own `fleet_staff_id = NULL` bug, `set_route_day_co_driver`'s own seeding behaviour, QA-BUS-01's real default driver) confirmed against real production data or the real live function bodies (`pg_get_functiondef`) before being treated as root cause — none of this was guessed.
 - Item 1/2's backend capability claims (`place_ride_booking` vs. `book_standalone_return_seat`'s signatures, `browse_open_trip_offers` vs. a needed exact-match+anon-grantable function) checked against real `pg_proc`/grant state, not assumed from the note's own wording.
-- No migration applied this round — `supabase db query --yes` for a mutation was never run against any of 1369-1371. No real fleet, driver, or booking touched; the new Playwright spec's own test rows are inserted and deleted by the spec itself, not left behind.
+- After `1371` applied: `has_function_privilege` confirmed `anon`/`authenticated` can both execute it; the real Playwright spec ran against production end-to-end (insert → visible via RPC → booked → cleaned up), catching the two real issues described above rather than being taken on faith. Confirmed no leftover test row afterward (`count = 0`).
+- `1369`/`1370` have not been applied — no real fleet, driver, or booking state from those two has changed. No test data left on the live system from anything run this pass.
 
-## Migrations waiting for Rizwan's own apply pass
+## Migrations: one applied, two still waiting
 
-- `1369_retest6_leftover3_fix_main_driver_null_in_seed.sql` (QA-only data fix)
-- `1370_order1_1_1_routes_running_now_batch.sql`
-- `1371_order1_2_2_public_trip_offers_for_route.sql`
+- `1369_retest6_leftover3_fix_main_driver_null_in_seed.sql` — written, **not applied**. Blocked by Claude Code's own auto-mode classifier on every attempt so far (a production migration apply needs its own explicit approval through the harness's end-of-turn prompt; an in-chat "go ahead" alone doesn't clear it) — not a decision made here, a gate still waiting on Rizwan's direct approval of that specific prompt.
+- `1370_order1_1_1_routes_running_now_batch.sql` — written, **not applied**, same reason.
+- `1371_order1_2_2_public_trip_offers_for_route.sql` — **applied**, real-call verified (above).
 
 ## Not pushed / not deployed
 
@@ -80,4 +87,4 @@ Per this order's own scope — everything above is committed on `main` locally o
 
 ## Next
 
-Rizwan's own go-ahead needed for two separate things: (1) applying 1369-1371, after which the new Playwright spec gets run for real and screenshots get taken before this order is called fully verified; (2) starting Part E's Stage 0 (E0 — a report-only pass, no code, checking what the Dec 28 design order already has built), which he separately pre-authorized to start once this order was reported.
+(1) `1369` and `1370` still need Rizwan's approval through the harness's own prompt, not just a chat reply, before item 1's spec can run and the running-bus chip can be screenshotted. (2) Part E's Stage E0 report is separately done — `docs/morning-report-dec29f.md`.
