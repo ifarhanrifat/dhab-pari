@@ -67,6 +67,17 @@ interface RosterRow {
 // an owner is already reassigning a driver.
 const LONG_DUTY_HOURS = 12
 interface LeaveRow { fleet_staff_id: string; driver_name: string; leave_date: string; reason: string | null }
+interface DriverReadinessSnapshot {
+  fleet_staff_id: string; current_city: string | null; current_city_ur: string | null; current_city_source: string
+  currently_driving: boolean; rest_hours_left: number; on_leave: boolean; rest_violation: boolean; ready: boolean
+}
+interface DepartureReadiness {
+  route_id: string; vehicle_number: string | null; the_date: string; is_return_leg: boolean
+  origin: string; destination: string; origin_ur: string | null; destination_ur: string | null
+  departure_time: string; departure_at: string; requires_second_driver: boolean
+  driver: DriverReadinessSnapshot | null; driver_name: string | null
+  co_driver: DriverReadinessSnapshot | null; co_driver_name: string | null
+}
 interface DriverOption { id: string; full_name: string; home_terminal_city: string | null }
 
 function today() { return pktToday() }
@@ -111,6 +122,10 @@ export default function FleetRosterPage() {
   const [drivers, setDrivers] = useState<DriverOption[]>([])
   const [roster, setRoster] = useState<RosterRow[]>([])
   const [leaveList, setLeaveList] = useState<LeaveRow[]>([])
+  // Round 7, item 8: "readiness view per upcoming trip ... both drivers
+  // named, each one's current city/terminal, rest hours left, ready/not
+  // ready" -- real net-new gap, nothing in the app showed this before.
+  const [readiness, setReadiness] = useState<DepartureReadiness[]>([])
   const [anchorDate, setAnchorDate] = useState(today())
   const [rangeDays, setRangeDays] = useState(7)
 
@@ -144,14 +159,16 @@ export default function FleetRosterPage() {
     setFleetId(f?.fleet_id ?? null)
     setIsOwner(f?.is_owner ?? false)
     if (f) {
-      const [{ data: s }, { data: r }, { data: l }] = await Promise.all([
+      const [{ data: s }, { data: r }, { data: l }, { data: rd }] = await Promise.all([
         supabase.rpc('my_fleet_staff', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_route_roster', { p_fleet_id: f.fleet_id, p_date_from: dateFrom, p_date_to: dateTo }),
         supabase.rpc('fleet_driver_leave_list', { p_fleet_id: f.fleet_id, p_date_from: dateFrom, p_date_to: dateTo }),
+        supabase.rpc('fleet_departure_readiness', { p_fleet_id: f.fleet_id, p_hours_ahead: 24 }),
       ])
       setDrivers(((s ?? []) as { id: string; full_name: string; role: string; home_terminal_city: string | null }[]).filter((x) => x.role === 'driver').map((x) => ({ id: x.id, full_name: x.full_name, home_terminal_city: x.home_terminal_city })))
       setRoster((r ?? []) as RosterRow[])
       setLeaveList((l ?? []) as LeaveRow[])
+      setReadiness((rd ?? []) as DepartureReadiness[])
     }
     setLoading(false)
   }
@@ -308,6 +325,50 @@ export default function FleetRosterPage() {
                 <button onClick={() => openReassign(r)} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer">{t('mv.reassignBtn')}</button>
               </div>
             ))}
+          </div>
+        </FleetPanel>
+      )}
+
+      {/* Round 7, item 8: who's actually ready for each of the next
+          24 hours' departures, and where they are right now -- a
+          pre-flight checklist, not the day-by-day edit list below. */}
+      {readiness.length > 0 && (
+        <FleetPanel>
+          <FleetPanelHead icon={<Users2 size={14} />} title={t('mv.departureReadinessHeading')} description={t('mv.departureReadinessDesc')} />
+          <div className="flex flex-col divide-y divide-[#f1f5f9]">
+            {readiness.map((r) => {
+              const overallReady = !!r.driver?.ready && (!r.requires_second_driver || !!r.co_driver?.ready)
+              const renderSlot = (snap: DriverReadinessSnapshot | null, name: string | null) => {
+                if (!name) return <p className="font-sans text-[11.5px] text-[#b91c1c] font-semibold">{t('mv.rosterNeedsCoverLabel')}</p>
+                const city = snap && (isUrdu && snap.current_city_ur ? snap.current_city_ur : snap.current_city)
+                return (
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-sans text-[12px] text-[#1e293b] truncate">{name}{city ? <span className="text-[#94a3b8]"> · {city}</span> : null}</p>
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {snap?.currently_driving && <span className="font-sans text-[10px] text-[#b45309]">{t('mv.readinessOnDutyLabel')}</span>}
+                      {!snap?.currently_driving && !!snap && <span className="font-sans text-[10px] text-[#94a3b8] ltr-num" dir="auto">{t('mv.restHoursLeftLabel').replace('{hours}', String(snap.rest_hours_left))}</span>}
+                      <span className={`px-2 py-0.5 rounded-full font-sans text-[10px] font-bold ${snap?.ready ? 'bg-[#F0FDF4] text-[#166534]' : 'bg-[#FEF2F2] text-[#b91c1c]'}`}>
+                        {snap?.ready ? t('mv.readyLabel') : snap?.on_leave ? t('mv.onLeaveBadge') : t('mv.notReadyLabel')}
+                      </span>
+                    </div>
+                  </div>
+                )
+              }
+              return (
+                <div key={`${r.route_id}|${r.the_date}|${r.is_return_leg}`} className="flex flex-col gap-1.5 px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-sans text-[12.5px] font-bold text-[#1e293b]">
+                      {fmtDateHeading(r.the_date, isUrdu)} · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /> · <span className="ltr-num" dir="auto">{fmtTime(r.departure_time, isUrdu)}</span>
+                    </p>
+                    <span className={`shrink-0 px-2 py-0.5 rounded-full font-sans text-[10px] font-bold ${overallReady ? 'bg-[#F0FDF4] text-[#166534]' : 'bg-[#FEF2F2] text-[#b91c1c]'}`}>
+                      {overallReady ? t('mv.readyLabel') : t('mv.notReadyLabel')}
+                    </span>
+                  </div>
+                  {renderSlot(r.driver, r.driver_name)}
+                  {r.requires_second_driver && renderSlot(r.co_driver, r.co_driver_name)}
+                </div>
+              )
+            })}
           </div>
         </FleetPanel>
       )}
