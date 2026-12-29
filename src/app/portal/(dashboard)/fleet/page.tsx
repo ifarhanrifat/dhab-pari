@@ -31,7 +31,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import type { MapPin } from '@/components/shared/LeafletMap'
-import { formatMinutesDuration } from '@/lib/urduFormat'
+import { formatMinutesDuration, formatUrduTime12 } from '@/lib/urduFormat'
 import { ROUTE_RUN_STATE_STYLE, isRouteOnRoad } from '@/lib/mobility/routeRunState'
 import { today as pktToday } from '@/lib/dateRangePresets'
 
@@ -71,9 +71,15 @@ interface DocAlert { vehicle_id: string; owner_name: string; vehicle_number: str
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
-function fmtTime(t: string | null) {
-  if (!t) return null
-  const [h, m] = t.split(':')
+// B15, Dec 29 fix order: this always rendered a bare English AM/PM
+// suffix regardless of locale -- the house rule for a raw "HH:MM" time
+// (dates themselves stay English, per Rizwan's own standing call, but
+// times get the Urdu day-period formatting formatUrduTime12 already
+// provides elsewhere) was never applied here.
+function fmtTime(time: string | null, isUrdu: boolean) {
+  if (!time) return null
+  if (isUrdu) return formatUrduTime12(time)
+  const [h, m] = time.split(':')
   const hour = Number(h); const ampm = hour >= 12 ? 'PM' : 'AM'; const h12 = hour % 12 === 0 ? 12 : hour % 12
   return `${h12}:${m} ${ampm}`
 }
@@ -118,8 +124,10 @@ function minutesAgo(iso: string | null): number | null {
 // other time comparison in this file already uses (minutesUntilDeparture
 // above).
 function greetingKey(): string {
+  // B15, Dec 29 fix order: "صبح بخیر، QA" at 1 AM -- h < 12 covered the
+  // whole 0:00-11:59 span with no night bucket at all.
   const h = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' })).getHours()
-  return h < 12 ? 'mv.goodMorningGreeting' : h < 17 ? 'mv.goodAfternoonGreeting' : 'mv.goodEveningGreeting'
+  return h < 5 ? 'mv.goodNightGreeting' : h < 12 ? 'mv.goodMorningGreeting' : h < 17 ? 'mv.goodAfternoonGreeting' : h < 21 ? 'mv.goodEveningGreeting' : 'mv.goodNightGreeting'
 }
 function firstName(fullName: string): string { return fullName.split(' ')[0] }
 // 2026-11-17: real complaint confirmed live — there was no way to tell
@@ -660,8 +668,10 @@ export default function FleetDashboardPage() {
 
       {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).length > 0 && (
         <FleetPanel>
+          {/* B15, Dec 29 fix order: "'شیڈول بورڈ کھولیں' go to /portal/my-vehicle/routes" -- that's the single-vehicle route editor,
+              wrong destination for a "board" action; fleet/routes/page.tsx is the real fleet-wide list this should open. */}
           <FleetPanelHead icon={<Clock size={14} />} title={t('mv.scheduleBoardHeading')} description={t('mv.panelDesc.scheduleBoard')}
-            action={<Link href="/portal/my-vehicle/routes" className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-bold text-[#334155]">{t('mv.openLink')}</Link>} />
+            action={<Link href="/portal/fleet/routes" className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-bold text-[#334155]">{t('mv.openLink')}</Link>} />
           <div className="divide-y divide-dashed divide-[#f1f5f9]">
             {/* Section 4, item 4.6 (Dec 28 design pass): this used to
                 list every active route with a departure_time, even one
@@ -670,7 +680,7 @@ export default function FleetDashboardPage() {
                 above already relies on for "does this actually go today". */}
             {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
               <div key={s.route_id} className="flex items-center justify-between gap-2 px-3.5 py-2 font-sans text-[11.5px] text-[#64748b]">
-                <span className="ltr-num">{fmtTime(s.departure_time)} · <RouteLabel from={s.origin} to={s.destination} /></span>
+                <span className="ltr-num">{fmtTime(s.departure_time, isUrdu)} · <RouteLabel from={s.origin} to={s.destination} /></span>
                 <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || s.vehicle_type}</span>
               </div>
             ))}
@@ -814,16 +824,16 @@ export default function FleetDashboardPage() {
                           two separate legs (outbound departs, return
                           departs after its own wait at the far end), so
                           they're labeled instead of arrow-joined. */}
-                      {t('mv.departureShortLabel')} {fmtTime(s.departure_time)}
+                      {t('mv.departureShortLabel')} {fmtTime(s.departure_time, isUrdu)}
                       {(() => {
                         if (!s.is_two_way || !s.return_departure_time) return ''
                         const dayOffset = returnDayOffset(scheduleDate, s.days_of_week, s.return_days_of_week)
                         if (dayOffset === null) {
-                          return ` · ${t('mv.returnShortLabel')} ${fmtTime(s.return_departure_time)}`
+                          return ` · ${t('mv.returnShortLabel')} ${fmtTime(s.return_departure_time, isUrdu)}`
                             + (s.return_wait_minutes ? ` · ${t('mv.scheduleWaitLabel')} ${formatMinutesDuration(s.return_wait_minutes, t)}` : '')
                         }
                         const returnWeekday = WEEKDAY_EN_SHORT[(new Date(`${scheduleDate}T00:00:00`).getUTCDay() + dayOffset) % 7]
-                        return ` · ${t('mv.returnShortLabel')} ${returnWeekday} ${fmtTime(s.return_departure_time)}`
+                        return ` · ${t('mv.returnShortLabel')} ${returnWeekday} ${fmtTime(s.return_departure_time, isUrdu)}`
                       })()}
                     </span>
                     <span className="font-sans text-[11px] font-semibold" style={{ color: s.covered_by_substitute ? '#b45309' : '#1e293b' }}>
@@ -906,7 +916,8 @@ export default function FleetDashboardPage() {
                           <AlertTriangle size={11} />
                           {mins == null ? t('mv.driverNotCheckedInLabel')
                             : mins < 0 ? t('mv.driverNotCheckedInPastDepartureLabel')
-                            : t('mv.driverNotCheckedInCountdownLabel').replace('{n}', String(mins))}
+                            /* B15, Dec 29 fix order: "772 منٹ باقی" (show hours) -- same raw-minutes gap formatMinutesDuration already exists to fix (item 13, Dec 24), just missed here. */
+                            : t('mv.driverNotCheckedInCountdownLabel').replace('{n}', formatMinutesDuration(mins, t))}
                         </p>
                         {liveRow}
                       </>
