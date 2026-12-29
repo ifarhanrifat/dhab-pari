@@ -179,12 +179,29 @@ export default function FleetRosterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, anchorDate, rangeDays])
 
+  // Round 7, item 9: "replacement suggestions ... free drivers sorted
+  // by who is at or nearest the departure terminal with enough rest
+  // (today a plain list)." Reuses driver_readiness_snapshot (1395,
+  // item 8's own RPC) per candidate driver for this specific route/
+  // date, instead of a second ranking formula.
+  const [suggestOrder, setSuggestOrder] = useState<Record<string, number>>({})
   const openReassign = (row: RosterRow) => {
     const key = `${row.route_id}|${row.the_date}`
     setReassignKey(key)
     setReassignDriver(row.driver_fleet_staff_id ?? '')
     setReassignCoDriver(row.co_driver_fleet_staff_id ?? '')
     setReassignNote(row.override_note ?? '')
+    setSuggestOrder({})
+    Promise.all(drivers.map(async (d) => {
+      const { data } = await supabase.rpc('driver_readiness_snapshot', { p_fleet_staff_id: d.id, p_route_id: row.route_id, p_date: row.the_date })
+      const snap = data as DriverReadinessSnapshot | null
+      // Lower is better: at the departure terminal and rested, then
+      // just rested, then at the terminal but not rested, then neither.
+      const atTerminal = snap?.current_city === row.origin
+      const rested = !snap?.rest_violation
+      const rank = atTerminal && rested ? 0 : rested ? 1 : atTerminal ? 2 : 3
+      return [d.id, rank] as const
+    })).then((pairs) => setSuggestOrder(Object.fromEntries(pairs)))
   }
 
   const saveReassign = async (row: RosterRow) => {
@@ -483,7 +500,7 @@ export default function FleetRosterPage() {
                         {r.duty_hours > LONG_DUTY_HOURS && <p className="font-sans text-[11px] text-[#b45309] bg-[#FFFBEB] border border-[#fde68a] rounded-lg px-2 py-1.5">{t('mv.rosterSecondDriverHint').replace('{hours}', String(r.duty_hours))}</p>}
                         <select value={reassignDriver} onChange={(e) => setReassignDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                           <option value="">{t('mv.rosterMarkNeedsCoverOption')}</option>
-                          {drivers.map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
+                          {[...drivers].sort((a, b) => (suggestOrder[a.id] ?? 3) - (suggestOrder[b.id] ?? 3)).map((dr) => <option key={dr.id} value={dr.id}>{dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
                         </select>
                         {/* Round 7, item 12: "a driver with no home
                             terminal can be assigned to a Rawalpindi
@@ -504,7 +521,7 @@ export default function FleetRosterPage() {
                         {r.requires_second_driver && (
                           <select value={reassignCoDriver} onChange={(e) => setReassignCoDriver(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                             <option value="">{t('mv.rosterMarkNoCoDriverOption')}</option>
-                            {drivers.filter((dr) => dr.id !== reassignDriver).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
+                            {drivers.filter((dr) => dr.id !== reassignDriver).sort((a, b) => (suggestOrder[a.id] ?? 3) - (suggestOrder[b.id] ?? 3)).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
                           </select>
                         )}
                         <input value={reassignNote} onChange={(e) => setReassignNote(e.target.value)} placeholder={t('mv.rosterNotePlaceholder')} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
