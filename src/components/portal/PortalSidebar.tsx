@@ -711,7 +711,7 @@ export function PortalSidebar({ mobileOpen = false, onMobileClose }: PortalSideb
         </div>
       </Link>
       <div className="pt-3">
-        <LanguageToggle compact />
+        <LanguageToggle compact dark />
       </div>
     </div>
   )

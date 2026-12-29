@@ -11,8 +11,17 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
  * The choice is saved against the person, not the device, so it follows them
  * to the phone they actually use.
  */
-export function LanguageToggle({ compact = false }: { compact?: boolean }) {
+export function LanguageToggle({ compact = false, dark = false }: { compact?: boolean; dark?: boolean }) {
   const { locale, setLocale } = useLocale()
+  // Round 5 retest, item F: dp-on-surface-variant/dp-outline-variant are
+  // light-surface tokens (a muted dark grey, meant to sit on a light
+  // background) -- PortalSidebar embeds this same component in its dark
+  // green profile block (text-white all around it), where that same
+  // muted grey reads as near-invisible dark-on-dark. `dark` swaps in
+  // white/translucent-white tones for that one embedding; PortalHeader's
+  // light-background embedding is unaffected (prop defaults to false).
+  const inactiveText = dark ? 'text-white/70 hover:bg-white/10' : 'text-dp-on-surface-variant hover:bg-dp-surface-container-low'
+  const borderClass = dark ? 'border-white/25' : 'border-dp-outline-variant'
 
   return (
     <div
@@ -24,12 +33,12 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
       // h-full) to fit without needing that escape hatch, so it should never
       // have been caught by it — matching h-8/h-9 by class name was
       // accidental, not intended for this component specifically.
-      className={`inline-flex items-center rounded-lg border border-dp-outline-variant overflow-hidden ${compact ? 'h-[32px]' : 'h-[36px]'}`}
+      className={`inline-flex items-center rounded-lg border ${borderClass} overflow-hidden ${compact ? 'h-[32px]' : 'h-[36px]'}`}
       role="group"
       aria-label="Language"
     >
       {!compact && (
-        <span className="px-2 text-dp-on-surface-variant" aria-hidden>
+        <span className={`px-2 ${dark ? 'text-white/70' : 'text-dp-on-surface-variant'}`} aria-hidden>
           <Languages size={15} />
         </span>
       )}
@@ -37,7 +46,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         onClick={() => setLocale('en')}
         aria-pressed={locale === 'en'}
         className={`px-2.5 h-full font-sans text-[12.5px] font-semibold cursor-pointer transition-colors ${
-          locale === 'en' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container-low'
+          locale === 'en' ? 'bg-dp-secondary text-white' : inactiveText
         }`}
       >
         EN
@@ -52,7 +61,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         // 12.5px rather than up, so the pill stays the fixed height it's
         // set to instead of the glyph pushing past it.
         className={`px-2.5 h-full flex items-center text-[11px] font-semibold cursor-pointer transition-colors leading-none ${
-          locale === 'ur' ? 'bg-dp-secondary text-white' : 'text-dp-on-surface-variant hover:bg-dp-surface-container-low'
+          locale === 'ur' ? 'bg-dp-secondary text-white' : inactiveText
         }`}
         style={{ fontFamily: 'var(--font-urdu-ui)' }}
       >

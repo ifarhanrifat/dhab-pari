@@ -74,6 +74,24 @@ export function formatUrduTime12(time: string): string {
   return `${period} ${h}:${mStr}`
 }
 
+// English AM/PM counterpart to formatUrduTime12, same `time` (HH:MM[:SS])
+// shape, pulled out of departures/page.tsx's own file-local fmtTimeEn
+// (round 5 retest, item E: fleet/bookings/page.tsx called
+// formatUrduTime12 unconditionally, so its own counter trip list read
+// Urdu period words -- "رات 9:00" -- even on the English interface).
+export function formatTime12En(time: string): string {
+  const [hStr, mStr] = time.split(':')
+  const hour = Number(hStr)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:${mStr} ${ampm}`
+}
+// The one place that actually decides which of the two above to use.
+export function fmtTime12(time: string | null, isUrdu: boolean): string | null {
+  if (!time) return null
+  return isUrdu ? formatUrduTime12(time) : formatTime12En(time)
+}
+
 // Design-brief rule: durations read "2 گھنٹے 10 منٹ", never raw minutes
 // or a 21:00:00-style interval string.
 export function formatUrduDuration(totalMinutes: number): string {
@@ -90,14 +108,24 @@ export function formatUrduDuration(totalMinutes: number): string {
 // every other number) -- same hours/days-aware shape, usable anywhere a
 // raw minute count would otherwise be shown directly (item 13, 2026-12-24:
 // the departures board showed "244 منٹ میں" instead of "4 گھنٹے 4 منٹ").
+// Round 5 retest, item D: these numbers were landing on the wrong side
+// of the surrounding Urdu text ("گھنٹے کی تاخیر 13" instead of "13 گھنٹے
+// کی تاخیر") wherever this plain string got embedded in an RTL sentence
+// -- a bare digit run has no strong direction of its own, so the bidi
+// algorithm was free to reorder it relative to the Urdu words around
+// it. Isolating each number with FSI/PDI (U+2066/U+2069, the same thing
+// <bdi> does, but as characters so it survives living inside a plain
+// string) fixes it at the one shared source instead of every call site.
+const FSI = '\u2066', PDI = '\u2069'
+const iso = (n: number | string) => `${FSI}${n}${PDI}`
 export function formatMinutesDuration(totalMinutes: number, t: (key: string, fallback?: string) => string): string {
   const m = Math.max(0, Math.round(totalMinutes))
-  if (m < 60) return `${m} ${t('dr.minUnit')}`
+  if (m < 60) return `${iso(m)} ${t('dr.minUnit')}`
   const days = Math.floor(m / 1440)
   const hours = Math.floor((m % 1440) / 60)
   const mins = m % 60
-  if (days > 0) return `${days} ${t('dr.daysUnit')} ${hours} ${t('dr.hoursUnit')}`
-  return mins > 0 ? `${hours} ${t('dr.hoursUnit')} ${mins} ${t('dr.minUnit')}` : `${hours} ${t('dr.hoursUnit')}`
+  if (days > 0) return `${iso(days)} ${t('dr.daysUnit')} ${iso(hours)} ${t('dr.hoursUnit')}`
+  return mins > 0 ? `${iso(hours)} ${t('dr.hoursUnit')} ${iso(mins)} ${t('dr.minUnit')}` : `${iso(hours)} ${t('dr.hoursUnit')}`
 }
 
 // Design-brief rule: money reads "₨3,500" everywhere, tabular/ltr.

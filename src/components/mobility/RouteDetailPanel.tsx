@@ -389,7 +389,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     supabase.from('vehicle_routes').select('*').eq('id', routeId).single().then(async ({ data: r }) => {
       setRoute(r)
       if (r) {
-        const [{ data: v }, { data: bk }, { data: st }, { data: pay }] = await Promise.all([
+        const [{ data: v }, { data: bk }, { data: st }, { data: pay }, { data: identity }] = await Promise.all([
           // B6, Dec 27 deep retest: is_sleeper was never selected here,
           // so SeatPickerField's isSleeper prop was always undefined --
           // the already-built berth layout (seatGrid.ts's sleeper_2x1)
@@ -404,15 +404,27 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           supabase.rpc('vehicle_booking_profile', { p_vehicle_id: r.vehicle_id }).single(),
           supabase.rpc('vehicle_bookable', { p_vehicle_id: r.vehicle_id }),
           supabase.from('route_stops').select('id, label, label_ur, lat, lng, stop_order').eq('route_id', r.id).order('stop_order'),
+          // Round 5 retest, item H: vehicle_payment_info (1278) gates on
+          // can_manage_vehicle/is_admin_of_tenant/has_active_vehicle_
+          // booking -- right for the bank/Easypaisa/JazzCash numbers it
+          // also carries, wrong for a browsing rider who hasn't booked
+          // yet, who got NULL back and fell through to
+          // vehicle.owner_name (the driver's own name) for the header.
+          // Still the source for payChannels below, used only once a
+          // booking is real (the payment step).
           supabase.rpc('vehicle_payment_info', { p_vehicle_id: r.vehicle_id }),
+          // mig 1377: the same company name + counters, with no booking
+          // gate, for this panel's own pre-booking header/terminal links.
+          supabase.rpc('vehicle_public_identity', { p_vehicle_id: r.vehicle_id }),
         ])
         setVehicle(v as Vehicle | null)
         setBookable(bk !== false)
         supabase.rpc('route_sale_blocked_by_company_profile', { p_route_id: r.id }).then(({ data }) => setCompanyProfileBlocked(!!data))
         setStops(st ?? [])
-        const payInfo = pay as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[]; bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null } | null
-        setCompanyName(payInfo?.service_name || payInfo?.service_name_ur ? { name: payInfo?.service_name ?? null, name_ur: payInfo?.service_name_ur ?? null } : null)
-        setTerminalCounters(payInfo?.counters ?? [])
+        const payInfo = pay as { bank_account_number: string | null; easypaisa_number: string | null; jazzcash_number: string | null } | null
+        const idInfo = identity as { service_name: string | null; service_name_ur: string | null; counters?: { id: string; city: string }[] } | null
+        setCompanyName(idInfo?.service_name || idInfo?.service_name_ur ? { name: idInfo?.service_name ?? null, name_ur: idInfo?.service_name_ur ?? null } : null)
+        setTerminalCounters(idInfo?.counters ?? [])
         setPayChannels({ bank_account_number: payInfo?.bank_account_number ?? null, easypaisa_number: payInfo?.easypaisa_number ?? null, jazzcash_number: payInfo?.jazzcash_number ?? null })
         // Retest fix order, item 1.1 (launch blocker): the direct
         // vehicle_categories select this used to do is tenant-RLS
@@ -930,7 +942,13 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
     // opens it; every class below is already token-driven (dp-secondary,
     // dp-error, rounded-lg/-full, .input-field), so nothing else here
     // needed to change.
-    <div dir={isUrdu ? 'rtl' : 'ltr'}>
+    // Round 5 live retest, item A: the "Board at" dropdown (and this
+    // panel's other text) never opted into the Transport design
+    // system's own Urdu/English size table (.tr-shell) -- it's a pure
+    // marker class, no styles of its own, so adding it here changes
+    // nothing by itself except making the table below apply wherever
+    // a raw text-[Npx] class is also present.
+    <div dir={isUrdu ? 'rtl' : 'ltr'} className="tr-shell">
       <h1 className="font-heading text-[22px] font-bold text-dp-primary flex items-center gap-2 flex-wrap">
         <MapPin size={19} className="text-dp-secondary shrink-0" />
         <bdi>{terminalLink(terminalCounters, route.origin, isUrdu && route.origin_ur ? route.origin_ur : route.origin)}</bdi>
@@ -958,7 +976,10 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
         {route.departure_time ? fmtHHMM(route.departure_time.slice(0, 5), isUrdu) : t('mk.noFixedTime')}
         {route.return_departure_time && ` · ${t('mv.returnShortLabel')} ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
         {' · '}
-        {route.days_of_week.length === 7 ? t('mk.everyDay') : route.days_of_week.map((d) => t(DAY_KEYS[d])).join('، ')}
+        {/* Round 5 retest, item E: this join separator was hardcoded to
+            the Urdu comma regardless of isUrdu -- "Sun، Tue" on the
+            English interface. */}
+        {route.days_of_week.length === 7 ? t('mk.everyDay') : route.days_of_week.map((d) => t(DAY_KEYS[d])).join(isUrdu ? '، ' : ', ')}
       </p>
       {/* 886/883, moved onto the bus record per Part I of the overnight
           order Dec 28: these were a route-level amenities array
@@ -1437,7 +1458,11 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
               <div className="mb-4 pb-4 border-b border-dp-outline-variant">
                 <p className="font-sans text-[12px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em] mb-2">{t('mv.boardAlightHeading')}</p>
                 <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.boardStopLabel')}</label>
-                <select value={boardStopId ?? ''} onChange={(e) => { setBoardStopId(e.target.value || null); if (e.target.value && e.target.value === alightStopId) setAlightStopId(null) }} className="input-field">
+                {/* text-[13px]: .input-field's own 16px is an unlayered
+                    rule (see its own comment in globals.css) that beats a
+                    plain utility class regardless of specificity -- only
+                    the .tr-shell table's own !important rules win over it. */}
+                <select value={boardStopId ?? ''} onChange={(e) => { setBoardStopId(e.target.value || null); if (e.target.value && e.target.value === alightStopId) setAlightStopId(null) }} className="input-field text-[13px]">
                   <option value="">{t('mv.fullRouteOption')}</option>
                   {/* Real bug found 2026-12-22: the last stop (the route's
                       own destination) was offered as a boarding option --
@@ -1449,7 +1474,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 {boardStopId && (
                   <>
                     <label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1 mt-2.5">{t('mv.alightStopLabel')}</label>
-                    <select value={alightStopId ?? ''} onChange={(e) => setAlightStopId(e.target.value || null)} className="input-field">
+                    <select value={alightStopId ?? ''} onChange={(e) => setAlightStopId(e.target.value || null)} className="input-field text-[13px]">
                       <option value="">—</option>
                       {/* Real bug found live, 2026-11-22: the alight list
                           used to include the already-picked board stop
@@ -1497,13 +1522,21 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
             )}
             {!wrongDay && travelDate && (
               <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1.5">
-                {checkingAvailability ? t('action.loading') : available !== null ? `${available} ${isUrdu && available === 1 ? t('mp.seatAvailableSuffixSingular') : t('mp.seatsAvailableSuffix')}` : ''}
+                {/* Round 5 retest, item I: the singular suffix only ever
+                    had an Urdu value, so English always printed the
+                    literal placeholder text "seat(s) available" (now a
+                    real singular/plural branch in both languages). */}
+                {checkingAvailability ? t('action.loading') : available !== null ? `${available} ${available === 1 ? t('mp.seatAvailableSuffixSingular') : t('mp.seatsAvailableSuffix')}` : ''}
               </p>
             )}
 
             {!wrongDay && travelDate && available !== null && available > 0 && (
               <>
-                <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5 mt-4">{t('mk.seatsLabel')}</label>
+                {/* Round 5 retest, item I: mk.seatsLabel is the my-vehicle
+                    namespace's own "نشستیں" convention -- this screen is
+                    the mv.* booking flow, where every other seat word
+                    ("سیٹیں") already matches. */}
+                <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5 mt-4">{t('mv.seatsLabel')}</label>
                 <div className="flex items-center gap-3">
                   <button onClick={() => setSeats((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full bg-dp-surface-container-high flex items-center justify-center cursor-pointer"><Minus size={14} /></button>
                   <span className="font-sans text-[15px] font-bold ltr-num w-8 text-center">{seats}</span>
@@ -1546,13 +1579,22 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   onChange={(v) => setForSomeoneElse(v === 'other')}
                   className="w-full"
                 />
-                <div className="mt-3">
-                  <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.passengerOverrideLabel')}</label>
-                  <div className="flex gap-2">
-                    <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerOverrideNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px]" />
-                    <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
+                {/* Round 5 retest, item J: this question ("Booking for
+                    someone else? (optional)") kept showing even on the
+                    "اپنے لیے" (for myself) tab, where it's already
+                    answered -- self's own name/mobile stay prefilled
+                    and blank still resolves to the account's own
+                    details server-side either way, so there's nothing
+                    this block adds once forSomeoneElse is false. */}
+                {forSomeoneElse && (
+                  <div className="mt-3">
+                    <label className="block font-sans text-[12px] font-semibold text-dp-on-surface-variant mb-1">{t('mv.passengerOverrideLabel')}</label>
+                    <div className="flex gap-2">
+                      <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerOverrideNamePlaceholder')} className="flex-1 min-w-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px]" />
+                      <input value={passengerMobile} onChange={(e) => setPassengerMobile(e.target.value)} placeholder={t('mv.passengerOverrideMobilePlaceholder')} className="w-[130px] shrink-0 px-2.5 py-2 border border-dp-outline-variant rounded-lg font-sans text-[12.5px] ltr-num" />
+                    </div>
                   </div>
-                </div>
+                )}
                 {/* B6, Dec 27 deep retest: this window/aisle/ladies
                     "preference" dropdown asked the same question the
                     seat map above it already answers exactly, once a

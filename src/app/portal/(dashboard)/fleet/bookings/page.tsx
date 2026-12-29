@@ -30,9 +30,10 @@ import { PickupPinMapPicker } from '@/components/mobility/PickupPinMapPicker'
 import { AvailabilityCalendarPicker } from '@/components/mobility/AvailabilityCalendarPicker'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
-import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
+import { formatUrduDateShort, fmtTime12 } from '@/lib/urduFormat'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { statusFor } from '@/lib/status'
+import { hasDepartedToday as sharedHasDepartedToday } from '@/lib/mobility/routeRunState'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 // 2026-11-19: real bug fix — is_two_way is what actually decides
@@ -109,13 +110,12 @@ function fmt(n: number) {
 function today() { return pktToday() }
 // Dec 29 retest 2.6: the counter's own route picker had no departed/
 // late rule at all -- staff could still sell today's already-departed
-// 7 AM QA-BUS-01 trip. Same rule the rider list's own hasDepartedToday
-// (marketplace/buses/page.tsx) already applies, ported here since
-// that one is file-local, not a shared export.
+// 7 AM QA-BUS-01 trip. Now the one shared routeRunState.ts export, also
+// used by marketplace/buses/page.tsx and (round 5 retest, item B) the
+// departures board, so this blocking rule can't drift between screens
+// again the way it just had.
 function hasDepartedToday(date: string, timeStr: string | null) {
-  if (date < today()) return true
-  if (!timeStr || date !== today()) return false
-  return timeStr.slice(0, 5) <= pktNowTimeHHMM()
+  return sharedHasDepartedToday(pktToday, pktNowTimeHHMM, date, timeStr)
 }
 // Best-effort match — bookings don't carry a stop_id, just an origin
 // city string, so this is a city-name match against the fleet's own
@@ -1161,7 +1161,7 @@ export default function FleetBookingsPage() {
               <p className="font-sans text-[13px] font-bold text-[#1e293b] truncate"><RouteLabel from={(isUrdu && selectedRoute?.origin_ur ? selectedRoute.origin_ur : selectedRoute?.origin) ?? ''} to={(isUrdu && selectedRoute?.destination_ur ? selectedRoute.destination_ur : selectedRoute?.destination) ?? ''} /></p>
               <p className="font-sans text-[11px] text-[#64748b] truncate ltr-num">
                 {vehicles.find((v) => v.id === vehicleId)?.vehicle_number || vehicles.find((v) => v.id === vehicleId)?.vehicle_type}
-                {selectedRoute?.departure_time ? ` · ${formatUrduTime12(selectedRoute.departure_time)}` : ''}
+                {selectedRoute?.departure_time ? ` · ${fmtTime12(selectedRoute.departure_time, isUrdu)}` : ''}
               </p>
             </div>
             <button type="button" onClick={changeRoute} className="shrink-0 font-sans text-[11.5px] font-bold text-[#166534] cursor-pointer">{t('mv.changeRouteLink')}</button>
@@ -1204,7 +1204,7 @@ export default function FleetBookingsPage() {
                       <div className="min-w-0">
                         <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
                         <p className="font-sans text-[10.5px] text-[#64748b] truncate ltr-num">
-                          {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
+                          {r.vehicle_number || r.vehicle_type}{r.departure_time ? ` · ${fmtTime12(r.departure_time, isUrdu)}` : ''} · ₨{fmt(r.fare_per_seat_pkr)}
                         </p>
                       </div>
                       {departed ? (
@@ -1781,7 +1781,7 @@ export default function FleetBookingsPage() {
                       className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
                       <option value="">{t('mv.pickAnotherBusPlaceholder')}</option>
                       {allRoutes.filter((r) => r.id !== b.route_id).map((r) => (
-                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {routeArrowText(isUrdu && r.origin_ur ? r.origin_ur : r.origin, isUrdu && r.destination_ur ? r.destination_ur : r.destination)}{r.departure_time ? ` · ${formatUrduTime12(r.departure_time)}` : ''}</option>
+                        <option key={r.id} value={r.id}>{r.vehicle_number || r.vehicle_type} · {routeArrowText(isUrdu && r.origin_ur ? r.origin_ur : r.origin, isUrdu && r.destination_ur ? r.destination_ur : r.destination)}{r.departure_time ? ` · ${fmtTime12(r.departure_time, isUrdu)}` : ''}</option>
                       ))}
                     </select>
                     <div className="flex gap-2">

@@ -3778,7 +3778,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mp.villageLabel': 'Deliver to which village?', 'mp.pickupNote': 'No delivery fee — collect your order directly from the shop.',
     'mp.routeNotFound': 'Route not found.', 'mp.travelDateLabel': 'Travel date',
     'mp.routeStopsHeading': 'Stops along the way', 'mp.approxTimePrefix': 'approx.',
-    'mp.wrongDayError': 'This route doesn\'t run on that day — pick another date.', 'mp.seatsAvailableSuffix': 'seat(s) available',
+    'mp.wrongDayError': 'This route doesn\'t run on that day — pick another date.', 'mp.seatsAvailableSuffix': 'seats available', 'mp.seatAvailableSuffixSingular': 'seat available',
     'mp.pickDateFirst': 'Pick a travel date first', 'mp.placingBooking': 'Booking...', 'mp.bookSeatsBtn': 'Book Seats',
     'mp.bookingPlacedToast': 'Booking placed — the driver will confirm once your payment is checked.',
     'mp.seatConfirmedToast': 'Seat confirmed — pay the driver when you board.',
@@ -7402,7 +7402,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.seatOverrideLabel': 'اس روٹ پر سیٹیں', 'mv.seatOverrideHint': 'اپنی گاڑی کی رجسٹرڈ سیٹوں ({n}) کے لیے خالی چھوڑ دیں۔ صرف اس وقت درج کریں جب اس مخصوص گاڑی میں زیادہ (یا کم) سیٹوں کی تبدیلی کی گئی ہو۔',
     'mv.seatPickerLabel': '{n} سیٹیں منتخب کریں', 'mv.seatFreeLabel': 'خالی', 'mv.seatSelectedLabel': 'منتخب', 'mv.seatTakenLabel': 'لی گئی', 'mv.pickASeatError': 'پہلے اپنی سیٹیں منتخب کریں',
     'mv.seatTypeLabel': 'سیٹ کی ترجیح (اختیاری)', 'mv.seatTypeNone': 'کوئی بھی', 'mv.seatTypeWindow': 'کھڑکی', 'mv.seatTypeAisle': 'راہداری', 'mv.seatTypeLadies': 'خواتین کی سیٹ',
-    'mv.stepSeats': 'نشستیں', 'mv.stepPassengers': 'مسافر', 'mv.stepPayment': 'ادائیگی',
+    'mv.stepSeats': 'سیٹیں', 'mv.stepPassengers': 'مسافر', 'mv.stepPayment': 'ادائیگی',
     'mv.continueBtn': 'جاری رکھیں', 'mv.toPaymentBtn': 'ادائیگی کی طرف',
     'mv.forMyselfOption': 'اپنے لیے', 'mv.forSomeoneElseOption': 'کسی اور کے لیے',
     'mv.ladiesSeatWarnTitle': 'خواتین کی مخصوص نشست', 'mv.ladiesSeatWarnBody': 'آپ نے ایک مرد مسافر کو خواتین کے لیے مخصوص نشست پر بٹھایا ہے۔ آپ جاری رکھ سکتے ہیں، لیکن سوار ہوتے وقت فلیٹ اس مسافر کو دوسری نشست دے سکتا ہے۔', 'mv.ladiesSeatWarnContinueBtn': 'بہرحال جاری رکھیں',
@@ -7874,7 +7874,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.accountantBookingsBlockedHint': 'اس فلیٹ پر اکاؤنٹنٹ بکنگز نہیں سنبھالتے۔ اگر یہ درست نہیں تو مالک سے عملہ ← اختیارات میں اسے فعال کرنے کو کہیں۔',
     'mv.cannotManageThisBookingHint': 'صرف آپ کا اپنا ٹرمینل یا مالک اس بکنگ کو سنبھال سکتا ہے۔',
     'mv.returningPassengerLabel': 'واپس آنے والا مسافر — {n} پچھلے سفر', 'mv.useThisNameBtn': 'یہ نام استعمال کریں',
-    'dr.homeTab': 'ڈیوٹی', 'dr.tripTab': 'مسافر', 'dr.cashTab': 'نقدی', 'dr.payTab': 'تنخواہ',
+    // Round 5 retest, item L: this read "مسافر" (passenger), not the
+    // concept "Trip" actually names in English.
+    'dr.homeTab': 'ڈیوٹی', 'dr.tripTab': 'سفر', 'dr.cashTab': 'نقدی', 'dr.payTab': 'تنخواہ',
     'dr.accountLinkAlt': 'اکاؤنٹ کی ترتیبات، سائن آؤٹ',
     'dr.attendanceHeading': 'ٹرمینل حاضری', 'dr.attendanceCheckedInHint': '{terminal} پر {time} سے چیک اِن ہیں',
     'dr.attendanceNotCheckedInHint': 'ابھی چیک اِن نہیں', 'dr.attendanceNoTerminalHint': 'ابھی کوئی ٹرمینل تفویض نہیں ہوا — اپنے فلیٹ مالک سے پوچھیں۔',
@@ -7999,7 +8001,10 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.documentAlertsHeading': 'توجہ طلب دستاویزات', 'mv.expiredDaysAgoLabel': '{n} دن پہلے میعاد ختم ہوئی', 'mv.expiresInDaysLabel': '{n} دن میں میعاد ختم ہو جائے گی',
     'mv.serviceDueSoonLabel': '7 دن میں سروس درکار', 'mv.fuelSpentThisMonthLabel': 'اس مہینے ایندھن خرچ',
     'mv.driverReassignedToast': 'ڈرائیور تبدیل ہو گیا',
-    'mv.onboardNowLabel': 'ابھی سوار', 'mv.cashInHandLabel': 'ہاتھ میں نقدی', 'mv.noVehicleAssignedHint': 'ابھی آپ کو کوئی گاڑی تفویض نہیں ہوئی۔',
+    // Round 5 retest, item K: this stat tile's label clips at this
+    // width/size -- same concept as x.cashInHand (admin dashboard),
+    // whose own shorter convention fits it.
+    'mv.onboardNowLabel': 'ابھی سوار', 'mv.cashInHandLabel': 'نقد موجود', 'mv.noVehicleAssignedHint': 'ابھی آپ کو کوئی گاڑی تفویض نہیں ہوئی۔',
     'mv.noActiveRouteHint': 'کوئی فعال روٹ تفویض نہیں۔', 'mv.noOneOnboardHint': 'ابھی کوئی سوار نہیں۔',
     'mv.addWalkupPassengerHeading': 'نیا مسافر شامل کریں', 'mv.cashCollectedLabel': 'وصول شدہ نقدی (روپے)',
     'mv.usualFareHint': 'معمول کا کرایہ ₨{amount} ہے', 'mv.fareChangeReasonLabel': 'مختلف کرایے کی وجہ', 'mv.fareChangeReasonPlaceholder': 'مثلاً کم فاصلہ، باقاعدہ مسافر رعایت',

@@ -316,10 +316,24 @@ export function FloatingBookingsHub() {
   const [listOpen, setListOpen] = useState(false)
   const drag = useDraggablePosition()
   const { setBookingsHubVisible } = useFloatingDock()
+  // Round 5 retest, item E: load() rebuilds every label with nm()
+  // (closing over isUrdu), so it's deliberately in this callback's own
+  // deps -- but that means a language switch re-triggers the whole
+  // network Promise.all below before the relabeled items replace the
+  // stale ones, briefly showing e.g. "پشاور → کراچی" on the English
+  // button until the round trip finishes. The raw rows don't change
+  // just because the language did, so a short-lived cache lets a
+  // same-user reload reuse them and rebuild `out` (and its nm() calls)
+  // immediately, without waiting on the network again.
+  const rawCacheRef = useRef<{ userId: string; at: number; raw: unknown[] } | null>(null)
 
   const load = useCallback(async () => {
     const supabase = createClient()
-    const [vehicleRes, ongoing, hourly, rental, equipment, seats, rides, purchases, parcels, myDrivenRoutes] = await Promise.all([
+    const cached = rawCacheRef.current
+    const [vehicleRes, ongoing, hourly, rental, equipment, seats, rides, purchases, parcels, myDrivenRoutes] =
+      cached && cached.userId === user!.id && Date.now() - cached.at < 25000
+        ? (cached.raw as any)
+        : await Promise.all([
       supabase.from('vehicles').select('id, commission_mode, offers_hourly, offers_rental, offers_shadi, offers_machinery, offers_tractor, offers_loader').eq('portal_user_id', user!.id).maybeSingle(),
       supabase.rpc('my_ongoing_ride'),
       supabase.rpc('my_hourly_bookings'),
@@ -363,6 +377,7 @@ export function FloatingBookingsHub() {
       // below — never returns a route the owner query already covers.
       supabase.rpc('my_driven_routes_live_status'),
     ])
+    rawCacheRef.current = { userId: user!.id, at: Date.now(), raw: [vehicleRes, ongoing, hourly, rental, equipment, seats, rides, purchases, parcels, myDrivenRoutes] }
     const out: HubItem[] = []
     const nm = (en: string | null | undefined, ur: string | null | undefined) => (isUrdu && ur ? ur : en) ?? ''
 

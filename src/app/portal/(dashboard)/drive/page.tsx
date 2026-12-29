@@ -1555,7 +1555,12 @@ function DriveOperationsPageInner() {
         // taller than that one, so the borrowed constant undershot. Bumped
         // with real margin (bar height + 16px) rather than a precise
         // pixel match, so the next taller label/icon doesn't reopen this.
-        paddingBottom: 'calc(5rem + max(0.75rem, env(safe-area-inset-bottom)))',
+        // Round 5 retest, item K: 5rem only cleared this page's own nav --
+        // FloatingBookingsHub (a separate, globally-mounted widget) sits
+        // another ~90px above THAT, so its chip could still land directly
+        // over whatever panel heading happened to scroll to the bottom
+        // (here, "نیا مسافر شامل کریں"). Bumped again to clear both.
+        paddingBottom: 'calc(9rem + max(0.75rem, env(safe-area-inset-bottom)))',
       }}
     >
       <DriverShuffleFloatingButton />

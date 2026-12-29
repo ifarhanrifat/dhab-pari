@@ -833,7 +833,10 @@ export default function FleetDashboardPage() {
                           hours+minutes like the board's own delay display. */}
                       {s.delay_minutes != null && (
                         <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
-                          {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(s.delay_minutes, t))}{s.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
+                          {/* Round 5 retest, item B: same fix as departures
+                              -- ghost_delayed's own delay_auto_detected is
+                              the wall-clock sweep, not real GPS. */}
+                          {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(s.delay_minutes, t))}{s.delay_auto_detected && s.state !== 'ghost_delayed' ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
                         </span>
                       )}
                     </div>

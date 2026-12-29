@@ -30,6 +30,7 @@ import { friendlyError } from '@/lib/errors'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { RouteLabel, routeArrowText } from '@/components/transport/RouteLabel'
+import { hasDepartedToday as sharedHasDepartedToday } from '@/lib/mobility/routeRunState'
 
 interface VehicleLite {
   id?: string; owner_name: string; vehicle_type: string; model: string | null; color: string | null; total_seats: number | null; has_ac: boolean | null; vehicle_number: string | null
@@ -710,12 +711,7 @@ export default function BusesPage() {
   // read as a perfectly normal, bookable, same-as-tomorrow result.
   // Keep the name (both call sites already read it as "is this result
   // stale"), widen what it covers.
-  const hasDepartedToday = (date: string | undefined, timeStr: string | null) => {
-    if (!date) return false
-    if (date < pktToday()) return true
-    if (!timeStr || date !== pktToday()) return false
-    return timeStr.slice(0, 5) <= pktNowTimeHHMM()
-  }
+  const hasDepartedToday = (date: string | undefined, timeStr: string | null) => sharedHasDepartedToday(pktToday, pktNowTimeHHMM, date, timeStr)
   const scheduleOrDateLine = (r: RouteRow, legTab?: 'departure' | 'return') => {
     if (legTab) {
       const d = legTab === 'return' ? returnDate : departDate

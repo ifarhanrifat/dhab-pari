@@ -34,3 +34,24 @@ export const ROUTE_RUN_STATE_STYLE: Record<string, { label: string; bg: string; 
 export function isRouteOnRoad(state: string): boolean {
   return state === 'outbound_in_progress' || state === 'return_in_progress'
 }
+
+// Round 5 live retest, item B: marketplace/buses/page.tsx and fleet/
+// bookings/page.tsx each had their own copy of this exact wall-clock
+// check (the second one explicitly ported since this wasn't shared
+// yet); the departures board instead gated its Sell/Board button only
+// on fleet_vehicle_schedule's own `state` (not_run/completed_today),
+// which requires the ghost-departure sweep job to have already run and
+// confirmed it -- a real, observed window where a bus hours past its
+// scheduled time is still offered for sale on the board while the
+// counter (this same check) already refuses it. One shared, sweep-
+// independent floor now gates Sell/Board on the board too, alongside
+// (not instead of) its own state check, so both screens agree the
+// instant the scheduled time passes rather than whenever the sweep
+// next runs.
+export function hasDepartedToday(pktToday: () => string, pktNowTimeHHMM: () => string, date: string | undefined | null, timeStr: string | null): boolean {
+  if (!date) return false
+  const today = pktToday()
+  if (date < today) return true
+  if (!timeStr || date !== today) return false
+  return timeStr.slice(0, 5) <= pktNowTimeHHMM()
+}

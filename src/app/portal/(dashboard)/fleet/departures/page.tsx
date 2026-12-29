@@ -20,8 +20,9 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteLabel } from '@/components/transport/RouteLabel'
-import { formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
-import { ROUTE_RUN_STATE_STYLE } from '@/lib/mobility/routeRunState'
+import { formatMinutesDuration, fmtTime12 } from '@/lib/urduFormat'
+import { ROUTE_RUN_STATE_STYLE, hasDepartedToday as sharedHasDepartedToday } from '@/lib/mobility/routeRunState'
+import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 
 interface Departure {
   vehicle_id: string; vehicle_type: string; vehicle_number: string | null; total_seats: number | null
@@ -32,12 +33,17 @@ interface Departure {
   seats_booked_count: number; boarded_count: number
 }
 interface Board {
-  counter_id: string | null; counter_city: string | null; counter_name: string | null; departures: Departure[]
+  counter_id: string | null; counter_city: string | null; counter_name: string | null
+  // Round 5 retest, item E: mig 1376 -- this board's heading stayed
+  // English even in Urdu mode (fleet_counters.city_ur/name_ur already
+  // existed and were populated, the RPC just never returned them).
+  counter_city_ur: string | null; counter_name_ur: string | null
+  departures: Departure[]
   // B16, Dec 29 fix order: owner/manager/accountant have no fixed
   // counter_id the way terminal_staff do -- my_terminal_departures_board
   // (1349) now also returns every one of the fleet's terminals (for a
   // filter dropdown) and whether the caller is genuinely fixed to one.
-  counters: { id: string; city: string; name: string | null }[]
+  counters: { id: string; city: string; name: string | null; city_ur: string | null; name_ur: string | null }[]
   fixed_to_counter: boolean
 }
 
@@ -46,22 +52,12 @@ interface Board {
 // dispatch/page.tsx reads the same one now too.
 const STATE_STYLE = ROUTE_RUN_STATE_STYLE
 
-function fmtTimeEn(t: string | null) {
-  if (!t) return null
-  const [h, m] = t.split(':')
-  const hour = Number(h)
-  const ampm = hour >= 12 ? 'PM' : 'AM'
-  const h12 = hour % 12 === 0 ? 12 : hour % 12
-  return `${h12}:${m} ${ampm}`
-}
 // Recheck, 2026-12-23: times read as raw 24h English AM/PM even on the
 // Urdu interface ("7:00 AM") — this board's own time column never had
 // an Urdu-period-word path the way /portal/drive's departure times
-// already do (formatUrduTime12, same دوپہر/شام/رات boundaries).
-function fmtTime(t: string | null, isUrdu: boolean) {
-  if (!t) return null
-  return isUrdu ? formatUrduTime12(t) : fmtTimeEn(t)
-}
+// already do (formatUrduTime12, same دوپہر/شام/رات boundaries). Now the
+// one shared urduFormat.ts export (round 5 retest, item E).
+const fmtTime = fmtTime12
 
 // Same day-of-week + Asia/Karachi math /portal/drive's minutesUntil
 // Departure already uses for its own job calendar, just local to this
@@ -117,7 +113,11 @@ export default function FleetDeparturesBoardPage() {
         )}
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2 min-w-0">
           <Building2 size={17} className="shrink-0" />
-          <span className="truncate">{board?.counter_id ? (board.counter_name ? `${board.counter_city} · ${board.counter_name}` : board.counter_city) : t('mv.departuresBoardHeading')}</span>
+          <span className="truncate">{board?.counter_id ? (() => {
+            const city = isUrdu && board.counter_city_ur ? board.counter_city_ur : board.counter_city
+            const name = isUrdu && board.counter_name_ur ? board.counter_name_ur : board.counter_name
+            return name ? `${city} · ${name}` : city
+          })() : t('mv.departuresBoardHeading')}</span>
         </h1>
       </div>
       {/* Recheck, 2026-12-23, item 1: this board's own green top bar
@@ -183,7 +183,11 @@ export default function FleetDeparturesBoardPage() {
         <select value={counterFilter} onChange={(e) => setCounterFilter(e.target.value)}
           className="-mt-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] self-start">
           <option value="">{t('mv.allTerminalsOption')}</option>
-          {board.counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.city} · ${c.name}` : c.city}</option>)}
+          {board.counters.map((c) => {
+            const city = isUrdu && c.city_ur ? c.city_ur : c.city
+            const name = isUrdu && c.name_ur ? c.name_ur : c.name
+            return <option key={c.id} value={c.id}>{name ? `${city} · ${name}` : city}</option>
+          })}
         </select>
       )}
 
@@ -210,6 +214,13 @@ export default function FleetDeparturesBoardPage() {
                 const seatsSold = d.seats_booked_count
                 const time = d.departure_time ?? d.return_departure_time
                 const timeLeft = d.state === 'not_started' ? minutesUntilDeparture(time) : null
+                // Round 5 retest, item B: fleet_vehicle_schedule's own
+                // ghost_delayed/not_run states depend on the ghost-sweep
+                // job having already run and confirmed it -- a real
+                // window where this wall-clock check (the exact one the
+                // counter's own Sell screen uses) already disagrees. Gate
+                // on both so the two screens can't drift apart again.
+                const departed = sharedHasDepartedToday(pktToday, pktNowTimeHHMM, pktToday(), time)
                 // Item 5, 2026-12-24: fleet_vehicle_schedule now only
                 // ever puts a trip in 'not_started' before it's actually
                 // overdue, and switches it to 'ghost_delayed' (its own
@@ -233,7 +244,17 @@ export default function FleetDeparturesBoardPage() {
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                         {showDelay && (
                           <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
-                            {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(d.delay_minutes!, t))}{d.delay_auto_detected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
+                            {/* Round 5 retest, item B: delay_auto_detected is
+                                set by TWO different mechanisms (956/968) --
+                                a real GPS-vs-schedule comparison while a
+                                driver's phone is actively pinging location,
+                                or the ghost-departure sweep's purely
+                                wall-clock "nothing started today" check,
+                                which has no GPS involved at all. state is
+                                only ever 'ghost_delayed' for the second
+                                case, so that's the one place this tag must
+                                not claim GPS. */}
+                            {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(d.delay_minutes!, t))}{d.delay_auto_detected && d.state !== 'ghost_delayed' ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
                           </span>
                         )}
                       </div>
@@ -250,7 +271,13 @@ export default function FleetDeparturesBoardPage() {
                       <span className="font-sans text-[11px] text-[#64748b] shrink-0 flex items-center gap-1">
                         {/* P3, 2026-12-24: a bare "0/32" gave no hint
                             which number was which. */}
-                        <Users size={11} /> <span className="ltr-num" dir="auto">{seatsSold} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</span>
+                        {/* Round 5 retest, item D: forcing the whole phrase
+                            ltr/dir=auto let the leading number ("0") get
+                            swept to the wrong end once the page itself went
+                            RTL -- isolating just the two numbers (bdi, same
+                            as origin/destination names elsewhere) keeps the
+                            Urdu words in their natural order. */}
+                        <Users size={11} /> <span><bdi className="ltr-num">{seatsSold}</bdi> {t('mv.seatsBookedShort')} / <bdi className="ltr-num">{d.total_seats ?? '—'}</bdi> {t('mv.seatsSuffix')}</span>
                       </span>
                     </div>
                     <div className="flex items-center justify-between mt-1 pt-2 border-t border-[#f1f5f9]">
@@ -271,7 +298,14 @@ export default function FleetDeparturesBoardPage() {
                           of which force a touch-target height (py-1.5/2
                           padding alone already clears a comfortable tap
                           size). */}
-                      {d.state !== 'not_run' && d.state !== 'completed_today' && (
+                      {/* `departed` only ever blocks not_started/ghost_delayed
+                          (nothing has run yet today) -- outbound_in_progress/
+                          waiting_at_destination/return_in_progress keep their
+                          existing state-only gate untouched, since `time`
+                          here is whichever leg is listed first and isn't
+                          necessarily the still-pending one in those states. */}
+                      {d.state !== 'not_run' && d.state !== 'completed_today' &&
+                       !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
                         <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
                           className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                           <Ticket size={12} /> {t('mv.sellBoardBtn')}
@@ -295,7 +329,14 @@ export default function FleetDeparturesBoardPage() {
               FleetPanel's own clip at all. */}
           <FleetPanel className="hidden md:block">
             <div className="overflow-x-auto">
-            <table className="w-full text-start">
+            {/* Round 5 retest, item C: at 1280px, an unconstrained auto
+                table let 8 columns' worth of driver names/route labels
+                squeeze the last one (the Sell/Board link) down to a
+                clipped sliver instead of the whole table scrolling
+                (which the overflow-x-auto wrapper above already supports,
+                just never had a reason to kick in). min-w gives every
+                column room to breathe; the wrapper scrolls below it. */}
+            <table className="w-full min-w-[980px] text-start">
               <thead>
                 <tr className="border-b border-[#f1f5f9]">
                   {['mv.timeColumnLabel', 'mv.busColumnLabel', 'mv.routeColumnLabel', 'mv.timeLeftColumnLabel', 'mv.seatsColumnLabel', 'mv.driverColumnLabel', 'mv.statusColumnLabel', 'mv.actionColumnLabel'].map((k) => (
@@ -308,6 +349,7 @@ export default function FleetDeparturesBoardPage() {
                   const style = STATE_STYLE[d.state] ?? STATE_STYLE.not_started
                   const time = d.departure_time ?? d.return_departure_time
                   const timeLeft = d.state === 'not_started' ? minutesUntilDeparture(time) : null
+                  const departed = sharedHasDepartedToday(pktToday, pktNowTimeHHMM, pktToday(), time)
                   // Item 5: same reasoning as the phone-card copy above.
                   const showDelay = d.delay_minutes != null
                   const originDisplay = isUrdu && d.origin_ur ? d.origin_ur : d.origin
@@ -326,13 +368,14 @@ export default function FleetDeparturesBoardPage() {
                         )}
                         {timeLeft == null && !showDelay && '—'}
                       </td>
-                      <td className="px-3.5 py-2.5 font-sans text-[12px] whitespace-nowrap"><span className="ltr-num" dir="auto">{d.seats_booked_count} {t('mv.seatsBookedShort')} / {d.total_seats ?? '—'} {t('mv.seatsSuffix')}</span></td>
+                      <td className="px-3.5 py-2.5 font-sans text-[12px] whitespace-nowrap"><span><bdi className="ltr-num">{d.seats_booked_count}</bdi> {t('mv.seatsBookedShort')} / <bdi className="ltr-num">{d.total_seats ?? '—'}</bdi> {t('mv.seatsSuffix')}</span></td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">{d.current_driver_name ?? '—'}</td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        {d.state !== 'not_run' && d.state !== 'completed_today' && (
+                        {d.state !== 'not_run' && d.state !== 'completed_today' &&
+                         !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
                           <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                             <Ticket size={12} /> {t('mv.sellBoardBtn')}
