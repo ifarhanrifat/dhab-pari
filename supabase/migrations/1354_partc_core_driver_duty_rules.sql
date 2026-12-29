@@ -29,11 +29,12 @@
 -- hours").
 --
 -- ════════════════════════════════════════════════════════════════
--- Item 2: minimum rest raised from the existing 8h default to the
--- decided 10h. set_route_day_driver (1173) already reads this from
--- site_settings with a fallback of 8 -- no function change needed,
--- just the setting itself. No prior row exists (confirmed live), so
--- a plain insert.
+-- Item 2: minimum rest, 10h. set_route_day_driver's fallback default
+-- was already bumped from 8 to 10 earlier tonight (1341, A7) -- no
+-- row existed yet in site_settings itself (confirmed live), so the
+-- live number was already 10 via that fallback. Inserting the real
+-- row here just makes the value a configurable setting instead of a
+-- hidden function default; same effective number either way.
 -- ════════════════════════════════════════════════════════════════
 INSERT INTO site_settings (key, value, description) VALUES
   ('driver_min_rest_hours', '10', 'Part C, Dec 29: minimum rest hours required between two duties for the same driver (and, as of this migration, the same co-driver)')
@@ -308,11 +309,14 @@ $function$;
 
 -- ════════════════════════════════════════════════════════════════
 -- Item 3: co-driver time occupies the same rest/duty clock -- it is
--- a break, not rest. set_route_day_driver (true-latest: 1173) keeps
--- its exact signature; the rest-gap scan now also matches when
--- p_fleet_staff_id's portal_user_id is the OTHER route's co_driver_
--- portal_user_id, not just its primary effective_route_driver. No
--- DROP needed.
+-- a break, not rest. set_route_day_driver's true-latest body is
+-- actually 1341 (A7, earlier tonight -- NOT 1173, which an earlier
+-- draft of this migration mistakenly copied from, nearly regressing
+-- A7's just-shipped day-offset-scan widening, same-route-occurrence
+-- inclusion, and 8->10 fallback default the moment this file is
+-- applied; caught and fixed before commit). Every line below is
+-- copied verbatim from 1341 except the one new OR-condition inside
+-- the match test. Same exact signature, no DROP needed.
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REPLACE FUNCTION public.set_route_day_driver(p_route_id uuid, p_date date, p_fleet_staff_id uuid, p_note text DEFAULT NULL::text)
  RETURNS void
@@ -338,15 +342,15 @@ BEGIN
     END IF;
     SELECT portal_user_id INTO v_fleet_staff_portal_user_id FROM fleet_staff WHERE id = p_fleet_staff_id;
 
-    SELECT COALESCE((SELECT value::numeric FROM site_settings WHERE key = 'driver_min_rest_hours' LIMIT 1), 8) * 60 INTO v_rest_min;
+    SELECT COALESCE((SELECT value::numeric FROM site_settings WHERE key = 'driver_min_rest_hours' LIMIT 1), 10) * 60 INTO v_rest_min;
 
     SELECT * INTO v_new_start, v_new_end FROM route_busy_window(v_route.departure_time, v_route.return_departure_time, v_route.route_duration_min);
     FOR r IN
       SELECT vr2.id, vr2.origin, vr2.destination, vr2.departure_time, vr2.return_departure_time, vr2.route_duration_min, vr2.co_driver_portal_user_id, d.day_offset, (p_date + d.day_offset) AS r_date
       FROM vehicle_routes vr2 JOIN vehicles v2 ON v2.id = vr2.vehicle_id
-      CROSS JOIN (VALUES (-1), (0), (1)) AS d(day_offset)
+      CROSS JOIN (VALUES (-3), (-2), (-1), (0), (1), (2), (3)) AS d(day_offset)
       WHERE v2.fleet_id = v_fleet_id AND vr2.is_active AND vr2.departure_time IS NOT NULL
-        AND vr2.id != p_route_id
+        AND (vr2.id != p_route_id OR (p_date + d.day_offset) != p_date)
         AND extract(dow FROM (p_date + d.day_offset))::int = ANY(vr2.days_of_week)
     LOOP
       SELECT eff.fleet_staff_id INTO v_other_staff FROM effective_route_driver(r.id, r.r_date) eff;
