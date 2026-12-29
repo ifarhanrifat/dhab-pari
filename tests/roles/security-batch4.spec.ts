@@ -79,7 +79,20 @@ const PK_ROUTE_PESHAWAR_KHI = '6ffbb14e-ff87-4087-b9ad-d97928c3a8a4'
 
 test('L22: the return leg cannot be started more than 2 hours before its own return_departure_time', async () => {
   const driver = await clientForPortalUsername('qadrivercoaster3')
-  const { data: before } = await admin.from('vehicle_routes').select('return_departure_time').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
+  const { data: before } = await admin.from('vehicle_routes').select('return_departure_time, return_days_of_week').eq('id', PK_ROUTE_PESHAWAR_KHI).single()
+
+  // Dec 29 fix order, Part D ("L22 test failing: fix it or explain"):
+  // this route's return_days_of_week is [1,3,5] (Mon/Wed/Fri) -- on
+  // any other day, start_route_run's earlier "not scheduled to run
+  // today" check rejects the call before ever reaching the return-
+  // time cutoff this test exists to exercise, failing with the wrong
+  // error on 4 of 7 days. Force today's own day-of-week into the
+  // array for the duration of the test (same stash/restore pattern
+  // already used for return_departure_time below) so this is
+  // deterministic regardless of which day it actually runs.
+  const todayDow = new Date().getUTCDay() // getDay()/getUTCDay() agree for a day-of-week integer; Postgres' dow is also UTC-independent (0=Sun..6=Sat)
+  const forcedReturnDays = Array.from(new Set([...(before!.return_days_of_week as number[]), todayDow]))
+  await admin.from('vehicle_routes').update({ return_days_of_week: forcedReturnDays }).eq('id', PK_ROUTE_PESHAWAR_KHI)
 
   // Push return_departure_time safely into the future (same calendar
   // day) so "now" is guaranteed more than 120 minutes early.
@@ -105,7 +118,7 @@ test('L22: the return leg cannot be started more than 2 hours before its own ret
     expect(error?.message).toMatch(/too early to start the return/i)
   } finally {
     await admin.from('route_runs').delete().eq('id', syntheticRun!.id)
-    await admin.from('vehicle_routes').update({ return_departure_time: before!.return_departure_time }).eq('id', PK_ROUTE_PESHAWAR_KHI)
+    await admin.from('vehicle_routes').update({ return_departure_time: before!.return_departure_time, return_days_of_week: before!.return_days_of_week }).eq('id', PK_ROUTE_PESHAWAR_KHI)
   }
 })
 
