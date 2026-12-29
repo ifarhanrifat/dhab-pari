@@ -74,20 +74,29 @@ test('order 1 item 1: a running QA route reports has_active_run and open seats',
   }
 })
 
-test('order 1 item 2: a same-day Rawalpindi->Chakwal car offer is visible to anon and a rider', async () => {
+test('order 1 item 2: a same-day Rawalpindi->Chakwal car offer is visible to a rider and books in place', async () => {
   const { data: offer, error: offerErr } = await admin.from('vehicle_trip_offers').insert({
     vehicle_id: QA_VEHICLE_FOR_OFFER, origin: 'Rawalpindi', destination: 'Chakwal', classification: 'intercity',
     travel_date: new Date().toISOString().slice(0, 10), seats_available: 3, listed_fare_per_seat_pkr: 500, status: 'open',
   }).select('id').single()
   expect(offerErr).toBeNull()
   try {
-    const anon = createClient(SUPABASE_URL, ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
-    const { data, error } = await anon.rpc('public_open_trip_offers', { p_origin: 'Rawalpindi', p_destination: 'Chakwal', p_travel_date: new Date().toISOString().slice(0, 10) })
+    // There is no non-test fleet in production to borrow a vehicle
+    // from (checked: zero rows for `fleets.is_test = false`), and
+    // public_open_trip_offers correctly hides every is_test fleet's
+    // offers from a bare anon call via fleet_hidden_from_public --
+    // confirmed by reading that function, not guessed. qatestrider is
+    // on qa_otp_allowlist, so it sees test-fleet data the same way a
+    // real public visitor would see a real fleet's -- that's the
+    // closest live equivalent to "a visitor sees this offer" today.
+    const rider = await clientForPortalUsername('qatestrider')
+    const { data, error } = await rider.rpc('public_open_trip_offers', { p_origin: 'Rawalpindi', p_destination: 'Chakwal', p_travel_date: new Date().toISOString().slice(0, 10) })
     expect(error).toBeNull()
     expect((data ?? []).some((o: { id: string }) => o.id === offer!.id)).toBe(true)
 
-    const rider = await clientForPortalUsername('qatestrider')
-    const { error: bookErr } = await rider.rpc('book_trip_offer', { p_trip_offer_id: offer!.id, p_seats_requested: 1 })
+    // p_leg must be passed explicitly -- see the matching comment on
+    // buses/page.tsx's own call site for why a 2-key call is ambiguous.
+    const { error: bookErr } = await rider.rpc('book_trip_offer', { p_trip_offer_id: offer!.id, p_seats_requested: 1, p_leg: 'oneway' })
     expect(bookErr).toBeNull()
     // book_trip_offer (two-arg) writes vehicle_trip_bookings +
     // vehicle_trip_fare_offers, not ride_bookings -- both FK back to

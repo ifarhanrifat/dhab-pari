@@ -632,7 +632,12 @@ export default function BusesPage() {
     }
     const { error } = crossTenantTarget.kind === 'route'
       ? await supabase.rpc('place_ride_booking', { p_route_id: crossTenantTarget.row.id, p_travel_date: bookDate, p_seats: bookSeats, p_method: 'pay_at_boarding', p_proof_url: null, p_seat_numbers: seatNumbers })
-      : await supabase.rpc('book_trip_offer', { p_trip_offer_id: crossTenantTarget.row.id, p_seats_requested: bookSeats })
+      // p_leg must be passed explicitly: book_trip_offer has a 2-arg
+      // and a 3-arg (p_leg default 'oneway') overload, and PostgREST
+      // can't resolve a 2-key call between them (PGRST203) -- this
+      // was already broken for the existing cross-tenant trip flow,
+      // confirmed live, not just for the car-share booking this adds.
+      : await supabase.rpc('book_trip_offer', { p_trip_offer_id: crossTenantTarget.row.id, p_seats_requested: bookSeats, p_leg: 'oneway' })
     setBooking(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('bus.crossTenantBookedToast'))
