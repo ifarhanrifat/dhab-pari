@@ -67,6 +67,7 @@ interface TripRow {
   seats_available: number; listed_fare_per_seat_pkr: number; trip_type: string
   source: 'adda' | 'shared'; adda_name: string | null; adda_name_ur: string | null; queue_position: number | null
   outbound_open: boolean; return_seats_available: number | null; outbound_arrived_at: string | null
+  is_test: boolean
 }
 interface RouteRow {
   id: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
@@ -75,6 +76,7 @@ interface RouteRow {
   departure_time: string | null; return_departure_time: string | null; is_two_way: boolean
   classification: string; is_monthly_fixed: boolean; is_sleeper: boolean; total_seats: number; seats_available: number
   has_ac: boolean; has_wifi: boolean; has_charging: boolean; has_toilet: boolean
+  is_test: boolean
 }
 interface VehicleCategory {
   id: string; key: string; name: string; name_ur: string | null; emoji: string; base_fare_pkr: number; per_km_pkr: number; out_of_city_base_fare_pkr: number | null; out_of_city_per_km_pkr: number | null; category_group: 'passenger' | 'loading' | 'machinery'; out_of_city_eligible: boolean; ride_group: string | null; variant_filter: string | null
@@ -806,6 +808,12 @@ function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
                 {r.is_sleeper ? t('mv.isSleeperLabel') : t('mb.weeklyRouteBadge')}
               </span>
               {r.is_monthly_fixed && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">{t('mv.monthlyFixedBadge')}</span>}
+              {/* Admin-only visibility (mig 1375): only an admin_users/
+                  platform-admin login or a QA-allowlisted account ever
+                  gets an is_test row back from this RPC at all -- an
+                  ordinary rider's result set never contains one, so this
+                  never shows for them regardless of this check. */}
+              {r.is_test && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">{t('mv.testFleetBadge')}</span>}
             </div>
             <p className="text-[10.5px] text-[#64748b]">{r.vehicle_type}{r.vehicle_number ? ` · ${r.vehicle_number}` : ''}</p>
             <p className="text-[10.5px] text-[#64748b]"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
@@ -876,6 +884,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
               <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${isReturn ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}`}>
                 {isReturn ? t('cm.tripTypeReturn') : t('cm.tripTypeOneway')}
               </span>
+              {trip.is_test && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">{t('mv.testFleetBadge')}</span>}
             </div>
             <p className="text-[10.5px] text-[#64748b]">
               {trip.vehicle_type}{trip.vehicle_number ? ` · ${trip.vehicle_number}` : ''}
