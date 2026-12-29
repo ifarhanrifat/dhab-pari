@@ -34,6 +34,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { today as pktToday } from '@/lib/dateRangePresets'
 import { vehicleDisplayName } from '@/lib/vehicleDisplayName'
 import { Receipt, Users, Clock, Wrench, Bus, Sparkles, ShoppingBag, Car, Package, Phone, Store, Navigation, CalendarDays, AlertCircle, Search } from 'lucide-react'
 import { toast } from 'sonner'
@@ -46,9 +47,11 @@ import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
+import { TripStatusPill } from '@/components/ui/TripStatusPill'
+import type { StatusCode } from '@/lib/status'
 
 type Kind = 'trip' | 'hourly' | 'equipment' | 'ride' | 'shadi' | 'cityPurchase' | 'rental' | 'parcel' | 'dispatch' | 'shop' | 'rideDispatch' | 'monthly'
-interface BookingRow { id: string; rawId: string; kind: Kind; title: string; subtitle: string; amount: number | null; status: 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'reserved_unpaid'; date: string; href: string | null; note?: string; routeId?: string | null; proofUrl?: string | null; ticket?: RideTicketInfo; isLiveRoute?: boolean }
+interface BookingRow { id: string; rawId: string; kind: Kind; title: string; subtitle: string; amount: number | null; status: 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'reserved_unpaid'; date: string; href: string | null; note?: string; routeId?: string | null; proofUrl?: string | null; ticket?: RideTicketInfo; isLiveRoute?: boolean; tripStatusCode?: StatusCode }
 // Real ask: hourly/equipment/ride rows used to send the rider to a
 // generic, unscoped browse page instead of their own booking — these 3
 // now pop up that one booking's own status/actions instead (see
@@ -148,7 +151,9 @@ export default function TripsPage() {
 
     const out: BookingRow[] = []
     for (const b of (tripShare.data ?? []) as Array<{ id: string; status: string; total_amount_pkr: number; created_at: string; origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; travel_date: string }>) {
-      out.push({ id: `trip-${b.id}`, rawId: b.id, kind: 'trip', title: t('vp.sharedRideHeading'), subtitle: `${isUrdu && b.origin_ur ? b.origin_ur : b.origin} → ${isUrdu && b.destination_ur ? b.destination_ur : b.destination}`, amount: b.total_amount_pkr, status: mapStatus(b.status), date: b.travel_date, href: `/portal/marketplace/trip/${b.id}` })
+      const sharedRideStatus = mapStatus(b.status)
+      const sharedTripStatusCode: StatusCode | undefined = b.status === 'completed' ? 'completed' : b.status === 'cancelled' ? 'cancelled' : sharedRideStatus === 'confirmed' ? 'confirmed' : undefined
+      out.push({ id: `trip-${b.id}`, rawId: b.id, kind: 'trip', title: t('vp.sharedRideHeading'), subtitle: `${isUrdu && b.origin_ur ? b.origin_ur : b.origin} → ${isUrdu && b.destination_ur ? b.destination_ur : b.destination}`, amount: b.total_amount_pkr, status: sharedRideStatus, date: b.travel_date, href: `/portal/marketplace/trip/${b.id}`, tripStatusCode: sharedTripStatusCode })
     }
     for (const b of (hourly.data ?? []) as Array<{ id: string; model: string | null; vehicle_type: string; total_amount_pkr: number | null; base_amount_pkr: number; status: string; requested_at: string }>) {
       out.push({ id: `hourly-${b.id}`, rawId: b.id, kind: 'hourly', title: t('vp.hourlyPageTitle'), subtitle: vehicleDisplayName(b.vehicle_type, b.model), amount: b.total_amount_pkr ?? b.base_amount_pkr, status: mapStatus(b.status), date: b.requested_at, href: '/portal/marketplace/hourly' })
@@ -209,6 +214,19 @@ export default function TripsPage() {
       // Same word now applies here instead of a second, different one
       // for the same booking.
       const rideStatus = b.dropped_off_at ? 'completed' : b.status === 'reserved_unpaid' ? 'reserved_unpaid' : (b.status === 'announced' && !b.seat_accepted_at) ? 'pending' : mapStatus(b.status)
+      // Dec 29 retest 2.4: one word for the same state everywhere
+      // (src/lib/status.ts, Design Order D0.2) -- built, never actually
+      // wired into a real screen until now. "Awaiting driver" has no
+      // code in that table (it's a distinct, pre-acceptance state the
+      // table was never meant to cover) and keeps the plain pill below.
+      const tripStatusCode: StatusCode | undefined =
+        b.dropped_off_at ? 'completed'
+        : b.boarded_at ? 'boarded'
+        : b.status === 'reserved_unpaid' ? 'reserved_unpaid'
+        : b.status === 'cancelled' ? 'cancelled'
+        : (b.status === 'announced' && !b.seat_accepted_at) ? undefined
+        : rideStatus === 'confirmed' ? 'confirmed'
+        : undefined
       // F5, Dec 27 fix order: refund_pct/refund_amount_pkr were already
       // computed and stored by cancel_ride_booking on every cancellation,
       // but never shown anywhere in the rider's own bookings list --
@@ -229,7 +247,7 @@ export default function TripsPage() {
       const title = vr ? [companyName, busLabel].filter(Boolean).join(' · ') || t('mv.tab.routes') : t('af.addaBoardPageTitle')
       out.push({
         id: `ride-${b.id}`, rawId: b.id, kind: 'ride', title, subtitle: vr ? `${isUrdu && effOriginUr ? effOriginUr : effOrigin} → ${isUrdu && effDestinationUr ? effDestinationUr : effDestination}` : '—', amount: b.total_amount_pkr, status: rideStatus, date: b.travel_date, href: '/portal/marketplace', routeId: b.route_id, proofUrl: b.announced_proof_url, note: refundNote,
-        isLiveRoute: isLive,
+        isLiveRoute: isLive, tripStatusCode,
         // Real gap found 2026-12-22: a completed booking (dropped_off_at
         // set) was excluded here entirely, so tapping it fell through to
         // the generic route-browse sheet instead of showing a receipt --
@@ -325,8 +343,18 @@ export default function TripsPage() {
   if (userLoading || loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (!user) return <div className="text-center py-12 text-[#64748b] text-[14px]">{t('p.couldNotLoad')}</div>
 
-  const active = (rows ?? []).filter((r) => !['completed', 'cancelled', 'declined'].includes(r.status))
-  const past = (rows ?? []).filter((r) => ['completed', 'cancelled', 'declined'].includes(r.status))
+  // Dec 29 retest 2.3: a ride/shared-ride seat that was never boarded
+  // (no dropped_off_at) or never transitioned by anything else sits in
+  // 'confirmed'/'pending' forever -- the A3/A6 fix only ever touched
+  // FloatingBookingsHub's own query, not this page's. Its travel_date
+  // already having passed is real signal those other kinds (hourly,
+  // equipment, monthly...) don't have -- their own `date` is a request
+  // timestamp, not a scheduled day, so this stays scoped to the two
+  // kinds that carry a genuine travel_date.
+  const todayPkt = pktToday()
+  const isPastDated = (r: BookingRow) => (r.kind === 'ride' || r.kind === 'trip') && r.date < todayPkt
+  const active = (rows ?? []).filter((r) => !['completed', 'cancelled', 'declined'].includes(r.status) && !isPastDated(r))
+  const past = (rows ?? []).filter((r) => ['completed', 'cancelled', 'declined'].includes(r.status) || isPastDated(r))
   const shown = seg === 'active' ? active : past
 
   return (
@@ -362,7 +390,9 @@ export default function TripsPage() {
               </span>
               <span className="flex items-center justify-between gap-2 w-full">
                 <span className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ background: style.bg, color: style.fg }}>{t(statusKey(r.kind, r.status))}</span>
+                  {r.tripStatusCode ? <TripStatusPill code={r.tripStatusCode} isUrdu={isUrdu} className="shrink-0" /> : (
+                    <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ background: style.bg, color: style.fg }}>{t(statusKey(r.kind, r.status))}</span>
+                  )}
                   {r.note && <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full truncate bg-amber-100 text-amber-800">{r.note}</span>}
                 </span>
                 <span dir="ltr" className="flex items-center gap-[3px]">

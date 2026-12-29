@@ -43,6 +43,7 @@ import { today as pktToday } from '@/lib/dateRangePresets'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { routeArrowText } from '@/components/transport/RouteLabel'
+import { statusFor } from '@/lib/status'
 
 type Direction = 'outbound' | 'return'
 
@@ -582,8 +583,13 @@ export default function FleetChalanPage() {
               {p.seat_numbers && p.seat_numbers.length > 0 ? ` · #${p.seat_numbers.join(', #')}` : ''}
             </p>
           </div>
+          {/* Dec 29 retest 2.4: no_show/boarded reuse statusFor()'s own
+              word, same as every other screen; "alighted" stays its
+              own, more precise word -- getting off mid-route isn't the
+              bus's trip being over, so statusFor('completed') would be
+              the wrong word to borrow here. */}
           <FleetStatusPill tone={noShow ? 'red' : alighted ? 'gray' : boarded ? 'green' : 'amber'}>
-            {noShow ? t('mv.noShowLabel') : alighted ? t('mv.alightedLabel') : boarded ? t('mv.boardedLabel') : t('mv.awaitingBoardingLabel')}
+            {noShow ? (isUrdu ? statusFor('no_show').wordUr : statusFor('no_show').wordEn) : alighted ? t('mv.alightedLabel') : boarded ? (isUrdu ? statusFor('boarded').wordUr : statusFor('boarded').wordEn) : t('mv.awaitingBoardingLabel')}
           </FleetStatusPill>
         </div>
         {isManual && !noShow && isAccountantBlocked && (

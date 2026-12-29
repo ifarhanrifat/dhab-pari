@@ -31,6 +31,7 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { formatUrduDateShort, formatUrduTime12 } from '@/lib/urduFormat'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { statusFor } from '@/lib/status'
 
 interface FleetVehicle { id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null }
 // 2026-11-19: real bug fix — is_two_way is what actually decides
@@ -1629,9 +1630,13 @@ export default function FleetBookingsPage() {
                     {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {b.board_stop_label}</p>}
                     <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num flex items-center gap-1.5 flex-wrap">
                       {b.ticket_no ? `#${b.ticket_no}` : ''}
-                      {isDroppedOff ? <FleetStatusPill tone="blue">{t('mv.tripCompletedLabel')}</FleetStatusPill> : b.boarded_at && <FleetStatusPill tone="green">{t('mv.boardedLabel')}</FleetStatusPill>}
-                      {isCancelled && <FleetStatusPill tone="red">{t('mv.statusFilterCancelledOption')}</FleetStatusPill>}
-                      {isNoShow && <FleetStatusPill tone="red">{t('mv.noShowLabel')}</FleetStatusPill>}
+                      {/* Dec 29 retest 2.4: same word statusFor() gives
+                          every other screen for these 3 codes -- this
+                          pill's own tone/shape stays FleetStatusPill's,
+                          consistent with the rest of this dashboard. */}
+                      {isDroppedOff ? <FleetStatusPill tone="blue">{isUrdu ? statusFor('completed').wordUr : statusFor('completed').wordEn}</FleetStatusPill> : b.boarded_at && <FleetStatusPill tone="green">{isUrdu ? statusFor('boarded').wordUr : statusFor('boarded').wordEn}</FleetStatusPill>}
+                      {isCancelled && <FleetStatusPill tone="red">{isUrdu ? statusFor('cancelled').wordUr : statusFor('cancelled').wordEn}</FleetStatusPill>}
+                      {isNoShow && <FleetStatusPill tone="red">{isUrdu ? statusFor('no_show').wordUr : statusFor('no_show').wordEn}</FleetStatusPill>}
                       {isPending && <FleetStatusPill tone="amber">{t('mv.statusFilterPendingOption')}</FleetStatusPill>}
                     </p>
                     {/* 2026-12-26: "where did the money go" -- the whole

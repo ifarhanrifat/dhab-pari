@@ -37,6 +37,8 @@ import { estimateArrivalTime, estimateReturnArrivalTime, haversineKm, type EtaEs
 import { useLiveLocation, getCurrentPositionOnce } from '@/hooks/useLiveLocation'
 import type { LeafletMapHandle, MapPin as LeafletMapPin } from '@/components/shared/LeafletMap'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { TripStatusPill } from '@/components/ui/TripStatusPill'
+import type { StatusCode } from '@/lib/status'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -946,12 +948,24 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
       {!compact && !route.is_monthly_fixed && myBookings.length > 0 && (
         <div className="flex flex-col gap-2 mt-4">
           <p className="font-sans text-[12px] font-bold text-dp-on-surface-variant uppercase tracking-[0.05em]">{t('mv.myUpcomingSeatsHeading')}</p>
-          {myBookings.map((b) => (
+          {myBookings.map((b) => {
+            // Dec 29 retest 2.4: same statusFor() word this seat's own
+            // ticket/My-bookings row now shows, not a bespoke note here.
+            // The "awaiting driver" sub-state has no code in that table
+            // (genuinely pre-acceptance, not one of its lifecycle steps)
+            // and keeps only the note below.
+            const tripStatusCode: StatusCode | undefined =
+              b.boarded_at ? 'boarded'
+              : b.status === 'reserved_unpaid' ? 'reserved_unpaid'
+              : (b.status === 'announced' && !b.seat_accepted_at) ? undefined
+              : 'confirmed'
+            return (
             <div key={b.id} className="bg-white border border-dp-outline-variant rounded-lg p-3.5">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-sans text-[13px] font-semibold text-dp-on-surface ltr-num">{new Date(`${b.travel_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {t('rw.seats').replace('{n}', String(b.seats))}</p>
                 <p className="font-sans text-[13px] font-bold text-dp-secondary ltr-num">₨{fmt(b.total_amount_pkr)}</p>
               </div>
+              {tripStatusCode && <TripStatusPill code={tripStatusCode} isUrdu={isUrdu} className="mt-1.5" />}
               {b.status === 'announced' && (
                 <p className={`font-sans text-[11px] font-bold mt-1 ${b.seat_accepted_at ? 'text-emerald-700' : 'text-amber-700'}`}>
                   {b.seat_accepted_at ? t('mv.seatConfirmedInGroupNote') : (b.announced_proof_url ? t('mv.seatPendingApprovalNote') : t('mv.seatPendingDriverNote'))}
@@ -1084,7 +1098,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 </div>
               )}
             </div>
-          ))}
+          )})}
         </div>
       )}
 
