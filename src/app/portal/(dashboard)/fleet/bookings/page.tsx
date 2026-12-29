@@ -175,6 +175,11 @@ export default function FleetBookingsPage() {
   const [routeId, setRouteId] = useState('')
   const [pendingRouteId, setPendingRouteId] = useState<string | null>(null)
   const [allRoutes, setAllRoutes] = useState<SearchableRoute[]>([])
+  // Round 6 live check, item 4 (Round 5 item B not fully fixed): the
+  // search picker's own "departed" badge below used to mean only
+  // "scheduled time passed" -- same has_run_today fix as the rider
+  // bus list (marketplace/buses/page.tsx).
+  const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_run_today: boolean }>>({})
   const [routeSearchQuery, setRouteSearchQuery] = useState('')
   const [seatsAvailByRoute, setSeatsAvailByRoute] = useState<Record<string, number>>({})
   const [staffContext, setStaffContext] = useState<StaffContext | null>(null)
@@ -421,6 +426,11 @@ export default function FleetBookingsPage() {
           merged.sort((a, b) => minutesUntilNextDeparture(a.departure_time) - minutesUntilNextDeparture(b.departure_time))
           setAllRoutes(merged)
           if (merged.length) {
+            supabase.rpc('routes_running_now', { p_route_ids: merged.map((rt) => rt.id) }).then(({ data }) => {
+              const map: Record<string, { has_run_today: boolean }> = {}
+              for (const row of (data ?? []) as { route_id: string; has_run_today: boolean }[]) map[row.route_id] = row
+              setRunningByRouteId(map)
+            })
             supabase.rpc('route_sale_blocked_by_company_profile', { p_route_id: merged[0].id }).then(({ data }) => setCompanyProfileBlocked(!!data))
           }
         }
@@ -1208,10 +1218,10 @@ export default function FleetBookingsPage() {
                         </p>
                       </div>
                       {departed ? (
-                        <span className="shrink-0 font-sans text-[10.5px] font-bold text-[#b91c1c]">{t('bus.departedBadge')}</span>
+                        <span className="shrink-0 font-sans text-[10.5px] font-bold text-[#b91c1c]">{runningByRouteId[r.id]?.has_run_today ? t('bus.departedBadge') : t('mv.scheduleGhostDelayed')}</span>
                       ) : (
                         <span className={`shrink-0 font-sans text-[10.5px] font-bold ltr-num ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
-                          {avail != null ? (avail > 0 ? t('mv.seatsAvailLabel').replace('{n}', String(avail)) : t('mp.fullyBookedError')) : ''}
+                          {avail != null ? (avail > 0 ? t(avail === 1 ? 'mv.seatsAvailLabelSingular' : 'mv.seatsAvailLabel').replace('{n}', String(avail)) : t('mp.fullyBookedError')) : ''}
                         </span>
                       )}
                     </button>

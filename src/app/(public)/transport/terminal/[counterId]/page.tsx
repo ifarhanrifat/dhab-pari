@@ -150,7 +150,7 @@ export default function TerminalPage() {
                     <p className="font-sans text-[12.5px] text-dp-on-surface-variant truncate"><bdi>{nm(d.destination, d.destination_ur)}</bdi>{d.direction === 'return' ? ` · ${t('tt.returnLegTag')}` : ''}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-sans text-[11px] text-dp-on-surface-variant ltr-num" dir="auto">{t('mv.seatsAvailLabel').replace('{n}', String(d.seats_available))}</span>
+                    <span className="font-sans text-[11px] text-dp-on-surface-variant ltr-num" dir="auto">{t(d.seats_available === 1 ? 'mv.seatsAvailLabelSingular' : 'mv.seatsAvailLabel').replace('{n}', String(d.seats_available))}</span>
                     <button onClick={() => book(d.route_id)} disabled={d.seats_available <= 0}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-dp-secondary disabled:bg-dp-secondary/40 text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:cursor-not-allowed">
                       <Ticket size={12} /> {t('tt.bookBtn')}

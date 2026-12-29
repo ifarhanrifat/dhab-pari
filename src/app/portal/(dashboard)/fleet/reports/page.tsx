@@ -13,6 +13,7 @@
 // the same printNodeInPopup + overflow-unclip print pattern.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Printer, BarChart3, SlidersHorizontal, Ticket } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
@@ -59,6 +60,7 @@ export default function FleetReportsPage() {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
+  const router = useRouter()
   const printRef = useRef<HTMLDivElement>(null)
   const lang: 'en' | 'ur' = isUrdu ? 'ur' : 'en'
 
@@ -199,7 +201,7 @@ export default function FleetReportsPage() {
         {/* P17, 2026-12-24: "Trip contribution" and "Wallet" below were
             unexplained jargon -- a title tooltip, same minimal fix on
             both, no layout change. */}
-        <FleetStat label={t('mv.tripContributionLabel')} value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName="text-[#166534]" foot={t('mv.tripContributionExplainer')} />
+        <FleetStat label={t('mv.tripContributionLabel')} value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_month_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} foot={t('mv.tripContributionExplainer')} />
       </div>
 
       {/* 2026-11-17: SAFAR's reference shows a "report catalogue" —
@@ -277,8 +279,12 @@ export default function FleetReportsPage() {
           <FleetPanel>
             <FleetPanelHead icon={<BarChart3 size={14} />} title={t('mv.fleetPLHeading')} description={fleetName} />
             <div className="grid grid-cols-2 gap-2 p-2.5 border-b border-[#f1f5f9] bg-[#F9F9F6]">
-              <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_today_profit_pkr ?? 0)}`} />
-              <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} />
+              {/* Round 6 live check, item 2 (money): FleetStat's default
+                  valueClassName is the green token -- a negative profit
+                  needs the red one instead, same fix as the owner
+                  overview's own copy of these two stats. */}
+              <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_today_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_today_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+              <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_month_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
               {/* Fix-list, 2026-12-22: "P&L shows ₨0 while counters hold
                   ₨14,500" -- today/month profit is correctly a flow
                   metric (revenue recognized IN that period) and a
@@ -304,10 +310,14 @@ export default function FleetReportsPage() {
                 <tbody className="font-sans text-[12.5px]">
                   {(pl?.vehicles ?? []).length === 0 && <tr><td colSpan={4} className="p-6 text-center text-[#94a3b8]">{t('mv.noFleetYetHint')}</td></tr>}
                   {(pl?.vehicles ?? []).map((v) => (
-                    <tr key={v.vehicle_id} className="border-t border-[#f1f5f9]">
+                    // Round 6 live check, item 5 (dead taps): P&L rows
+                    // opened nothing -- each goes to that vehicle's own
+                    // detail page, same destination as the dashboard
+                    // watch-list rows.
+                    <tr key={v.vehicle_id} onClick={() => router.push(`/portal/fleet/bus/${v.vehicle_id}`)} className="border-t border-[#f1f5f9] cursor-pointer hover:bg-[#F9F9F6]">
                       <td className="px-3.5 py-2.5"><span className="ltr-num font-semibold text-[#1e293b]">{v.vehicle_number || v.vehicle_type}</span><span className="text-[#94a3b8]"> · {v.owner_name}</span></td>
-                      <td className="px-3.5 py-2.5 text-end"><span className="ltr-num">₨{fmt(v.today_profit_pkr)}</span></td>
-                      <td className="px-3.5 py-2.5 text-end font-bold text-[#166534]"><span className="ltr-num">₨{fmt(v.month_profit_pkr)}</span></td>
+                      <td className={`px-3.5 py-2.5 text-end ${v.today_profit_pkr < 0 ? 'text-[#b91c1c]' : ''}`}><span className="ltr-num">₨{fmt(v.today_profit_pkr)}</span></td>
+                      <td className={`px-3.5 py-2.5 text-end font-bold ${v.month_profit_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'}`}><span className="ltr-num">₨{fmt(v.month_profit_pkr)}</span></td>
                       <td className="px-3.5 py-2.5 text-end text-[#94a3b8]"><span className="ltr-num">₨{fmt(v.wallet_balance_pkr)}</span></td>
                     </tr>
                   ))}

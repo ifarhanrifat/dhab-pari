@@ -34,7 +34,7 @@ function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
-interface Counter { id: string; city: string; name: string | null }
+interface Counter { id: string; city: string; city_ur: string | null; name: string | null; name_ur: string | null }
 interface RolePermission { role: string; module: string; can_edit: boolean }
 interface AuditEntry { id: string; actor_name: string | null; action: string; details: Record<string, unknown> | null; created_at: string }
 interface FleetVehicle { id: string; vehicle_number: string | null; vehicle_type: string }
@@ -491,7 +491,7 @@ export default function FleetStaffPage() {
                   <select value={inviteCounterId} onChange={(e) => setInviteCounterId(e.target.value)}
                     className={`w-full px-3 py-2 border rounded-lg font-sans text-[13px] ${!inviteCounterId ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
                     <option value="">{t('mv.terminalStaffCounterRequiredOption')}</option>
-                    {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                    {counters.map((c) => <option key={c.id} value={c.id}>{isUrdu && c.city_ur ? c.city_ur : c.city}{c.name ? ` · ${isUrdu && c.name_ur ? c.name_ur : c.name}` : ''}</option>)}
                   </select>
                 )}
                 <button onClick={inviteStaff} disabled={adding} className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
@@ -621,7 +621,7 @@ export default function FleetStaffPage() {
                     <select value={s.counter_id ?? ''} onChange={(e) => setPendingCounterChange({ portalUserId: s.portal_user_id, counterId: e.target.value, name: s.full_name })}
                       className={`mt-1.5 w-full px-2 py-1.5 border rounded-lg font-sans text-[11.5px] ${s.role === 'terminal_staff' && !s.counter_id ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
                       <option value="">{t('mv.noCounterOption')}</option>
-                      {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                      {counters.map((c) => <option key={c.id} value={c.id}>{isUrdu && c.city_ur ? c.city_ur : c.city}{c.name ? ` · ${isUrdu && c.name_ur ? c.name_ur : c.name}` : ''}</option>)}
                     </select>
                   )}
                   {s.role === 'terminal_staff' && !s.counter_id && (
@@ -632,7 +632,7 @@ export default function FleetStaffPage() {
                       <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.homeTerminalLabel')}</p>
                       <select value={s.home_terminal_id ?? ''} onChange={(e) => setPendingHomeTerminalChange({ portalUserId: s.portal_user_id, terminalId: e.target.value, name: s.full_name })} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px]">
                         <option value="">{t('mv.noCounterOption')}</option>
-                        {counters.map((c) => <option key={c.id} value={c.id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                        {counters.map((c) => <option key={c.id} value={c.id}>{isUrdu && c.city_ur ? c.city_ur : c.city}{c.name ? ` · ${isUrdu && c.name_ur ? c.name_ur : c.name}` : ''}</option>)}
                       </select>
                       <p className="font-sans text-[9.5px] text-[#94a3b8] mt-0.5">{t('mv.homeTerminalHint')}</p>
                     </div>
@@ -1039,7 +1039,7 @@ export default function FleetStaffPage() {
         title={t('mv.confirmCounterChangeHint')}
         fields={pendingCounterChange ? [
           { label: t('mv.confirmFieldStaffMember'), value: pendingCounterChange.name },
-          { label: t('mv.confirmFieldNewCounter'), value: pendingCounterChange.counterId ? (counters.find((c) => c.id === pendingCounterChange.counterId)?.city ?? '—') : t('mv.noCounterOption') },
+          { label: t('mv.confirmFieldNewCounter'), value: pendingCounterChange.counterId ? (() => { const cc = counters.find((c) => c.id === pendingCounterChange.counterId); return cc ? (isUrdu && cc.city_ur ? cc.city_ur : cc.city) : '—' })() : t('mv.noCounterOption') },
         ] : []}
         resultText={t('mv.confirmCounterChangeResult')}
         confirmLabel={t('action.confirm')}
@@ -1054,7 +1054,7 @@ export default function FleetStaffPage() {
         title={t('mv.confirmHomeTerminalChangeHint')}
         fields={pendingHomeTerminalChange ? [
           { label: t('mv.confirmFieldStaffMember'), value: pendingHomeTerminalChange.name },
-          { label: t('mv.confirmFieldNewHomeTerminal'), value: pendingHomeTerminalChange.terminalId ? (counters.find((c) => c.id === pendingHomeTerminalChange.terminalId)?.city ?? '—') : t('mv.noCounterOption') },
+          { label: t('mv.confirmFieldNewHomeTerminal'), value: pendingHomeTerminalChange.terminalId ? (() => { const cc = counters.find((c) => c.id === pendingHomeTerminalChange.terminalId); return cc ? (isUrdu && cc.city_ur ? cc.city_ur : cc.city) : '—' })() : t('mv.noCounterOption') },
         ] : []}
         resultText={t('mv.confirmHomeTerminalChangeResult')}
         confirmLabel={t('action.confirm')}

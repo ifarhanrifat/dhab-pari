@@ -12,6 +12,7 @@
 // do everywhere else in the app.
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, Building2, Ticket, CalendarX2, User, Users, Bell } from 'lucide-react'
 import { FleetPanel } from '@/components/portal/FleetPanel'
@@ -81,6 +82,7 @@ export default function FleetDeparturesBoardPage() {
   const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
+  const router = useRouter()
 
   const [loading, setLoading] = useState(true)
   const [board, setBoard] = useState<Board | null>(null)
@@ -233,7 +235,12 @@ export default function FleetDeparturesBoardPage() {
                 const originDisplay = isUrdu && d.origin_ur ? d.origin_ur : d.origin
                 const destDisplay = isUrdu && d.destination_ur ? d.destination_ur : d.destination
                 return (
-                  <div key={d.route_id} className="px-3.5 py-3 flex flex-col gap-2">
+                  // Round 6 live check, item 5 (dead taps): the "Sell
+                  // board" link above only renders for a route that's
+                  // still sellable today, leaving nothing tappable once
+                  // a trip has run or ended -- the row itself now always
+                  // opens the vehicle's own detail page as a fallback.
+                  <div key={d.route_id} onClick={() => router.push(`/portal/fleet/bus/${d.vehicle_id}`)} className="px-3.5 py-3 flex flex-col gap-2 cursor-pointer active:bg-[#F9F9F6]">
                     <div className="flex items-start justify-between gap-2">
                       {/* Section 4, Dec 28 design pass: 20px read oversized
                           next to the rest of the fleet portal, where even
@@ -243,7 +250,12 @@ export default function FleetDeparturesBoardPage() {
                       <div className="shrink-0 flex flex-col items-end gap-1">
                         <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                         {showDelay && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
+                          // Round 6 live check, item 7 (Round 5 leftover
+                          // D): a long duration string (hours + minutes)
+                          // had nowhere to go but wrap inside this pill on
+                          // a narrow phone -- a rounded badge should never
+                          // wrap across two lines.
+                          <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num whitespace-nowrap">
                             {/* Round 5 retest, item B: delay_auto_detected is
                                 set by TWO different mechanisms (956/968) --
                                 a real GPS-vs-schedule comparison while a
@@ -306,7 +318,7 @@ export default function FleetDeparturesBoardPage() {
                           necessarily the still-pending one in those states. */}
                       {d.state !== 'not_run' && d.state !== 'completed_today' &&
                        !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
-                        <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
+                        <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`} onClick={(e) => e.stopPropagation()}
                           className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                           <Ticket size={12} /> {t('mv.sellBoardBtn')}
                         </Link>
@@ -355,7 +367,10 @@ export default function FleetDeparturesBoardPage() {
                   const originDisplay = isUrdu && d.origin_ur ? d.origin_ur : d.origin
                   const destDisplay = isUrdu && d.destination_ur ? d.destination_ur : d.destination
                   return (
-                    <tr key={d.route_id} className="border-b border-[#f1f5f9] last:border-0">
+                    // Round 6 live check, item 5 (dead taps): same fallback
+                    // as the phone-card copy above -- the row always opens
+                    // the vehicle's own detail page.
+                    <tr key={d.route_id} onClick={() => router.push(`/portal/fleet/bus/${d.vehicle_id}`)} className="border-b border-[#f1f5f9] last:border-0 cursor-pointer hover:bg-[#F9F9F6]">
                       <td className="px-3.5 py-2.5 font-bold text-[#1e293b] whitespace-nowrap" style={{ fontSize: 15 }}><span className="ltr-num" dir="auto">{time ? fmtTime(time, isUrdu) : '—'}</span></td>
                       <td className="px-3.5 py-2.5 font-sans text-[12px] whitespace-nowrap"><span className="ltr-num" dir="auto">{d.vehicle_number || d.vehicle_type}</span></td>
                       <td className="px-3.5 py-2.5"><RouteLabel from={originDisplay} to={destDisplay} className="font-sans text-[12.5px] font-semibold" /></td>
@@ -376,7 +391,7 @@ export default function FleetDeparturesBoardPage() {
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         {d.state !== 'not_run' && d.state !== 'completed_today' &&
                          !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
-                          <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`}
+                          <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`} onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                             <Ticket size={12} /> {t('mv.sellBoardBtn')}
                           </Link>

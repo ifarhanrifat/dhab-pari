@@ -19,8 +19,8 @@ const PANEL_BORDER: Record<Tone, string> = {
   warning: 'border-[#fde68a]',
 }
 
-export function FleetPanel({ children, className = '', tone = 'default' }: { children: ReactNode; className?: string; tone?: Tone }) {
-  return <div className={`bg-white border ${PANEL_BORDER[tone]} rounded-2xl overflow-hidden ${className}`}>{children}</div>
+export function FleetPanel({ children, className = '', tone = 'default', id }: { children: ReactNode; className?: string; tone?: Tone; id?: string }) {
+  return <div id={id} className={`bg-white border ${PANEL_BORDER[tone]} rounded-2xl overflow-hidden ${className}`}>{children}</div>
 }
 
 const HEAD_ICON: Record<Tone, string> = {
@@ -68,17 +68,24 @@ export function FleetColumnLabels({ labels, className = '' }: { labels: ReactNod
 }
 
 /** Stat tile: label top-start, icon chip top-end, big value, muted footnote. */
-export function FleetStat({ label, value, icon, foot, valueClassName = 'text-[#166534]', className = '' }: {
-  label: ReactNode; value: ReactNode; icon?: ReactNode; foot?: ReactNode; valueClassName?: string; className?: string
+export function FleetStat({ label, value, icon, foot, valueClassName = 'text-[#166534]', className = '', href }: {
+  label: ReactNode; value: ReactNode; icon?: ReactNode; foot?: ReactNode; valueClassName?: string; className?: string; href?: string
 }) {
+  const body = <>
+    <div className="flex items-center justify-between gap-1">
+      <span className="font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#64748b] truncate">{label}</span>
+      {icon && <span className="w-6 h-6 rounded-lg bg-[#F0FDF4] flex items-center justify-center text-[#166534] font-bold text-[11px] shrink-0">{icon}</span>}
+    </div>
+    <p className={`font-sans text-[18px] font-extrabold mt-1.5 ltr-num ${valueClassName}`}>{value}</p>
+    {foot && <p className="font-sans text-[10px] text-[#94a3b8] mt-0.5 ltr-num">{foot}</p>}
+  </>
+  // Round 6 live check, item 5 (dead taps): owner-overview stat cards
+  // had no href at all -- this is the shared shell every one of them
+  // renders through, so adding it once here wires all of them.
+  if (href) return <Link href={href} className={`block bg-white border border-[#e5e2d0] rounded-xl p-3 min-w-0 ${className}`}>{body}</Link>
   return (
     <div className={`bg-white border border-[#e5e2d0] rounded-xl p-3 min-w-0 ${className}`}>
-      <div className="flex items-center justify-between gap-1">
-        <span className="font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#64748b] truncate">{label}</span>
-        {icon && <span className="w-6 h-6 rounded-lg bg-[#F0FDF4] flex items-center justify-center text-[#166534] font-bold text-[11px] shrink-0">{icon}</span>}
-      </div>
-      <p className={`font-sans text-[18px] font-extrabold mt-1.5 ltr-num ${valueClassName}`}>{value}</p>
-      {foot && <p className="font-sans text-[10px] text-[#94a3b8] mt-0.5 ltr-num">{foot}</p>}
+      {body}
     </div>
   )
 }

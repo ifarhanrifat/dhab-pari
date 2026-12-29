@@ -570,17 +570,20 @@ export default function FleetDashboardPage() {
           big value, muted footnote), just the right 4 metrics now. */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <FleetStat label={t('mv.statActiveBusesLabel')} icon={<Bus size={12} />}
+          {/* Round 6 live check, item 5 (dead taps): every stat card
+              here opened nothing -- each now links to the real section
+              on this same page (or the dedicated page) it summarizes. */}
+          <FleetStat href={hasRouteVehicles ? '#fleet-schedule-list' : undefined} label={t('mv.statActiveBusesLabel')} icon={<Bus size={12} />}
             value={<>{onRoadCount}<span className="text-[13px] font-semibold text-[#94a3b8]">/{totalFleetCount} {t('mv.fleetSuffix')}</span></>}
             foot={delayedCount > 0 ? t('mv.delayedCountFoot').replace('{n}', String(delayedCount)) : t('mv.allOnTimeFoot')} />
-          <FleetStat label={t('mv.statBookingsTodayLabel')} icon={<Ticket size={12} />} value={stats.bookings_today_count} />
+          <FleetStat href="/portal/fleet/bookings" label={t('mv.statBookingsTodayLabel')} icon={<Ticket size={12} />} value={stats.bookings_today_count} />
           {/* G4, Dec 27 fix order: this showed "…" forever for a role
               without cash permission (fleet_collection_channels is
               deliberately never called for them, M6) -- indistinguishable
               from "still loading". ₨0 once that's known instead. */}
-          <FleetStat label={t('mv.statGrossCollectionsLabel')} icon="₨" value={channels ? fmtShort(channels.total_pkr) : (canEditCash ? '…' : '₨0')}
+          <FleetStat href="/portal/fleet/cash" label={t('mv.statGrossCollectionsLabel')} icon="₨" value={channels ? fmtShort(channels.total_pkr) : (canEditCash ? '…' : '₨0')}
             foot={channels && channels.total_pkr > 0 ? `${t('mv.channelOnlineLabel')} ${fmtShort(channels.online_pkr)} · ${t('mv.channelTerminalLabel')} ${fmtShort(channels.terminal_pkr)} · ${t('mv.channelDriverLabel')} ${fmtShort(channels.driver_pkr)}` : undefined} />
-          <FleetStat label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount)}
+          <FleetStat href={docAlerts.length > 0 ? '#action-centre' : (attentionVehicles.length > 0 ? '#watchlist' : undefined)} label={t('mv.statOpenIssuesLabel')} icon={<ShieldAlert size={12} />} value={String(openIssuesCount)}
             valueClassName={openIssuesCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
             foot={openIssuesCount > 0 ? t('mv.needAttentionFoot').replace('{n}', String(attentionVehicles.length)) : undefined} />
         </div>
@@ -593,7 +596,7 @@ export default function FleetDashboardPage() {
           underlying RPCs are gated that way server-side. */}
       {stats && (isOwner || role === 'accountant') && (
         <div className="grid grid-cols-1">
-          <FleetStat label={t('mv.statNeedsAttentionLabel')} icon={<ShieldAlert size={12} />} value={String(needsAttentionCount)}
+          <FleetStat href="/portal/fleet/reports" label={t('mv.statNeedsAttentionLabel')} icon={<ShieldAlert size={12} />} value={String(needsAttentionCount)}
             valueClassName={needsAttentionCount > 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}
             foot={needsAttentionCount > 0 ? [
               pendingClaimsCount > 0 ? t('mv.naClaimsWaitingFoot').replace('{n}', String(pendingClaimsCount)) : null,
@@ -609,8 +612,12 @@ export default function FleetDashboardPage() {
           summary, unchanged), just not where the mockup puts it. */}
       {canSeeProfit && pl && pl.vehicles.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_today_profit_pkr)}`} />
-          <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_month_profit_pkr)}`} />
+          {/* Round 6 live check, item 2 (money): FleetStat's own default
+              valueClassName is the green token -- a negative profit
+              figure (confirmed live: "اس ماہ کا منافع ₨-10,690") rendered
+              in the same green as a positive one unless overridden here. */}
+          <FleetStat href="/portal/fleet/reports" label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_today_profit_pkr)}`} valueClassName={pl.fleet_today_profit_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+          <FleetStat href="/portal/fleet/reports" label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl.fleet_month_profit_pkr)}`} valueClassName={pl.fleet_month_profit_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
         </div>
       )}
 
@@ -630,7 +637,7 @@ export default function FleetDashboardPage() {
       </FleetPanel>
 
       {attentionVehicles.length > 0 && (
-        <FleetPanel tone="danger">
+        <FleetPanel tone="danger" id="watchlist">
           <FleetPanelHead tone="danger" icon={<ShieldAlert size={14} />} title={t('mv.vehiclesRequiringAttentionHeading')} description={t('mv.panelDesc.attentionWatchlist')}
             action={<span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold ltr-num">{attentionVehicles.length}</span>} />
           {/* 2026-11-17: was a flat single-line row; the mockup's
@@ -643,7 +650,10 @@ export default function FleetDashboardPage() {
               const booked = seatsBookedByRoute[s.route_id]
               const pctFull = booked != null && s.total_seats ? Math.round((booked / s.total_seats) * 100) : null
               return (
-                <div key={s.route_id} className="flex items-center gap-2.5 px-3.5 py-2.5">
+                // Round 6 live check, item 5 (dead taps): this row opened
+                // nothing at all -- links to the vehicle's own detail
+                // page (same one FleetStat's vehicle rows elsewhere use).
+                <Link key={s.route_id} href={`/portal/fleet/bus/${s.vehicle_id}`} className="flex items-center gap-2.5 px-3.5 py-2.5">
                   <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#b91c1c] flex items-center justify-center shrink-0"><Bus size={16} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate ltr-num">{s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.service_code ? ` · ${s.service_code}` : ''}</p>
@@ -655,7 +665,7 @@ export default function FleetDashboardPage() {
                     </span>
                     {pctFull != null && <span className="font-sans text-[9.5px] text-[#94a3b8] ltr-num">{t('mv.pctFullLabel').replace('{n}', String(pctFull))}</span>}
                   </div>
-                </div>
+                </Link>
               )
             })}
           </div>
@@ -689,10 +699,12 @@ export default function FleetDashboardPage() {
 
       {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).length > 0 && (
         <FleetPanel>
-          {/* B15, Dec 29 fix order: "'شیڈول بورڈ کھولیں' go to /portal/my-vehicle/routes" -- that's the single-vehicle route editor,
-              wrong destination for a "board" action; fleet/routes/page.tsx is the real fleet-wide list this should open. */}
+          {/* Round 6 live check, item 5 (dead taps): B15's fix sent this
+              to fleet/routes/page.tsx (the Route library -- for editing
+              routes), but this panel IS the schedule board itself, so
+              "open" should mean today's departures, not route editing. */}
           <FleetPanelHead icon={<Clock size={14} />} title={t('mv.scheduleBoardHeading')} description={t('mv.panelDesc.scheduleBoard')}
-            action={<Link href="/portal/fleet/routes" className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-bold text-[#334155]">{t('mv.openLink')}</Link>} />
+            action={<Link href="/portal/fleet/departures" className="shrink-0 px-2.5 py-1 rounded-lg border border-[#e5e2d0] font-sans text-[10.5px] font-bold text-[#334155]">{t('mv.openLink')}</Link>} />
           <div className="divide-y divide-dashed divide-[#f1f5f9]">
             {/* Section 4, item 4.6 (Dec 28 design pass): this used to
                 list every active route with a departure_time, even one
@@ -716,7 +728,7 @@ export default function FleetDashboardPage() {
           above (2026-11-17) — this stays scoped to administrative
           follow-ups, matching the mockup's own split. */}
       {docAlerts.length > 0 && (
-        <FleetPanel tone="danger">
+        <FleetPanel tone="danger" id="action-centre">
           <FleetPanelHead tone="danger" icon={<ShieldAlert size={14} />} title={t('mv.actionCentreHeading')} description={t('mv.panelDesc.docAlerts')}
             action={<span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold ltr-num">{docAlerts.length}</span>} />
           {/* 2026-11-17: exact-match pass — mockup's alert-item is an
@@ -744,7 +756,7 @@ export default function FleetDashboardPage() {
           (EasyBus "Schedule" page), adapted to our own real states
           rather than inventing On Time/Delayed data we don't track. */}
       {hasRouteVehicles && (
-      <FleetPanel>
+      <FleetPanel id="fleet-schedule-list">
         <FleetPanelHead icon={<Bus size={14} />} title={t('mv.scheduleHeading')} description={t('mv.panelDesc.schedule')}
           action={<>
             <input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)}

@@ -408,7 +408,14 @@ export default function TripsPage() {
                 </span>
                 <span dir="ltr" className="flex items-center gap-[3px]">
                   {[0, 1, 2].map((i) => <span key={i} className="w-[18px] h-1 rounded-full" style={{ background: cancelled ? '#fecaca' : i <= step ? '#16a34a' : '#e5e2d0' }} />)}
-                  {r.date && <span className="font-sans text-[9px] text-[#94a3b8] ms-1 ltr-num">{new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+                  {/* Round 6 live check, item 6 (data bugs): a cancelled
+                      booking for a future-dated trip lands in the Past
+                      tab (completed/cancelled/declined always do,
+                      regardless of date -- "no longer active", not
+                      "already happened"), but with no year shown it
+                      read as a bare, unexplained "Jan 15" that looked
+                      wrong rather than merely future-dated. */}
+                  {r.date && <span className="font-sans text-[9px] text-[#94a3b8] ms-1 ltr-num">{new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(new Date(r.date).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })}</span>}
                 </span>
               </span>
             </>

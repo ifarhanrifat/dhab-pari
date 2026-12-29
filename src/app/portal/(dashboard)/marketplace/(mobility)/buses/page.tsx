@@ -323,14 +323,14 @@ export default function BusesPage() {
   // now (1370) is the same has_active_run/seats_available signal
   // RouteDetailPanel's own runStatus already fetches per-route,
   // batched over every route on this page in one call.
-  const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }>>({})
+  const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null; has_run_today: boolean }>>({})
   useEffect(() => {
     if (routes.length === 0) return
     const ids = Array.from(new Set(routes.map((r) => r.id)))
     const supabase = createClient()
     supabase.rpc('routes_running_now', { p_route_ids: ids }).then(({ data }) => {
-      const map: Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }> = {}
-      for (const row of (data ?? []) as { route_id: string; has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }[]) map[row.route_id] = row
+      const map: Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null; has_run_today: boolean }> = {}
+      for (const row of (data ?? []) as { route_id: string; has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null; has_run_today: boolean }[]) map[row.route_id] = row
       setRunningByRouteId(map)
     })
   }, [routes])
@@ -751,8 +751,15 @@ export default function BusesPage() {
             {t('bus.liveNowChip').replace('{n}', String(running?.minutes_since_departure ?? 0)).replace('{m}', String(running?.seats_available ?? 0))}
           </span>
         ) : departed && (
-          <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-[#94a3b8] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
-            {t('bus.departedBadge')}
+          // Round 6 live check, item 4 (Round 5 item B not fully
+          // fixed): "departed" used to mean only "scheduled time
+          // passed" -- a bus whose time passed with no run ever
+          // started (routes_running_now's has_run_today, mig 1382)
+          // showed the same "روانہ ہو چکی" the departures board,
+          // owner overview and driver page all correctly call "دیر —
+          // روانہ نہیں ہوا" instead. Same shared wording here now.
+          <span className={`absolute -top-2.5 start-3 inline-flex items-center gap-1 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm ${running?.has_run_today ? 'bg-[#94a3b8]' : 'bg-rose-600'}`}>
+            {running?.has_run_today ? t('bus.departedBadge') : t('mv.scheduleGhostDelayed')}
           </span>
         )}
         {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type, r.vehicles?.id)}
@@ -821,14 +828,17 @@ export default function BusesPage() {
     // the card must show this as unavailable too, not just "passed."
     const noTimeToday = isToday && !r.return_departure_time
     const departed = hasDepartedToday(effDate, r.return_departure_time) || noTimeToday
+    const running = runningByRouteId[r.id]
     return (
       <div key={r.id} role="button" tabIndex={0}
         onClick={() => { if (departed) return; if (tripType === 'roundtrip' && (legTab ?? 'return') === 'departure') setRoundTripGroupId(crypto.randomUUID()); setOwnReturnLegRouteId(r.id); setOwnReturnLegDate(effDate); setBookingLegTab(legTab ?? 'return') }}
         className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
         {isBestChoice && !departed && bestChoiceRibbon}
         {departed && (
-          <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-[#94a3b8] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
-            {noTimeToday ? t('bus.noTimeTodayBadge') : t('bus.departedBadge')}
+          // Round 6 live check, item 4: same has_run_today distinction
+          // as renderRoute's own badge above.
+          <span className={`absolute -top-2.5 start-3 inline-flex items-center gap-1 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm ${noTimeToday || running?.has_run_today ? 'bg-[#94a3b8]' : 'bg-rose-600'}`}>
+            {noTimeToday ? t('bus.noTimeTodayBadge') : running?.has_run_today ? t('bus.departedBadge') : t('mv.scheduleGhostDelayed')}
           </span>
         )}
         {thumbnail(r.service_logo_url, r.vehicles?.vehicle_type, r.vehicles?.id)}

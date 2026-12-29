@@ -127,7 +127,7 @@ interface ChatMessage {
 // roster-planned day someone else's route was assigned to me.
 interface JobCalendarEntry {
   route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null
-  vehicle_number: string | null; vehicle_type: string; the_date: string; via: string
+  vehicle_number: string | null; vehicle_type: string; the_date: string; via: string; is_return_leg: boolean
 }
 interface LeaveDay { the_date: string; reason: string | null }
 
@@ -412,7 +412,7 @@ function DriveOperationsPageInner() {
   const [routeId, setRouteId] = useState('')
   const [direction, setDirection] = useState<Direction>('outbound')
   const [stops, setStops] = useState<StopRow[]>([])
-  const [counters, setCounters] = useState<{ id: string; name: string | null; city: string }[]>([])
+  const [counters, setCounters] = useState<{ id: string; name: string | null; name_ur: string | null; city: string; city_ur: string | null }[]>([])
   const [chalan, setChalan] = useState<Chalan | null>(null)
   const [masterChallan, setMasterChallan] = useState<MasterChallan | null>(null)
   const [loadingChalan, setLoadingChalan] = useState(false)
@@ -595,8 +595,13 @@ function DriveOperationsPageInner() {
   // this route has no counter-linked stops at all, so the field never
   // goes from "too many options" to "no options."
   const routeCounters = (() => {
-    const seen = new Map<string, { id: string; name: string | null; city: string }>()
-    for (const s of stops) if (s.counter_id) seen.set(s.counter_id, { id: s.counter_id, name: s.counter_name, city: s.counter_city ?? '' })
+    // Round 6 live check, item 7 (Round 5 leftover E): this dropped
+    // counter_name_ur/counter_city_ur even though `stops` already
+    // carries them, and the fleet-wide fallback never fetched them at
+    // all -- the handover-received-at dropdown stayed English in Urdu
+    // mode no matter what.
+    const seen = new Map<string, { id: string; name: string | null; name_ur: string | null; city: string; city_ur: string | null }>()
+    for (const s of stops) if (s.counter_id) seen.set(s.counter_id, { id: s.counter_id, name: s.counter_name, name_ur: s.counter_name_ur ?? null, city: s.counter_city ?? '', city_ur: s.counter_city_ur ?? null })
     return seen.size > 0 ? Array.from(seen.values()) : counters
   })()
 
@@ -656,20 +661,27 @@ function DriveOperationsPageInner() {
 
     if (myFleetId) {
       const [{ data: ctrs }, { data: att }, { data: pay }, { data: ctx }] = await Promise.all([
-        supabase.from('fleet_counters').select('id, name, city').eq('fleet_id', myFleetId),
+        supabase.from('fleet_counters').select('id, name, name_ur, city, city_ur').eq('fleet_id', myFleetId),
         supabase.rpc('my_driver_attendance_status', { p_fleet_id: myFleetId }),
         supabase.rpc('my_driver_payroll', { p_fleet_id: myFleetId }),
         supabase.rpc('my_fleet_staff_context', { p_fleet_id: myFleetId }),
       ])
-      setCounters((ctrs ?? []) as { id: string; name: string | null; city: string }[])
+      setCounters((ctrs ?? []) as { id: string; name: string | null; name_ur: string | null; city: string; city_ur: string | null }[])
       setAttendance(att as AttendanceStatus | null)
       setPayroll(pay as Payroll | null)
       setMyCounterId((ctx as { counter_id: string | null } | null)?.counter_id ?? null)
 
       if (v) {
-        const { data: cp } = await supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: myFleetId })
-        const mine = ((cp ?? []) as CashPosition[]).find((p) => p.vehicle_id === (v as { id: string }).id)
-        setCashInHand(mine?.cash_in_hand_pkr ?? 0)
+        // Round 6 live check, item 2 (money): fleet_vehicle_cash_
+        // positions is deliberately owner/accountant-only (see its own
+        // 1136/1156/1160/1213/1214/1225/1231/1233 lockdown history) --
+        // calling it here as the driver raised a permission error the
+        // frontend never checked, silently defaulting to ₨0 on screen
+        // even when the driver was genuinely holding real cash. Mig
+        // 1379's my_vehicle_cash_position() is inherently self-scoped
+        // (no fleet-wide parameter at all), so it needs no such gate.
+        const { data: cp } = await supabase.rpc('my_vehicle_cash_position')
+        setCashInHand((cp as CashPosition | null)?.cash_in_hand_pkr ?? 0)
       }
     }
     setLoading(false)
@@ -1189,26 +1201,40 @@ function DriveOperationsPageInner() {
     return () => { cancelled = true }
   }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 2.5, Dec 24 review: "the 2 PM trip still offered start trip at 7:30
-  // PM" -- this screen never showed how late a not-yet-started trip
-  // already was, or that it had been marked not run. Reuses
-  // fleet_vehicle_schedule (the same source dispatch/overview/
-  // departures already read) rather than a second lateness query.
+  // Retest 1.3: only today's actually-scheduled leg should be the
+  // default view -- applied once per route load so it doesn't fight a
+  // driver who then taps the other direction's own tab. fleet_vehicle_
+  // schedule is one row per VEHICLE (not per leg), but scheduled_
+  // direction_today is still the right source for this one-time pick.
   useEffect(() => {
-    if (!fleetId || !routeId || (chalan?.run_started_at && !chalan?.run_ended_at)) { setRouteLateness(null); return }
+    if (!fleetId || !routeId) return
     supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: fleetId }).then(({ data }) => {
-      const row = (data as { route_id: string; state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null; scheduled_direction_today: Direction | null }[] | null)?.find((r) => r.route_id === routeId)
-      setRouteLateness(row ? { state: row.state, delay_minutes: row.delay_minutes, not_run_reason: row.not_run_reason, not_run_reason_ur: row.not_run_reason_ur } : null)
-      // Retest 1.3: only today's actually-scheduled leg should be the
-      // default view -- applied once per route load so it doesn't
-      // fight a driver who then taps the other direction's own tab.
+      const row = (data as { route_id: string; scheduled_direction_today: Direction | null }[] | null)?.find((r) => r.route_id === routeId)
       if (row?.scheduled_direction_today && scheduledDirectionAppliedRef.current !== routeId) {
         scheduledDirectionAppliedRef.current = routeId
         setDirection(row.scheduled_direction_today)
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fleetId, routeId, chalan?.run_started_at, chalan?.run_ended_at])
+  }, [fleetId, routeId])
+
+  // 2.5, Dec 24 review: "the 2 PM trip still offered start trip at 7:30
+  // PM" -- this screen never showed how late a not-yet-started trip
+  // already was, or that it had been marked not run.
+  //
+  // Round 6 live check, item 3: this used to read fleet_vehicle_
+  // schedule's own per-VEHICLE row regardless of which tab (direction)
+  // was open -- a two-way route's return tab showed the outbound leg's
+  // own delay/not-run state (confirmed live: QA-COA-03's return tab
+  // showed the outbound's "7h45m late" on a day the return doesn't even
+  // run). route_direction_lateness (mig 1381) is scoped to one leg,
+  // re-fetched on every direction switch below.
+  useEffect(() => {
+    if (!routeId || (chalan?.run_started_at && !chalan?.run_ended_at)) { setRouteLateness(null); return }
+    supabase.rpc('route_direction_lateness', { p_route_id: routeId, p_direction: direction }).then(({ data }) => {
+      setRouteLateness(data as { state: string; delay_minutes: number | null; not_run_reason: string | null; not_run_reason_ur: string | null } | null)
+    })
+  }, [routeId, direction, chalan?.run_started_at, chalan?.run_ended_at])
 
   // ─── Attendance ─────────────────────────────────────────────────────
   const doCheckIn = () => {
@@ -2377,8 +2403,18 @@ function DriveOperationsPageInner() {
             const shortDate = (d: string) => formatUrduDateShort(new Date(d + 'T00:00:00'), true)
             const overrideJobs = jobCalendar.filter((j) => j.via === 'roster_override')
             const defaultJobs = jobCalendar.filter((j) => j.via !== 'roster_override')
+            // Round 6 live check, item 3: my_driver_job_calendar already
+            // returns is_return_leg per entry, but this grouped purely
+            // by route_id -- outbound and return legs share the same
+            // route_id, so every return day silently merged into
+            // whichever leg's entry happened to sort first for the
+            // week, showing only that leg's origin/destination/time
+            // for every date in the group.
             const groups = new Map<string, JobCalendarEntry[]>()
-            for (const j of defaultJobs) groups.set(j.route_id, [...(groups.get(j.route_id) ?? []), j])
+            for (const j of defaultJobs) {
+              const key = `${j.route_id}|${j.is_return_leg}`
+              groups.set(key, [...(groups.get(key) ?? []), j])
+            }
             return (
             <FleetPanel>
               <FleetPanelHead icon={<CalendarDays size={14} />} title={t('dr.jobCalendarHeading')} description={t('dr.jobCalendarDesc')} />
@@ -2390,12 +2426,26 @@ function DriveOperationsPageInner() {
                     <div key={routeId}>
                       <button
                         type="button"
-                        onClick={() => days.length > 1 && setExpandedJobRoutes((prev) => {
-                          const next = new Set(prev)
-                          if (next.has(routeId)) next.delete(routeId); else next.add(routeId)
-                          return next
-                        })}
-                        className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start ${days.length > 1 ? 'cursor-pointer' : ''}`}
+                        onClick={() => {
+                          // Round 6 live check, item 5 (dead taps): a
+                          // single-day entry had no expand to toggle, so
+                          // this button did nothing at all -- opens the
+                          // Trip tab for that route/direction instead,
+                          // same setRouteId+setTab('trip') the home-tab
+                          // shortcuts already use.
+                          if (days.length > 1) {
+                            setExpandedJobRoutes((prev) => {
+                              const next = new Set(prev)
+                              if (next.has(routeId)) next.delete(routeId); else next.add(routeId)
+                              return next
+                            })
+                          } else {
+                            setRouteId(first.route_id)
+                            setDirection(first.is_return_leg ? 'return' : 'outbound')
+                            setTab('trip')
+                          }
+                        }}
+                        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start cursor-pointer"
                       >
                         <div className="min-w-0">
                           <RouteLabel from={cityFrom(first)} to={cityTo(first)} className="font-sans text-[12.5px] font-semibold text-[#1e293b]" />
@@ -2504,9 +2554,12 @@ function DriveOperationsPageInner() {
                     // Retest 1.3: this direction's day doesn't match
                     // the route's schedule today -- same slot the
                     // 'not_run' badge above uses, routeRunState.ts's
-                    // own label/Urdu text for this state.
+                    // own label/Urdu text for this state. Round 6 live
+                    // check, item 3: now that this is computed per-leg
+                    // (route_direction_lateness), say which leg isn't
+                    // running today instead of the generic "Not today".
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1.5 bg-[#F1F5F9] text-[#64748b] font-semibold">
-                      {t('mv.scheduleNotScheduledToday')}
+                      {t(direction === 'return' ? 'dr.noReturnToday' : 'dr.noOutboundToday')}
                     </p>
                   ) : routeLateness?.delay_minutes != null && (
                     <p className="font-sans text-[10.5px] rounded-lg px-2 py-1 bg-rose-50 text-rose-700 font-semibold">
@@ -2701,7 +2754,7 @@ function DriveOperationsPageInner() {
                   <input type="number" min="0" value={handoverAmount} onChange={(e) => setHandoverAmount(e.target.value)} placeholder={t('mv.handoverAmountLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                   <select value={handoverCounterId} onChange={(e) => setHandoverCounterId(e.target.value)} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                     <option value="">{t('mv.handoverReceivedAtLabel')}</option>
-                    {routeCounters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${c.name} · ${c.city}` : c.city}</option>)}
+                    {routeCounters.map((c) => <option key={c.id} value={c.id}>{(() => { const nm = isUrdu && c.name_ur ? c.name_ur : c.name; const ct = isUrdu && c.city_ur ? c.city_ur : c.city; return nm ? `${nm} · ${ct}` : ct })()}</option>)}
                   </select>
                   <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                   <button onClick={submitHandover} disabled={submittingHandover || !handoverCounterId || !handoverAmount} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">

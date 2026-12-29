@@ -139,7 +139,11 @@ export default function FleetTerminalSchedulePage() {
                   const originDisplay = isUrdu && r.origin_ur ? r.origin_ur : r.origin
                   const destDisplay = isUrdu && r.destination_ur ? r.destination_ur : r.destination
                   return (
-                    <div key={r.stop_id} className="px-3.5 py-2.5">
+                    // Round 6 live check, item 5 (dead taps): this row
+                    // opened nothing -- links to this route's booking
+                    // desk, same destination the departures board's own
+                    // route rows already use.
+                    <Link key={r.stop_id} href={`/portal/fleet/bookings?route=${r.route_id}`} className="block px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate"><RouteLabel from={originDisplay} to={destDisplay} />{r.is_two_way ? ` · ${t('mv.twoWayBadgeLabel')}` : ''}</p>
                         {(arr || dep) && (
@@ -151,7 +155,7 @@ export default function FleetTerminalSchedulePage() {
                       <p className="font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">
                         {r.vehicle_number || r.vehicle_type} · {r.days_of_week.length === 7 ? t('mv.everyDayLabel') : r.days_of_week.map((d) => t(`mv.dayShort.${d}`)).join(' ')}
                       </p>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>

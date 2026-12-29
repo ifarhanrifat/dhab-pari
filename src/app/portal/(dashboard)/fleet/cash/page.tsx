@@ -23,7 +23,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 
-interface CounterCash { counter_id: string; city: string; name: string | null; total_collected_pkr: number; total_remitted_pkr: number; cash_in_hand_pkr: number }
+interface CounterCash { counter_id: string; city: string; city_ur: string | null; name: string | null; name_ur: string | null; total_collected_pkr: number; total_remitted_pkr: number; cash_in_hand_pkr: number }
 interface VehicleCash { vehicle_id: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; total_collected_pkr: number; total_remitted_pkr: number; cash_in_hand_pkr: number }
 interface Channels { online_pkr: number; terminal_pkr: number; driver_pkr: number; total_pkr: number }
 interface PendingHandover { id: string; amount_pkr: number; travel_date: string; direction: string; note: string | null; route_label: string; vehicle_number: string | null; driver_name: string | null; counter_label: string | null }
@@ -55,7 +55,7 @@ function fmt(n: number) {
 }
 
 export default function FleetCashPage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
 
@@ -334,8 +334,10 @@ export default function FleetCashPage() {
               which is today's revenue flow -- two different kinds of
               number that happened to look comparable with nothing to
               tell them apart. A short foot caption, no logic change. */}
-          <FleetStat label={t('mv.cashWithTerminalsLabel')} value={`₨${fmt(counterCash.reduce((s, c) => s + Number(c.cash_in_hand_pkr), 0))}`} foot={t('mv.cashBalanceNotTodayHint')} />
-          <FleetStat label={t('mv.cashWithDriversLabel')} value={`₨${fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}`} valueClassName="text-[#b45309]" foot={t('mv.cashBalanceNotTodayHint')} />
+          {/* Round 6 live check, item 5 (dead taps): link each rollup to
+              its own detail panel further down this same page. */}
+          <FleetStat href={counterCash.length > 0 ? '#counter-cash-panel' : undefined} label={t('mv.cashWithTerminalsLabel')} value={`₨${fmt(counterCash.reduce((s, c) => s + Number(c.cash_in_hand_pkr), 0))}`} foot={t('mv.cashBalanceNotTodayHint')} />
+          <FleetStat href={vehicleCash.length > 0 ? '#vehicle-cash-panel' : undefined} label={t('mv.cashWithDriversLabel')} value={`₨${fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}`} valueClassName="text-[#b45309]" foot={t('mv.cashBalanceNotTodayHint')} />
         </div>
       )}
 
@@ -431,7 +433,7 @@ export default function FleetCashPage() {
         </FleetPanel>
       )}
 
-      <FleetPanel>
+      <FleetPanel id="counter-cash-panel">
         <FleetPanelHead icon={<Building2 size={14} />} title={t('mv.counterCashHeading')}
           action={counterCash.length > 0 ? <span className="font-sans text-[12px] font-extrabold text-[#166534] ltr-num">₨{fmt(counterCash.reduce((s, c) => s + Number(c.cash_in_hand_pkr), 0))}</span> : undefined} />
         {counterCash.length === 0 ? (
@@ -442,7 +444,7 @@ export default function FleetCashPage() {
               {counterCash.map((c) => (
                 <div key={c.counter_id} className="px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate min-w-0">{c.city}{c.name ? ` · ${c.name}` : ''}</span>
+                    <span className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate min-w-0">{isUrdu && c.city_ur ? c.city_ur : c.city}{c.name ? ` · ${isUrdu && c.name_ur ? c.name_ur : c.name}` : ''}</span>
                     {c.cash_in_hand_pkr > 0 && <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold">{t('mv.pendingDepositBadge')}</span>}
                   </div>
                   {/* 3.2, Dec 24 review: was one big balance number plus a
@@ -475,7 +477,7 @@ export default function FleetCashPage() {
 
       {remitCounterId && (
         <FleetPanel>
-          <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.recordRemittanceBtn')} description={counterCash.find((c) => c.counter_id === remitCounterId)?.city} />
+          <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.recordRemittanceBtn')} description={(() => { const rc = counterCash.find((c) => c.counter_id === remitCounterId); return rc ? (isUrdu && rc.city_ur ? rc.city_ur : rc.city) : undefined })()} />
           <FleetPanelBody>
           <div className="flex flex-col gap-2">
             <select value={remitReceiverId} onChange={(e) => setRemitReceiverId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
@@ -561,7 +563,7 @@ export default function FleetCashPage() {
                   <select value={expenseCounterId ?? ''} onChange={(e) => setExpenseCounterId(e.target.value || null)}
                     className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                     <option value="">{t('mv.counterLabel')}</option>
-                    {counterCash.map((c) => <option key={c.counter_id} value={c.counter_id}>{c.city}{c.name ? ` · ${c.name}` : ''}</option>)}
+                    {counterCash.map((c) => <option key={c.counter_id} value={c.counter_id}>{isUrdu && c.city_ur ? c.city_ur : c.city}{c.name ? ` · ${isUrdu && c.name_ur ? c.name_ur : c.name}` : ''}</option>)}
                   </select>
                 </FleetFormField>
               )}
@@ -610,7 +612,7 @@ export default function FleetCashPage() {
           was only ever meant to cover their own counter, never every
           driver fleet-wide. */}
       {isFullView && (
-      <FleetPanel>
+      <FleetPanel id="vehicle-cash-panel">
         <FleetPanelHead icon={<Bus size={14} />} title={t('mv.driverCashHeading')}
           action={vehicleCash.length > 0 ? <span className="font-sans text-[12px] font-extrabold text-[#166534] ltr-num">₨{fmt(vehicleCash.reduce((s, v) => s + Number(v.cash_in_hand_pkr), 0))}</span> : undefined} />
         {vehicleCash.length === 0 ? (
