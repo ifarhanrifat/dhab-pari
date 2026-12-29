@@ -2838,18 +2838,18 @@ function DriveOperationsPageInner() {
                   computed overtime is at 2x the hourly rate derived
                   from the monthly salary (RTWO 1961 s.4, s.8). */}
               <FleetKpiRow cols={2}>
-                <FleetStat label={t('dr.hoursDrivenThisMonthLabel')} icon={<Clock size={12} />} value={`${fmt(payroll.hours_driven_this_month)}h`} />
+                <FleetStat label={t('dr.hoursDrivenThisMonthLabel')} icon={<Clock size={12} />} value={`${fmt(payroll.hours_driven_this_month)} ${t('dr.hoursUnit')}`} />
                 <FleetStat
                   label={t('dr.restSinceLastDutyLabel')}
                   icon={<Clock size={12} />}
-                  value={payroll.rest_hours_since_last_duty != null ? `${fmt(payroll.rest_hours_since_last_duty)}h` : '—'}
+                  value={payroll.rest_hours_since_last_duty != null ? `${fmt(payroll.rest_hours_since_last_duty)} ${t('dr.hoursUnit')}` : '—'}
                   foot={payroll.rest_hours_since_last_duty == null ? t('dr.noDutyYetHint') : undefined}
                 />
               </FleetKpiRow>
               {payroll.overtime_hours_this_month_computed > 0 && (
                 <div className="flex items-center justify-between pt-1 border-t border-[#f1f5f9]">
                   <span className="font-sans text-[11px] text-[#64748b]">{t('dr.computedOvertimeLabel')}</span>
-                  <span className="font-sans text-[12.5px] font-bold text-[#166534] ltr-num">{`${fmt(payroll.overtime_hours_this_month_computed)}h · ₨${fmt(payroll.overtime_pkr_this_month_computed)}`}</span>
+                  <span className="font-sans text-[12.5px] font-bold text-[#166534] ltr-num">{`${fmt(payroll.overtime_hours_this_month_computed)} ${t('dr.hoursUnit')} · ₨${fmt(payroll.overtime_pkr_this_month_computed)}`}</span>
                 </div>
               )}
             </FleetPanelBody>
@@ -2861,7 +2861,7 @@ function DriveOperationsPageInner() {
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
                 {payroll.recent_overtime.map((o) => (
                   <div key={o.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
-                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{o.work_date}{o.hours ? ` · ${o.hours}h` : ''}</span>
+                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{o.work_date}{o.hours ? ` · ${o.hours} ${t('dr.hoursUnit')}` : ''}</span>
                     <span className="font-sans text-[12px] font-bold text-[#166534] ltr-num">₨{fmt(Number(o.amount_pkr))}</span>
                   </div>
                 ))}

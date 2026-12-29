@@ -347,6 +347,10 @@ export default function FleetVehiclesPage() {
     (!q || (v.vehicle_number ?? '').toLowerCase().includes(q) || v.owner_name.toLowerCase().includes(q) || (v.category_name ?? v.vehicle_type).toLowerCase().includes(q))
   )
   const vehicleKinds = Array.from(new Set(vehicles.map((v) => v.category_name ?? v.vehicle_type).filter((k): k is string => !!k)))
+  const vehicleKindLabel = (k: string) => {
+    const v = vehicles.find((v) => (v.category_name ?? v.vehicle_type) === k)
+    return (isUrdu && v?.category_name_ur ? v.category_name_ur : k)
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -386,7 +390,7 @@ export default function FleetVehiclesPage() {
           {vehicleKinds.length > 1 && (
             <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} className="px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] shrink-0">
               <option value="">{t('mv.allVehicleKindsOption')}</option>
-              {vehicleKinds.map((k) => <option key={k} value={k}>{k}</option>)}
+              {vehicleKinds.map((k) => <option key={k} value={k}>{vehicleKindLabel(k)}</option>)}
             </select>
           )}
         </div>
