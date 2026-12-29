@@ -223,6 +223,14 @@ const ADDA_PATTERNS: Array<{ re: RegExp; ur: (m: RegExpMatchArray) => string }> 
   // the message itself was never translated and can still surface from
   // any other caller.
   { re: /^Pick exactly (\d+) seat\(s\)\.$/, ur: (m) => `${m[1]} نشست(یں) درست تعداد میں منتخب کریں۔` },
+  // Round 7, item 10: set_route_day_driver/set_route_day_co_driver's
+  // rest-gap block (1393) -- was raw English with no Urdu, and its own
+  // day-crossing display bug (fixed in the same migration) is kept
+  // out of this pattern since the corrected text format is what
+  // actually reaches here now. City names stay in Latin script within
+  // the Urdu sentence, same as every other pattern in this file.
+  { re: /^This driver needs at least (.+?)h rest around (.+?) → (.+?), (.+?) — pick a different driver, or override with a reason\.$/,
+    ur: (m) => `اس ڈرائیور کو کم از کم ${m[1]} گھنٹے آرام چاہیے — ${m[2]} → ${m[3]}، ${m[4]} — کوئی اور ڈرائیور منتخب کریں، یا وجہ کے ساتھ اوور رائیڈ کریں۔` },
 ]
 
 function translateAddaMessage(raw: string): string | null {

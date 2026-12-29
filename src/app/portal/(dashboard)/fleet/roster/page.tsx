@@ -36,6 +36,7 @@ import { formatUrduTime12 } from '@/lib/urduFormat'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 interface RosterRow {
   route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; departure_time: string | null
@@ -117,6 +118,15 @@ export default function FleetRosterPage() {
   const [reassignDriver, setReassignDriver] = useState('')
   const [reassignCoDriver, setReassignCoDriver] = useState('')
   const [reassignNote, setReassignNote] = useState('')
+  // Round 7, item 10: the rest-gap block had no owner override at all --
+  // the generic driver_rule_overrides system (1354) already existed for
+  // the second-driver rule, now reused here (migration 1393) under a new
+  // 'rest_gap' key. When the block fires, offer a reason prompt instead
+  // of just a dead-end error.
+  const [pendingOverride, setPendingOverride] = useState<{ row: RosterRow; which: 'driver' | 'co_driver' } | null>(null)
+  const [overrideReason, setOverrideReason] = useState('')
+  const [savingOverride, setSavingOverride] = useState(false)
+  const isRestGapError = (error: { message?: string } | null) => !!error?.message?.includes('needs at least') && error.message.includes('rest around')
   const [saving, setSaving] = useState(false)
 
   const [leaveDriver, setLeaveDriver] = useState('')
@@ -165,7 +175,12 @@ export default function FleetRosterPage() {
     const { error } = await supabase.rpc('set_route_day_driver', {
       p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignDriver || null, p_note: reassignNote.trim() || null,
     })
-    if (error) { setSaving(false); toast.error(friendlyError(error)); return }
+    if (error) {
+      setSaving(false)
+      if (isRestGapError(error)) { setPendingOverride({ row, which: 'driver' }); return }
+      toast.error(friendlyError(error))
+      return
+    }
     // Dec 29 retest, Part C 1.2: only write the co-driver slot for
     // routes that actually need one, and only when it changed --
     // set_route_day_co_driver runs the same rest-gap check as the
@@ -175,10 +190,35 @@ export default function FleetRosterPage() {
       const { error: coError } = await supabase.rpc('set_route_day_co_driver', {
         p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignCoDriver || null,
       })
-      if (coError) { setSaving(false); toast.error(friendlyError(coError)); return }
+      if (coError) {
+        setSaving(false)
+        if (isRestGapError(coError)) { setPendingOverride({ row, which: 'co_driver' }); return }
+        toast.error(friendlyError(coError))
+        return
+      }
     }
     setSaving(false)
     toast.success(t('mv.rosterUpdatedToast'))
+    setReassignKey(null)
+    load()
+  }
+
+  const confirmOverride = async () => {
+    if (!pendingOverride || !overrideReason.trim()) { toast.error(t('mv.enterOverrideReasonError')); return }
+    setSavingOverride(true)
+    const { row, which } = pendingOverride
+    const { error: overrideError } = await supabase.rpc('override_driver_duty_rule', {
+      p_route_id: row.route_id, p_travel_date: row.the_date, p_direction: 'outbound', p_rule: 'rest_gap', p_reason: overrideReason.trim(),
+    })
+    if (overrideError) { setSavingOverride(false); toast.error(friendlyError(overrideError)); return }
+    const { error } = which === 'driver'
+      ? await supabase.rpc('set_route_day_driver', { p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignDriver || null, p_note: reassignNote.trim() || null })
+      : await supabase.rpc('set_route_day_co_driver', { p_route_id: row.route_id, p_date: row.the_date, p_fleet_staff_id: reassignCoDriver || null })
+    setSavingOverride(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('mv.rosterUpdatedToast'))
+    setPendingOverride(null)
+    setOverrideReason('')
     setReassignKey(null)
     load()
   }
@@ -407,6 +447,22 @@ export default function FleetRosterPage() {
           </FleetPanel>
         )
       })}
+
+      {pendingOverride && (
+        <MobilityBottomSheet title={t('mv.overrideRestRuleHeading')} onClose={() => { setPendingOverride(null); setOverrideReason('') }}>
+          <div className="flex flex-col gap-2.5">
+            <p className="font-sans text-[12px] text-[#64748b]">{t('mv.overrideRestRuleHint')}</p>
+            <textarea value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder={t('mv.overrideReasonPlaceholder')} rows={3}
+              className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+            <div className="flex gap-2">
+              <button onClick={confirmOverride} disabled={savingOverride} className="flex-1 py-2.5 rounded-xl bg-[#b45309] text-white font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50">
+                {savingOverride ? t('action.saving') : t('mv.overrideAndAssignBtn')}
+              </button>
+              <button onClick={() => { setPendingOverride(null); setOverrideReason('') }} className="flex-1 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>
+            </div>
+          </div>
+        </MobilityBottomSheet>
+      )}
     </div>
   )
 }
