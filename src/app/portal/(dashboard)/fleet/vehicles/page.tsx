@@ -22,7 +22,7 @@ import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 interface FleetVehicle {
   id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; portal_user_id: string
-  category_name: string | null; vehicle_kind: string | null; total_seats: number | null; is_sleeper: boolean
+  category_name: string | null; category_name_ur?: string | null; vehicle_kind: string | null; total_seats: number | null; is_sleeper: boolean
   model: string | null; model_year: number | null; has_ac: boolean
 }
 interface VehicleCategory { id: string; name: string }
@@ -94,7 +94,7 @@ function driverWhereLabel(d: FleetDriver, t: (k: string) => string): string {
 }
 
 export default function FleetVehiclesPage() {
-  const { t } = useLocale()
+  const { t, isUrdu } = useLocale()
   const { user, loading: userLoading } = usePortalUser()
   const supabase = createClient()
 
@@ -361,9 +361,10 @@ export default function FleetVehiclesPage() {
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-[#F0FDF4] text-[#166534] flex items-center justify-center shrink-0"><Bus size={15} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate ltr-num">{v.vehicle_number || v.vehicle_type}</p>
+                  <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate ltr-num">{v.vehicle_number || (isUrdu && v.category_name_ur ? v.category_name_ur : v.vehicle_type)}</p>
                   <p className="font-sans text-[11.5px] text-[#64748b]">
-                    {v.category_name || v.vehicle_type} · {v.owner_name}
+                    {/* B12, Dec 29 fix order: "type 'Bus/Coaster' English" -- my_fleet_vehicles() (1347) now also selects category_name_ur. */}
+                    {(isUrdu && v.category_name_ur ? v.category_name_ur : v.category_name) || v.vehicle_type} · {v.owner_name}
                     {v.total_seats != null && ` · ${t(v.is_sleeper ? 'mv.berthsSleeperSuffixLabel' : 'mv.seatsSuffixLabel').replace('{n}', String(v.total_seats))}`}
                     {v.has_ac && <span className="inline-flex items-center gap-0.5 ms-1 text-[#1d4ed8]"><Snowflake size={10} className="inline" /> {t('mv.acBadgeLabel')}</span>}
                   </p>
