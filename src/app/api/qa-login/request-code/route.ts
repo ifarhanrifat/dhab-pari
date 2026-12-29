@@ -5,7 +5,17 @@ import { sendEmail } from '@/lib/email/resend'
 import { getRequestIp } from '@/lib/clientIp'
 
 const CODE_TTL_MS = 10 * 60_000
-const MAX_CODES_PER_ACCOUNT_WINDOW = 5
+// B25, Dec 29 fix order: "admin +qaadmin1 and accountant got no code
+// after about six codes in 20 minutes" -- the per-account limit (was
+// 5 per 15 min) was working exactly as designed, just too tight for
+// how a real QA session actually retries (repeatedly re-requesting
+// while iterating on a test), and the always-generic response gives
+// no signal that a limit was hit at all. This whole endpoint is
+// already scoped to a small, explicit allowlist (qa_otp_allowlist) --
+// raising the ceiling doesn't widen any real attack surface, since an
+// attacker still can't get anywhere without being in that allowlist
+// first. Loosened, not removed.
+const MAX_CODES_PER_ACCOUNT_WINDOW = 12
 const ACCOUNT_WINDOW_MS = 15 * 60_000
 const MAX_CODES_PER_IP_WINDOW = 20
 const IP_WINDOW_MS = 60 * 60_000
