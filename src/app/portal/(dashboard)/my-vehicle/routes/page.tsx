@@ -1451,6 +1451,8 @@ export default function MyVehicleRoutesPage() {
           <RouteStopsEditor
             routeId={stopsRouteId}
             vehicleId={selectedVehicleId ?? vehicleId}
+            origin={r?.origin ?? null}
+            destination={r?.destination ?? null}
             routePath={r?.route_path ?? null}
             departureTime={r?.departure_time ?? null}
             durationMin={r?.route_duration_min ?? null}

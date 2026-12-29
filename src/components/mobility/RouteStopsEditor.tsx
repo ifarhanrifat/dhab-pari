@@ -60,8 +60,8 @@ function fmt(n: number) { return Number(n ?? 0).toLocaleString(undefined, { maxi
 const DEDUPE_KM = 0.6
 const NEARBY_COUNTER_KM = 0.5
 
-export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime, durationMin, returnDepartureTime, fareMode, farePerSeatPkr, farePerKmMinPkr, farePerKmMaxPkr, roundTripDiscountPct, onFareChanged, onClose }: {
-  routeId: string; vehicleId?: string | null; routePath: { lat: number; lng: number }[] | null; departureTime?: string | null; durationMin?: number | null; returnDepartureTime?: string | null
+export function RouteStopsEditor({ routeId, vehicleId, origin, destination, routePath, departureTime, durationMin, returnDepartureTime, fareMode, farePerSeatPkr, farePerKmMinPkr, farePerKmMaxPkr, roundTripDiscountPct, onFareChanged, onClose }: {
+  routeId: string; vehicleId?: string | null; origin?: string | null; destination?: string | null; routePath: { lat: number; lng: number }[] | null; departureTime?: string | null; durationMin?: number | null; returnDepartureTime?: string | null
   fareMode?: string | null; farePerSeatPkr?: number | null
   farePerKmMinPkr?: number | null; farePerKmMaxPkr?: number | null; roundTripDiscountPct?: number | null
   onFareChanged?: () => void; onClose: () => void
@@ -107,6 +107,15 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
   const [perKmMax, setPerKmMax] = useState(String(farePerKmMaxPkr ?? ''))
   const [roundTripDiscount, setRoundTripDiscount] = useState(String(roundTripDiscountPct ?? 0))
   const [savingPolicy, setSavingPolicy] = useState(false)
+  // Dec 29 retest item 3: QA-COA-03 Peshawar→Karachi's own per-km range
+  // (10-20/km) produced a ~₨16,617 full-route estimate over the real
+  // ~1,108km haversine distance between its first and last stop -- way
+  // above any real bus's fare for the identical city pair. A cheap,
+  // non-blocking sanity check: once the route is "long" (>300km stop-
+  // to-stop) and a real standard-bus route exists for the same city
+  // pair, flag an estimate at the saved per-km max that comes out
+  // above ~2x that bus's own headline fare.
+  const [fareSanityWarning, setFareSanityWarning] = useState<string | null>(null)
   const [stopFares, setStopFares] = useState<StopFare[]>([])
   const [stopFaresLoading, setStopFaresLoading] = useState(false)
   const [newPairFrom, setNewPairFrom] = useState('')
@@ -304,6 +313,27 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
         setTerminals(((c ?? []) as Terminal[])))
     })
   }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setFareSanityWarning(null)
+    const max = Number(perKmMax)
+    if (!max || max <= 0 || stops.length < 2 || !origin || !destination) return
+    const first = stops[0]; const last = stops[stops.length - 1]
+    const distanceKm = haversineKm({ lat: first.lat, lng: first.lng }, { lat: last.lat, lng: last.lng })
+    if (distanceKm < 300) return
+    const estimate = distanceKm * max
+    let cancelled = false
+    supabase.from('vehicle_routes').select('route_headline_fare_per_seat, vehicles!inner(vehicle_type)')
+      .ilike('origin', origin).ilike('destination', destination).eq('is_active', true).eq('vehicles.vehicle_type', 'bus').neq('id', routeId)
+      .then(({ data }) => {
+        if (cancelled) return
+        const busFares = ((data ?? []) as { route_headline_fare_per_seat: number | null }[]).map((r) => r.route_headline_fare_per_seat).filter((f): f is number => !!f && f > 0)
+        if (busFares.length === 0) return
+        const busFare = Math.min(...busFares)
+        if (estimate > busFare * 2) setFareSanityWarning(t('mv.fareSanityWarning').replace('{estimate}', fmt(estimate)).replace('{busFare}', fmt(busFare)))
+      })
+    return () => { cancelled = true }
+  }, [perKmMax, stops, origin, destination, routeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 2026-12-24 review, 4.8: a stop dropped right next to one of this
   // fleet's own terminals used to stay completely unlinked unless the
@@ -634,6 +664,9 @@ export function RouteStopsEditor({ routeId, vehicleId, routePath, departureTime,
                 <input type="number" value={roundTripDiscount} onChange={(e) => setRoundTripDiscount(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
               </div>
             </div>
+            {fareSanityWarning && (
+              <p className="font-sans text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">{fareSanityWarning}</p>
+            )}
             <button onClick={savePolicy} disabled={savingPolicy} className="self-start px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
               {savingPolicy ? t('action.loading') : t('mv.savePolicyBtn')}
             </button>
