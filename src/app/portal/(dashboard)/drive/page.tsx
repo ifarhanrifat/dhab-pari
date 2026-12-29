@@ -481,6 +481,12 @@ function DriveOperationsPageInner() {
   // driver sees the block before tapping Start rather than only after
   // a failed attempt.
   const [needsSecondDriver, setNeedsSecondDriver] = useState(false)
+  // Round 7, item 13: the Trip tab/Start popup already showed this
+  // before tapping Start -- the real gap was Home, which listed every
+  // route with no warning at all until the driver navigated in. Same
+  // check, run for every route on Home instead of only the selected
+  // routeId.
+  const [homeSecondDriverWarnings, setHomeSecondDriverWarnings] = useState<Record<string, boolean>>({})
   // Retest 1.3, Dec 28: whichever direction fleet_vehicle_schedule
   // says is actually scheduled today -- null when both run (or
   // neither does, 'not_scheduled_today' already covers that). Used
@@ -1187,30 +1193,41 @@ function DriveOperationsPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, routes, chalan?.run_started_at, chalan?.run_ended_at])
 
+  const checkNeedsSecondDriver = async (rId: string): Promise<boolean> => {
+    const [{ data: requires }, { data: coDriver }] = await Promise.all([
+      supabase.rpc('route_requires_second_driver', { p_route_id: rId }),
+      supabase.rpc('effective_route_co_driver', { p_route_id: rId, p_date: pktToday() }),
+    ])
+    if (!requires) return false
+    const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null; via: string | null } | null
+    // Dec 29 second retest item 2/9: a "default" co-driver who's
+    // actually driving another bus the same day used to still pass
+    // this check -- start_route_run's own gate (1362) now catches
+    // it server-side, but this notice stayed silent, so the button
+    // read as enabled right up until the real RPC call rejected it.
+    if (!co?.fleet_staff_id) return true
+    if (co.via === 'default') {
+      const { data: violates } = await supabase.rpc('route_day_has_rest_violation', { p_route_id: rId, p_date: pktToday(), p_fleet_staff_id: co.fleet_staff_id })
+      return !!violates
+    }
+    return false
+  }
+
   useEffect(() => {
     if (!routeId) { setNeedsSecondDriver(false); return }
     let cancelled = false
-    Promise.all([
-      supabase.rpc('route_requires_second_driver', { p_route_id: routeId }),
-      supabase.rpc('effective_route_co_driver', { p_route_id: routeId, p_date: pktToday() }),
-    ]).then(async ([{ data: requires }, { data: coDriver }]) => {
-      if (cancelled || !requires) { if (!cancelled) setNeedsSecondDriver(false); return }
-      const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null; via: string | null } | null
-      // Dec 29 second retest item 2/9: a "default" co-driver who's
-      // actually driving another bus the same day used to still pass
-      // this check -- start_route_run's own gate (1362) now catches
-      // it server-side, but this notice stayed silent, so the button
-      // read as enabled right up until the real RPC call rejected it.
-      if (!co?.fleet_staff_id) { if (!cancelled) setNeedsSecondDriver(true); return }
-      if (co.via === 'default') {
-        const { data: violates } = await supabase.rpc('route_day_has_rest_violation', { p_route_id: routeId, p_date: pktToday(), p_fleet_staff_id: co.fleet_staff_id })
-        if (!cancelled) setNeedsSecondDriver(!!violates)
-        return
-      }
-      if (!cancelled) setNeedsSecondDriver(false)
-    })
+    checkNeedsSecondDriver(routeId).then((needs) => { if (!cancelled) setNeedsSecondDriver(needs) })
     return () => { cancelled = true }
   }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all(routes.map(async (r) => [r.id, await checkNeedsSecondDriver(r.id)] as const)).then((pairs) => {
+      if (!cancelled) setHomeSecondDriverWarnings(Object.fromEntries(pairs))
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routes])
 
   // Retest 1.3: only today's actually-scheduled leg should be the
   // default view -- applied once per route load so it doesn't fight a
@@ -2336,7 +2353,20 @@ function DriveOperationsPageInner() {
                 // hand in this list, no extra fetch needed. Still
                 // navigates either way -- the Trip tab is where the
                 // actual Start gate and its full reason text live.
-                const minsUntilDeparture = isLive ? null : minutesUntilDeparture(r.departure_time ?? null)
+                // Round 7, item 13: this card always showed the route's
+                // static outbound origin/destination/departure_time, even
+                // on a day whose scheduled leg for THIS route is actually
+                // the return leg -- a return-only day (QA-COA-03's own Dec
+                // 30: departs Karachi 15:00, no outbound that day) showed
+                // the outbound "Peshawar -> Karachi 2:00 PM" instead. The
+                // job-calendar panel below already computes this correctly
+                // per date (Round 6 item 3's is_return_leg fix); reuse its
+                // same entry for today instead of re-deriving it here.
+                const todayJob = jobCalendar.find((j) => j.route_id === r.id && j.the_date === today())
+                const displayRoute = todayJob
+                  ? { origin: todayJob.origin, destination: todayJob.destination, origin_ur: todayJob.origin_ur, destination_ur: todayJob.destination_ur, departure_time: todayJob.departure_time }
+                  : r
+                const minsUntilDeparture = isLive ? null : minutesUntilDeparture(displayRoute.departure_time ?? null)
                 const startsTooEarly = !isLive && minsUntilDeparture != null && minsUntilDeparture > 120
                 return (
                   <FleetPanel key={r.id}>
@@ -2344,14 +2374,17 @@ function DriveOperationsPageInner() {
                       <div className="flex items-center gap-2.5">
                         <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(145deg,#1c6a4c,#0f3d2e)' }}><Bus size={18} /></span>
                         <div className="min-w-0 flex-1">
-                          <RouteLabel from={cityFrom(r)} to={cityTo(r)} className="font-sans text-[13.5px] font-bold text-[#1e293b]" />
-                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num" dir="auto">{r.vehicle_number || r.vehicle_type}</span>{r.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(r.departure_time)}</span></> : null}</p>
+                          <RouteLabel from={cityFrom(displayRoute)} to={cityTo(displayRoute)} className="font-sans text-[13.5px] font-bold text-[#1e293b]" />
+                          <p className="font-sans text-[11px] text-[#94a3b8] mt-0.5"><span className="ltr-num" dir="auto">{r.vehicle_number || r.vehicle_type}</span>{displayRoute.departure_time ? <><span className="mx-1.5 opacity-60">·</span><span dir="auto">{fmtDepartureTime(displayRoute.departure_time)}</span></> : null}</p>
                         </div>
                         <div className="shrink-0 flex items-center gap-1.5">
                           {r.is_co_driver && <FleetStatusPill tone="blue">{t('dr.coDriverLabel')}</FleetStatusPill>}
                           {isLive && <FleetStatusPill tone="green">{t('dr.liveSharingOnLabel')}</FleetStatusPill>}
                         </div>
                       </div>
+                      {!isLive && homeSecondDriverWarnings[r.id] && (
+                        <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
+                      )}
                       <button type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
                         className="w-full h-[52px] shrink-0 rounded-xl flex items-center justify-center gap-2 font-sans text-[14px] font-bold text-white cursor-pointer"
                         style={{ background: startsTooEarly ? '#94a3b8' : 'linear-gradient(180deg,#1c6a4c,#0f3d2e)' }}>
