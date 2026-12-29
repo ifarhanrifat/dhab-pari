@@ -76,7 +76,12 @@ A bug in an earlier draft of `1354` was self-caught before commit: the co-driver
 (not started)
 
 ## Part F — Urdu wording pass
-(not started)
+
+Done (`7e718deb`): `scripts/check-urdu-wording.mjs` (new, `npm run check:urdu-wording`), `package.json`, `messages.ts`.
+
+- **New lint script**, satisfying Part F's own concrete ask ("add a test that fails if a Urdu-mode string in transport pages contains Latin letters other than codes, plates and brand names, or contains bracket-style plurals"): scans `messages.ts`'s Urdu block directly via regex (it's TypeScript, not JSON, so no import). Bracket-style plurals (`نشست(یں)`-shaped: a closed set of plural suffix tokens — یں/وں/ہوں/یاں — directly inside parens) are checked across every Urdu string, since that's bad Urdu in any domain; stray Latin letters are checked only on transport/fleet/driver-prefixed keys, to avoid flagging domains this pass never looked at.
+- **Fixed every violation it found**: 21 bracket-plural instances (`سیٹ(یں)`/`نشست(یں)` → `سیٹیں`, `بل(وں)` → `بلوں`, `عطیہ دہندہ(وں/ہوں)` → `عطیہ دہندگان` — matching an already-correct sibling string in the same file, `رضاکار(وں)` → `رضاکاروں`, `پیشکش(یں)` → `پیشکشیں`, `تصویر(یں)`/`تحریر(یں)` → `تصویریں`/`تحریریں`), plus one real stray-Latin string (`bd.seatLayoutPlaceholder`'s untranslated "sleeper" → `سلیپر`, matching the house convention of writing loanwords in Urdu script, e.g. `2+1 (بزنس)` elsewhere in the same file). Two more Latin flags were false positives (a CNIC format placeholder's literal `x` digits) — added as script exceptions, not changed as text, since they were already correct.
+- **Not done, flagged for a follow-up session**: the rest of the Avoid/Use glossary table. The single most-repeated preference — "نشست، نشستیں، نشست(یں) → سیٹ، سیٹیں" — alone still appears on roughly 95 more transport-prefixed strings (now `grep -c` verifiable: `grep -oE "'(mv|dr|pa|bd|fn|bus|dp|fp|mb|rp|rq|rr|rw|vp|vr|dock|cpx)\.[a-zA-Z]+': '[^']*نشست[^']*'" src/lib/i18n/messages.ts`), plus the table's other dozen-odd word-choice swaps (تصدیق شدہ→کنفرم, منسوخ کریں→ٹکٹ کینسل کریں, etc.), plus several em-dashes noticed in passing in strings right next to ones this pass touched (Part F's general rule says "no em dashes," not just in the glossary table). None of these have the same "exactly one correct, unambiguous answer" the bracket/Latin fixes had — a blind batch replace at this scale risks introducing real grammar mistakes without a native speaker or live-screen check, so this needs its own careful pass rather than being rushed tonight.
 
 ## Migrations written (not applied)
 
