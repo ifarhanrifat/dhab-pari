@@ -627,7 +627,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     // tap actually fires.
     'mv.confirmReceiveRemittanceTitle': 'Confirm this cash was received?', 'mv.confirmFieldFrom': 'From', 'mv.confirmFieldCounter': 'Counter',
     'mv.confirmReceiveRemittanceResult': 'This marks the cash as settled against the counter\u2019s balance — only confirm once you actually have it in hand.',
-    'mv.confirmNoCounterWalkupHint': 'No terminal selected — this will be recorded as a driver walk-up sale, not sold at a counter. Is that correct?',
+    'mv.confirmNoCounterWalkupHint': 'No terminal selected — this will be recorded as a driver walk-up sale, not sold at a counter. Is that correct?', 'mv.confirmNoCounterWalkupTitle': 'Record as a driver walk-up sale?', 'mv.confirmNoCounterWalkupBtn': 'Record anyway',
     'mv.recordWalkUpBtn': 'Record a walk-up sale', 'mv.recordWalkUpHeading': 'Record a walk-up sale',
     'mv.counterLabel': 'Counter', 'mv.passengerNameLabel': "Passenger's name", 'mv.passengerMobileOptionalLabel': 'Mobile (optional)',
     'mv.fareCollectedLabel': 'Fare collected', 'mv.fillManualBookingError': 'Enter the passenger’s name and the fare collected',
@@ -7524,7 +7524,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.pendingRemittancesHeading': 'کیش حوالگیاں جن کی تصدیق باقی ہے', 'mv.confirmRemittanceBtn': 'وصولی کی تصدیق کریں', 'mv.remittanceConfirmedToast': 'تصدیق ہو گئی۔',
     'mv.confirmReceiveRemittanceTitle': 'کیا یہ نقدی موصول ہونے کی تصدیق کریں؟', 'mv.confirmFieldFrom': 'بھیجنے والا', 'mv.confirmFieldCounter': 'ٹرمینل',
     'mv.confirmReceiveRemittanceResult': 'اس سے نقدی ٹرمینل کے بیلنس میں طے شدہ تصور ہو گی — تصدیق صرف اسی وقت کریں جب رقم واقعی آپ کے پاس موجود ہو۔',
-    'mv.confirmNoCounterWalkupHint': 'کوئی ٹرمینل منتخب نہیں کیا گیا — یہ بکنگ ڈرائیور کی راستے میں فروخت کے طور پر درج ہوگی، کسی کاؤنٹر پر فروخت کے طور پر نہیں۔ کیا یہ درست ہے؟',
+    'mv.confirmNoCounterWalkupHint': 'کوئی ٹرمینل منتخب نہیں کیا گیا — یہ بکنگ ڈرائیور کی راستے میں فروخت کے طور پر درج ہوگی، کسی کاؤنٹر پر فروخت کے طور پر نہیں۔ کیا یہ درست ہے؟', 'mv.confirmNoCounterWalkupTitle': 'ڈرائیور کی راستے میں فروخت کے طور پر درج کریں؟', 'mv.confirmNoCounterWalkupBtn': 'پھر بھی درج کریں',
     'mv.recordWalkUpBtn': 'واک اپ سیل درج کریں', 'mv.recordWalkUpHeading': 'واک اپ سیل درج کریں',
     'mv.counterLabel': 'کاؤنٹر', 'mv.passengerNameLabel': 'مسافر کا نام', 'mv.passengerMobileOptionalLabel': 'موبائل (اختیاری)',
     'mv.fareCollectedLabel': 'وصول شدہ کرایہ', 'mv.fillManualBookingError': 'مسافر کا نام اور وصول شدہ کرایہ درج کریں',

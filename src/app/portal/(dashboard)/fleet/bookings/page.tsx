@@ -21,6 +21,7 @@ import { friendlyError } from '@/lib/errors'
 import { normalizePakPhone, printNodeInPopup } from '@/lib/receiptExport'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { ManualTicketDocument, type ManualTicketData } from '@/components/mobility/ManualTicketDocument'
@@ -207,6 +208,7 @@ export default function FleetBookingsPage() {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('cash')
   const [recording, setRecording] = useState(false)
+  const [noCounterConfirmOpen, setNoCounterConfirmOpen] = useState(false)
   const [emergencyPhone, setEmergencyPhone] = useState('')
   const [showPassengers, setShowPassengers] = useState(false)
   const [paidPassengers, setPaidPassengers] = useState<PaidPassenger[]>([{ full_name: '', gender: '', type: 'adult' }])
@@ -679,7 +681,7 @@ export default function FleetBookingsPage() {
   const canManageCounter = (rowCounterId: string | null) =>
     !!staffContext?.is_owner || !staffContext?.counter_id || staffContext.counter_id === rowCounterId
 
-  const recordBooking = async () => {
+  const recordBooking = async (skipNoCounterConfirm = false) => {
     // P6c, 2026-12-24: one generic "name and fare" message fired for all
     // three cases, including a missing route -- it never actually said
     // that out loud.
@@ -708,7 +710,12 @@ export default function FleetBookingsPage() {
     // walk-up on every terminal-wise report downstream (confirmed:
     // two real bookings had to be corrected). A confirm here is the
     // minimal fix — informs without blocking the genuine walk-up case.
-    if (!counterId && !confirm(t('mv.confirmNoCounterWalkupHint'))) return
+    // Dec 29 second retest item 8: the browser's own confirm() box
+    // replaced with the app's real Urdu confirm sheet (same
+    // ActionConfirmSheet this file's cancel/handover flows already use)
+    // -- skipNoCounterConfirm is true only on the re-run fired by the
+    // sheet's own Confirm button, so this check never loops.
+    if (!counterId && !skipNoCounterConfirm) { setNoCounterConfirmOpen(true); return }
     if (fareIsOverridden && !fareOverrideReason.trim()) { toast.error(t('mv.fareOverrideReasonRequiredError')); return }
     if (returnFareIsOverridden && !returnFareOverrideReason.trim()) { toast.error(t('mv.fareOverrideReasonRequiredError')); return }
     setRecording(true)
@@ -1546,7 +1553,7 @@ export default function FleetBookingsPage() {
             ) : companyProfileBlocked ? (
               <p className="font-sans text-[12px] text-dp-error bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-center">{t('mv.companyProfileBlockedHint')}</p>
             ) : (
-              <button onClick={recordBooking} disabled={recording} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
+              <button onClick={() => recordBooking()} disabled={recording} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
                 {recording ? t('action.loading') : t('mv.recordBookingBtn')}
               </button>
             )}
@@ -1554,6 +1561,21 @@ export default function FleetBookingsPage() {
         )}
         </FleetPanelBody>
       </FleetPanel>
+
+      <ActionConfirmSheet
+        open={noCounterConfirmOpen}
+        title={t('mv.confirmNoCounterWalkupTitle')}
+        fields={[
+          { label: t('mv.passengerNameLabel'), value: passengerName || '—' },
+          { label: t('mv.confirmFieldAmount'), value: amount ? `₨${amount}` : '—' },
+        ]}
+        resultText={t('mv.confirmNoCounterWalkupHint')}
+        confirmLabel={t('mv.confirmNoCounterWalkupBtn')}
+        confirmTone="neutral"
+        busy={recording}
+        onConfirm={() => { setNoCounterConfirmOpen(false); recordBooking(true) }}
+        onCancel={() => setNoCounterConfirmOpen(false)}
+      />
 
       {/* Find a booking — defaults to today (= "today's bookings"),
           change the date to check a future run's position, type a
