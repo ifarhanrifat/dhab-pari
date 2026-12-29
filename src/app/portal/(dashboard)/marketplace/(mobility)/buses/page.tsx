@@ -292,6 +292,25 @@ export default function BusesPage() {
     })
   }, [user])
 
+  // Order 1 item 1: restoring "catch a running bus from a stop ahead"
+  // (850/851/935/955) -- A6 (Dec 29, f50ca14c) made a departed card's
+  // whole tap target inert the instant its time passed, with no
+  // exception for one the driver had actually started. routes_running_
+  // now (1370) is the same has_active_run/seats_available signal
+  // RouteDetailPanel's own runStatus already fetches per-route,
+  // batched over every route on this page in one call.
+  const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }>>({})
+  useEffect(() => {
+    if (routes.length === 0) return
+    const ids = Array.from(new Set(routes.map((r) => r.id)))
+    const supabase = createClient()
+    supabase.rpc('routes_running_now', { p_route_ids: ids }).then(({ data }) => {
+      const map: Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }> = {}
+      for (const row of (data ?? []) as { route_id: string; has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }[]) map[row.route_id] = row
+      setRunningByRouteId(map)
+    })
+  }, [routes])
+
   // Real bug found live, 2026-11-25: departureBooked/returnBooked are
   // plain in-memory flags, only ever flipped true right after a booking
   // succeeds in THIS page session — so the return tab's "book your
@@ -687,10 +706,22 @@ export default function BusesPage() {
     // profile block the route panel already enforces (1357/1360),
     // shown here on the card itself -- same treatment as departed.
     const profileBlocked = !!r.service_profile_blocked
+    // Order 1 item 1.2-1.3: a departed-today route the driver actually
+    // started, with seats still open, stays bookable -- RouteDetailPanel's
+    // own catch section (850/851) already renders unconditionally once
+    // it sees has_active_run, no further plumbing needed past opening it.
+    const running = runningByRouteId[r.id]
+    const catchable = departed && !r.is_monthly_fixed && rowDate === pktToday() && (legTab ?? 'departure') === 'departure'
+      && !!running?.has_active_run && (running.seats_available ?? 0) > 0
+    const blocked = (departed && !catchable) || profileBlocked
     return (
-      <div key={r.id} role="button" tabIndex={0} onClick={() => { if (departed || profileBlocked) return; openRoute(r, legTab) }} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${departed || profileBlocked ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
-        {isBestChoice && !departed && !profileBlocked && bestChoiceRibbon}
-        {departed && (
+      <div key={r.id} role="button" tabIndex={0} onClick={() => { if (blocked) return; openRoute(r, legTab) }} className={`relative rounded-2xl border shadow-[0_6px_18px_-12px_rgba(15,23,42,0.35)] p-3 pt-4 flex items-center gap-3 transition-transform ${blocked ? 'bg-[#f1f5f9] border-[#e2e8f0] grayscale-[0.6] opacity-70 cursor-not-allowed' : catchable ? 'bg-amber-50 border-amber-200 active:scale-[0.99] cursor-pointer' : 'bg-white border-[#e5e7eb] active:scale-[0.99] cursor-pointer'}`}>
+        {isBestChoice && !blocked && !catchable && bestChoiceRibbon}
+        {catchable ? (
+          <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-amber-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm ltr-num">
+            {t('bus.liveNowChip').replace('{n}', String(running?.minutes_since_departure ?? 0)).replace('{m}', String(running?.seats_available ?? 0))}
+          </span>
+        ) : departed && (
           <span className="absolute -top-2.5 start-3 inline-flex items-center gap-1 bg-[#94a3b8] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
             {t('bus.departedBadge')}
           </span>
@@ -717,7 +748,7 @@ export default function BusesPage() {
               {r.luggage_allowance && <span className="inline-flex items-center gap-0.5 font-sans text-[9.5px] text-[#64748b] whitespace-nowrap"><Luggage size={10} /> <bdi>{r.luggage_allowance}</bdi></span>}
             </div>
           )}
-          {departed && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
+          {departed && !catchable && <p className="font-sans text-[10.5px] font-semibold text-[#b91c1c] mt-1">{t('bus.departedHint')}</p>}
           {!departed && profileBlocked && <p className="font-sans text-[10.5px] font-semibold text-dp-error mt-1">{t('mv.companyProfileBlockedHint')}</p>}
         </div>
         <div className="text-end shrink-0 flex flex-col items-end gap-1.5">
@@ -729,7 +760,11 @@ export default function BusesPage() {
           ) : (
             <>
               {r.fare_per_seat_pkr != null && <p className="font-sans text-[16px] font-black text-[#14532d] ltr-num">₨{fmt(r.fare_per_seat_pkr)}</p>}
-              {!departed && !profileBlocked && <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-[#15803d] text-white">{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>}
+              {catchable ? (
+                <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-amber-600 text-white">{t('bus.catchFromStopBtn')} <ChevronRight size={12} className="rtl:rotate-180" /></span>
+              ) : !departed && !profileBlocked && (
+                <span className="inline-flex items-center gap-0.5 h-8 px-3 rounded-full font-sans text-[11.5px] font-bold bg-[#15803d] text-white">{t('bus.book')} <ChevronRight size={12} className="rtl:rotate-180" /></span>
+              )}
             </>
           )}
         </div>

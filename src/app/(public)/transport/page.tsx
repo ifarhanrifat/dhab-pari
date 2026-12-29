@@ -82,6 +82,11 @@ export default function PublicTransportSearchPage() {
   const [date, setDate] = useState(today())
   const [searched, setSearched] = useState(false)
   const [seatsByRoute, setSeatsByRoute] = useState<Record<string, number>>({})
+  // Order 1 item 1.6: same running-bus signal buses/page.tsx uses,
+  // batched the same way (routes_running_now, 1370) -- a departed
+  // route the driver has actually started, with seats still open,
+  // stays in the results here too instead of being filtered out.
+  const [runningByRouteId, setRunningByRouteId] = useState<Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }>>({})
   const [seatsLoading, setSeatsLoading] = useState(false)
   const fromRef = useRef<HTMLSelectElement>(null)
   const toRef = useRef<HTMLSelectElement>(null)
@@ -120,6 +125,7 @@ export default function PublicTransportSearchPage() {
   }, [routes, isUrdu])
 
   const isDeparted = (r: RouteRow) => date === today() && !!r.departure_time && r.departure_time <= pktNowTimeHHMM()
+  const isCatchable = (r: RouteRow) => isDeparted(r) && !!runningByRouteId[r.id]?.has_active_run && (runningByRouteId[r.id]?.seats_available ?? 0) > 0
 
   // B7, Dec 29 fix order: "no operator filter" -- chips above the
   // results, never grouped blocks per company; the list itself stays
@@ -128,9 +134,9 @@ export default function PublicTransportSearchPage() {
   const [operator, setOperator] = useState<string | null>(null)
   const preOperatorResults = useMemo(() => {
     if (!searched) return []
-    return routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && !isDeparted(r))
+    return routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && (!isDeparted(r) || isCatchable(r)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routes, searched, fromCity, toCity, date])
+  }, [routes, searched, fromCity, toCity, date, runningByRouteId])
   const operatorOptions = useMemo(() => {
     const seen = new Map<string, string>()
     for (const r of preOperatorResults) { if (r.company_name) seen.set(r.company_name, nm(r.company_name, r.company_name_ur ?? null)) }
@@ -144,9 +150,20 @@ export default function PublicTransportSearchPage() {
     setSearched(true)
     setOperator(null)
     setSeatsLoading(true)
+    const matching = routes.filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity)
+    // Order 1 item 1.6: fetched once per search, same batched signal
+    // buses/page.tsx uses, so a route the driver already started stays
+    // visible (with its own live chip) instead of silently dropping out.
+    const runningMap: Record<string, { has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }> = {}
+    if (date === today() && matching.length > 0) {
+      const { data } = await supabase.rpc('routes_running_now', { p_route_ids: matching.map((r) => r.id) })
+      for (const row of (data ?? []) as { route_id: string; has_active_run: boolean; minutes_since_departure: number | null; seats_available: number | null }[]) runningMap[row.route_id] = row
+    }
+    setRunningByRouteId(runningMap)
+    const isCatchableNow = (r: RouteRow) => isDeparted(r) && !!runningMap[r.id]?.has_active_run && (runningMap[r.id]?.seats_available ?? 0) > 0
     const entries = await Promise.all(
-      routes
-        .filter((r) => r.origin.trim().toLowerCase() === fromCity && r.destination.trim().toLowerCase() === toCity && !isDeparted(r))
+      matching
+        .filter((r) => !isDeparted(r) || isCatchableNow(r))
         .map(async (r) => {
           const { data } = await supabase.rpc('route_seats_available', { p_route_id: r.id, p_travel_date: date })
           return [r.id, (data as number | null) ?? 0] as const
@@ -246,28 +263,38 @@ export default function PublicTransportSearchPage() {
           ) : (
             results.map((r) => {
               const ad = arrivalAndDuration(r.departure_time, r.route_duration_min, isUrdu, t)
+              const catchable = isCatchable(r)
+              const running = runningByRouteId[r.id]
               return (
-                <div key={r.id} className="bg-white border border-dp-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div key={r.id} className={`border rounded-xl p-3.5 flex items-center justify-between gap-3 ${catchable ? 'bg-amber-50 border-amber-200' : 'bg-white border-dp-outline-variant'}`}>
                   <div className="min-w-0">
                     {r.company_name && <p className="font-sans text-[11px] font-bold text-dp-secondary truncate"><bdi>{nm(r.company_name, r.company_name_ur ?? null)}</bdi>{r.service_class ? ` · ${t(`mv.serviceClass.${r.service_class}`)}` : ''}</p>}
                     <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
-                    <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
-                      {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
-                    </p>
-                    {ad && (
+                    {catchable ? (
+                      <p className="font-sans text-[11.5px] font-bold text-amber-700 ltr-num">
+                        {t('bus.liveNowChip').replace('{n}', String(running?.minutes_since_departure ?? 0)).replace('{m}', String(running?.seats_available ?? 0))}
+                      </p>
+                    ) : (
+                      <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
+                        {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}
+                      </p>
+                    )}
+                    {ad && !catchable && (
                       <p className="font-sans text-[11px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5 ltr-num">
                         <Clock size={10} /> {t('pt.arrivesLabel')} {ad.arrival} · {ad.duration}
                       </p>
                     )}
-                    <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
-                      <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}
-                    </p>
+                    {!catchable && (
+                      <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
+                        <Users size={11} /> {seatsLoading ? <Loader2 size={11} className="animate-spin" /> : `${seatsByRoute[r.id] ?? 0} ${t('bus.seatsLeft')}`}
+                      </p>
+                    )}
                   </div>
                   {blockedByRoute[r.id] ? (
                     <p className="shrink-0 font-sans text-[11px] text-dp-error text-right max-w-[90px]">{t('mv.companyProfileBlockedHint')}</p>
                   ) : (
-                    <button onClick={() => bookRoute(r.id)} className="shrink-0 px-3.5 py-2 bg-dp-primary text-white rounded-lg font-sans text-[12px] font-bold cursor-pointer">
-                      {t('pt.bookBtn')}
+                    <button onClick={() => bookRoute(r.id)} className={`shrink-0 px-3.5 py-2 rounded-lg font-sans text-[12px] font-bold cursor-pointer ${catchable ? 'bg-amber-600 text-white' : 'bg-dp-primary text-white'}`}>
+                      {catchable ? t('bus.catchFromStopBtn') : t('pt.bookBtn')}
                     </button>
                   )}
                 </div>
