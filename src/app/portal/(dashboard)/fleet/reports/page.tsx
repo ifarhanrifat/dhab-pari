@@ -25,6 +25,7 @@ import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today as pktToday, monthStart as pktMonthStart } from '@/lib/dateRangePresets'
+import { formatPkr } from '@/lib/urduFormat'
 
 type ReportType = 'pl' | 'bookings' | 'occupancy' | 'expenses' | 'commission' | 'remittances' | 'salaries'
 
@@ -316,9 +317,9 @@ export default function FleetReportsPage() {
                     // watch-list rows.
                     <tr key={v.vehicle_id} onClick={() => router.push(`/portal/fleet/bus/${v.vehicle_id}`)} className="border-t border-[#f1f5f9] cursor-pointer hover:bg-[#F9F9F6]">
                       <td className="px-3.5 py-2.5"><span className="ltr-num font-semibold text-[#1e293b]">{v.vehicle_number || v.vehicle_type}</span><span className="text-[#94a3b8]"> · {v.owner_name}</span></td>
-                      <td className={`px-3.5 py-2.5 text-end ${v.today_profit_pkr < 0 ? 'text-[#b91c1c]' : ''}`}><span className="ltr-num">₨{fmt(v.today_profit_pkr)}</span></td>
-                      <td className={`px-3.5 py-2.5 text-end font-bold ${v.month_profit_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'}`}><span className="ltr-num">₨{fmt(v.month_profit_pkr)}</span></td>
-                      <td className="px-3.5 py-2.5 text-end text-[#94a3b8]"><span className="ltr-num">₨{fmt(v.wallet_balance_pkr)}</span></td>
+                      <td className={`px-3.5 py-2.5 text-end ${v.today_profit_pkr < 0 ? 'text-[#b91c1c]' : ''}`}><span className="ltr-num">{formatPkr(v.today_profit_pkr)}</span></td>
+                      <td className={`px-3.5 py-2.5 text-end font-bold ${v.month_profit_pkr >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'}`}><span className="ltr-num">{formatPkr(v.month_profit_pkr)}</span></td>
+                      <td className="px-3.5 py-2.5 text-end text-[#94a3b8]"><span className="ltr-num">{formatPkr(v.wallet_balance_pkr)}</span></td>
                     </tr>
                   ))}
                 </tbody>

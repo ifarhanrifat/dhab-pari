@@ -129,6 +129,10 @@ export function formatMinutesDuration(totalMinutes: number, t: (key: string, fal
 }
 
 // Design-brief rule: money reads "₨3,500" everywhere, tabular/ltr.
+// Round 7, item 16: a negative balance read "₨-10,690" -- toLocaleString
+// puts its own minus sign in front of the digits, landing it AFTER the
+// already-prefixed ₨ instead of before the whole amount.
 export function formatPkr(amount: number): string {
-  return `₨${Math.round(amount).toLocaleString('en-US')}`
+  const rounded = Math.round(amount)
+  return rounded < 0 ? `-₨${Math.abs(rounded).toLocaleString('en-US')}` : `₨${rounded.toLocaleString('en-US')}`
 }

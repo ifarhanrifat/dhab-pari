@@ -16,7 +16,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
-import { formatTime12, formatUrduTime12 } from '@/lib/urduFormat'
+import { formatTime12, formatUrduTime12, formatPkr } from '@/lib/urduFormat'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { BookingLifecycleSheet } from '@/components/mobility/BookingLifecycleSheet'
@@ -290,7 +290,7 @@ export default function FleetMachineryPage() {
           <div className="grid grid-cols-3 gap-2.5 p-3.5 pt-0">
             <div>
               <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.fleetWalletBalanceLabel')}</p>
-              <p className={`font-sans text-[15px] font-bold ltr-num ${finance.total_wallet_balance_pkr < 0 ? 'text-[#b91c1c]' : 'text-[#1e293b]'}`}>₨{fmt(finance.total_wallet_balance_pkr)}</p>
+              <p className={`font-sans text-[15px] font-bold ltr-num ${finance.total_wallet_balance_pkr < 0 ? 'text-[#b91c1c]' : 'text-[#1e293b]'}`}>{formatPkr(finance.total_wallet_balance_pkr)}</p>
             </div>
             <div>
               <p className="font-sans text-[10.5px] text-[#64748b]">{t('mv.monthEarningsLabel')}</p>

@@ -18,7 +18,7 @@ import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
-import { formatUrduDateShort } from '@/lib/urduFormat'
+import { formatUrduDateShort, formatPkr } from '@/lib/urduFormat'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -462,7 +462,7 @@ export default function FleetCashPage() {
                     </div>
                     <div>
                       <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.balanceColumnLabel')}</p>
-                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: c.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(c.cash_in_hand_pkr)}</p>
+                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: c.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>{formatPkr(c.cash_in_hand_pkr)}</p>
                     </div>
                   </div>
                   <div className="flex justify-end mt-2 pt-2 border-t border-dashed border-[#f1f5f9]">
@@ -640,7 +640,7 @@ export default function FleetCashPage() {
                     </div>
                     <div>
                       <p className="font-sans text-[10px] text-[#94a3b8] uppercase tracking-[0.04em]">{t('mv.balanceColumnLabel')}</p>
-                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: v.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>₨{fmt(v.cash_in_hand_pkr)}</p>
+                      <p className="font-sans text-[14px] font-extrabold ltr-num mt-0.5" style={{ color: v.cash_in_hand_pkr < 0 ? '#b91c1c' : '#166534' }}>{formatPkr(v.cash_in_hand_pkr)}</p>
                     </div>
                   </div>
                   <div className="flex justify-end mt-2 pt-2 border-t border-dashed border-[#f1f5f9]">

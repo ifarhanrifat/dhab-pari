@@ -21,6 +21,7 @@ import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 import { routeArrowText } from '@/components/transport/RouteLabel'
+import { formatPkr } from '@/lib/urduFormat'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 interface StaffMember {
@@ -908,7 +909,7 @@ export default function FleetStaffPage() {
                     ) : (
                       <div className="mt-1.5 flex flex-col gap-2">
                         <p className="font-sans text-[11.5px] font-bold">
-                          {t('mv.balanceOwedLabel')}: <span className={`ltr-num ${history[s.id].balance_owed_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'}`}>₨{fmt(history[s.id].balance_owed_pkr)}</span>
+                          {t('mv.balanceOwedLabel')}: <span className={`ltr-num ${history[s.id].balance_owed_pkr > 0 ? 'text-[#b45309]' : 'text-[#166534]'}`}>{formatPkr(history[s.id].balance_owed_pkr)}</span>
                         </p>
                         <p className="font-sans text-[9px] text-[#94a3b8]">{t('mv.balanceOwedHint')}</p>
                         {history[s.id].recent_overtime.length > 0 && (

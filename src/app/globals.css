@@ -1145,12 +1145,27 @@ html[lang='ur'] .h-10 {
    direction: ltr alone pulled the whole box, placeholder included, to the
    left edge. Typed digits still read left-to-right inside that right-aligned
    box, same as any RTL-context phone field. */
+/* Round 7, item 16: three separate reports of a number or symbol
+   landing on the wrong side of adjacent Urdu text -- a seat ratio
+   ("0/22") rendering before the vehicle number that precedes it in
+   markup, a leading duration number drifting to the end of a delay
+   sentence, "₨0" reading as if the currency symbol had jumped after
+   the digit. `embed` opens a new direction level but does NOT isolate
+   its boundary from the surrounding run -- neutral/weak characters at
+   its edges can still be swept into whichever strong run sits next to
+   them. `isolate-override` keeps the explicit direction:ltr override
+   this rule needs (same +92 case the comment below still describes)
+   while also isolating the whole span's boundary from bleeding into
+   or being reordered by adjacent RTL text -- this is exactly why
+   HTML5 itself moved the `dir` attribute's own semantics from embed
+   to isolate. Confirmed against MDN/W3C unicode-bidi docs; not yet
+   confirmed against a live render of these three specific reports. */
 html[lang='ur'] .ltr-num,
 html[lang='ur'] .font-mono {
   font-family: var(--font-geist-mono), var(--font-noto-nastaliq), ui-monospace, monospace;
   direction: ltr;
   text-align: right;
-  unicode-bidi: embed;
+  unicode-bidi: isolate-override;
   display: inline-block;
   line-height: 1.4;
 }
