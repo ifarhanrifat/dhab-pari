@@ -49,6 +49,11 @@ interface RosterRow {
   requires_second_driver: boolean
   co_driver_fleet_staff_id: string | null; co_driver_name: string | null; co_driver_via: string
   rest_violation: boolean
+  // Dec 29 third retest item 4: rest_violation alone doesn't say
+  // *which* driver it's about -- a busy default co-driver used to
+  // just show their name with no warning at all, same gap 1362
+  // already closed at the actual sale gate.
+  co_driver_rest_violation: boolean
 }
 // 2.7, Dec 24 review: "offer a second driver for trips over 12 hours"
 // -- a soft nudge, not a hard rule (there's no relief-driver field to
@@ -348,7 +353,7 @@ export default function FleetRosterPage() {
                       {r.driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                       {r.is_override && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.rosterOverrideBadge')}</span>}
                       {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold ltr-num">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
-                      {r.requires_second_driver && !r.co_driver_fleet_staff_id && (
+                      {r.requires_second_driver && (!r.co_driver_fleet_staff_id || (r.co_driver_via === 'default' && r.co_driver_rest_violation)) && (
                         <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.rosterNeedsSecondDriverBadge')}</span>
                       )}
                       {r.rest_violation && (
