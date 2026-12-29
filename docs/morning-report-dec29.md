@@ -45,7 +45,9 @@ done / partial / not done (with reason)
 | B20 manager Cash tab hidden without permission; quick-links wording; company profile checked | done; company-profile sub-item checked, found correct | `b38d6934` | `fleet/layout.tsx`, `FleetBottomNav.tsx`, `messages.ts` | none | see note below |
 | B21 floating pill countdown Urdu-aware | done | `124137ba` | `FloatingBookingsHub.tsx` | none | see note below |
 | B22 gate closing origin boarding to 2h before departure | done | `418124ec` | `fleet/chalan/page.tsx`, `drive/page.tsx`, `messages.ts` | `1352_b22_close_stop_two_hour_gate.sql` (new, not yet applied) | see note below |
-| B23–B25 | not started | | | | |
+| B23 Pay tab hours driven/rest/overtime | deferred to Part C | | | | see note below |
+| B24 new-owner onboarding checklist | deferred, needs own session | | | | see note below |
+| B25 QA OTP allowlist gaps + rate limit | done | `d8bff6b6` | `api/qa-login/request-code/route.ts` | `1353_b25_qa_allowlist_missing_accounts.sql` (new, not yet applied) | see note below |
 
 ## Part C — driver duty/refund rules
 (not started)
@@ -180,9 +182,36 @@ done / partial / not done (with reason)
 31. **B22 (`fleet/chalan/page.tsx`, `drive/page.tsx`, `messages.ts`, `1352` new)** — "'بورڈنگ بند کریں اور اسٹاپ چالان بنائیں' is live 12h before departure; allow from 2h before." `close_route_stop_challan` never checked departure time at all. `start_route_run` (1301) already has exactly this rule for starting a route ("outbound only, >120 minutes early rejected") — mirrored it for closing the origin stop specifically (an intermediate stop's close is about that stop's own arrival, not the route's departure, so it's left ungated, matching 1301's own return-leg exclusion). Frontend-disabled on both screens that expose the button, with the same "you can close at {time}" hint pattern the Start button already uses — but the migration's server-side check is the real gate.
     - `tsc` clean; `eslint` 20 problems both before/after (all pre-existing on these two files, stash-compared); full build clean. Migration not applied.
 
+32. **B25 (`api/qa-login/request-code/route.ts`, `1353` new)** — "qadriverbus1 got no code (not allowlisted or another username); admin +qaadmin1 and accountant got no code after about six codes in 20 minutes." Confirmed live: `qadriverbus1` is a real `portal_users` row that was never added to `qa_otp_allowlist`; checking the *whole* allowlist (not just this one account) surfaced 9 more with the same gap. All 10 added in `1353` (list below). The rate limit (5 codes/15 min/account) was working as designed, just too tight for real QA retry patterns — raised to 12; this endpoint is already scoped to a small explicit allowlist, so this doesn't widen real attack surface.
+    - `tsc` clean; `eslint` 0 problems; full build clean. Migration not applied — until then, the 10 newly-added accounts still can't get a code live.
+    - **Every QA username and its notify-email alias** (confirmed live, `qa_otp_allowlist` after `1353` is applied):
+      | Username / admin email | Alias | Status before `1353` |
+      |---|---|---|
+      | qadrivercoaster3 | +qadriver | already allowlisted |
+      | qastaffpeshawar | +qaterminalstaff | already allowlisted |
+      | qafleetowner2026 | +qaowner | already allowlisted |
+      | qalahoreaccountant | +qaaccountant | already allowlisted |
+      | qastaffrawalpindi | +qafleetmanager | already allowlisted |
+      | qatestrider | +qarider1 | already allowlisted |
+      | qatestrider2 | +qarider2 (shared with "new 2nd rider" row) | already allowlisted |
+      | qa-admin-dhabpari@qa.dhabpari.local | +qaadmin1 | already allowlisted |
+      | qa-admin-village2@qa.dhabpari.local | +qaadmin2 | already allowlisted |
+      | qadriverbus1 | +qadriverbus1 | **missing, added** |
+      | qadriverbus2 | +qadriverbus2 | **missing, added** |
+      | qadriverfour | +qadriverfour | **missing, added** |
+      | qadriverlahoreone | +qadriverlahoreone | **missing, added** |
+      | qadriverrawalpindione | +qadriverrawalpindione | **missing, added** |
+      | qadriverrawalpinditwo | +qadriverrawalpinditwo | **missing, added** |
+      | qafleetownertwo | +qafleetownertwo | **missing, added** |
+      | qamultanterminal | +qamultanterminal | **missing, added** |
+      | qastaffkarachi | +qastaffkarachi | **missing, added** |
+      | qa-admin-village2-plain@qa.dhabpari.local | +qaadmin3 | **missing, added** |
+
 ## Open / not done, with reason
 (filled in as the run progresses)
 
 - **B1** — "show the next trip card and a bus tickets entry" on the rider dashboard (currently the donation dashboard unconditionally, no trip content at all — confirmed via direct read of `src/app/portal/(dashboard)/page.tsx`, no role branching exists there). The "badges count unread only" half of B1 is already true (`portal_sidebar_badges()`, migration 1254, filters `is_read = false` — the large "388 new"/"83 new" counts are real unread rows, not a counting bug; see B9 for where those rows likely come from). The trip-card half is a genuine net-new UI feature — a donor who is also a rider needs both the donation content and a trip card to coexist sensibly on one landing page, which is a real design decision (what replaces what, for which role combination) rather than a one-line fix. Deferred to its own session rather than guessed at speed.
 - **B15's "stale 'ترسیل بورڈ 29 new'"** — the Dispatch sidebar badge (`PortalSidebar.tsx`'s `fleetLiveCounts.departuresToday`) is a live same-day departures count whose whole fetch effect already re-runs on every `pathname` change, so a simple "missing refresh" theory doesn't hold up against the code. Couldn't reproduce or isolate a concrete staleness mechanism without seeing the actual stale state live (device/screenshot) — needs that before attempting a real fix rather than another guess.
 - **B17's wallet drill-down** — the ₨988,380 figure is confirmed-explained (a seeded ₨1,000,000 QA `opening_balance`, see item 26), but the owner-facing UI still has no way to see that breakdown themselves — only a static tooltip. A real "wallet transaction history" view (opening balance + itemized vouchers/ledger entries, reusable on any vehicle's reports row) is a genuine new feature, not a one-line fix — needs its own design/session pass rather than being bolted on tonight.
+- **B23** — "Pay tab shows no hours driven, rest or overtime hours (needed by Part C)." Confirmed live: `drive/page.tsx`'s Pay tab only ever shows a manually-entered overtime PKR amount (optionally with a free-text `hours` field on each entry) — there is no real duty/attendance tracking anywhere in the schema to derive actual hours driven, rest periods, or an automatic overtime threshold from (same conclusion B14 reached independently this session). "Overtime hours" specifically requires a policy decision (what counts as a shift, what threshold triggers overtime, what counts as rest) that the item's own text says is "needed by Part C" — i.e. it's a precondition of Part C's driver-duty rules, not something to build ahead of and independent from those rules. Deferred to Part C's own session rather than inventing a threshold that might conflict with what Rizwan's main chat actually decides.
+- **B24** — "/portal/fleet for a rider is one 'فلیٹ کا نام' box. Add an onboarding checklist..." Confirmed live: `fleet/page.tsx`'s `!fleetId` branch is exactly this bare box, nothing else. Checked the schema for what a checklist would need: `fleets` has no CNIC/NTN field at all, and no verification/approval-status concept exists anywhere ("ready to sell," "what admin checks" are both net-new ideas, not something already half-built to extend). Building this honestly needs: new CNIC/NTN columns, a real decision on whether "ready to sell" is an enforced gate or just an informational checklist, and whatever the actual admin-review process and SLA really is (none of which exists today to describe accurately). Too large and too dependent on undecided product questions to build blind tonight — deferred, needs its own design/session pass, same category as B1.
