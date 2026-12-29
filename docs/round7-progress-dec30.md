@@ -45,12 +45,54 @@ on the other remainings, i will push and allow you in the morning").
    `recordPayment` missing a `load()` call (same stale-screen class as item 6).
    Migration 1391.
 
+## Part B: driver readiness and scheduling — DONE (commits `7f739e37`, `36e78bd0`,
+`a3085ab5`, `25bd0a03`, `0eac5c54`, `5bb0158f`)
+
+8. **Readiness view** — new. `fleet_departure_readiness`/`driver_readiness_snapshot`
+   (migration 1395): every departure in the next 24h, both drivers' current city
+   (checked-in > last trip's destination > home terminal), rest hours left, ready/not
+   ready — reusing `route_day_has_rest_violation` (1356) for the authoritative call
+   rather than re-deriving the conflict math. New panel on the roster page.
+9. **Replacement suggestions** — fixed. Reassign/co-driver dropdowns now sorted by
+   item 8's own snapshot RPC: at the departure terminal and rested first, then rested,
+   then at-terminal, then neither. "Sends the replacement his job push" was already
+   true (`set_route_day_driver`/`co_driver` already notify) — confirmed by reading
+   1355 directly.
+10. **Rest-block message + override** — fixed. The message's HH:MM formatting
+    re-wrapped `route_busy_window`'s correctly-unbounded minutes mod 24, discarding
+    day-crossing info for an overnight route (confirmed live: a real QA-COA-03
+    conflict showed as "27 Dec (07:00–07:00)", a nonsensical zero-length window) — now
+    shows "27 Dec 07:00 to 29 Dec 07:00". No override existed on this specific block
+    despite the generic `driver_rule_overrides` system (1354) already existing for the
+    second-driver rule — wired in under a new `rest_gap` key; the roster page now
+    offers a reason prompt instead of a dead end. Migration 1393.
+11. **Second-driver rule / double-booking** — investigated, no code bug found. The
+    >365 km rule is already correctly implemented; the reported BUS-03 anomaly is a
+    QA test-data gap (`distance_km` NULL for that route). The "Bus One double-booked,
+    not flagged" complaint is already correctly flagged at the data layer and already
+    rendered as a badge on the roster page — confirmed live via a direct query.
+    Deferred as a live-data fix for after the go-ahead, not a code change.
+12. **No location check** — fixed. Reassign/co-driver dropdowns now show each driver's
+    home terminal city and warn when it's missing or doesn't match the route's origin
+    — a warning, not a hard block, since real location can legitimately differ day to
+    day. No backend change.
+13. **Advance second-driver warning + return-day display** — fixed. The "second
+    driver needed" badge only ever showed inside the Trip tab/Start popup, after
+    navigating into a specific route — Home's own trip cards showed nothing. Extracted
+    the existing check into a shared function, now run for every route on Home. Also
+    fixed Home's trip card always showing the route's static outbound direction/time
+    even on a return-only day (reused the job-calendar panel's own per-day
+    `is_return_leg` computation, already correct since Round 6 item 3).
+14. **Driver notifications** — fixed. Reassignment (1355) and leave (942) already
+    notified the driver — confirmed by reading both bodies directly. Salary set,
+    commission set, salary payment and overtime (migration 1394) never did; all four
+    now insert a `portal_notifications` row, English+Urdu. Added a Notifications entry
+    to `DRIVER_MENU` (there was none) pointing at the app's one existing generic
+    notification-list screen, since `PortalHeader`'s bell is suppressed on every
+    `/portal/drive` route.
+
 ## Remaining (not started this session)
 
-- **Part B** (8–14): driver readiness — upcoming-trip readiness view, replacement
-  suggestions sorted by proximity/rest, rest-block message fixes, second-driver rule
-  (>365 km) made consistent, home-terminal location check, advance "no second driver"
-  warning, driver notifications for reassignment/leave/salary/overtime/payment.
 - **Part C** (15–18): Urdu route-direction (right-to-left city order everywhere),
   numbers breaking inside Urdu text (isolated spans, ₨ with comma), raw audit-log
   keys, remaining English leftovers.
