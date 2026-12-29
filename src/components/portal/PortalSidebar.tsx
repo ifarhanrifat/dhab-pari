@@ -218,6 +218,14 @@ const DRIVER_MENU: LeafItem[] = [
   { href: '/portal/drive?tab=trip', label: 'Trips', tKey: 'portal.driverTripsLabel', icon: Route },
   { href: '/portal/drive?tab=cash', label: 'Cash', tKey: 'portal.driverCashLabel', icon: Wallet },
   { href: '/portal/drive?tab=pay', label: 'Salary', tKey: 'portal.driverSalaryLabel', icon: Banknote },
+  // Round 7, item 14: "driver menu has no notifications entry" -- real
+  // gap, not just missing a label. Reassignment/leave/salary/overtime/
+  // payment already insert into portal_notifications (1355, 942, 1394);
+  // this app's one notification-list screen already exists and reads
+  // that same table for any portal user, it just had no way in from a
+  // driver's own menu, since PortalHeader's bell is suppressed on every
+  // /portal/drive route (this layout's own isMobilityRoute).
+  { href: '/portal/marketplace/notifications', label: 'Notifications', tKey: 'portal.driverNotificationsLabel', icon: Bell },
   { href: '/portal/profile', label: 'My Profile', tKey: 'portal.profile', icon: UserCog },
 ]
 
