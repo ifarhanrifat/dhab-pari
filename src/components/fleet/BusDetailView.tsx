@@ -11,6 +11,7 @@
 // "Not authorized"/"You do not manage this vehicle" error.
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { Bus, Camera, Fuel, Gauge, History, Phone, Receipt, User, Wallet, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,7 +46,7 @@ interface BusDetail {
   route: { id: string; origin: string; destination: string; departure_time: string | null; is_active: boolean } | null
   today: { state: string; delay_minutes: number | null; not_run: boolean; not_run_reason: string | null; started_at: string | null; ended_at: string | null } | null
   live_position: { lat: number; lng: number; updated_at: string } | null
-  driver: { name: string | null; mobile: string | null } | null
+  driver: { name: string | null; mobile: string | null; fleet_staff_id: string | null } | null
   documents: { document_type: string; expiry_date: string; file_url: string | null; days_remaining: number; status: 'expired' | 'expiring_soon' | 'valid' }[]
   trip_history: { direction: string; started_at: string; ended_at: string | null }[]
   fuel_log: { odometer_km: number | null; litres: number | null; rate_pkr: number | null; total_pkr: number; created_at: string }[]
@@ -113,7 +114,7 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
 
   return (
     <div className="shop-ink-theme max-w-3xl">
-      <a href={backHref} className="font-sans text-[12.5px] text-dp-secondary font-semibold mb-3 inline-block">← {backLabel}</a>
+      <Link href={backHref} className="font-sans text-[12.5px] text-dp-secondary font-semibold mb-3 inline-block">← {backLabel}</Link>
 
       <div className="flex items-center gap-2.5 mb-5">
         <span className="w-10 h-10 rounded-xl bg-dp-secondary-container/50 text-dp-secondary flex items-center justify-center shrink-0"><Bus size={18} /></span>
@@ -229,7 +230,15 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           <span className="w-8 h-8 rounded-full bg-dp-secondary-container/50 text-dp-secondary flex items-center justify-center shrink-0"><User size={14} /></span>
           <div className="min-w-0">
             <p className="font-sans text-[11px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant">{t('bd.driverHeading')}</p>
-            <p className="font-sans text-[13.5px] text-dp-on-surface truncate">{driver?.name ?? t('bd.noDriver')}</p>
+            {/* Round 7, item 25/26: the driver's name here was plain
+                text with no way to reach their profile -- canEdit-gated
+                since /portal/fleet/drivers/[id] is a portal-only route
+                the admin side of this shared view can't reach. */}
+            {canEdit && driver?.fleet_staff_id ? (
+              <Link href={`/portal/fleet/drivers/${driver.fleet_staff_id}`} className="font-sans text-[13.5px] text-dp-secondary font-semibold truncate block">{driver.name ?? t('bd.noDriver')}</Link>
+            ) : (
+              <p className="font-sans text-[13.5px] text-dp-on-surface truncate">{driver?.name ?? t('bd.noDriver')}</p>
+            )}
           </div>
         </div>
         {driver?.mobile && (

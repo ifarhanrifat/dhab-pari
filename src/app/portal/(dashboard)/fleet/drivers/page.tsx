@@ -24,6 +24,7 @@
 // to owner_name only when no driver is assigned to the vehicle yet.
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { IdCard, Phone, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { normalizePakPhone } from '@/lib/receiptExport'
@@ -130,7 +131,7 @@ export default function FleetDriversPage() {
                       <td className="px-3.5 py-2.5 text-end">
                         <div className="flex items-center justify-end gap-2">
                           {r.fleet_staff_id && (
-                            <a href={`/portal/fleet/drivers/${r.fleet_staff_id}`} className="font-sans text-[11.5px] font-bold text-dp-secondary whitespace-nowrap">{t('mv.viewProfileLink')}</a>
+                            <Link href={`/portal/fleet/drivers/${r.fleet_staff_id}`} className="font-sans text-[11.5px] font-bold text-dp-secondary whitespace-nowrap">{t('mv.viewProfileLink')}</Link>
                           )}
                           {r.owner_mobile && (
                             <>

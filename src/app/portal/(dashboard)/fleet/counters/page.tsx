@@ -25,7 +25,7 @@ interface Counter {
   address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null
   is_active: boolean
 }
-interface Staffer { portal_user_id: string; full_name: string; role: string; counter_id: string | null }
+interface Staffer { portal_user_id: string; full_name: string; role: string; counter_id: string | null; home_terminal_city: string | null }
 function fmt(n: number) {
   return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })
 }
@@ -229,6 +229,18 @@ export default function FleetCountersPage() {
                 <option value="">{t('mv.noManagerYetOption')}</option>
                 {staff.map((s) => <option key={s.portal_user_id} value={s.portal_user_id}>{s.full_name}</option>)}
               </select>
+              {/* Round 7, item 24: a counter manager with no cross-city
+                  warning at all -- same home-terminal mismatch check
+                  item 12 added for driver assignment, a warning not a
+                  hard block, since a manager can legitimately cover a
+                  different city's counter for a while. */}
+              {(() => {
+                const picked = staff.find((s) => s.portal_user_id === newManagerId)
+                if (!picked || !newCity.trim()) return null
+                return picked.home_terminal_city && picked.home_terminal_city !== newCity.trim() ? (
+                  <p className="font-sans text-[10.5px] text-[#b45309] mt-1">{t('mv.managerHomeTerminalMismatchWarning').replace('{city}', picked.home_terminal_city).replace('{counterCity}', newCity.trim())}</p>
+                ) : null
+              })()}
             </FleetFormField>
             {/* 883: real gap — a counter was just a city+name label, with
                 no cash-office identity and no visibility into who manages
@@ -373,6 +385,13 @@ export default function FleetCountersPage() {
                 <option value="">{t('mv.noManagerYetOption')}</option>
                 {staff.map((s) => <option key={s.portal_user_id} value={s.portal_user_id}>{s.full_name}</option>)}
               </select>
+              {(() => {
+                const picked = staff.find((s) => s.portal_user_id === editForm.managerId)
+                if (!picked || !editForm.city.trim()) return null
+                return picked.home_terminal_city && picked.home_terminal_city !== editForm.city.trim() ? (
+                  <p className="font-sans text-[10.5px] text-[#b45309] mt-1">{t('mv.managerHomeTerminalMismatchWarning').replace('{city}', picked.home_terminal_city).replace('{counterCity}', editForm.city.trim())}</p>
+                ) : null
+              })()}
             </FleetFormField>
             <FleetFormField label={t('mv.cashOfficeCodeLabel')} full>
               <input value={editForm.cash_office_code} onChange={(e) => setEditForm((f) => ({ ...f, cash_office_code: e.target.value }))}
