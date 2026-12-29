@@ -16,12 +16,14 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { LocationPickerSheet, type PickedLocation } from '@/components/mobility/LocationPickerSheet'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 interface Counter {
   id: string; city: string; name: string | null; city_ur: string | null; name_ur: string | null
   cash_office_code: string | null; manager_name: string | null
   today_bookings_count: number; lat: number | null; lng: number | null; cash_in_hand_pkr: number
   address: string | null; address_ur: string | null; phone: string | null; opening_hours: string | null
+  is_active: boolean
 }
 interface Staffer { portal_user_id: string; full_name: string; role: string; counter_id: string | null }
 function fmt(n: number) {
@@ -67,7 +69,12 @@ export default function FleetCountersPage() {
     setFleetId(f?.fleet_id ?? null)
     setIsOwner(f?.is_owner ?? false)
     if (f) {
-      const { data } = await supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id })
+      // Round 7, item A5: this is the one screen that manages counters,
+      // so it needs to see deactivated ones too (to reactivate/delete
+      // them) -- every other counter-picker across the portal keeps
+      // calling my_fleet_counters with no second argument and stops
+      // being offered one automatically.
+      const { data } = await supabase.rpc('my_fleet_counters', { p_fleet_id: f.fleet_id, p_include_inactive: true })
       setCounters((data ?? []) as Counter[])
       if (f.is_owner) {
         const { data: staffData } = await supabase.rpc('my_fleet_staff', { p_fleet_id: f.fleet_id })
@@ -144,6 +151,33 @@ export default function FleetCountersPage() {
     setSavingEdit(false)
     toast.success(t('mv.counterUpdatedToast'))
     setEditingCounter(null)
+    load()
+  }
+
+  // Round 7, item A5: a counter could only ever be edited, never
+  // retired -- "QA Test Counter 7" is actually assigned to a real
+  // staff member, so delete correctly refuses it server-side;
+  // deactivate is the real fix for that case.
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+  const toggleActive = async (c: Counter) => {
+    setTogglingId(c.id)
+    const { error } = await supabase.rpc('set_fleet_counter_active', { p_counter_id: c.id, p_is_active: !c.is_active })
+    setTogglingId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t(c.is_active ? 'mv.counterDeactivatedToast' : 'mv.counterReactivatedToast'))
+    load()
+  }
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Counter | null>(null)
+  const confirmDeleteCounter = async () => {
+    if (!pendingDelete) return
+    const c = pendingDelete
+    setPendingDelete(null)
+    setDeletingId(c.id)
+    const { error } = await supabase.rpc('delete_fleet_counter', { p_counter_id: c.id })
+    setDeletingId(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    toast.success(t('action.deleted'))
     load()
   }
 
@@ -257,13 +291,17 @@ export default function FleetCountersPage() {
               const cCityDisplay = isUrdu && c.city_ur ? c.city_ur : c.city
               const cNameDisplay = isUrdu && c.name_ur ? c.name_ur : c.name
               return (
-              <div key={c.id} className="px-3.5 py-3">
+              <div key={c.id} className={`px-3.5 py-3${c.is_active ? '' : ' opacity-60'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{cCityDisplay}{cNameDisplay ? ` · ${cNameDisplay}` : ''}</p>
                     <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.managedByLabel')}: {c.manager_name || '—'}</p>
                   </div>
-                  <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold ltr-num whitespace-nowrap">{c.today_bookings_count} {t('mv.todayLabel')}</span>
+                  {c.is_active ? (
+                    <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold ltr-num whitespace-nowrap">{c.today_bookings_count} {t('mv.todayLabel')}</span>
+                  ) : (
+                    <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748b] font-sans text-[10.5px] font-bold whitespace-nowrap">{t('mv.counterInactiveLabel')}</span>
+                  )}
                 </div>
                 <div className="flex items-center flex-wrap gap-1.5 mt-2">
                   <FleetStatusPill tone={c.cash_in_hand_pkr > 0 ? 'amber' : 'green'}>
@@ -285,9 +323,19 @@ export default function FleetCountersPage() {
                     </a>
                   ) : <span />}
                   {isOwner && (
-                    <button onClick={() => openEdit(c)} className="flex items-center gap-1 font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
-                      <Settings2 size={11} /> {t('mv.manageTerminalBtn')}
-                    </button>
+                    <div className="flex items-center gap-2.5">
+                      <button onClick={() => openEdit(c)} className="flex items-center gap-1 font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                        <Settings2 size={11} /> {t('mv.manageTerminalBtn')}
+                      </button>
+                      <button onClick={() => toggleActive(c)} disabled={togglingId === c.id}
+                        className="font-sans text-[11px] font-semibold text-[#b45309] cursor-pointer disabled:opacity-50">
+                        {t(c.is_active ? 'mv.deactivateCounterBtn' : 'mv.reactivateCounterBtn')}
+                      </button>
+                      <button onClick={() => setPendingDelete(c)} disabled={deletingId === c.id}
+                        className="font-sans text-[11px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">
+                        {t('action.delete')}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -365,6 +413,9 @@ export default function FleetCountersPage() {
           onConfirm={confirmLocation}
         />
       )}
+
+      <ConfirmDialog open={!!pendingDelete} title={pendingDelete ? (isUrdu && pendingDelete.city_ur ? pendingDelete.city_ur : pendingDelete.city) : t('action.confirm')}
+        message={t('mv.confirmDeleteCounterHint')} confirmLabel={t('action.delete')} onConfirm={confirmDeleteCounter} onCancel={() => setPendingDelete(null)} />
     </div>
   )
 }
