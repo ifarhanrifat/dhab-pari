@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Phone, Building2, Star, Trash2, AlertTriangle, Pencil } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Phone, Building2, Star, Trash2, AlertTriangle, Pencil, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -241,6 +241,22 @@ export default function FleetCompanyProfilePage() {
           )}
         </FleetPanelBody>
       </FleetPanel>
+
+      {/* B19, Dec 29 fix order: "add fleet terminals (address, map
+          pin, phones, hours) here or link to counters" -- the
+          counters page (fleet_counters.address/phone/opening_hours/
+          lat/lng) already builds exactly this, so this is the
+          "link to counters" half rather than a duplicate UI. */}
+      <Link href="/portal/fleet/counters" className="block">
+        <FleetPanel>
+          <FleetPanelHead
+            icon={<MapPin size={14} />}
+            title={t('mv.fleetTerminalsLinkHeading')}
+            description={t('mv.fleetTerminalsLinkDesc')}
+            action={<ChevronRight size={14} className={`text-[#94a3b8] ${isUrdu ? 'rotate-180' : ''}`} />}
+          />
+        </FleetPanel>
+      </Link>
     </div>
   )
 }
