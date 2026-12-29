@@ -22,7 +22,7 @@ import { MobilityHeader } from '@/components/mobility/MobilityHeader'
 import { FleetNoAccess } from '@/components/portal/FleetPanel'
 import { FleetBottomNav, type FleetRole } from '@/components/portal/FleetBottomNav'
 
-function Chrome({ children, fleetRole }: { children: React.ReactNode; fleetRole: FleetRole }) {
+function Chrome({ children, fleetRole, canEditCash }: { children: React.ReactNode; fleetRole: FleetRole; canEditCash: boolean }) {
   const { isUrdu } = useLocale()
   const pathname = usePathname()
   // Recheck, 2026-12-23, item 1 / item 14, 2026-12-24: scoped to just
@@ -62,7 +62,7 @@ function Chrome({ children, fleetRole }: { children: React.ReactNode; fleetRole:
             render at all (sidebar already covers every destination). */}
         <div className="p-3.5 pb-24 md:p-0 md:pt-5 md:pb-0">{children}</div>
       </div>
-      <FleetBottomNav role={fleetRole} />
+      <FleetBottomNav role={fleetRole} canEditCash={canEditCash} />
     </div>
   )
 }
@@ -75,16 +75,23 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   const [checked, setChecked] = useState(false)
   const [isManager, setIsManager] = useState(false)
   const [fleetRole, setFleetRole] = useState<FleetRole>(null)
+  const [canEditCash, setCanEditCash] = useState(false)
 
   useEffect(() => {
     if (!user) return
     supabase.rpc('my_managed_fleet').then(({ data }) => {
-      const managed = data as { fleet_id?: string; is_owner?: boolean; role?: string } | null
+      const managed = data as { fleet_id?: string; is_owner?: boolean; role?: string; can_edit_cash?: boolean } | null
       setIsManager(!!managed?.fleet_id)
       // Same precedence PortalSidebar's own fleetRole already uses: an
       // owner who ALSO has a fleet_staff row (e.g. also tagged
       // fleet_manager) is still "owner" first.
       setFleetRole(managed?.is_owner ? 'owner' : (managed?.role as FleetRole) ?? null)
+      // B20, Dec 29 fix order: a fleet_manager with no cash permission
+      // still saw a "نقدی" (Cash) tab in the bottom nav that opened
+      // cash/page.tsx's own FleetNoAccess screen -- the page itself was
+      // already gated on can_edit_cash (H10), the nav just never knew
+      // about that flag to hide the tab in the first place.
+      setCanEditCash(managed?.is_owner || !!managed?.can_edit_cash)
       setChecked(true)
     })
   }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,8 +117,8 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   // land somewhere else with nothing said about why. Same standard
   // no-access layout every role-gated fleet page already uses.
   if (!isManager && !isFleetHome) {
-    return <Chrome fleetRole={null}><FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.notFleetMemberHint')} backHref="/portal" backLabel={t('x.backToPortal')} /></Chrome>
+    return <Chrome fleetRole={null} canEditCash={false}><FleetNoAccess heading={t('mv.noAccessHeading')} reason={t('mv.notFleetMemberHint')} backHref="/portal" backLabel={t('x.backToPortal')} /></Chrome>
   }
 
-  return <Chrome fleetRole={fleetRole}>{children}</Chrome>
+  return <Chrome fleetRole={fleetRole} canEditCash={canEditCash}>{children}</Chrome>
 }

@@ -24,7 +24,7 @@ export type FleetRole = 'owner' | 'fleet_manager' | 'terminal_staff' | 'accounta
 
 interface Tab { key: string; href?: string; Icon: typeof Clock; label: string; active: boolean; raised?: boolean; onClick?: () => void }
 
-export function FleetBottomNav({ role }: { role: FleetRole }) {
+export function FleetBottomNav({ role, canEditCash = true }: { role: FleetRole; canEditCash?: boolean }) {
   const { t } = useLocale()
   const pathname = usePathname()
   const openMobileNav = usePortalMobileNavToggle()
@@ -53,7 +53,10 @@ export function FleetBottomNav({ role }: { role: FleetRole }) {
       { key: 'overview', href: '/portal/fleet', Icon: LayoutGrid, label: t('fn.overviewTab'), active: pathname === '/portal/fleet' },
       { key: 'departures', href: '/portal/fleet/departures', Icon: Clock, label: t('fn.departuresTab'), active: pathname === '/portal/fleet/departures' },
       { key: 'buses', href: '/portal/fleet/vehicles', Icon: Bus, label: t('fn.busesTab'), active: pathname === '/portal/fleet/vehicles' },
-      { key: 'cash', href: '/portal/fleet/cash', Icon: Wallet, label: t('fn.cashTab'), active: pathname === '/portal/fleet/cash' },
+      // B20, Dec 29 fix order: a fleet_manager with no cash permission
+      // still saw this tab, which only ever opened cash/page.tsx's own
+      // FleetNoAccess screen (H10 gated the page, not this nav).
+      ...(canEditCash ? [{ key: 'cash', href: '/portal/fleet/cash', Icon: Wallet, label: t('fn.cashTab'), active: pathname === '/portal/fleet/cash' }] : []),
       { key: 'more', Icon: Menu, label: t('fn.moreTab'), active: false, onClick: openMobileNav ?? undefined },
     ]
   } else {
