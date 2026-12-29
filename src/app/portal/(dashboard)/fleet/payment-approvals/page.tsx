@@ -30,6 +30,7 @@ import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Image as ImageIcon,
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
+import { formatUrduTime12 } from '@/lib/urduFormat'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -54,10 +55,24 @@ interface PendingRemittance { id: string; amount_pkr: number; note: string | nul
 // and confirm/reject_monthly_subscription now write.
 interface ClaimHistoryItem {
   id: string; decider_name: string | null; action: 'payment_claim_approved' | 'payment_claim_rejected'
-  details: { amount_pkr: number; method: string; route_label: string; reason?: string | null }; created_at: string
+  details: { amount_pkr: number; method: string; route_label: string; reason?: string | null; passenger_name?: string | null; ticket_no?: string | null; seats?: number | null; travel_date?: string | null }
+  created_at: string
+}
+
+// B18, Dec 29 fix order: ~40 identical history rows with no way to
+// tell one claim from another needed real columns, not just a wider
+// date format -- date stays English per the house rule, only the
+// time-of-day portion gets the Urdu day-period treatment.
+function fmtHistoryTime(iso: string, isUrdu: boolean) {
+  const d = new Date(iso)
+  const datePart = d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })
+  const time24 = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${datePart}, ${isUrdu ? formatUrduTime12(time24) : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
 }
 
 function fmt(n: number | null) { return Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
+
+const HISTORY_PAGE_SIZE = 20
 
 function holdCountdown(expiresAt: string | null) {
   if (!expiresAt) return null
@@ -81,6 +96,10 @@ export default function FleetPaymentApprovalsPage() {
   const [pendingHandovers, setPendingHandovers] = useState<PendingHandover[]>([])
   const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
   const [claimsHistory, setClaimsHistory] = useState<ClaimHistoryItem[]>([])
+  const [historyHasMore, setHistoryHasMore] = useState(false)
+  const [historyLoadingMore, setHistoryLoadingMore] = useState(false)
+  // Quick-filter tabs are one exclusive selection, not ANDed (house rule).
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'payment_claim_approved' | 'payment_claim_rejected'>('all')
   const [actingId, setActingId] = useState<string | null>(null)
   // H3, overnight order Dec 28: Approve/Reject used to fire straight off
   // the click — this holds the pending choice until the confirm sheet's
@@ -107,7 +126,7 @@ export default function FleetPaymentApprovalsPage() {
         supabase.rpc('fleet_pending_payment_claims', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_pending_driver_handovers', { p_fleet_id: f.fleet_id }),
-        supabase.rpc('fleet_payment_claims_history', { p_fleet_id: f.fleet_id }),
+        supabase.rpc('fleet_payment_claims_history', { p_fleet_id: f.fleet_id, p_limit: HISTORY_PAGE_SIZE + 1, p_offset: 0 }),
         // Item 17, 2026-12-27: this page's "needs your attention" queue
         // skipped pending counter remittances (bank/JazzCash/EasyPaisa
         // deposits awaiting the owner/accountant's confirmation) entirely
@@ -120,7 +139,9 @@ export default function FleetPaymentApprovalsPage() {
       setClaims((claimsData ?? []) as Claim[])
       setTodaysCollections((chData as { total_pkr: number } | null)?.total_pkr ?? 0)
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
-      setClaimsHistory((historyData ?? []) as ClaimHistoryItem[])
+      const historyPage = (historyData ?? []) as ClaimHistoryItem[]
+      setHistoryHasMore(historyPage.length > HISTORY_PAGE_SIZE)
+      setClaimsHistory(historyPage.slice(0, HISTORY_PAGE_SIZE))
       setPendingRemittances((remittanceData ?? []) as PendingRemittance[])
     }
     setLoading(false)
@@ -131,6 +152,19 @@ export default function FleetPaymentApprovalsPage() {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
+
+  const loadMoreHistory = async () => {
+    if (!fleetId) return
+    setHistoryLoadingMore(true)
+    const { data, error } = await supabase.rpc('fleet_payment_claims_history', {
+      p_fleet_id: fleetId, p_limit: HISTORY_PAGE_SIZE + 1, p_offset: claimsHistory.length,
+    })
+    setHistoryLoadingMore(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    const nextPage = (data ?? []) as ClaimHistoryItem[]
+    setHistoryHasMore(nextPage.length > HISTORY_PAGE_SIZE)
+    setClaimsHistory((prev) => [...prev, ...nextPage.slice(0, HISTORY_PAGE_SIZE)])
+  }
 
   const act = async (claim: Claim, approve: boolean) => {
     setActingId(claim.id)
@@ -273,6 +307,8 @@ export default function FleetPaymentApprovalsPage() {
     },
   ]
 
+  const filteredHistory = historyFilter === 'all' ? claimsHistory : claimsHistory.filter((h) => h.action === historyFilter)
+
   const historyColumns: ResponsiveTableColumn<ClaimHistoryItem>[] = [
     {
       key: 'decision',
@@ -287,10 +323,29 @@ export default function FleetPaymentApprovalsPage() {
         </div>
       ),
     },
+    {
+      key: 'passenger',
+      label: t('pa.passengerColumnLabel'),
+      render: (h) => (
+        <div className="min-w-0">
+          <span className="truncate block">{h.details.passenger_name ?? '—'}</span>
+          {h.details.ticket_no && <span className="ltr-num tr-text-label block" style={{ color: 'var(--color-tr-text-muted)' }}>#{h.details.ticket_no}</span>}
+        </div>
+      ),
+    },
     { key: 'amount', label: t('pa.amountColumnLabel'), render: (h) => <span className="ltr-num font-bold text-dp-secondary">₨{fmt(h.details.amount_pkr)}</span> },
     { key: 'method', label: t('pa.methodColumnLabel'), render: (h) => <span>{t(`pp.method.${h.details.method}`) || h.details.method}</span> },
+    {
+      key: 'seatsAndTravel',
+      label: t('pa.seatsTravelColumnLabel'),
+      render: (h) => (
+        <span className="ltr-num tr-text-label" style={{ color: 'var(--color-tr-text-muted)' }}>
+          {h.details.seats ? `${h.details.seats} × ` : ''}{h.details.travel_date ? new Date(h.details.travel_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : '—'}
+        </span>
+      ),
+    },
     { key: 'decider', label: t('pa.deciderColumnLabel'), render: (h) => <span className="truncate">{h.decider_name ?? '—'}</span> },
-    { key: 'time', label: t('pa.timeColumnLabel'), render: (h) => <span className="ltr-num tr-text-label" style={{ color: 'var(--color-tr-text-muted)' }}>{new Date(h.created_at).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> },
+    { key: 'time', label: t('pa.timeColumnLabel'), render: (h) => <span className="ltr-num tr-text-label" style={{ color: 'var(--color-tr-text-muted)' }}>{fmtHistoryTime(h.created_at, isUrdu)}</span> },
   ]
 
   return (
@@ -327,15 +382,44 @@ export default function FleetPaymentApprovalsPage() {
           </section>
 
           {/* 3.4, Dec 24 review: a decided claim used to leave no trace
-              anywhere -- who decided, when, for how much. */}
+              anywhere -- who decided, when, for how much. B18, Dec 29
+              fix order: ~40 identical rows with no way to tell one
+              claim from another also needed a status filter and real
+              paging, not just a flat always-50 list. */}
           <section className="space-y-2">
-            <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.claimsHistoryHeading')}</h2>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="font-sans tr-text-label font-bold" style={{ color: 'var(--color-tr-text)' }}>{t('pa.claimsHistoryHeading')}</h2>
+              <div className="flex gap-1.5">
+                {(['all', 'payment_claim_approved', 'payment_claim_rejected'] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setHistoryFilter(f)}
+                    className="px-2.5 py-1 rounded-lg font-sans text-[12px] font-semibold cursor-pointer border"
+                    style={historyFilter === f
+                      ? { background: 'var(--color-tr-accent)', color: '#fff', borderColor: 'var(--color-tr-accent)' }
+                      : { background: 'transparent', color: 'var(--color-tr-text-muted)', borderColor: 'var(--color-tr-border)' }}
+                  >
+                    {f === 'all' ? t('pa.historyFilterAll') : f === 'payment_claim_approved' ? t('pa.statusApprovedLabel') : t('pa.statusDeclinedLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
             <ResponsiveTable
               columns={historyColumns}
-              rows={claimsHistory}
+              rows={filteredHistory}
               rowKey={(h) => h.id}
               emptyMessage={t('pa.noHistoryHint')}
             />
+            {historyHasMore && (
+              <button
+                onClick={loadMoreHistory}
+                disabled={historyLoadingMore}
+                className="w-full py-2 rounded-lg font-sans text-[12px] font-semibold cursor-pointer border disabled:opacity-50"
+                style={{ borderColor: 'var(--color-tr-border)', color: 'var(--color-tr-text-muted)' }}
+              >
+                {historyLoadingMore ? t('action.loading') : t('pa.loadMoreHistoryBtn')}
+              </button>
+            )}
           </section>
         </>
       )}
