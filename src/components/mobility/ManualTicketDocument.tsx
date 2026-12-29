@@ -17,6 +17,10 @@ export interface ManualTicketLeg {
   ticketNo: string
   origin: string
   destination: string
+  // Dec 29 round-4-retest leftover 0.1: the ticket always printed the
+  // English city name even when lang === 'ur'.
+  originUr?: string | null
+  destinationUr?: string | null
   travelDate: string
   departureTime: string | null
   seats: number
@@ -39,6 +43,8 @@ export interface ManualTicketData {
   emergencyContactPhone: string | null
   origin: string
   destination: string
+  originUr?: string | null
+  destinationUr?: string | null
   travelDate: string
   departureTime: string | null
   seats: number
@@ -56,6 +62,7 @@ export interface ManualTicketData {
   mainHelpNumber?: string | null
   boardingTerminal?: { address: string | null; address_ur: string | null; phone: string | null } | null
   boardStopLabel: string | null
+  boardStopLabelUr?: string | null
   paymentMethod: string
   // 2026-11-17: booking wizard Phase B's data, wired onto the ticket
   // itself — a map-pickup pin needs the GPS/map link and a pending-
@@ -226,7 +233,7 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
             bdi stays so an Urdu city name's own letters still render
             correctly within that fixed left-to-right slot. */}
         <p dir="ltr" className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
-          <bdi>{data.boardStopLabel ?? data.origin}</bdi> <span className="text-[#166534]">→</span> <bdi>{data.destination}</bdi>
+          <bdi>{(lang === 'ur' ? data.boardStopLabelUr : null) ?? data.boardStopLabel ?? (lang === 'ur' ? data.originUr : null) ?? data.origin}</bdi> <span className="text-[#166534]">→</span> <bdi>{(lang === 'ur' ? data.destinationUr : null) ?? data.destination}</bdi>
         </p>
         <div className="flex items-start justify-between gap-3">
           <div className="grid grid-cols-2 gap-2 text-[12px] flex-1">
@@ -278,7 +285,7 @@ export function ManualTicketDocument({ data }: { data: ManualTicketData }) {
           {/* L9, Dec 27 fix order: same sibling-order fix as the
               outbound route line above. */}
           <p dir="ltr" className="flex items-center justify-center gap-2 font-sans text-[15px] font-bold mb-2">
-            <bdi>{data.returnLeg.origin}</bdi> <span className="text-[#1d4ed8]">→</span> <bdi>{data.returnLeg.destination}</bdi>
+            <bdi>{(lang === 'ur' ? data.returnLeg.originUr : null) ?? data.returnLeg.origin}</bdi> <span className="text-[#1d4ed8]">→</span> <bdi>{(lang === 'ur' ? data.returnLeg.destinationUr : null) ?? data.returnLeg.destination}</bdi>
           </p>
           <div className="flex items-start justify-between gap-3">
             <div className="grid grid-cols-2 gap-2 text-[12px] flex-1">

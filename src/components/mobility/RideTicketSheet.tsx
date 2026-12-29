@@ -182,10 +182,6 @@ function holdCountdown(expiresAt: string | null | undefined) {
 // L8, Dec 27 fix order: journey duration and arrival time, mirroring
 // TravelResultsPanel's own arrivalTime()/dayOffset logic -- the ticket
 // never showed either at all.
-function fmtDuration(mins: number) {
-  const h = Math.floor(mins / 60); const m = mins % 60
-  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`
-}
 function arrivalFromDeparture(departureTime: string, durationMin: number, isUrdu: boolean): { time: string; dayOffset: number } {
   const [h, m] = departureTime.slice(0, 5).split(':').map(Number)
   const totalMin = h * 60 + m + durationMin
@@ -658,7 +654,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 strip above), just missing from the main info grid. */}
             {info.vehicleNumber && <div><p className="text-[#64748b] text-[10.5px]">{t('mv.busLabel')}</p><p className="font-semibold ltr-num">{info.vehicleNumber}</p></div>}
             {arrival && (
-              <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}{info.durationMin != null ? ` · ${fmtDuration(info.durationMin)}` : ''}</p></div>
+              <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? (isUrdu ? ` +${arrival.dayOffset} دن` : ` (+${arrival.dayOffset}d)`) : ''}{info.durationMin != null ? ` · ${formatMinutesDuration(info.durationMin, t)}` : ''}</p></div>
             )}
             {/* F7, Dec 27 fix order: luggage allowance, reporting time
                 and the CNIC rule never appeared on the ticket at all. */}

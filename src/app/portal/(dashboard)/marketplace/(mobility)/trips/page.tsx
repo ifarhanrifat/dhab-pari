@@ -249,7 +249,11 @@ export default function TripsPage() {
       // booking this was. Company (fleet name, falling back to the
       // vehicle owner's own name -- same COALESCE as 950's service_name)
       // + bus plate, same identity a ticket already shows elsewhere.
-      const companyName = (vr?.vehicles?.fleet_id ? fleetInfoById.get(vr.vehicles.fleet_id)?.name : null) ?? vr?.vehicles?.owner_name ?? null
+      // Dec 29 round-4-retest leftover 0.1: this used the fleet's
+      // English name even in Urdu mode -- fleet_public_trip_card_info
+      // already returns name_ur right alongside name.
+      const fleetInfo = vr?.vehicles?.fleet_id ? fleetInfoById.get(vr.vehicles.fleet_id) : null
+      const companyName = (isUrdu ? fleetInfo?.name_ur ?? fleetInfo?.name : fleetInfo?.name) ?? vr?.vehicles?.owner_name ?? null
       const busLabel = vr?.vehicles?.vehicle_number ?? null
       const title = vr ? [companyName, busLabel].filter(Boolean).join(' · ') || t('mv.tab.routes') : t('af.addaBoardPageTitle')
       out.push({

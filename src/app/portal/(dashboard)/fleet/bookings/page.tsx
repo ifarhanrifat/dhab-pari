@@ -467,14 +467,20 @@ export default function FleetBookingsPage() {
     : dayFilteredRoutes
 
   // 2026-11-17: only ever computed for whatever's currently filtered
-  // (typically a handful of matches, never the whole fleet) — reuses
-  // route_departure_chalan exactly like the dashboard's Vehicles
-  // Requiring Attention panel does for the same reason.
+  // (typically a handful of matches, never the whole fleet).
+  // Dec 29 round-4-retest leftover 0.2: this used to derive availability
+  // from route_departure_chalan's total_confirmed_count, which only
+  // counts status='confirmed' rows -- an announced/reserved_unpaid
+  // booking (which the rider search's routes_to_destination, via
+  // route_seats_available, does subtract) was silently left out, so
+  // the counter overcounted seats by exactly that many. Now calls the
+  // same route_seats_available the rider side uses, so the two can't
+  // disagree.
   useEffect(() => {
     if (!routeId && filteredRoutes.length > 0) {
       Promise.all(filteredRoutes.map((r) =>
-        supabase.rpc('route_departure_chalan', { p_route_id: r.id, p_travel_date: bookTravelDate })
-          .then(({ data }) => [r.id, r.total_seats - ((data as { total_confirmed_count?: number } | null)?.total_confirmed_count ?? 0)] as const)
+        supabase.rpc('route_seats_available', { p_route_id: r.id, p_travel_date: bookTravelDate })
+          .then(({ data }) => [r.id, (data as number | null) ?? 0] as const)
       )).then((pairs) => setSeatsAvailByRoute(Object.fromEntries(pairs)))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -806,12 +812,14 @@ export default function FleetBookingsPage() {
     if (ticketNo && selectedRoute && vehicle) {
       setPrintedTicket({
         ticketNo, passengerName, passengerMobile: passengerMobile || null, emergencyContactPhone: emergencyPhone || null,
-        origin: selectedRoute.origin, destination: selectedRoute.destination, travelDate: bookTravelDate,
+        origin: selectedRoute.origin, destination: selectedRoute.destination,
+        originUr: selectedRoute.origin_ur, destinationUr: selectedRoute.destination_ur, travelDate: bookTravelDate,
         departureTime: selectedRoute.departure_time, seats, seatNumbers: seating?.isVanKind ? selectedSeats : null,
         amountPkr: Number(amount), ownerName: vehicle.owner_name, vehicleNumber: vehicle.vehicle_number, serviceCode: null,
         serviceName: companyInfo?.service_name ?? null, serviceNameUr: companyInfo?.service_name_ur ?? null, logoUrl: companyInfo?.logo_url ?? null,
         mainHelpNumber: companyInfo?.main_help_number ?? null, boardingTerminal: matchTerminal(companyInfo?.counters, selectedRoute.origin),
-        boardStopLabel: pickupMode === 'map' ? (pickupPoint || t('mv.pickupPinLabel')) : (boardStop?.label ?? null), paymentMethod: method,
+        boardStopLabel: pickupMode === 'map' ? (pickupPoint || t('mv.pickupPinLabel')) : (boardStop?.label ?? null),
+        boardStopLabelUr: pickupMode === 'map' ? null : (boardStop?.label_ur ?? null), paymentMethod: method,
         bookedAtTerminal: myCounter ? `${myCounter.city}${myCounter.name ? ` · ${myCounter.name}` : ''}` : (counterId ? counters.find((c) => c.id === counterId)?.city ?? null : null),
         pickupApprovalPending: pendingApproval,
         pickupLat: pickupMode === 'map' ? pickupLat : null, pickupLng: pickupMode === 'map' ? pickupLng : null,
@@ -821,7 +829,8 @@ export default function FleetBookingsPage() {
         returnLeg: returnTicketNo && selectedRoute ? {
           // Real two-way model: the return leg is the SAME route,
           // travelled in reverse — origin/destination swap for display.
-          ticketNo: returnTicketNo, origin: selectedRoute.destination, destination: selectedRoute.origin, travelDate: returnDate,
+          ticketNo: returnTicketNo, origin: selectedRoute.destination, destination: selectedRoute.origin,
+          originUr: selectedRoute.destination_ur, destinationUr: selectedRoute.origin_ur, travelDate: returnDate,
           departureTime: null, seats, seatNumbers: seating?.isVanKind ? returnSelectedSeats : null, amountPkr: returnTotal,
           discountPct: returnDiscountPct || undefined, discountValue: returnDiscountValue || undefined,
           estimatedDurationMinutes: selectedRoute.route_duration_min,
@@ -869,11 +878,12 @@ export default function FleetBookingsPage() {
     setPrintedTicket({
       ticketNo: b.ticket_no ?? '', passengerName: b.passenger_name, passengerMobile: b.passenger_mobile,
       emergencyContactPhone: b.emergency_contact_phone, origin: b.origin, destination: b.destination,
+      originUr: b.origin_ur, destinationUr: b.destination_ur,
       travelDate: b.travel_date, departureTime: route?.departure_time ?? null, seats: b.seats, seatNumbers: b.seat_numbers,
       amountPkr: b.amount_pkr, ownerName: b.owner_name, vehicleNumber: b.vehicle_number, serviceCode: b.service_code,
       serviceName: info?.service_name ?? null, serviceNameUr: info?.service_name_ur ?? null, logoUrl: info?.logo_url ?? null,
       mainHelpNumber: info?.main_help_number ?? null, boardingTerminal: matchTerminal(info?.counters, b.origin),
-      boardStopLabel: b.board_stop_label, paymentMethod: b.payment_method ?? 'cash',
+      boardStopLabel: b.board_stop_label, boardStopLabelUr: b.board_stop_label_ur, paymentMethod: b.payment_method ?? 'cash',
       discountPct: b.discount_pct ?? undefined, discountValue: b.discount_value ?? undefined, returnLeg: null,
       estimatedDurationMinutes: route?.route_duration_min ?? null,
       luggageAllowance: route?.luggage_allowance ?? null, reportingMinutes: route?.reporting_minutes ?? null, cnicRequired: route?.cnic_required ?? false,
