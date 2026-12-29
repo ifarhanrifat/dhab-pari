@@ -20,6 +20,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { routeArrowText } from '@/components/transport/RouteLabel'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 
 interface StaffMember {
@@ -151,7 +152,7 @@ export default function FleetStaffPage() {
   const [history, setHistory] = useState<Record<string, PayrollHistory>>({})
   const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null)
   const [shiftDraft, setShiftDraft] = useState<Record<string, { vehicle_id: string; route_id: string; start: string; end: string }>>({})
-  const [vehicleRoutes, setVehicleRoutes] = useState<Record<string, { id: string; origin: string; destination: string }[]>>({})
+  const [vehicleRoutes, setVehicleRoutes] = useState<Record<string, { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null }[]>>({})
   const [handoverDraft, setHandoverDraft] = useState<Record<string, string>>({})
   const [showRoster, setShowRoster] = useState(false)
   const [roster, setRoster] = useState<RosterShift[]>([])
@@ -441,8 +442,8 @@ export default function FleetStaffPage() {
   // already accepted both (always sent p_route_id: null).
   const loadVehicleRoutes = async (vehicleId: string) => {
     if (!vehicleId || vehicleRoutes[vehicleId]) return
-    const { data } = await supabase.from('vehicle_routes').select('id, origin, destination').eq('vehicle_id', vehicleId).eq('is_active', true)
-    setVehicleRoutes((m) => ({ ...m, [vehicleId]: (data ?? []) as { id: string; origin: string; destination: string }[] }))
+    const { data } = await supabase.from('vehicle_routes').select('id, origin, destination, origin_ur, destination_ur').eq('vehicle_id', vehicleId).eq('is_active', true)
+    setVehicleRoutes((m) => ({ ...m, [vehicleId]: (data ?? []) as { id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null }[] }))
   }
   const recordShift = async (fleetStaffId: string) => {
     const d = shiftDraft[fleetStaffId]
@@ -1080,7 +1081,7 @@ export default function FleetStaffPage() {
                             onChange={(e) => setShiftDraft((m) => ({ ...m, [s.id]: { vehicle_id: m[s.id]?.vehicle_id ?? '', route_id: e.target.value, start: m[s.id]?.start ?? '', end: m[s.id]?.end ?? '' } }))}
                             className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] disabled:opacity-50">
                             <option value="">{t('mv.noRouteOption')}</option>
-                            {(vehicleRoutes[shiftDraft[s.id]?.vehicle_id ?? ''] ?? []).map((r) => <option key={r.id} value={r.id}>{r.origin} → {r.destination}</option>)}
+                            {(vehicleRoutes[shiftDraft[s.id]?.vehicle_id ?? ''] ?? []).map((r) => <option key={r.id} value={r.id}>{routeArrowText(isUrdu && r.origin_ur ? r.origin_ur : r.origin, isUrdu && r.destination_ur ? r.destination_ur : r.destination)}</option>)}
                           </select>
                         </div>
                       </div>
@@ -1298,7 +1299,7 @@ export default function FleetStaffPage() {
               <select value={editShiftDraft.routeId} onChange={(e) => setEditShiftDraft((d) => ({ ...d, routeId: e.target.value }))}
                 disabled={!editShiftDraft.vehicleId} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                 <option value="">{t('mv.noRouteOption')}</option>
-                {(vehicleRoutes[editShiftDraft.vehicleId] ?? []).map((r) => <option key={r.id} value={r.id}>{r.origin} → {r.destination}</option>)}
+                {(vehicleRoutes[editShiftDraft.vehicleId] ?? []).map((r) => <option key={r.id} value={r.id}>{routeArrowText(isUrdu && r.origin_ur ? r.origin_ur : r.origin, isUrdu && r.destination_ur ? r.destination_ur : r.destination)}</option>)}
               </select>
             </FleetFormField>
             <FleetFormField label={t('mv.dutyShiftStartFieldLabel')}>

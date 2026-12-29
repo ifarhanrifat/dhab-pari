@@ -45,7 +45,7 @@ function fmtTime(t: string | null, isUrdu: boolean) {
 
 interface ScheduleRow {
   vehicle_id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; total_seats: number
-  route_id: string; origin: string; destination: string; service_code: string | null; is_active: boolean
+  route_id: string; origin: string; destination: string; origin_ur: string | null; destination_ur: string | null; service_code: string | null; is_active: boolean
   departure_time: string | null; is_two_way: boolean; runs_today: boolean; state: string
   current_driver_name: string | null; delay_minutes: number | null
   // 941: this board is the fleet's real go/no-go dispatch view — it
@@ -230,7 +230,7 @@ export default function FleetDispatchPage() {
                       return <span className="px-2 py-1 rounded-full font-sans text-[10px] font-bold" style={{ background: style.bg, color: style.fg }}>{t(style.label)}</span>
                     })()}
                   </div>
-                  <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] mt-0.5"><RouteLabel from={r.origin} to={r.destination} /></p>
+                  <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] mt-0.5"><RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
                   <p className="font-sans text-[11px] text-[#64748b] mt-0.5">
                     {r.vehicle_number || r.vehicle_type} · {r.current_driver_name ?? '—'}
                     {occ != null && r.total_seats > 0 && <span className="ltr-num"> · {occ}/{r.total_seats}</span>}
