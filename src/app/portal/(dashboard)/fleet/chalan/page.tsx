@@ -40,12 +40,25 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { SeatPickerField } from '@/components/mobility/SeatPickerField'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { today as pktToday } from '@/lib/dateRangePresets'
+import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { routeArrowText } from '@/components/transport/RouteLabel'
 
 type Direction = 'outbound' | 'return'
 
-interface RouteOption { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; days_of_week: number[]; is_two_way: boolean }
+interface RouteOption { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; days_of_week: number[]; is_two_way: boolean; departure_time: string | null }
+
+// B22, Dec 29 fix order, same formula/caveat as drive/page.tsx's own
+// minutesUntilDeparture/tooEarlyToStart (outbound only, mirrors
+// start_route_run's own 120-minute rejection) -- duplicated here
+// rather than shared since both are small, page-local helpers already.
+function minutesUntilDeparture(departureTime: string | null): number | null {
+  if (!departureTime) return null
+  const nowKhi = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }))
+  const [h, m] = departureTime.split(':').map(Number)
+  const dep = new Date(nowKhi); dep.setHours(h, m, 0, 0)
+  return Math.round((dep.getTime() - nowKhi.getTime()) / 60000)
+}
 interface Passenger {
   id: string; source: 'manual' | 'app'; passenger_name: string; passenger_mobile: string | null; seats: number; seat_numbers: number[] | null
   seat_genders: (string | null)[] | null
@@ -192,7 +205,7 @@ export default function FleetChalanPage() {
         const { data: sched } = await supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: f.fleet_id })
         const rows = (sched ?? []) as { route_id: string; origin: string; destination: string; owner_name: string; vehicle_type: string | null; vehicle_number: string | null; vehicle_id: string; is_active: boolean; departure_time: string | null }[]
         const active = rows.filter((r) => r.is_active)
-        let opts: (RouteOption & { departure_time: string | null })[] = []
+        let opts: RouteOption[] = []
         for (const r of active) {
           const { data: vr } = await supabase.from('vehicle_routes').select('days_of_week, is_two_way').eq('id', r.route_id).single()
           opts.push({ route_id: r.route_id, origin: r.origin, destination: r.destination, owner_name: r.owner_name, vehicle_type: r.vehicle_type, vehicle_number: r.vehicle_number, vehicle_id: r.vehicle_id, days_of_week: vr?.days_of_week ?? [], is_two_way: !!vr?.is_two_way, departure_time: r.departure_time })
@@ -396,6 +409,19 @@ export default function FleetChalanPage() {
 
   const isOriginSelected = selectedStopKey === 'origin'
   const selectedStop = isOriginSelected ? null : stops.find((s) => s.id === selectedStopKey) ?? null
+  // B22, Dec 29 fix order: "بورڈنگ بند کریں اور اسٹاپ چالان بنائیں" at
+  // the origin stop had no time gate at all -- same outbound-only
+  // >120-minutes-early rejection as drive/page.tsx's tooEarlyToStart
+  // (an intermediate stop's close is about that stop's own arrival,
+  // not the route's departure, so it's left ungated).
+  const preTripMinutes = minutesUntilDeparture(routes.find((r) => r.route_id === routeId)?.departure_time ?? null)
+  const tooEarlyToClose = direction === 'outbound' && preTripMinutes != null && preTripMinutes > 120
+  const fmtDepartureTime = (hhmmss: string) => isUrdu ? formatUrduTime12(hhmmss) : formatTime12(new Date(`2000-01-01T${hhmmss}`))
+  const minusTwoHours = (hhmmss: string) => {
+    const [h, m, s] = hhmmss.split(':').map(Number)
+    const total = ((h * 60 + m - 120) % 1440 + 1440) % 1440
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:${String(s ?? 0).padStart(2, '0')}`
+  }
   const deskQueue: Passenger[] = !chalan ? [] : isOriginSelected ? chalan.onboard_now : (chalan.next_stops.find((g) => g.label === selectedStop?.label)?.passengers ?? [])
   const alreadyClosed = !!masterChallan?.stop_challans.find((sc) => (sc.stop_id ?? null) === (isOriginSelected ? null : selectedStopKey))
 
@@ -750,7 +776,12 @@ export default function FleetChalanPage() {
                         </div>
                       </div>
                       <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                      <button onClick={() => setPendingCloseStop(true)} disabled={closing} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
+                      <button onClick={() => setPendingCloseStop(true)} disabled={closing || (isOriginSelected && tooEarlyToClose)} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
+                      {isOriginSelected && tooEarlyToClose && (
+                        <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                          {t('dr.closeStopTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.route_id === routeId)?.departure_time ?? '00:00:00')))}
+                        </p>
+                      )}
                     </div>
                   )}
                 </>

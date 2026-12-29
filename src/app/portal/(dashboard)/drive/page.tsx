@@ -2521,7 +2521,23 @@ function DriveOperationsPageInner() {
                             </div>
                           </div>
                           <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-                          <button onClick={closeStop} disabled={closing} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
+                          {/* B22, Dec 29 fix order: closing boarding at the
+                              origin stop had no time gate at all -- a
+                              driver/staffer could close it (and no-show
+                              every waiting passenger) the moment a route
+                              was scheduled, up to 12h+ before departure.
+                              Only the origin stop is gated: an
+                              intermediate stop's "close boarding" is
+                              about that stop's own arrival, not the
+                              route's overall departure, so tooEarlyToStart
+                              (outbound-only, same L22 caveat) doesn't
+                              apply there. */}
+                          <button onClick={closeStop} disabled={closing || (isOriginSelected && tooEarlyToStart)} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
+                          {isOriginSelected && tooEarlyToStart && (
+                            <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                              {t('dr.closeStopTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
+                            </p>
+                          )}
                         </div>
                       )}
                     </>
