@@ -1165,10 +1165,21 @@ function DriveOperationsPageInner() {
     Promise.all([
       supabase.rpc('route_requires_second_driver', { p_route_id: routeId }),
       supabase.rpc('effective_route_co_driver', { p_route_id: routeId, p_date: pktToday() }),
-    ]).then(([{ data: requires }, { data: coDriver }]) => {
-      if (cancelled) return
-      const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null } | null
-      setNeedsSecondDriver(!!requires && !co?.fleet_staff_id)
+    ]).then(async ([{ data: requires }, { data: coDriver }]) => {
+      if (cancelled || !requires) { if (!cancelled) setNeedsSecondDriver(false); return }
+      const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null; via: string | null } | null
+      // Dec 29 second retest item 2/9: a "default" co-driver who's
+      // actually driving another bus the same day used to still pass
+      // this check -- start_route_run's own gate (1362) now catches
+      // it server-side, but this notice stayed silent, so the button
+      // read as enabled right up until the real RPC call rejected it.
+      if (!co?.fleet_staff_id) { if (!cancelled) setNeedsSecondDriver(true); return }
+      if (co.via === 'default') {
+        const { data: violates } = await supabase.rpc('route_day_has_rest_violation', { p_route_id: routeId, p_date: pktToday(), p_fleet_staff_id: co.fleet_staff_id })
+        if (!cancelled) setNeedsSecondDriver(!!violates)
+        return
+      }
+      if (!cancelled) setNeedsSecondDriver(false)
     })
     return () => { cancelled = true }
   }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
