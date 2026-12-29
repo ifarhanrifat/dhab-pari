@@ -54,6 +54,10 @@ interface RosterRow {
   // just show their name with no warning at all, same gap 1362
   // already closed at the actual sale gate.
   co_driver_rest_violation: boolean
+  // Round 7, item A3: driver_on_leave above only ever covered the
+  // primary driver -- a co-driver on leave for the day showed with no
+  // flag at all, same gap this file already closed for rest violations.
+  co_driver_on_leave: boolean
 }
 // 2.7, Dec 24 review: "offer a second driver for trips over 12 hours"
 // -- a soft nudge, not a hard rule (there's no relief-driver field to
@@ -212,7 +216,7 @@ export default function FleetRosterPage() {
   if (!fleetId) return <p className="font-sans text-[13px] text-[#64748b] text-center py-12">{t('mv.noFleetYetHint')}</p>
 
   const dates = Array.from({ length: rangeDays }, (_, i) => addDays(anchorDate, i))
-  const conflicts = roster.filter((r) => r.driver_on_leave)
+  const conflicts = roster.filter((r) => r.driver_on_leave || r.co_driver_on_leave)
 
   // Job 3: "which drivers are free on a date" — computed from data
   // already fetched for this page (fleet_route_roster + fleet_driver_
@@ -254,7 +258,12 @@ export default function FleetRosterPage() {
               <div key={`${r.route_id}|${r.the_date}`} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                 <div className="min-w-0">
                   <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{fmtDateHeading(r.the_date, isUrdu)} · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
-                  <p className="font-sans text-[11px] text-[#b91c1c]">{t('mv.rosterDriverOnLeaveLabel').replace('{name}', r.driver_name ?? '—')}</p>
+                  <p className="font-sans text-[11px] text-[#b91c1c]">
+                    {[r.driver_on_leave ? r.driver_name : null, r.co_driver_on_leave ? r.co_driver_name : null]
+                      .filter((n): n is string => !!n)
+                      .map((n) => t('mv.rosterDriverOnLeaveLabel').replace('{name}', n))
+                      .join(' · ')}
+                  </p>
                 </div>
                 <button onClick={() => openReassign(r)} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold cursor-pointer">{t('mv.reassignBtn')}</button>
               </div>
@@ -353,7 +362,11 @@ export default function FleetRosterPage() {
                       {r.driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                       {r.is_override && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.rosterOverrideBadge')}</span>}
                       {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold ltr-num">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
-                      {r.requires_second_driver && (!r.co_driver_fleet_staff_id || (r.co_driver_via === 'default' && r.co_driver_rest_violation)) && (
+                      {/* Round 7, item A3: a co-driver on leave is just
+                          as much "needs a change" as no co-driver at all
+                          or one with a rest violation -- used to show
+                          their name with no warning. */}
+                      {r.requires_second_driver && (!r.co_driver_fleet_staff_id || (r.co_driver_via === 'default' && r.co_driver_rest_violation) || r.co_driver_on_leave) && (
                         <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10.5px] font-bold">{t('mv.rosterNeedsSecondDriverBadge')}</span>
                       )}
                       {r.rest_violation && (
@@ -362,6 +375,7 @@ export default function FleetRosterPage() {
                       {r.requires_second_driver && r.co_driver_name && (
                         <span className="font-sans text-[10px] text-[#64748b]">{t('mv.coDriverLabel')}: {r.co_driver_name}</span>
                       )}
+                      {r.co_driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                     </div>
                     {reassignKey === key ? (
                       <div className="flex flex-col gap-1.5 mt-2 pt-2 border-t border-[#f1f5f9]">
