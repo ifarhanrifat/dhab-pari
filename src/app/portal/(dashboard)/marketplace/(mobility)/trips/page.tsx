@@ -129,7 +129,15 @@ export default function TripsPage() {
       // Filtered to the signed-in rider: ride_bookings' keeper policy also
       // lets a driver read every booking on their own routes, which landed
       // other people's seats in the driver's own "My Bookings".
-      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, created_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode, owner_name, vehicle_number, fleets(name)))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
+      // Dec 29 second retest item 6: fleets has no SELECT RLS for a
+      // random rider (only the fleet's own owner/admin) -- the
+      // fleets(name) embed this used to carry silently came back null
+      // for every booking, same silent-empty-embed class as 1357's own
+      // bug, and the card title fell all the way back to the vehicle's
+      // own owner_name (a driver's personal name on a QA vehicle). Now
+      // bulk-resolved below via fleet_public_trip_card_info (SECURITY
+      // DEFINER, already used the same way on the bus list cards).
+      supabase.from('ride_bookings').select('id, route_id, status, seats, total_amount_pkr, travel_date, direction, announced_proof_url, boarded_at, dropped_off_at, ticket_no, seat_accepted_at, seat_type, payment_hold_expires_at, refund_pct, refund_amount_pkr, created_at, vehicle_routes(origin, origin_ur, destination, destination_ur, departure_time, return_departure_time, vehicle_id, vehicles(commission_mode, owner_name, vehicle_number, fleet_id))').eq('portal_user_id', user!.id).order('created_at', { ascending: false }).limit(20),
       supabase.rpc('my_shadi_events'),
       supabase.rpc('my_city_purchase_requests'),
       supabase.rpc('my_rental_bookings'),
@@ -165,8 +173,14 @@ export default function TripsPage() {
       id: string; route_id: string | null; status: string; seats: number; total_amount_pkr: number; travel_date: string; direction: string; announced_proof_url: string | null; boarded_at: string | null; dropped_off_at: string | null
       ticket_no: string | null; seat_accepted_at: string | null; seat_type: string | null; payment_hold_expires_at: string | null
       refund_pct: number | null; refund_amount_pkr: number | null; created_at: string
-      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string; owner_name: string | null; vehicle_number: string | null; fleets: { name: string | null } | null } | null } | null
+      vehicle_routes: { origin: string; origin_ur: string | null; destination: string; destination_ur: string | null; departure_time: string | null; return_departure_time: string | null; vehicle_id: string; vehicles: { commission_mode: string; owner_name: string | null; vehicle_number: string | null; fleet_id: string | null } | null } | null
     }>
+    const rideFleetIds = [...new Set(rideRows.map((b) => b.vehicle_routes?.vehicles?.fleet_id).filter((id): id is string => !!id))]
+    const fleetInfoById = new Map<string, { name: string | null; name_ur: string | null }>()
+    if (rideFleetIds.length > 0) {
+      const { data: fleetInfo } = await supabase.rpc('fleet_public_trip_card_info', { p_fleet_ids: rideFleetIds })
+      for (const f of (fleetInfo ?? []) as { fleet_id: string; name: string | null; name_ur: string | null }[]) fleetInfoById.set(f.fleet_id, f)
+    }
     const routeDelayRows = (routeDelays.data ?? []) as unknown as Array<{ route_id: string; travel_date: string; direction: string; delay_minutes: number; delay_note: string | null; auto_detected: boolean; not_run: boolean; not_run_reason: string | null }>
     const delayByLeg = new Map(routeDelayRows.map((d) => [`${d.route_id}|${d.travel_date}|${d.direction}`, d]))
     // 2026-11-22: real ask — tapping a booked seat here (same as the
@@ -242,7 +256,7 @@ export default function TripsPage() {
       // booking this was. Company (fleet name, falling back to the
       // vehicle owner's own name -- same COALESCE as 950's service_name)
       // + bus plate, same identity a ticket already shows elsewhere.
-      const companyName = vr?.vehicles?.fleets?.name ?? vr?.vehicles?.owner_name ?? null
+      const companyName = (vr?.vehicles?.fleet_id ? fleetInfoById.get(vr.vehicles.fleet_id)?.name : null) ?? vr?.vehicles?.owner_name ?? null
       const busLabel = vr?.vehicles?.vehicle_number ?? null
       const title = vr ? [companyName, busLabel].filter(Boolean).join(' · ') || t('mv.tab.routes') : t('af.addaBoardPageTitle')
       out.push({

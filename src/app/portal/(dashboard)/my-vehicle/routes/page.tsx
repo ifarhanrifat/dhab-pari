@@ -37,6 +37,7 @@ import { TicketBoardSheet } from '@/components/mobility/TicketBoardSheet'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField } from '@/components/portal/FleetPanel'
 import { today as pktToday, pktNow } from '@/lib/dateRangePresets'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { statusFor } from '@/lib/status'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -1415,7 +1416,7 @@ export default function MyVehicleRoutesPage() {
                   {b.status === 'announced' && commissionMode !== 'per_order' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={11} /> {t('mp.awaitingStatus')}</span>}
                   {b.status === 'reserved_unpaid' && (
                     <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold ltr-num">
-                      <Clock size={11} /> {t('dock.seatHeldUnpaidLabel')}{heldUntilLabel(b) ? ` · ${t('mv.seatHeldUnpaidUntilLabel')} ${heldUntilLabel(b)}` : ''}
+                      <Clock size={11} /> {isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn}{heldUntilLabel(b) ? ` · ${t('mv.seatHeldUnpaidUntilLabel')} ${heldUntilLabel(b)}` : ''}
                     </span>
                   )}
                 </div>

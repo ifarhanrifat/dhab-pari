@@ -38,6 +38,7 @@ import { useLiveLocation, getCurrentPositionOnce } from '@/hooks/useLiveLocation
 import type { LeafletMapHandle, MapPin as LeafletMapPin } from '@/components/shared/LeafletMap'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { TripStatusPill } from '@/components/ui/TripStatusPill'
+import { statusFor } from '@/lib/status'
 import type { StatusCode } from '@/lib/status'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
@@ -975,7 +976,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   confirmation" at all -- distinct wording from the
                   announced-pending-driver-confirm case above. */}
               {b.status === 'reserved_unpaid' && (
-                <p className="font-sans text-[11px] font-bold mt-1 text-amber-700">{t('dock.seatHeldUnpaidLabel')}</p>
+                <p className="font-sans text-[11px] font-bold mt-1 text-amber-700">{isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn}</p>
               )}
               {b.ticket_no && (
                 <button onClick={() => {

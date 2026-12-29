@@ -527,7 +527,7 @@ export default function FleetChalanPage() {
                 excluded entirely) -- "Unconfirmed" read as "awaiting
                 driver sign-off," wrong for a hold nobody has even
                 tried to confirm yet. */}
-            {p.is_confirmed ? t('mv.confirmedLabel') : p.status === 'reserved_unpaid' ? t('dock.seatHeldUnpaidLabel') : t('mv.unconfirmedLabel')}
+            {p.is_confirmed ? t('mv.confirmedLabel') : p.status === 'reserved_unpaid' ? (isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn) : t('mv.unconfirmedLabel')}
           </FleetStatusPill>
         </div>
       </div>

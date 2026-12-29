@@ -40,6 +40,7 @@ import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { RouteGroupPanel } from '@/components/mobility/RouteGroupPanel'
 import { RideTicketSheet, type RideTicketInfo } from '@/components/mobility/RideTicketSheet'
 import { useFloatingDock } from '@/components/layout/FloatingDockContext'
+import { statusFor } from '@/lib/status'
 
 type ItemState = 'ongoing' | 'searching' | 'action' | 'waiting'
 
@@ -703,7 +704,7 @@ export function FloatingBookingsHub() {
         // H1: a reserved_unpaid hold was never "sent for confirmation"
         // (seatPaymentPendingLabel's own wording) -- it's a cash-at-
         // boarding hold with its own auto-release clock.
-        : b.status === 'reserved_unpaid' ? t('dock.seatHeldUnpaidLabel')
+        : b.status === 'reserved_unpaid' ? (isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn)
         : t('dock.seatPaymentPendingLabel')
       out.push({ key: `s-${b.id}`, role: 'rider', Icon: Bus, label: `${t('rq.kind.route')} · ${title}`, state: isLive ? 'ongoing' : 'waiting', since: b.created_at, countdownTarget: isLive ? undefined : countdownTarget,
         statusLabelOverride: seatStatusLabel,
