@@ -1535,6 +1535,16 @@ function DriveOperationsPageInner() {
       // "tr-shell" design, built to own the whole viewport). Same
       // -m-4 sm:-m-6 md:-m-10 cancel-out my-vehicle/layout.tsx's Chrome
       // already uses for exactly this reason.
+      //
+      // dir, 2026-12-29: mirrors the whole driver screen (header, every
+      // tab, bottom nav) in Urdu, same per-screen pattern as donate/water/
+      // wazifa -- audited this entire file for physical ml-/pr-/left-/
+      // right- classes first (see the Pay-tab fix commit); the only ones
+      // found are ltr-num (deliberately stays LTR) and the full-bleed
+      // bottom nav's left-0/w-full (direction-independent). Does NOT flip
+      // the app-wide LocaleProvider RTL_READY flag, which stays off
+      // elsewhere for screens not yet audited this way.
+      dir={isUrdu ? 'rtl' : 'ltr'}
       className="tr-shell flex flex-col gap-3 p-3 lg:w-full lg:max-w-[720px] lg:mx-auto -m-4 sm:-m-6 md:-m-10"
       style={{
         paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
@@ -2700,13 +2710,9 @@ function DriveOperationsPageInner() {
       )}
 
       {tab === 'pay' && payroll && (
-        // Mirrored per-screen like donate/water/wazifa already do (see
-        // LocaleProvider's own note on why the global RTL_READY flag stays
-        // off) -- this tab's markup is plain flex/grid with gap, no physical
-        // ml-/pr-/left- classes, so dir="rtl" mirrors it cleanly. display:
-        // contents keeps the parent's flex-col gap-3 spacing untouched while
-        // still letting dir inherit into every row below.
-        <div dir={isUrdu ? 'rtl' : 'ltr'} className="contents">
+        // dir now set once on the page's own root (see above) -- this tab
+        // just inherits it.
+        <>
           <FleetPanel>
             <FleetPanelHead icon={<Wallet size={14} />} title={t('dr.myPayHeading')} />
             <FleetPanelBody className="p-3.5 flex flex-col gap-2">
@@ -2798,7 +2804,7 @@ function DriveOperationsPageInner() {
               </button>
             </FleetPanelBody>
           </FleetPanel>
-        </div>
+        </>
       )}
 
       {/* Emergency screen, 2026-12-05: matches the reference mockup's own

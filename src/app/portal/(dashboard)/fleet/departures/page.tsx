@@ -139,7 +139,7 @@ export default function FleetDeparturesBoardPage() {
   // now gets the full board below instead, with a terminal filter.
   if (role === 'terminal_staff' && !board?.fixed_to_counter) {
     return (
-      <div className="tr-shell flex flex-col gap-3">
+      <div className="tr-shell flex flex-col gap-3" dir={isUrdu ? 'rtl' : 'ltr'}>
         {header}
         <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 flex flex-col items-center gap-2">
           <CalendarX2 size={22} style={{ color: '#94a3b8' }} />
@@ -172,7 +172,7 @@ export default function FleetDeparturesBoardPage() {
   const nextRunDate = nextRunDaysAhead != null ? new Date(Date.now() + nextRunDaysAhead * 86400000) : null
 
   return (
-    <div className="tr-shell flex flex-col gap-3">
+    <div className="tr-shell flex flex-col gap-3" dir={isUrdu ? 'rtl' : 'ltr'}>
       {header}
       {/* B16, Dec 29 fix order: "through your terminal only" read wrong
           once this could also show every terminal at once; and an

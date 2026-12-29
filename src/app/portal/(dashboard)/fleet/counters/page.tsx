@@ -159,7 +159,7 @@ export default function FleetCountersPage() {
     // tables key off -- tr-shell carries no styles of its own (pure
     // marker class), so this only affects which size/line-height
     // table applies, nothing else about this page's look.
-    <div className="tr-shell flex flex-col gap-3">
+    <div className="tr-shell flex flex-col gap-3" dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.bookingCountersHeading')}</h1>
