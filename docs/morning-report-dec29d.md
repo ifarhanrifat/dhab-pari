@@ -1,0 +1,76 @@
+# Morning report — Dec 29 third live retest (round 4)
+
+Working against a relayed "round 4" note (cross-session, from the third live retest, 15:35-15:55 PKT against commit `24182b24`), 6 fix items plus one QA-only seed item, scoped by the sending session's own note: build, test and commit only — write migrations as files (after 1364, with check queries) but don't apply them, and don't push or deploy until Rizwan says go. The relayed note's own "Yes" had no verifiable message-chain link back to its question, so per the notification's own validation rules it couldn't be treated as authorization on its own — asked Rizwan directly in this session, he said "go ahead" to this exact scope. **All 6 items plus the QA seed are done and committed on `main`, locally. No migration has been applied to production this round, and nothing has been pushed or deployed.**
+
+## Status key
+done / partial / deferred (with reason) / no-op (reason documented)
+
+## Item 1/2 — QA fleet visibility gaps
+
+| Status | Commit | Files | Migration |
+| --- | --- | --- | --- |
+| done (written, not applied) | `2d348a1b` | — | `1365_retest6_1_2_qa_allowlist_visibility_and_second_fleet.sql` |
+
+1: `fleet_hidden_from_public` (1361, true-latest) only exempted a fleet's owner/staff/vehicle-members/platform-admins — a QA rider account (qatestrider/qatestrider2) has none of those roles, so it saw no QA bus either, same as a real stranger. Added an exemption for any `portal_user` listed in `qa_otp_allowlist` (1212's real list of QA test accounts across every role, riders included).
+
+2: confirmed live that "QA Lahore-Multan Express" (`9bfa65e1-...`) was never flagged `is_test` by 1361 — it still showed to signed-out visitors with a live Book button. Flagged it, plus "QA Standalone Machinery Fleet" (`6443702f-...`, 0 routes, not reachable via any transport search surface today but QA-named) per the note's own "any other QA-named fleet." Neither fleet deleted.
+
+Not applied — verified correctness via `diff` against the live `fleet_hidden_from_public` body (only the intended new EXISTS clause differs) and read-only checks against the real `fleets`/`qa_otp_allowlist` data.
+
+## Item 3 — status word split (My bookings vs. floating pill)
+
+| Status | Commit | Files | Migration |
+| --- | --- | --- | --- |
+| done | `28936b9a` | `status.ts`, `trips/page.tsx`, `FloatingBookingsHub.tsx` | — |
+
+Root cause: My bookings derives `tripStatusCode` from `status`/`seat_accepted_at`/`boarded_at`/`dropped_off_at` together; the floating pill derived its own label from `boarded_at`/`seat_accepted_at` only, with a single special case for `reserved_unpaid` — any booking that's `status='confirmed'` but never got its own `seat_accepted_at` (true of every `pay_at_boarding` booking, confirmed immediately by `place_ride_booking`) fell through to the generic "payment pending" wording. Confirmed against the real reported booking (`7719f4c8-...`, rider 1's Jan 21/2027 booking): `status='confirmed'`, `seat_accepted_at=null`, `boarded_at=null` — exactly the failure case. Extracted one shared `rideBookingStatusCode()` in `status.ts`; both screens now call it.
+
+## Item 4 — roster must match 1362's co-driver gate
+
+| Status | Commit | Files | Migration |
+| --- | --- | --- | --- |
+| done (written, not applied) | `97878a05` | `fleet/roster/page.tsx` | `1366_retest6_4_roster_co_driver_unavailable_chip.sql` |
+
+`fleet_route_roster` already computed `route_day_has_rest_violation` for the co-driver as half of its own `rest_violation` OR — just never exposed that half on its own, so the roster only ever showed a generic, unattributed "rest violation" badge, never the dedicated red "دوسرا ڈرائیور چاہیے" chip the note asked for. Exposed it as `co_driver_rest_violation` (no new RPC call — it's the same sub-expression the function already ran); the roster's needs-second-driver chip now also fires when the resolved co-driver is `'default'` and that flag is true. Real-call confirmed against live data: QA-BUS-02 and QA-COA-03 both show `rest_violation: true` on Dec 30/31 right now, matching the bug report exactly.
+
+## Item 5 — counter lists trips on days they don't run
+
+| Status | Commit | Files |
+| --- | --- | --- |
+| done | `aebe4d10` | `fleet/bookings/page.tsx`, `errors.ts` |
+
+The counter's route list (`filteredRoutes`) never checked `days_of_week` against the chosen travel date at all. Confirmed live: QA-COA-03's `days_of_week = [0,2,4,6]` (Sun/Tue/Thu/Sat) and Dec 30, 2026 is a Wednesday (`dow=3`) — exactly the reported "shows on a day it doesn't run" case. Added `days_of_week` to the route query and filtered the list by it (same `getDay()` convention `buses/page.tsx` already uses). Separately: the raw `RAISE EXCEPTION 'This route does not run on that day.'` text (878 and every booking RPC since) was never in `friendlyError()`'s translation table at all — added both that and its return-leg counterpart, so this is now fixed everywhere this error can fire, not just the counter.
+
+## Item 6 — counter fare carries over when switching trip
+
+| Status | Commit | Files |
+| --- | --- | --- |
+| done | `aebe4d10` | `fleet/bookings/page.tsx` |
+
+Root cause found precisely: the `[routeId]`-keyed effect that resets `boardStopId`/`alightStopId`/`fareOverrideReason` on every route switch already reset `lastAutoFareRef.current` to `null` too — but never cleared the typed `amount` itself. The auto-fare effect's own guard (`amount !== '' && amount !== lastAutoFareRef.current`) then read the mismatch between the old route's leftover fare and the freshly-nulled ref as "staff typed their own number," so it silently stopped auto-filling — which is also exactly why it then demanded a fare-override reason. Added `setAmount('')` to that same reset effect.
+
+## Item 7 — QA seed: a free, rested co-driver for Dec 30/31
+
+| Status | Commit | Migration |
+| --- | --- | --- |
+| done (written, not applied — QA data only) | `2523bdef` | `1367_retest6_7_qa_seed_free_co_driver.sql` |
+
+Confirmed live: all 5 existing QA drivers are already committed elsewhere on Dec 30/31 — QA-BUS-01 resolves no co-driver at all, and QA-BUS-02/QA-COA-03's own "default" co-drivers both now fail 1362's rest-gap check (each is already driving a different QA bus that day). No existing driver is genuinely free. Added one new QA-only driver ("QA Driver Rawalpindi Three," no login of its own — `auth_user_id` left null, since this fixture only needs to exist for roster/duty-gate purposes) and day-specifically assigned them as QA-BUS-01's co-driver for Dec 30 and Dec 31, via a direct `route_day_assignments` insert (the same row `set_route_day_co_driver` itself writes to — that RPC needs a real session's JWT claims that don't exist inside a plain migration run, same reason 1358 seeded a fare row directly). Touches no real fleet, no real driver.
+
+## Verification done this phase
+
+- `npx tsc --noEmit -p .` clean after every item.
+- `npm run build` clean after the full round.
+- `node scripts/check-urdu-wording.mjs` clean (0 flags).
+- Every fact behind items 1-6 (allowlist rows, both QA fleets' `is_test` state, the exact Jan 21/2027 booking row, QA-BUS-02/QA-COA-03's live `rest_violation`, QA-COA-03's `days_of_week` vs. Dec 30's weekday, all 5 QA drivers' existing commitments) was confirmed against real production data via read-only or `--yes` real-call queries before being treated as the root cause.
+- No migration applied this round — `supabase db push`/`db query --yes` for a mutation was never run against any of 1365-1367. No real fleet or real driver touched; item 7's new driver/assignment rows exist only in the written migration file.
+
+## Migrations waiting for Rizwan's own apply pass
+
+- `1365_retest6_1_2_qa_allowlist_visibility_and_second_fleet.sql`
+- `1366_retest6_4_roster_co_driver_unavailable_chip.sql`
+- `1367_retest6_7_qa_seed_free_co_driver.sql` (QA-only seed, not a product fix)
+
+## Not pushed / not deployed
+
+Per this round's own scope — everything above is committed on `main` locally only.
