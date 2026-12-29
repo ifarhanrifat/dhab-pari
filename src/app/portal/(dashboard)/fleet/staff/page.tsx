@@ -19,6 +19,7 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
 
 interface StaffMember {
   id: string; portal_user_id: string; full_name: string; mobile: string | null; username: string | null
@@ -611,7 +612,12 @@ export default function FleetStaffPage() {
                     <option value="accountant">{t('mv.role.accountant')}</option>
                     <option value="driver">{t('mv.role.driver')}</option>
                   </select>
-                  {counters.length > 0 && (
+                  {/* B14, Dec 29 fix order: "drivers get both 'counter' and
+                      'home terminal' boxes" -- counter_id is terminal-desk
+                      write scoping (855's own comment), a concept a driver
+                      never uses; home_terminal_id below is their real,
+                      separate field. Hidden here for drivers. */}
+                  {counters.length > 0 && s.role !== 'driver' && (
                     <select value={s.counter_id ?? ''} onChange={(e) => setPendingCounterChange({ portalUserId: s.portal_user_id, counterId: e.target.value, name: s.full_name })}
                       className={`mt-1.5 w-full px-2 py-1.5 border rounded-lg font-sans text-[11.5px] ${s.role === 'terminal_staff' && !s.counter_id ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e5e2d0]'}`}>
                       <option value="">{t('mv.noCounterOption')}</option>
@@ -723,7 +729,14 @@ export default function FleetStaffPage() {
                   <p className="font-sans text-[11px] text-[#64748b] mt-2 pt-2 border-t border-[#f1f5f9]">
                     {t('mv.payPlanLabel')}: <span className="font-semibold text-[#1e293b] ltr-num">{s.current_monthly_salary_pkr != null ? `₨${fmt(s.current_monthly_salary_pkr)} ${t(PAY_FREQUENCY_SUFFIX_KEY[payrollSettings?.pay_frequency ?? 'monthly'])}` : t('mv.noSalarySetHint')}</span>
                   </p>
-                  <div className="flex gap-2 mt-1.5">
+                  {/* B14, Dec 29 fix order: "four number boxes and one
+                      text box per person with no labels" -- these inputs
+                      only had placeholder text (gone once typed, easy to
+                      miss) with nothing explaining what each box is for.
+                      Added the same small uppercase label already used
+                      above for home terminal. */}
+                  <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-2 pt-2 border-t border-[#f1f5f9] mb-1">{t('mv.setSalaryLabel')}</p>
+                  <div className="flex gap-2">
                     <input type="number" value={salaryDraft[s.id] ?? ''} onChange={(e) => setSalaryDraft((d) => ({ ...d, [s.id]: e.target.value }))}
                       placeholder={t('mv.monthlySalaryPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
                     <button onClick={() => saveSalary(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.setSalaryBtn')}</button>
@@ -731,7 +744,16 @@ export default function FleetStaffPage() {
                   {/* 2026-11-18: real overtime ledger, computed from the
                       fleet's chosen payroll method. */}
                   <p className="font-sans text-[10.5px] text-[#64748b] mt-1.5">{t('mv.overtimeThisMonthLabel')}: <span className="font-semibold text-[#1e293b] ltr-num">₨{fmt(s.overtime_this_month_pkr)}</span></p>
-                  <div className="flex gap-2 mt-1">
+                  {/* B14: overtime is deliberately a manually entered date
+                      + amount/hours, not auto-linked to roster hours --
+                      checked against the roster/duty-compliance model
+                      (my_driver_job_calendar, 1163) and found no "hours
+                      actually worked" figure exists anywhere to link to;
+                      the roster only has scheduled departure/duration,
+                      not a clock-in/out log. Labeling the manual entry
+                      clearly instead of pretending a real link exists. */}
+                  <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.recordOvertimeLabel')}</p>
+                  <div className="flex gap-2">
                     <input type="date" value={overtimeDraft[s.id]?.date ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: e.target.value, hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '' } }))}
                       className="w-28 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
                     {payrollSettings?.overtime_calculation === 'manual' ? (
@@ -743,7 +765,8 @@ export default function FleetStaffPage() {
                     ) : null}
                     <button onClick={() => recordOvertime(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.recordOvertimeBtn')}</button>
                   </div>
-                  <div className="flex gap-2 mt-1.5">
+                  <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-1.5 mb-1">{t('mv.recordPaymentLabel')}</p>
+                  <div className="flex gap-2">
                     <input type="number" value={paymentDraft[s.id] ?? ''} onChange={(e) => setPaymentDraft((d) => ({ ...d, [s.id]: e.target.value }))}
                       placeholder={t('mv.expenseAmountPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
                     <button onClick={() => recordPayment(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-semibold cursor-pointer">{t('mv.recordPaymentBtn')}</button>
@@ -752,7 +775,8 @@ export default function FleetStaffPage() {
                       bookings, only a flat salary. PKR per confirmed
                       seat, credited when this staff member records a
                       sale and reversed if it's later cancelled. */}
-                  <div className="flex gap-2 mt-1.5 pt-1.5 border-t border-[#f1f5f9]">
+                  <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-1.5 pt-1.5 border-t border-[#f1f5f9] mb-1">{t('mv.setCommissionLabel')}</p>
+                  <div className="flex gap-2">
                     <input type="number" value={commissionDraft[s.id] ?? (s.commission_amount_pkr != null ? String(s.commission_amount_pkr) : '')}
                       onChange={(e) => setCommissionDraft((d) => ({ ...d, [s.id]: e.target.value }))}
                       placeholder={t('mv.commissionPerSeatPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
@@ -991,15 +1015,52 @@ export default function FleetStaffPage() {
         </>
       )}
 
-      <ConfirmDialog open={!!pendingRoleChange} title={pendingRoleChange?.name ?? t('action.confirm')} message={t('mv.confirmRoleChangeHint')}
-        confirmLabel={t('action.confirm')} onConfirm={confirmRoleChange} onCancel={() => setPendingRoleChange(null)} />
-      <ConfirmDialog open={!!pendingCounterChange} title={pendingCounterChange?.name ?? t('action.confirm')} message={t('mv.confirmCounterChangeHint')}
-        confirmLabel={t('action.confirm')} onConfirm={confirmCounterChange} onCancel={() => setPendingCounterChange(null)} />
+      {/* B14, Dec 29 fix order: role/counter/home-terminal confirms used
+          the generic ConfirmDialog ("Change this person's role?") with no
+          fact box -- an owner had no way to actually see from the confirm
+          step which value they were about to set. Upgraded to
+          ActionConfirmSheet (H3/D1.8's own fact-box component) naming the
+          staff member and both the old and new value. */}
+      <ActionConfirmSheet
+        open={!!pendingRoleChange}
+        title={t('mv.confirmRoleChangeHint')}
+        fields={pendingRoleChange ? [
+          { label: t('mv.confirmFieldStaffMember'), value: pendingRoleChange.name },
+          { label: t('mv.confirmFieldCurrentRole'), value: t(`mv.role.${staff.find((s) => s.id === pendingRoleChange.fleetStaffId)?.role ?? ''}`) },
+          { label: t('mv.confirmFieldNewRole'), value: t(`mv.role.${pendingRoleChange.role}`) },
+        ] : []}
+        resultText={t('mv.confirmRoleChangeResult')}
+        confirmLabel={t('action.confirm')}
+        onConfirm={confirmRoleChange}
+        onCancel={() => setPendingRoleChange(null)}
+      />
+      <ActionConfirmSheet
+        open={!!pendingCounterChange}
+        title={t('mv.confirmCounterChangeHint')}
+        fields={pendingCounterChange ? [
+          { label: t('mv.confirmFieldStaffMember'), value: pendingCounterChange.name },
+          { label: t('mv.confirmFieldNewCounter'), value: pendingCounterChange.counterId ? (counters.find((c) => c.id === pendingCounterChange.counterId)?.city ?? '—') : t('mv.noCounterOption') },
+        ] : []}
+        resultText={t('mv.confirmCounterChangeResult')}
+        confirmLabel={t('action.confirm')}
+        onConfirm={confirmCounterChange}
+        onCancel={() => setPendingCounterChange(null)}
+      />
       <ConfirmDialog open={!!pendingRemoveStaff} title={pendingRemoveStaff?.name ?? t('action.confirm')}
         message={`${t('mv.confirmRemoveStaffHint')} ${t('mv.confirmRemoveStaffDetail')}`}
         confirmLabel={t('action.remove')} onConfirm={confirmRemoveStaff} onCancel={() => setPendingRemoveStaff(null)} />
-      <ConfirmDialog open={!!pendingHomeTerminalChange} title={pendingHomeTerminalChange?.name ?? t('action.confirm')} message={t('mv.confirmHomeTerminalChangeHint')}
-        confirmLabel={t('action.confirm')} onConfirm={confirmHomeTerminalChange} onCancel={() => setPendingHomeTerminalChange(null)} />
+      <ActionConfirmSheet
+        open={!!pendingHomeTerminalChange}
+        title={t('mv.confirmHomeTerminalChangeHint')}
+        fields={pendingHomeTerminalChange ? [
+          { label: t('mv.confirmFieldStaffMember'), value: pendingHomeTerminalChange.name },
+          { label: t('mv.confirmFieldNewHomeTerminal'), value: pendingHomeTerminalChange.terminalId ? (counters.find((c) => c.id === pendingHomeTerminalChange.terminalId)?.city ?? '—') : t('mv.noCounterOption') },
+        ] : []}
+        resultText={t('mv.confirmHomeTerminalChangeResult')}
+        confirmLabel={t('action.confirm')}
+        onConfirm={confirmHomeTerminalChange}
+        onCancel={() => setPendingHomeTerminalChange(null)}
+      />
       <ConfirmDialog open={!!pendingHandover} title={pendingHandover?.fromName ?? t('action.confirm')}
         message={pendingHandover ? t('mv.confirmHandoverHint').replace('{to}', pendingHandover.toName) : ''}
         confirmLabel={t('action.confirm')} onConfirm={confirmHandoverAction} onCancel={cancelHandoverAction} />
