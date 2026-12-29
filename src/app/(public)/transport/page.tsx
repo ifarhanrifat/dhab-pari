@@ -19,7 +19,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today, pktNowTimeHHMM } from '@/lib/dateRangePresets'
-import { formatUrduTime12 } from '@/lib/urduFormat'
+import { formatUrduTime12, formatMinutesDuration } from '@/lib/urduFormat'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { useFormValidationFocus } from '@/lib/useFormValidationFocus'
 import { DateChips } from '@/components/ui/DateChips'
@@ -34,17 +34,18 @@ interface RouteRow {
 // B7, Dec 29 fix order: cards showed no duration/arrival -- same
 // cross-midnight day-overflow bug as buses/page.tsx's own arrivalLabel
 // (B5), tracked explicitly here instead of silently modulo-ing it away.
-function arrivalAndDuration(departureTime: string | null, durationMin: number | null, isUrdu: boolean): { arrival: string; duration: string } | null {
+function arrivalAndDuration(departureTime: string | null, durationMin: number | null, isUrdu: boolean, t: (key: string, fallback?: string) => string): { arrival: string; duration: string } | null {
   if (!departureTime || durationMin == null) return null
   const [h, m] = departureTime.split(':').map(Number)
   const totalMinutesFromMidnight = h * 60 + m + Math.round(durationMin)
   const dayOffset = Math.floor(totalMinutesFromMidnight / (24 * 60))
   const total = totalMinutesFromMidnight % (24 * 60)
   const arrivalTime = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`
-  const arrival = (fmtTime(arrivalTime, isUrdu) ?? '—') + (dayOffset > 0 ? ` (+${dayOffset}d)` : '')
-  const dh = Math.floor(durationMin / 60)
-  const dm = Math.round(durationMin % 60)
-  const duration = dh > 0 ? `${dh}h ${dm}m` : `${dm}m`
+  const arrival = (fmtTime(arrivalTime, isUrdu) ?? '—') + (dayOffset > 0 ? (isUrdu ? ` +${dayOffset} دن` : ` (+${dayOffset}d)`) : '')
+  // Dec 29 second retest item 7: "24h 0m" showed on every card
+  // regardless of locale -- formatMinutesDuration already gives the
+  // right word per locale (buses/page.tsx's own card uses it too).
+  const duration = formatMinutesDuration(durationMin, t)
   return { arrival, duration }
 }
 
@@ -244,11 +245,11 @@ export default function PublicTransportSearchPage() {
             <p className="font-sans text-[13.5px] text-dp-on-surface-variant text-center py-8">{t('pt.noRoutesFoundHint')}</p>
           ) : (
             results.map((r) => {
-              const ad = arrivalAndDuration(r.departure_time, r.route_duration_min, isUrdu)
+              const ad = arrivalAndDuration(r.departure_time, r.route_duration_min, isUrdu, t)
               return (
                 <div key={r.id} className="bg-white border border-dp-outline-variant rounded-xl p-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    {r.company_name && <p className="font-sans text-[11px] font-bold text-dp-secondary truncate"><bdi>{nm(r.company_name, r.company_name_ur ?? null)}</bdi>{r.service_class ? ` · ${r.service_class}` : ''}</p>}
+                    {r.company_name && <p className="font-sans text-[11px] font-bold text-dp-secondary truncate"><bdi>{nm(r.company_name, r.company_name_ur ?? null)}</bdi>{r.service_class ? ` · ${t(`mv.serviceClass.${r.service_class}`)}` : ''}</p>}
                     <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
                     <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">
                       {fmtTime(r.departure_time, isUrdu) ?? '—'}{r.fare_per_seat_pkr != null ? ` · ₨${fmt(r.fare_per_seat_pkr)}` : ''}

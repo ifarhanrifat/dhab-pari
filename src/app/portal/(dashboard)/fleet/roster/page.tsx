@@ -32,6 +32,7 @@ import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
+import { formatUrduTime12 } from '@/lib/urduFormat'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { RouteLabel } from '@/components/transport/RouteLabel'
@@ -68,8 +69,12 @@ function addDays(dateStr: string, n: number) {
   const [y, m, d] = dateStr.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
-function fmtTime(t: string | null) {
+// Dec 29 second retest item 7: roster times showed raw "7:00 AM"
+// regardless of locale -- formatUrduTime12 (already used elsewhere,
+// e.g. /transport) gives the real Urdu time-of-day style instead.
+function fmtTime(t: string | null, isUrdu: boolean) {
   if (!t) return null
+  if (isUrdu) return formatUrduTime12(t)
   const [h, m] = t.split(':')
   const hour = Number(h); const ampm = hour >= 12 ? 'PM' : 'AM'; const h12 = hour % 12 === 0 ? 12 : hour % 12
   return `${h12}:${m} ${ampm}`
@@ -333,7 +338,7 @@ export default function FleetRosterPage() {
                 return (
                   <div key={key} className="px-3.5 py-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time) ?? '—'} · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
+                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time, isUrdu) ?? '—'} · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
                       <span className="shrink-0 font-sans text-[11px] text-[#64748b] ltr-num">{r.vehicle_number || r.vehicle_type}</span>
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">

@@ -71,8 +71,8 @@ interface FoundBooking {
   seat_accepted_at: string | null; dropped_off_at: string | null
   // 1161-item-3: ticket correction needs the current stop to prefill its
   // picker, and a label to show without a second round trip.
-  board_stop_id: string | null; board_stop_label: string | null
-  alight_stop_id: string | null; alight_stop_label: string | null
+  board_stop_id: string | null; board_stop_label: string | null; board_stop_label_ur: string | null
+  alight_stop_id: string | null; alight_stop_label: string | null; alight_stop_label_ur: string | null
   // Item 8, 2026-12-24: so a reprint can show the same discount a fresh
   // ticket would — only manual (counter) bookings ever carry a discount.
   discount_pct: number | null; discount_value: number | null
@@ -1661,7 +1661,7 @@ export default function FleetBookingsPage() {
                       <RouteLabel from={isUrdu && b.origin_ur ? b.origin_ur : b.origin} to={isUrdu && b.destination_ur ? b.destination_ur : b.destination} /> · {b.owner_name} · {b.seats} {t('mv.seatsSuffix')}{b.seat_numbers?.length ? ` (#${b.seat_numbers.join(', ')})` : ''} · <span className="ltr-num">{b.travel_date}</span>
                       {b.return_leg_of && ` · ${t('mv.returnLegTag')}`}
                     </p>
-                    {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {b.board_stop_label}</p>}
+                    {b.board_stop_label && <p className="font-sans text-[10.5px] text-[#94a3b8]">{t('mv.boardingStopLabel')}: {isUrdu && b.board_stop_label_ur ? b.board_stop_label_ur : b.board_stop_label}</p>}
                     <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num flex items-center gap-1.5 flex-wrap">
                       {b.ticket_no ? `#${b.ticket_no}` : ''}
                       {/* Dec 29 retest 2.4: same word statusFor() gives

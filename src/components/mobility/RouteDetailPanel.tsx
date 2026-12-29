@@ -90,10 +90,14 @@ function computeReturnStopEtas(path: { lat: number; lng: number }[], durationMin
   return result
 }
 // 2.3, Dec 24 review: a stop whose estimate crosses midnight needs to
-// say so — "arrives next day" is a date-like fact, which stays English
-// everywhere per the standing rule, even inside an Urdu time string.
+// say so — "arrives next day".
+// Dec 29 second retest item 7: this stayed "(+1d)" in Urdu mode
+// regardless -- the "dates stay English" rule is about calendar dates
+// (e.g. "Dec 29"), not a relative day-offset count; buses/page.tsx's
+// own equivalent (dayOffset, line ~373) already treats it as ordinary
+// translatable text ("+1 دن"), so this now matches that precedent.
 function fmtEta(eta: EtaEstimate, isUrdu: boolean): string {
-  return fmtHHMM(eta.hhmm, isUrdu) + (eta.dayOffset > 0 ? ` (+${eta.dayOffset}d)` : '')
+  return fmtHHMM(eta.hhmm, isUrdu) + (eta.dayOffset > 0 ? (isUrdu ? ` +${eta.dayOffset} دن` : ` (+${eta.dayOffset}d)`) : '')
 }
 
 const DAY_KEYS = ['af.daySun', 'af.dayMon', 'af.dayTue', 'af.dayWed', 'af.dayThu', 'af.dayFri', 'af.daySat']
@@ -1379,7 +1383,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
             )}
             {!wrongDay && travelDate && (
               <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1.5">
-                {checkingAvailability ? t('action.loading') : available !== null ? `${available} ${t('mp.seatsAvailableSuffix')}` : ''}
+                {checkingAvailability ? t('action.loading') : available !== null ? `${available} ${isUrdu && available === 1 ? t('mp.seatAvailableSuffixSingular') : t('mp.seatsAvailableSuffix')}` : ''}
               </p>
             )}
 
