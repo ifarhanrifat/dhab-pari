@@ -38,7 +38,8 @@ done / partial / not done (with reason)
 | B13 contradictory label, English type options, missing compliance docs | done, no migration needed | `44c5437a` | `fleet/vehicles/page.tsx`, `messages.ts` | none | see note below |
 | B14 confirm-sheet fact boxes, redundant counter box, salary labels, home-terminal backfill | done; overtime-roster-link sub-item checked, found deliberate | `f5c909e4` | `fleet/staff/page.tsx`, `messages.ts` | `1348_b14_backfill_qa_driver_bus_one_home_terminal.sql` (new, not yet applied) | see note below |
 | B15 night greeting, raw-minutes countdown, Urdu time, schedule-board link | mostly done; weekday-English and sidebar Routes item checked/intentional; stale dispatch badge NOT located | `68f0a618` | `fleet/page.tsx`, `messages.ts` | none | see note below |
-| B16–B25 | not started | | | | |
+| B16 owner departures board shows all terminals with a filter | done | `e2e24913` | `fleet/departures/page.tsx`, `messages.ts` | `1349_b16_owner_departures_all_terminals.sql` (new, not yet applied) | see note below |
+| B17–B25 | not started | | | | |
 
 ## Part C — driver duty/refund rules
 (not started)
@@ -151,6 +152,9 @@ done / partial / not done (with reason)
     - Checked, not changed: the sidebar's own "Routes" nav item still points to `/portal/my-vehicle/routes` — its own 2026-11-18 comment documents this as a deliberate two-screen split (the per-vehicle editor vs. the separate "Route Library" fleet-wide list), not an oversight.
     - **Not located**: "stale 'ترسیل بورڈ 29 new'" — the Dispatch sidebar badge is a live departures-today count (not an unread-notification count) and its whole fetch effect already re-runs on every pathname change, so it isn't simply missing a refresh. Could not reproduce or isolate a concrete staleness mechanism from the code alone — needs a live repro with the actual stale state visible, not a guess.
     - `tsc` clean, `eslint` identical pre-existing count (4, stash-compared), full build clean. Not visually verified.
+
+25. **B16 (`fleet/departures/page.tsx`, `messages.ts`, `1349` new)** — owner bottom nav "روانگیاں" opened a dead end: a hint saying the board shows only one terminal's departures, with a button away to a different page, because `my_terminal_departures_board()` only ever resolved the caller's own fixed `counter_id` — which only `terminal_staff` have. Widened the RPC (DROP+CREATE, signature gains a leading `uuid` param, regranted after) so a caller not fixed to one counter gets every one of their fleet's departures by default, plus the fleet's own full terminal list, with an optional `p_counter_id` to narrow it to one. `terminal_staff`'s own fixed-counter scoping is unchanged. Removed the dead-end redirect for every role except a genuinely unassigned `terminal_staff` member (who really has nothing to see); everyone else now gets the real board with a terminal filter dropdown ("All terminals" default) above it, and the two hint strings that said "through your terminal" adjusted to a fleet-wide variant when no filter is active.
+    - `tsc` clean, `eslint` error count unchanged (1, pre-existing `Date.now()` purity lint) and one warning fewer (an intentional exhaustive-deps suppression, same pattern used elsewhere), full build clean. Not live-verified — `1349` can't be applied tonight.
 
 ## Open / not done, with reason
 (filled in as the run progresses)
