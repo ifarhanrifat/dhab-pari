@@ -8,7 +8,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Bus, Plus, Milestone, Settings2, Snowflake, Search, Layers } from 'lucide-react'
+import { Bus, Plus, Milestone, Settings2, Snowflake, Search, Layers, ShieldAlert } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -19,13 +19,23 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { VehicleCatalogForm } from '@/components/mobility/VehicleCatalogForm'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
+
+// B13, Dec 29 fix order: "no fitness certificate, route permit,
+// insurance or tracker fields with expiry dates" on the add-bus form --
+// this reuses the exact document-expiry system fleet/machinery already
+// built (vehicle_document_status/set_vehicle_document/
+// DonationReceiptUpload), per that page's own comment anticipating this
+// reuse; only the DOC_TYPES list differs for a bus/coaster.
+const BUS_DOC_TYPES = ['route_permit', 'fitness_certificate', 'insurance', 'tracker_certificate'] as const
+interface DocStatus { document_type: string; expiry_date: string; file_url: string | null; status: 'valid' | 'expiring_soon' | 'expired' }
 
 interface FleetVehicle {
   id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; portal_user_id: string
   category_name: string | null; category_name_ur?: string | null; vehicle_kind: string | null; total_seats: number | null; is_sleeper: boolean
   model: string | null; model_year: number | null; has_ac: boolean
 }
-interface VehicleCategory { id: string; name: string }
+interface VehicleCategory { id: string; name: string; name_ur: string | null }
 interface FleetDriver { id: string; portal_user_id: string; full_name: string; routes_assigned_count: number; primary_vehicle_number: string | null; primary_route_label: string | null }
 interface ScheduleRow { vehicle_id: string; state: string }
 interface MaintenanceOrder { vehicle_id: string; status: string }
@@ -122,6 +132,42 @@ export default function FleetVehiclesPage() {
   const [kindFilter, setKindFilter] = useState('')
   const [pendingReassign, setPendingReassign] = useState<{ vehicle: FleetVehicle; fromDriverName: string; toDriverId: string; toDriverName: string } | null>(null)
   const [reassigning, setReassigning] = useState(false)
+  const [docsVehicle, setDocsVehicle] = useState<{ vehicle_id: string; label: string } | null>(null)
+  const [vehicleDocs, setVehicleDocs] = useState<DocStatus[]>([])
+  const [docDraftDate, setDocDraftDate] = useState<Record<string, string>>({})
+  const [savingDoc, setSavingDoc] = useState<string | null>(null)
+
+  const loadVehicleDocs = async (vehicleId: string) => {
+    const { data } = await supabase.rpc('vehicle_document_status', { p_vehicle_id: vehicleId })
+    setVehicleDocs((data ?? []) as DocStatus[])
+  }
+  const openDocs = (vehicleId: string, label: string) => {
+    setDocsVehicle({ vehicle_id: vehicleId, label })
+    setDocDraftDate({})
+    loadVehicleDocs(vehicleId)
+  }
+  const saveVehicleDoc = async (docType: string) => {
+    if (!docsVehicle) return
+    const date = docDraftDate[docType]
+    if (!date) { toast.error(t('mv.enterExpiryDateError')); return }
+    setSavingDoc(docType)
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: docsVehicle.vehicle_id, p_document_type: docType, p_expiry_date: date })
+    setSavingDoc(null)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('g.saveChanges'))
+    setDocDraftDate((d) => ({ ...d, [docType]: '' }))
+    loadVehicleDocs(docsVehicle.vehicle_id)
+  }
+  const saveVehicleDocFile = async (docType: string, path: string) => {
+    if (!docsVehicle || !path) return
+    const existing = vehicleDocs.find((d) => d.document_type === docType)
+    const expiryDate = existing?.expiry_date ?? docDraftDate[docType]
+    if (!expiryDate) { toast.error(t('mv.enterExpiryDateFirstError')); return }
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: docsVehicle.vehicle_id, p_document_type: docType, p_expiry_date: expiryDate, p_file_url: path })
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('mv.documentUploadedToast'))
+    loadVehicleDocs(docsVehicle.vehicle_id)
+  }
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -136,7 +182,7 @@ export default function FleetVehiclesPage() {
     if (f && f.role !== 'terminal_staff' && f.role !== 'driver' && f.role !== 'accountant') {
       const [{ data: v }, { data: cats }, { data: drv }, { data: sched }, { data: maint }, { data: docRows }] = await Promise.all([
         supabase.rpc('my_fleet_vehicles'),
-        supabase.from('vehicle_categories').select('id, name').eq('is_active', true).in('name', ['Bus', 'Coaster']),
+        supabase.from('vehicle_categories').select('id, name, name_ur').eq('is_active', true).in('name', ['Bus', 'Coaster']),
         supabase.rpc('my_fleet_drivers', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_vehicle_schedule', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_maintenance_orders', { p_fleet_id: f.fleet_id }),
@@ -373,6 +419,12 @@ export default function FleetVehiclesPage() {
               <div className="flex items-center gap-1.5 mt-2">
                 <FleetStatusPill tone={DOC_TONE[docStateFor(v.id, docs)]}>{t(DOC_LABEL_KEY[docStateFor(v.id, docs)])}</FleetStatusPill>
                 <FleetStatusPill tone={AVAIL_TONE[availabilityFor(v.id, schedule, openMaintenance, retiredIds)]}>{t(AVAIL_LABEL_KEY[availabilityFor(v.id, schedule, openMaintenance, retiredIds)])}</FleetStatusPill>
+                {canAdminister && (
+                  <button onClick={() => openDocs(v.id, v.vehicle_number || v.vehicle_type)}
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-lg border border-[#e5e2d0] font-sans text-[10px] font-semibold text-[#166534] cursor-pointer">
+                    <ShieldAlert size={10} /> {t('mv.manageDocumentsBtn')}
+                  </button>
+                )}
                 <Link href={`/portal/fleet/bus/${v.id}`} className="ms-auto font-sans text-[11px] font-bold text-dp-secondary">{t('mv.viewBusPageLink')}</Link>
               </div>
               {drivers.length > 0 && (
@@ -451,13 +503,49 @@ export default function FleetVehiclesPage() {
         </MobilityBottomSheet>
       )}
 
+      {docsVehicle && (
+        <MobilityBottomSheet title={`${t('mv.complianceDocsHeading')} · ${docsVehicle.label}`} onClose={() => setDocsVehicle(null)}>
+          <div className="flex flex-col gap-3">
+            {BUS_DOC_TYPES.map((docType) => {
+              const existing = vehicleDocs.find((d) => d.document_type === docType)
+              return (
+                <div key={docType} className="border border-[#e5e2d0] rounded-xl p-3">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-sans text-[13px] font-semibold text-[#1e293b]">{t(`mv.docType.${docType}`)}</span>
+                    {existing && (
+                      <span className="shrink-0 px-2 py-0.5 rounded-full font-sans text-[9.5px] font-bold"
+                        style={{
+                          background: existing.status === 'expired' ? '#FEF2F2' : existing.status === 'expiring_soon' ? '#FFFBEB' : '#F0FDF4',
+                          color: existing.status === 'expired' ? '#b91c1c' : existing.status === 'expiring_soon' ? '#b45309' : '#166534',
+                        }}>
+                        {existing.status === 'expired' ? t('mv.docStatusExpired') : existing.status === 'expiring_soon' ? t('mv.docStatusExpiringSoon') : t('mv.docStatusValid')}
+                      </span>
+                    )}
+                  </div>
+                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2 ltr-num">{t('mv.expiresOnLabel')}: {existing.expiry_date}</p>}
+                  <div className="flex gap-2 mb-2">
+                    <input type="date" value={docDraftDate[docType] ?? ''} onChange={(e) => setDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
+                      className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                    <button onClick={() => saveVehicleDoc(docType)} disabled={savingDoc === docType} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                      {savingDoc === docType ? t('action.loading') : t('action.save')}
+                    </button>
+                  </div>
+                  <DonationReceiptUpload bucket="vehicle_compliance_documents" label={t('mv.uploadDocumentLabel')} required={false} onUpload={(path) => saveVehicleDocFile(docType, path)} />
+                </div>
+              )
+            })}
+          </div>
+        </MobilityBottomSheet>
+      )}
+
       {showAddBus && (
         <MobilityBottomSheet title={t('mv.addBusBtn')} onClose={() => setShowAddBus(false)}>
           <FleetFormGrid>
             <FleetFormField label={t('mv.vehicleCategoryLabel')} full>
               <select value={busForm.category_id} onChange={(e) => setBusForm({ ...busForm, category_id: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                 <option value="">—</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {/* B13, Dec 29 fix order: "type options English" -- vehicle_categories is already SELECT-granted to authenticated; just never selected name_ur here. */}
+                {categories.map((c) => <option key={c.id} value={c.id}>{isUrdu && c.name_ur ? c.name_ur : c.name}</option>)}
               </select>
             </FleetFormField>
             {busCategoryNeedsSeatLayout && (
@@ -476,7 +564,8 @@ export default function FleetVehiclesPage() {
             <FleetFormField label={t('vr.colorPlaceholder')}>
               <input value={busForm.color} onChange={(e) => setBusForm({ ...busForm, color: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={`${t('vr.vehicleNumberPlaceholder')} *`}>
+            {/* B13, Dec 29 fix order: "(اختیاری) *" -- reused vr.vehicleNumberPlaceholder (written for the driver self-registration flow, where this genuinely is optional) with a required-asterisk appended, so the label claimed optional and required in the same breath. This field became mandatory here at fix D (Dec 27); own label instead of reusing a contradictory one. */}
+            <FleetFormField label={`${t('mv.vehicleNumberRequiredLabel')} *`}>
               <input value={busForm.vehicle_number} onChange={(e) => setBusForm({ ...busForm, vehicle_number: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
             <FleetFormField label={t('mv.modelYearLabel')}>
