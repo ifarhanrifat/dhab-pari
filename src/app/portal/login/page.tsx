@@ -71,8 +71,11 @@ function PortalLoginInner() {
   // /portal/my-vehicle), confusing for a rider who just wants to book
   // a seat and never touches fleet management. Split the rider-facing
   // paths (/transport, /portal/marketplace) into their own title.
-  const isFleetStaffBound = safeNext.startsWith('/portal/fleet') || safeNext.startsWith('/portal/drive')
-    || safeNext.startsWith('/portal/my-vehicle')
+  // Round 7, item 20: "فلیٹ لاگ ان" ("Fleet Login") read as a separate,
+  // unfamiliar portal to fleet staff signing in on a shared/staff
+  // device -- same sign-in form and account as everyone else. Dropped
+  // the fleet-bound branch entirely; fleet staff now get the one
+  // ordinary p.portalTitle ("Sign in") every donor/civic visitor sees.
   const isRiderBound = safeNext.startsWith('/portal/marketplace') || safeNext.startsWith('/transport')
 
   useEffect(() => {
@@ -123,6 +126,12 @@ function PortalLoginInner() {
         // async call (and any native "save password?" prompt it triggers)
         // before it had a chance to run.
         await savePasswordCredential(username.trim(), password)
+        // Round 7, item 19: the dashboard's fleet-role redirect should
+        // only fire right after sign-in, not on every later visit to
+        // /portal -- this flag is the signal that a redirect is due;
+        // the dashboard clears it the moment it checks, so navigating
+        // back to /portal later in the same session renders normally.
+        try { sessionStorage.setItem('dp_portal_landing_redirect_pending', '1') } catch { /* private mode, ignore */ }
         // Brief "is this the right account" confirmation before the hard
         // navigation below — real ask, 2026-12-23: shared-device counters
         // mean more than one portal account can be logging in from the
@@ -178,7 +187,7 @@ function PortalLoginInner() {
             <span className="font-urdu font-bold text-[22px] text-[#033a22]">{(isUrdu ? site.nameUrdu : site.name).charAt(0)}</span>
           )}
         </div>
-        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isFleetStaffBound ? 'p.fleetPortalTitle' : isRiderBound ? 'p.riderPortalTitle' : 'p.portalTitle')}</h1>
+        <h1 className="font-heading text-[22px] sm:text-[26px] font-bold text-dp2-primary">{t(isRiderBound ? 'p.riderPortalTitle' : 'p.portalTitle')}</h1>
         <p className="font-sans text-[15px] text-slate-500 mt-1">{committeeLabel}</p>
       </div>
 

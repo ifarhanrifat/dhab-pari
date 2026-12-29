@@ -106,10 +106,22 @@ export default function PortalDashboardPage() {
   // (and every other fleet role) saw a real, if brief, flash of the
   // donor home before being sent on to their own landing page. Gates
   // the render the same way the existing `loading` check below does.
-  const [checkingFleetRole, setCheckingFleetRole] = useState(true)
+  // Round 7, item 19: this redirect used to run unconditionally on
+  // every mount, so a fleet role clicking back into /portal (the logo,
+  // a bookmark, browser back) got bounced straight back to
+  // /portal/fleet every time -- they could never actually see this
+  // page again after the first visit. login/page.tsx sets this flag
+  // right before its post-sign-in hard navigation; checkingFleetRole
+  // starts false (and the effect below skips the RPC round-trip
+  // entirely) unless it's actually set, so a later visit this session
+  // renders the dashboard immediately instead of checking again.
+  const [checkingFleetRole, setCheckingFleetRole] = useState(() => {
+    try { return sessionStorage.getItem('dp_portal_landing_redirect_pending') === '1' } catch { return false }
+  })
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !checkingFleetRole) return
+    try { sessionStorage.removeItem('dp_portal_landing_redirect_pending') } catch { /* private mode */ }
     // P9, 2026-12-24: my_fleet_landing_role() deliberately returns NULL
     // for an owner (see the comment above) on the premise that they're
     // "typically also a real donor" and belong on this page -- real
@@ -124,7 +136,7 @@ export default function PortalDashboardPage() {
         setCheckingFleetRole(false)
       })
     })
-  }, [user, router])
+  }, [user, router, checkingFleetRole])
 
   useEffect(() => {
     if (!user) return

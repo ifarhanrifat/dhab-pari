@@ -34,7 +34,13 @@ export default function PortalWelcomePage() {
   })
   const [saving, setSaving] = useState(false)
 
-  const finish = () => { router.push('/portal'); router.refresh() }
+  // Round 7, item 19: same one-time fleet-landing redirect flag
+  // login/page.tsx sets -- this is the signup flow's equivalent
+  // "just signed in" moment, landing on /portal for the first time.
+  const finish = () => {
+    try { sessionStorage.setItem('dp_portal_landing_redirect_pending', '1') } catch { /* private mode */ }
+    router.push('/portal'); router.refresh()
+  }
 
   const save = async () => {
     if (!user) return
