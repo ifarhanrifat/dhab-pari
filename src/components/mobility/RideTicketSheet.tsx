@@ -179,6 +179,16 @@ function holdCountdown(expiresAt: string | null | undefined) {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`
 }
 
+// Live finding, 2026-12-29: 'expiring' is a sentinel holdCountdown
+// returns once the hold has already lapsed (the sweep just hasn't
+// run yet) -- payment-approvals/page.tsx's own copy of this function
+// already translates it at the display layer instead of showing the
+// raw English word; this sheet's two render sites were the one place
+// that still interpolated it directly.
+function displayCountdown(countdown: string | null, t: (k: string) => string) {
+  return countdown === 'expiring' ? t('mv.ticketHoldExpiringLabel') : countdown
+}
+
 // L8, Dec 27 fix order: journey duration and arrival time, mirroring
 // TravelResultsPanel's own arrivalTime()/dayOffset logic -- the ticket
 // never showed either at all.
@@ -464,7 +474,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 simply stops rendering. */}
             {!info.isCancelled && !info.paymentConfirmed && info.paymentHoldExpiresAt && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
-                ⏳ {t('mv.paymentHoldCountdownLabel')}: {holdCountdown(info.paymentHoldExpiresAt)}
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: {displayCountdown(holdCountdown(info.paymentHoldExpiresAt), t)}
               </p>
             )}
             {/* F3, Dec 27 fix order: before proof is even sent, this is
@@ -473,7 +483,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 createdAt + ride_booking_response_minutes passes. */}
             {!info.isCancelled && !info.paymentConfirmed && seatHoldCountdown && (
               <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
-                ⏳ {t('mv.paymentHoldCountdownLabel')}: {seatHoldCountdown}
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: {displayCountdown(seatHoldCountdown, t)}
               </p>
             )}
             {/* H1: the pay-at-boarding hold's own "held until" line --

@@ -861,7 +861,15 @@ export function FloatingBookingsHub() {
   const cornerBadge = primary.badgeCount ?? (total > 1 ? total : null)
   return (
     <>
-      <div ref={drag.elRef} dir={isUrdu ? 'rtl' : 'ltr'} className={`fixed z-[70] print:hidden ${drag.pos ? '' : 'bottom-[90px] right-4 md:bottom-6 md:right-6'}`}
+      {/* Live finding, 2026-12-29: this used physical right-4/right-6,
+          which stays pinned to the screen's physical right edge in
+          BOTH directions -- in Urdu (RTL), the main nav sidebar is
+          also docked to the physical right, so the two collided and
+          this button sat on top of the sidebar's own Log out link on
+          desktop. end-4/end-6 are logical and flip with the dir
+          attribute already set on this same element, landing on the
+          left in RTL instead. */}
+      <div ref={drag.elRef} dir={isUrdu ? 'rtl' : 'ltr'} className={`fixed z-[70] print:hidden ${drag.pos ? '' : 'bottom-[90px] end-4 md:bottom-6 md:end-6'}`}
         style={drag.pos ? { left: drag.pos.x, top: drag.pos.y, touchAction: 'none' } : { touchAction: 'none' }}
         onPointerDown={drag.onPointerDown} onPointerMove={drag.onPointerMove} onPointerUp={drag.onPointerUp} onPointerCancel={drag.onPointerCancel}
         onClick={() => { if (drag.wasDragged()) return; if (total === 1) openItem(primary); else setListOpen(true) }}>
