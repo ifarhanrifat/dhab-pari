@@ -68,8 +68,24 @@ function findStrayLatin(value) {
 // only these exact closed-set suffix tokens match, nothing else.
 const bracketPluralRe = /\((یں|وں|ہوں|یاں)\)/
 
+// Part F's own avoid/use glossary (docs/fix-order-dec29.md): formal or
+// bureaucratic words a counter clerk would never say, swept out of
+// every transport key in the same pass this script enforces. "یک
+// طرفہ" is checked with a lookbehind so "ایک طرفہ" (the fix) doesn't
+// self-flag -- "یک" is also the tail of "ایک".
+const GLOSSARY_AVOID = [
+  { label: 'یک طرفہ', re: /(?<!ا)یک طرفہ/ },
+  { label: 'تصدیق شدہ', re: /تصدیق شدہ/ },
+  { label: 'منسوخ شدہ', re: /منسوخ شدہ/ },
+]
+// Known exceptions where "تصدیق شدہ" means identity/account verified,
+// not a booking/payment confirmed -- a different concept this
+// glossary row was never about.
+const GLOSSARY_EXCLUDE_KEYS = new Set(['mb.riderVerifiedLabel', 'mb.verifiedBadge'])
+
 let bracketFlags = []
 let latinFlags = []
+let glossaryFlags = []
 let total = 0
 
 for (const m of urBlock.matchAll(pairRe)) {
@@ -81,10 +97,15 @@ for (const m of urBlock.matchAll(pairRe)) {
   if (isTransportKey(key)) {
     const stray = findStrayLatin(value)
     if (stray.length > 0) latinFlags.push({ key, value, stray })
+    if (!GLOSSARY_EXCLUDE_KEYS.has(key)) {
+      for (const { label, re } of GLOSSARY_AVOID) {
+        if (re.test(value)) glossaryFlags.push({ key, value, label })
+      }
+    }
   }
 }
 
-console.log(`${total} Urdu string(s) scanned; ${latinFlags.length} with stray Latin letters (transport keys only), ${bracketFlags.length} with bracket-style plurals (all keys).\n`)
+console.log(`${total} Urdu string(s) scanned; ${latinFlags.length} with stray Latin letters (transport keys only), ${bracketFlags.length} with bracket-style plurals (all keys), ${glossaryFlags.length} using a Part F avoid-word (transport keys only).\n`)
 
 if (bracketFlags.length > 0) {
   console.log('Bracket-style plurals:')
@@ -96,10 +117,15 @@ if (latinFlags.length > 0) {
   for (const f of latinFlags) console.log(`  ${f.key}: ${f.value}  [${f.stray.join(', ')}]`)
   console.log('')
 }
+if (glossaryFlags.length > 0) {
+  console.log('Part F avoid-words still in use:')
+  for (const f of glossaryFlags) console.log(`  ${f.key}: ${f.value}  [${f.label}]`)
+  console.log('')
+}
 
-if (bracketFlags.length > 0 || latinFlags.length > 0) {
-  console.log('Fix the wording above, or add a real brand/code exception to this script if one was missed.')
+if (bracketFlags.length > 0 || latinFlags.length > 0 || glossaryFlags.length > 0) {
+  console.log('Fix the wording above, or add a real brand/code/identity exception to this script if one was missed.')
   process.exit(1)
 }
 
-console.log('No bracket-style plurals, and no unrecognized Latin letters in transport-area Urdu strings.')
+console.log('No bracket-style plurals, no unrecognized Latin letters, and no Part F avoid-words in transport-area Urdu strings.')

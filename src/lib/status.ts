@@ -32,21 +32,24 @@ const entry = (tone: StatusTone, wordUr: string, wordEn: string): StatusEntry =>
 // trip_late and trip_not_started carry a minutes suffix at the call
 // site ("تاخیر · 25 منٹ") -- this map only owns the fixed part of the
 // word.
+// Part F (docs/fix-order-dec29.md): counter-clerk wording, not formal
+// Urdu -- تصدیق شدہ/ادائیگی باقی/منسوخ/شروع نہیں ہوا replaced per its
+// avoid/use table.
 export const STATUS_MAP: Record<StatusCode, StatusEntry> = {
-  reserved_unpaid: entry('warning', 'ادائیگی باقی', 'Payment due'),
+  reserved_unpaid: entry('warning', 'پیسے ابھی جمع نہیں ہوئے', 'Payment due'),
   pending_transfer: entry('warning', 'ادائیگی زیر جائزہ', 'Payment under review'),
-  confirmed: entry('success', 'تصدیق شدہ', 'Confirmed'),
+  confirmed: entry('success', 'کنفرم', 'Confirmed'),
   boarded: entry('success', 'سوار ہو گئے', 'Boarded'),
   completed: entry('neutral', 'سفر مکمل', 'Completed'),
-  cancelled: entry('danger', 'منسوخ', 'Cancelled'),
+  cancelled: entry('danger', 'کینسل ہو گیا', 'Cancelled'),
   no_show: entry('danger', 'نہیں آئے', 'No-show'),
-  trip_scheduled: entry('neutral', 'شروع نہیں ہوا', 'Not started'),
+  trip_scheduled: entry('neutral', 'بس ابھی نہیں نکلی', 'Not started'),
   trip_boarding: entry('info', 'سواری جاری', 'Boarding'),
-  trip_departed: entry('info', 'روانہ', 'Departed'),
+  trip_departed: entry('info', 'بس نکل گئی', 'Departed'),
   trip_late: entry('danger', 'تاخیر', 'Late'),
-  trip_not_started: entry('danger', 'شروع نہیں ہوا', 'Not started'),
+  trip_not_started: entry('danger', 'بس ابھی نہیں نکلی', 'Not started'),
   trip_arrived: entry('success', 'پہنچ گئی', 'Arrived'),
-  trip_cancelled: entry('danger', 'سفر منسوخ', 'Trip cancelled'),
+  trip_cancelled: entry('danger', 'سفر کینسل ہو گیا', 'Trip cancelled'),
 }
 
 export function statusFor(code: StatusCode): StatusEntry {
