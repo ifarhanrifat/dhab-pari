@@ -328,6 +328,17 @@ function DriveOperationsPageInner() {
 
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>((requestedTab === 'trip' || requestedTab === 'cash' || requestedTab === 'pay') ? requestedTab : 'home')
+  // Round 7, item A6: the sidebar's own Salary/Trips/Cash links
+  // (/portal/drive?tab=pay etc) are a same-route client navigation
+  // when the driver is already on this page -- that only changes the
+  // URL, it doesn't remount the component, so the useState initializer
+  // above never re-runs and the driver stays on whatever tab they were
+  // already viewing. Re-sync whenever the URL's own tab param changes.
+  useEffect(() => {
+    if (requestedTab === 'trip' || requestedTab === 'cash' || requestedTab === 'pay') setTab(requestedTab)
+    else if (requestedTab === null) setTab('home')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedTab])
   const [fleetId, setFleetId] = useState<string | null>(null)
   // Which of this driver's OWN routes (could be more than one — own
   // vehicle + co-driver routes) currently has a live run -- real gap
