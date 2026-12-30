@@ -290,6 +290,13 @@ export default function FleetBookingsPage() {
   const [searchDate, setSearchDate] = useState(today())
   const [searchQuery, setSearchQuery] = useState('')
   const [showScanner, setShowScanner] = useState(false)
+  // Part E Stage E2, D4.3: سوار کریں scanner result sheet -- a scan
+  // used to just drop the code into the search box and leave the
+  // clerk to find and tap the right row themselves. 'not_found' is its
+  // own state (not just an empty FoundBooking[]) since the result
+  // sheet needs to tell those two cases apart with different wording.
+  const [scanResult, setScanResult] = useState<FoundBooking | 'not_found' | null>(null)
+  const [scanLoading, setScanLoading] = useState(false)
   // 2026-11-18: real gap from the button-by-button audit — the RPC
   // used to hard-filter to confirmed(+announced) bookings only, so a
   // cancelled or pending one could never be found or reviewed here at
@@ -605,13 +612,32 @@ export default function FleetBookingsPage() {
   // ticket number is an exact, unambiguous match, and the same stale-
   // date-filter trap that once hid a real JazzCash booking from a name
   // search would just as easily hide it from a scan.
-  const handleScan = (code: string) => {
+  // D4.3: "Result sheet: big status: success 'سوار کریں'... warning
+  // 'ادائیگی باقی'... danger 'یہ ٹکٹ اس بس کا نہیں' / 'منسوخ ٹکٹ' /
+  // 'پہلے سے سوار'. Vibration + sound on result." -- a scanned code
+  // now runs its own unscoped, date-independent lookup (same
+  // fleet_search_bookings this page's own search already uses, same
+  // reasoning the pre-existing handleScan comment gives for clearing
+  // every other filter) and classifies the single match straight into
+  // a result sheet instead of leaving the clerk to find and tap the
+  // right row in a filtered list themselves.
+  const handleScan = async (code: string) => {
     setShowScanner(false)
-    setSearchQuery(code)
-    setSearchDate('')
-    setStatusFilter('all')
-    setMonthMode(false)
-    setTripOnly(false)
+    if (navigator.vibrate) navigator.vibrate(80)
+    setScanLoading(true)
+    const { data, error } = await supabase.rpc('fleet_search_bookings', {
+      p_fleet_id: fleetId, p_query: code, p_travel_date: null, p_status: 'all', p_route_id: null, p_counter_id: null, p_this_month: false,
+    })
+    setScanLoading(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    const rows = (data ?? []) as FoundBooking[]
+    const exact = rows.find((r) => r.ticket_no === code) ?? rows[0]
+    setScanResult(exact ?? 'not_found')
+  }
+
+  const scanResultBoard = async (b: FoundBooking) => {
+    await boardFound(b)
+    setScanResult(null)
   }
 
   // Real bug fixed, 2026-11-12: rescheduling used to carry the booking's
@@ -1677,6 +1703,56 @@ export default function FleetBookingsPage() {
           </button>
         </div>
         {showScanner && <BarcodeScannerModal onDetected={handleScan} onClose={() => setShowScanner(false)} />}
+        {scanLoading && (
+          <div className="fixed inset-0 z-[90] bg-black/40 flex items-center justify-center"><LoadingDots /></div>
+        )}
+        {scanResult && (() => {
+          // D4.3: "Result sheet: big status: success... warning...
+          // danger... Vibration + sound on result." Reuses this page's
+          // own boardFound() for the actual board call either way --
+          // the warning case's button only differs in label, not in
+          // what it calls, since there's no separate "mark paid"
+          // action distinct from boarding in the current backend.
+          const b = scanResult === 'not_found' ? null : scanResult
+          const isCancelled = b && (b.status === 'cancelled' || b.status === 'rejected')
+          const isBoarded = b && !!b.boarded_at
+          const isPaymentDue = b && !isCancelled && !isBoarded && b.status === 'announced'
+          const tone = !b || isCancelled || isBoarded ? 'danger' : isPaymentDue ? 'warning' : 'success'
+          const toneStyle = tone === 'danger' ? { bg: '#FEF2F2', fg: '#b91c1c' } : tone === 'warning' ? { bg: '#FFFBEB', fg: '#b45309' } : { bg: '#F0FDF4', fg: '#166534' }
+          const heading = !b ? t('mv.scanResultNotFoundHeading')
+            : isCancelled ? t('mv.scanResultCancelledHeading')
+            : isBoarded ? t('mv.scanResultAlreadyBoardedHeading')
+            : isPaymentDue ? t('mv.scanResultPaymentDueHeading')
+            : t('mv.scanResultBoardedHeading')
+          return (
+            <MobilityBottomSheet title={heading} onClose={() => setScanResult(null)}>
+              <div className="flex flex-col gap-3">
+                <div className="rounded-xl p-3.5 text-center" style={{ background: toneStyle.bg, color: toneStyle.fg }}>
+                  <p className="font-sans text-[15px] font-extrabold">{heading}</p>
+                </div>
+                {b && (
+                  <>
+                    <p className="font-sans text-[14px] font-bold text-[#0f172a]"><RouteLabel from={isUrdu && b.origin_ur ? b.origin_ur : b.origin} to={isUrdu && b.destination_ur ? b.destination_ur : b.destination} /></p>
+                    <p className="font-sans text-[12.5px] text-[#64748b]">{b.passenger_name}{b.seats > 1 ? ` · ${b.seats}` : ''}{b.ticket_no ? ` · #${b.ticket_no}` : ''}</p>
+                    {isPaymentDue && <p className="font-sans text-[13px] font-bold text-[#b45309] ltr-num">₨{fmt(b.amount_pkr)}</p>}
+                    {isBoarded && <p className="font-sans text-[11.5px] text-[#64748b] ltr-num">{fmtTime12(new Date(b.boarded_at!).toTimeString().slice(0, 5), isUrdu)}</p>}
+                  </>
+                )}
+                <div className="flex items-center gap-2">
+                  {b && !isCancelled && !isBoarded && (
+                    <button onClick={() => scanResultBoard(b)} disabled={busyId === b.id}
+                      className="flex-1 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50">
+                      {isPaymentDue ? t('mv.collectCashAndBoardBtn') : t('mv.boardBtn')}
+                    </button>
+                  )}
+                  <button onClick={() => setScanResult(null)} className="flex-1 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13px] font-bold cursor-pointer">
+                    {t('action.back')}
+                  </button>
+                </div>
+              </div>
+            </MobilityBottomSheet>
+          )
+        })()}
 
         {found.length === 0 ? (
           <p className="font-sans text-[12px] text-[#94a3b8] text-center py-6">{t('mv.noBookingsFoundHint')}</p>
