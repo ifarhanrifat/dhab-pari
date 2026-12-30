@@ -31,7 +31,14 @@ export default function MobilityLayout({ children }: { children: React.ReactNode
   // that height, so centering left a real ~280px blank band above its
   // own heading, reading as a broken/half-loaded page. A list should
   // start at the top and grow downward, not float centered.
-  const isListPage = pathname === '/portal/marketplace/trips'
+  //
+  // Part A item 5 (car route-sharing fixes, Dec 30 order): "Shared ride
+  // page: remove the empty band at the top on phone" -- the exact same
+  // bug, never extended to this route when the fix above first landed.
+  // /portal/marketplace/shared's own content (city grid, or the seat-
+  // stepper + trip list, or the My Bookings tab) is the same short-list
+  // shape as /trips, not a map/hero page that already overflows.
+  const isListPage = pathname === '/portal/marketplace/trips' || pathname === '/portal/marketplace/shared'
   return (
     // Real bug found live on a desktop browser (original version of this
     // comment): this shell had no width cap at all, so on anything wider
