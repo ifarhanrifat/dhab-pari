@@ -34,6 +34,7 @@ import { StatusPill } from '@/components/ui/StatusPill'
 import { TripStatusPill } from '@/components/ui/TripStatusPill'
 import type { StatusCode } from '@/lib/status'
 import { routeArrowText } from '@/components/transport/RouteLabel'
+import { formatDateEn } from '@/lib/urduFormat'
 
 interface BookingRow {
   id: string; source: 'app' | 'counter'; ticket_no: string; passenger_name: string | null; passenger_mobile: string | null
@@ -126,6 +127,7 @@ export default function AdminTransportBookingsPage() {
     { key: 'ticket', label: t('atbk.ticketColumnLabel'), isTitle: true, render: (r) => <span className="font-bold ltr-num" dir="ltr">{r.ticket_no}</span> },
     { key: 'passenger', label: t('atbk.passengerColumnLabel'), render: (r) => <span className="truncate">{r.passenger_name || '—'}</span> },
     { key: 'route', label: t('atbk.routeColumnLabel'), render: (r) => <span className="truncate">{routeArrowText(r.origin, r.destination)}</span> },
+    { key: 'date', label: t('atbk.dateColumnLabel'), render: (r) => <span className="ltr-num">{formatDateEn(r.travel_date)}</span> },
     { key: 'bus', label: t('atbk.busColumnLabel'), render: (r) => <span className="truncate">{r.owner_name}</span> },
     { key: 'seats', label: t('atbk.seatsColumnLabel'), render: (r) => <span className="ltr-num">{r.seats}</span> },
     { key: 'amount', label: t('atbk.amountColumnLabel'), render: (r) => <span className="ltr-num">₨{Math.round(r.total_amount_pkr).toLocaleString('en-US')}</span> },

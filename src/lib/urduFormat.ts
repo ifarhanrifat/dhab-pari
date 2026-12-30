@@ -136,3 +136,15 @@ export function formatPkr(amount: number): string {
   const rounded = Math.round(amount)
   return rounded < 0 ? `-₨${Math.abs(rounded).toLocaleString('en-US')}` : `₨${rounded.toLocaleString('en-US')}`
 }
+
+// "Dates stay English" (Rizwan's standing rule, overrides the Dec 28
+// design order's own Urdu-month-name date style where the two
+// conflict) -- digits + English month abbreviation, no Urdu text.
+// Lifted out of admin/transport/page.tsx's own local fmtDateEn, which
+// duplicated this same five-line function once already; a second new
+// admin screen needing it is the point past which it belongs here
+// instead of a third copy.
+export function formatDateEn(isoDate: string | null): string {
+  if (!isoDate) return '—'
+  return new Date(isoDate + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
+}

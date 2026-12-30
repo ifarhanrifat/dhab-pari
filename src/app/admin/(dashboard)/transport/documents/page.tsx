@@ -30,6 +30,7 @@ import { TransportShell } from '@/components/transport/TransportShell'
 import { TransportTopBar } from '@/components/transport/TransportTopBar'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
 import { transportNavItems } from '@/components/transport/transportNav'
+import { formatDateEn } from '@/lib/urduFormat'
 
 interface DocRow {
   vehicle_id: string; vehicle_number: string | null; fleet_id: string | null
@@ -129,7 +130,7 @@ export default function AdminTransportDocumentsPage() {
     { key: 'type', label: t('atd.typeColumnLabel'), isTitle: true, render: (d) => <span className="font-bold">{t(`mv.docType.${d.document_type}`)}</span> },
     { key: 'plate', label: t('atb.plateColumnLabel'), render: (d) => <span className="ltr-num">{d.vehicle_number || '—'}</span> },
     { key: 'fleet', label: t('atb.fleetColumnLabel'), render: (d) => <span className="truncate">{d.fleet_id ? (fleetName.get(d.fleet_id) ?? '—') : '—'}</span> },
-    { key: 'expiry', label: t('atd.expiryColumnLabel'), render: (d) => <span className="ltr-num">{d.expiry_date}</span> },
+    { key: 'expiry', label: t('atd.expiryColumnLabel'), render: (d) => <span className="ltr-num">{formatDateEn(d.expiry_date)}</span> },
     {
       key: 'status', label: t('atb.statusColumnLabel'), render: (d) => (
         <span className={`status-pill ${d.status === 'expired' ? 'status-pill-error' : d.status === 'expiring_soon' ? 'status-pill-warning' : 'status-pill-success'}`}>
