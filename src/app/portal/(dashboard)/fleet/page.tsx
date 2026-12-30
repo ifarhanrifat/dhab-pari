@@ -139,18 +139,6 @@ function minutesAgo(iso: string | null): number | null {
   if (!iso) return null
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
 }
-// P29a, 2026-12-24: getHours() reads the device/server's own local time —
-// a server-rendered request in UTC (or any browser outside Pakistan) said
-// "صبح بخیر" at 1 PM Karachi time. Same Asia/Karachi reference every
-// other time comparison in this file already uses (minutesUntilDeparture
-// above).
-function greetingKey(): string {
-  // B15, Dec 29 fix order: "صبح بخیر، QA" at 1 AM -- h < 12 covered the
-  // whole 0:00-11:59 span with no night bucket at all.
-  const h = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' })).getHours()
-  return h < 5 ? 'mv.goodNightGreeting' : h < 12 ? 'mv.goodMorningGreeting' : h < 17 ? 'mv.goodAfternoonGreeting' : h < 21 ? 'mv.goodEveningGreeting' : 'mv.goodNightGreeting'
-}
-function firstName(fullName: string): string { return fullName.split(' ')[0] }
 // 2026-11-17: real complaint confirmed live — there was no way to tell
 // from the schedule list whether a route returns on a different day
 // without opening its edit form. days_of_week/return_days_of_week
@@ -525,14 +513,15 @@ export default function FleetDashboardPage() {
           schedule actions) instead of a bare "{fleetName}" title.
           Item 4.7, Dec 28: the "today's date" tagline under the
           greeting is dropped now -- see chalan/page.tsx's note; every
-          other fleet page already goes straight into content. */}
+          other fleet page already goes straight into content.
+          Part E Stage E6, D6.1 (O-1): spec's own text, verbatim --
+          "Header: 'جائزہ' + date chip ... No greeting line." The
+          greeting (and the first-name/comma logic it needed) is gone;
+          a plain "جائزہ" heading replaces it. */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
-            {/* P29b, 2026-12-24: an ASCII comma printed even in Urdu mode,
-                and the emoji had no way to be suppressed -- dropped
-                entirely per the fix list's ask. */}
-            {t(greetingKey())}{user?.full_name ? `${isUrdu ? '،' : ','} ${firstName(user.full_name)}` : ''}
+            {t('mv.fleetOverviewHeading')}
           </h1>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
