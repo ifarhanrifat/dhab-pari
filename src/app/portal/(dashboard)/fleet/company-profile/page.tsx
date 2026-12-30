@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Phone, Building2, Star, Trash2, AlertTriangle, Pencil, MapPin } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Phone, Building2, Star, Trash2, AlertTriangle, Pencil, MapPin, History } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -20,12 +20,21 @@ import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetFormGrid, FleetFormField, FleetStatusPill } from '@/components/portal/FleetPanel'
 import { ImageUpload } from '@/components/admin/ImageUpload'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 interface HelpNumber { id: string; label: string; phone: string; is_main: boolean; confirmed: boolean }
 interface Profile {
   id: string; name: string; name_ur: string | null; logo_url: string | null; is_owner: boolean
   help_numbers: HelpNumber[]
 }
+// Part E Stage E6, D6.8: "a change-history list". fleet_audit_log /
+// log_fleet_action / fleet_audit_log_recent (885) already exist and
+// every profile-editing RPC already logs to it (migration 1407 closed
+// the one gap, set_main_fleet_help_number) -- this page never called
+// fleet_audit_log_recent at all. Reuses the exact AuditEntry shape and
+// render pattern fleet/staff/page.tsx's own audit panel already uses.
+interface AuditEntry { id: string; actor_name: string | null; action: string; details: Record<string, unknown> | null; created_at: string }
+const PROFILE_AUDIT_ACTIONS = new Set(['company_profile_updated', 'help_number_added', 'help_number_updated', 'help_number_removed', 'main_help_number_set'])
 
 export default function FleetCompanyProfilePage() {
   const { t, isUrdu } = useLocale()
@@ -52,16 +61,22 @@ export default function FleetCompanyProfilePage() {
   const [editLabel, setEditLabel] = useState('')
   const [editPhone, setEditPhone] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>([])
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
     const f = mine as { fleet_id: string; is_owner: boolean } | null
     setFleetId(f?.fleet_id ?? null)
     if (f?.fleet_id) {
-      const { data } = await supabase.rpc('fleet_company_profile', { p_fleet_id: f.fleet_id })
+      const [{ data }, { data: a }] = await Promise.all([
+        supabase.rpc('fleet_company_profile', { p_fleet_id: f.fleet_id }),
+        f.is_owner ? supabase.rpc('fleet_audit_log_recent', { p_fleet_id: f.fleet_id, p_limit: 100 }) : Promise.resolve({ data: null }),
+      ])
       const p = data as Profile | null
       setProfile(p)
       if (p) { setName(p.name ?? ''); setNameUr(p.name_ur ?? ''); setLogoUrl(p.logo_url ?? '') }
+      setAuditLog(((a ?? []) as AuditEntry[]).filter((e) => PROFILE_AUDIT_ACTIONS.has(e.action)))
     }
     setLoading(false)
   }
@@ -100,7 +115,6 @@ export default function FleetCompanyProfilePage() {
   }
 
   const deleteNumber = async (id: string) => {
-    if (!window.confirm(t('mv.deleteHelpNumberConfirm'))) return
     const { error } = await supabase.rpc('delete_fleet_help_number', { p_id: id })
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.helpNumberDeletedToast'))
@@ -152,6 +166,26 @@ export default function FleetCompanyProfilePage() {
               <ImageUpload bucket="images" currentUrl={logoUrl || undefined} onUpload={setLogoUrl} label={t('mv.busServiceLogoLabel')} />
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('mv.companyNameLabel')} className="input-field text-[13px]" />
               <input value={nameUr} onChange={(e) => setNameUr(e.target.value)} placeholder={t('mv.companyNameUrLabel')} className="input-field text-[13px]" dir="rtl" />
+              {/* Part E Stage E6, D6.8: "a live ticket-header preview."
+                  Exact same markup ManualTicketDocument.tsx (the real
+                  printed ticket, :179-187) uses for a fleet's own
+                  letterhead -- driven by this form's own live state
+                  (not the saved profile), so it updates as the owner
+                  types, before they've even saved. */}
+              {(name || nameUr) && (
+                <div className="rounded-lg border border-[#e5e2d0] bg-white p-3">
+                  <p className="font-sans text-[10px] font-bold text-[#94a3b8] uppercase tracking-[0.06em] mb-2">{t('mv.ticketPreviewLabel')}</p>
+                  <div className="flex items-center gap-3">
+                    {logoUrl && <img src={logoUrl} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0 border border-[#e5e2d0]" />}
+                    <div className="min-w-0">
+                      <p className="font-sans text-[16px] font-bold text-[#1e293b] truncate"><bdi>{isUrdu ? (nameUr || name) : (name || nameUr)}</bdi></p>
+                    </div>
+                  </div>
+                  <div className="text-center mt-2.5 pt-2.5 border-t border-[#e5e2d0]">
+                    <p className="font-sans text-[11.5px] font-bold text-[#64748b] uppercase tracking-[0.08em]">{isUrdu ? 'بس ٹکٹ' : 'Bus Ticket'}</p>
+                  </div>
+                </div>
+              )}
               <button onClick={saveProfile} disabled={saving} className="py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
                 {saving ? t('action.saving') : t('action.save')}
               </button>
@@ -219,7 +253,7 @@ export default function FleetCompanyProfilePage() {
                       <button onClick={() => openEditNumber(h)} aria-label={t('action.edit')} className="text-[#166534] cursor-pointer"><Pencil size={13} /></button>
                     )}
                     {isOwner && (
-                      <button onClick={() => deleteNumber(h.id)} aria-label={t('action.remove')} className="text-[#dc2626] cursor-pointer"><Trash2 size={14} /></button>
+                      <button onClick={() => setPendingDeleteId(h.id)} aria-label={t('action.remove')} className="text-[#dc2626] cursor-pointer"><Trash2 size={14} /></button>
                     )}
                   </div>
                 </div>
@@ -265,6 +299,30 @@ export default function FleetCompanyProfilePage() {
           />
         </FleetPanel>
       </Link>
+
+      {isOwner && (
+        <FleetPanel>
+          <FleetPanelHead icon={<History size={14} />} title={t('mv.auditLogHeading')} description={t('mv.panelDesc.auditLog')} />
+          {auditLog.length === 0 ? (
+            <p className="font-sans text-[11.5px] text-[#94a3b8] text-center py-4">{t('mv.noAuditEntriesHint')}</p>
+          ) : (
+            <div className="flex flex-col divide-y divide-[#f1f5f9]">
+              {auditLog.map((e) => (
+                <div key={e.id} className="flex items-start justify-between gap-2 px-3.5 py-2">
+                  <div className="min-w-0">
+                    <p className="font-sans text-[11.5px] font-semibold text-[#1e293b]">{t(`mv.auditAction.${e.action}`)}</p>
+                    <p className="font-sans text-[10.5px] text-[#94a3b8]">{e.actor_name ?? '—'}</p>
+                  </div>
+                  <span className="font-sans text-[10px] text-[#94a3b8] shrink-0 ltr-num">{new Date(e.created_at).toLocaleString(isUrdu ? 'ur-PK' : 'en-PK', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </FleetPanel>
+      )}
+
+      <ConfirmDialog open={!!pendingDeleteId} title={t('action.remove')} message={t('mv.deleteHelpNumberConfirm')}
+        confirmLabel={t('action.remove')} onConfirm={() => { if (pendingDeleteId) deleteNumber(pendingDeleteId); setPendingDeleteId(null) }} onCancel={() => setPendingDeleteId(null)} />
     </div>
   )
 }
