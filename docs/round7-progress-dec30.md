@@ -6,6 +6,25 @@ time. Build/test/commit only — no push, no migration applied until Rizwan's go
 chat (per his message overnight: "skip that part if you want my go ahead, keep working
 on the other remainings, i will push and allow you in the morning").
 
+**Dec 30, morning: Rizwan's go-ahead given.** Pushed to `origin` (ifarhanrifat/dhab-pari,
+the repo local `main` tracks) — confirmed Vercel deploy succeeded (commit status
+`success`, live site returns 200, this round's own 404/login-title fixes confirmed live
+via curl). Then applied migrations 1386–1397 one at a time directly via
+`supabase db query -f <file> --linked` (never `db push`), checking each one's live
+function definition and making a real RPC call against QA data after every apply.
+All 12 applied and verified cleanly, with one exception worth flagging: migration 1394's
+first apply silently did not take effect (returned success, but the live function body
+was unchanged) — the cause wasn't identified; a second identical apply landed correctly,
+confirmed by re-pulling the live function definition before re-testing. No other
+migration showed this behavior. Two real test bookings were placed (QA Test Rider,
+route `e3a42546…`) to verify `place_ride_booking`'s ₨-formatting and
+`reschedule_ride_booking`'s new Urdu text, then both cancelled immediately after to
+leave no lingering test data; a commission-set call on QA Driver Coaster Three
+(idempotent, 50→50) left one real `portal_notifications` row and two `fleet_audit_log`
+rows as an artifact of verification — not fabricated data, just a true record of the
+real (no-op) call made to confirm the fix, left as-is since there's no delete path for
+either table from the app side.
+
 ## Part A: broken features — DONE (commits `7ea5b064`, `8cfbfc04`, `22b538c4`, `44a8f2e1`, `43765a13`, `4925cbb1`, `ee044c26`)
 
 1. **Duty shift bugs** — fixed. Wrong alert → `mv.fillDutyShiftError`. Added vehicle/
