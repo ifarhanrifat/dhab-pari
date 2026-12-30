@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { Bus, Camera, Fuel, Gauge, History, Phone, Receipt, User, Wallet, Wrench } from 'lucide-react'
+import { Bus, Camera, Fuel, Gauge, History, Phone, Receipt, User, Wallet, Wrench, MoreVertical, LayoutGrid, FileText, Route as RouteIcon, Coins } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -21,6 +21,8 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { BusPhotoManager, type BusPhoto } from '@/components/fleet/BusPhotoManager'
 import type { MapPin } from '@/components/shared/LeafletMap'
 import { RouteLabel } from '@/components/transport/RouteLabel'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 
 const LeafletMap = dynamic(() => import('@/components/shared/LeafletMap'), { ssr: false })
 
@@ -62,6 +64,12 @@ function fmtPkr(n: number) { return `₨${Math.round(n).toLocaleString()}` }
 
 const DOC_STATUS_COLOR: Record<string, string> = { expired: '#b91c1c', expiring_soon: '#b45309', valid: '#166534' }
 
+// Part E Stage E6, D6.4: O-3's own tab list -- خلاصہ/سفر/کاغذات/
+// مرمت/آمدنی (Overview/Trips/Documents/Repairs/Income). Groups the
+// exact sections this view already renders; no section was dropped,
+// none invented.
+type BusTab = 'overview' | 'trips' | 'documents' | 'repairs' | 'income'
+
 export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { vehicleId: string; canEdit: boolean; backHref: string; backLabel: string }) {
   const { t } = useLocale()
   const supabase = createClient()
@@ -71,6 +79,25 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
   const [editingAmenities, setEditingAmenities] = useState(false)
   const [savingAmenities, setSavingAmenities] = useState(false)
   const [amenityForm, setAmenityForm] = useState({ has_ac: false, has_charging: false, has_wifi: false, has_toilet: false, is_sleeper: false, seat_layout: '', other_features: [] as string[] })
+  const [tab, setTab] = useState<BusTab>('overview')
+  // O-3's own "more" menu: change driver, send to repair, remove bus.
+  // All three RPCs already existed elsewhere in the app
+  // (set_vehicle_primary_driver + my_fleet_drivers on fleet/vehicles,
+  // create_maintenance_order on fleet/maintenance, retire_vehicle on
+  // fleet/vehicles) -- none reachable from this specific bus's own
+  // page before. Reused directly rather than duplicating any of that
+  // logic a second time.
+  const [showMoreMenu, setShowMoreMenu] = useState(false)
+  const [changingDriver, setChangingDriver] = useState(false)
+  const [fleetDrivers, setFleetDrivers] = useState<{ id: string; full_name: string }[]>([])
+  const [reassigning, setReassigning] = useState(false)
+  const [sendingToRepair, setSendingToRepair] = useState(false)
+  const [repairForm, setRepairForm] = useState({ issue: '', workshop: '', estimate: '', dueDate: '' })
+  const [savingRepair, setSavingRepair] = useState(false)
+  const [removingBus, setRemovingBus] = useState(false)
+  const [removePlateInput, setRemovePlateInput] = useState('')
+  const [removing, setRemoving] = useState(false)
+  const [removeRefundPrompt, setRemoveRefundPrompt] = useState(false)
 
   const load = async () => {
     const { data, error: err } = await supabase.rpc('fleet_bus_detail', { p_vehicle_id: vehicleId })
@@ -104,6 +131,59 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
     setAmenityForm((f) => ({ ...f, other_features: f.other_features.includes(key) ? f.other_features.filter((k) => k !== key) : [...f.other_features, key] }))
   }
 
+  const openChangeDriver = async () => {
+    setShowMoreMenu(false)
+    setChangingDriver(true)
+    if (detail) {
+      const { data } = await supabase.rpc('my_fleet_drivers', { p_fleet_id: detail.vehicle.fleet_id })
+      setFleetDrivers(((data ?? []) as { id: string; full_name: string }[]))
+    }
+  }
+  const reassignDriver = async (fleetStaffId: string) => {
+    setReassigning(true)
+    const { error: err } = await supabase.rpc('set_vehicle_primary_driver', { p_vehicle_id: vehicleId, p_fleet_staff_id: fleetStaffId })
+    setReassigning(false)
+    if (err) { toast.error(err.message); return }
+    toast.success(t('bd.driverChangedToast'))
+    setChangingDriver(false)
+    load()
+  }
+
+  const submitRepairOrder = async () => {
+    if (!repairForm.issue.trim()) return
+    setSavingRepair(true)
+    const { error: err } = await supabase.rpc('create_maintenance_order', {
+      p_vehicle_id: vehicleId, p_issue: repairForm.issue.trim(), p_workshop: repairForm.workshop.trim() || null,
+      p_estimate_pkr: repairForm.estimate ? Number(repairForm.estimate) : null, p_due_date: repairForm.dueDate || null,
+    })
+    setSavingRepair(false)
+    if (err) { toast.error(err.message); return }
+    toast.success(t('bd.sentToRepairToast'))
+    setSendingToRepair(false)
+    setRepairForm({ issue: '', workshop: '', estimate: '', dueDate: '' })
+    setTab('repairs')
+    load()
+  }
+
+  const confirmRemoveBus = async () => {
+    setRemoving(true)
+    const { error: err } = await supabase.rpc('retire_vehicle', { p_vehicle_id: vehicleId, p_reason: t('bd.removedByOwnerReason') })
+    setRemoving(false)
+    if (err && /upcoming booked seat/i.test(err.message)) { setRemoveRefundPrompt(true); return }
+    if (err) { toast.error(err.message); return }
+    toast.success(t('bd.busRemovedToast'))
+    setRemovingBus(false)
+  }
+  const confirmRemoveBusWithRefund = async () => {
+    setRemoving(true)
+    const { error: err } = await supabase.rpc('retire_vehicle', { p_vehicle_id: vehicleId, p_reason: t('bd.removedByOwnerReason'), p_handling: 'refund' })
+    setRemoving(false)
+    if (err) { toast.error(err.message); return }
+    toast.success(t('bd.busRemovedToast'))
+    setRemoveRefundPrompt(false)
+    setRemovingBus(false)
+  }
+
   if (loading) return <div className="text-center py-12"><LoadingDots /></div>
   if (error || !detail) {
     return <div className="bg-white rounded-lg border border-dp-outline-variant p-8 text-center"><p className="font-sans text-[14px] text-dp-on-surface-variant">{error ?? t('bd.notFound')}</p></div>
@@ -116,14 +196,39 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
     <div className="shop-ink-theme max-w-3xl">
       <Link href={backHref} className="font-sans text-[12.5px] text-dp-secondary font-semibold mb-3 inline-block">← {backLabel}</Link>
 
-      <div className="flex items-center gap-2.5 mb-5">
+      <div className="flex items-center gap-2.5 mb-3">
         <span className="w-10 h-10 rounded-xl bg-dp-secondary-container/50 text-dp-secondary flex items-center justify-center shrink-0"><Bus size={18} /></span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="font-heading text-[18px] font-bold text-dp-primary truncate">{v.vehicle_number ?? v.vehicle_type}</h1>
           <p className="font-sans text-[12.5px] text-dp-on-surface-variant truncate">{v.fleet_name} · {v.owner_name}{v.model ? ` · ${v.model}` : ''}{v.color ? ` · ${v.color}` : ''}</p>
         </div>
+        {canEdit && (
+          <div className="relative shrink-0">
+            <button type="button" onClick={() => setShowMoreMenu((s) => !s)} aria-label={t('bd.moreMenuLabel')}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-dp-on-surface-variant hover:bg-dp-surface-container-low"><MoreVertical size={18} /></button>
+            {showMoreMenu && (
+              <div className="absolute end-0 top-full mt-1 w-52 bg-white border border-dp-outline-variant rounded-xl shadow-lg py-1 z-10">
+                <button type="button" onClick={openChangeDriver} className="w-full text-start px-3.5 py-2.5 font-sans text-[13px] text-dp-on-surface hover:bg-dp-surface-container-low">{t('bd.changeDriverBtn')}</button>
+                <button type="button" onClick={() => { setShowMoreMenu(false); setSendingToRepair(true) }} className="w-full text-start px-3.5 py-2.5 font-sans text-[13px] text-dp-on-surface hover:bg-dp-surface-container-low">{t('bd.sendToRepairBtn')}</button>
+                <button type="button" onClick={() => { setShowMoreMenu(false); setRemovePlateInput(''); setRemovingBus(true) }} className="w-full text-start px-3.5 py-2.5 font-sans text-[13px] text-red-700 hover:bg-red-50">{t('bd.removeBusBtn')}</button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
+      {/* O-3's own tab row. */}
+      <div className="flex gap-1 mb-4 overflow-x-auto border-b border-dp-outline-variant">
+        {([['overview', LayoutGrid, 'bd.tabOverview'], ['trips', RouteIcon, 'bd.tabTrips'], ['documents', FileText, 'bd.tabDocuments'], ['repairs', Wrench, 'bd.tabRepairs'], ['income', Coins, 'bd.tabIncome']] as const).map(([key, Icon, labelKey]) => (
+          <button key={key} type="button" onClick={() => setTab(key)}
+            className={`flex items-center gap-1.5 px-3 py-2 font-sans text-[12.5px] font-bold whitespace-nowrap shrink-0 border-b-2 -mb-px cursor-pointer ${tab === key ? 'border-dp-primary text-dp-primary' : 'border-transparent text-dp-on-surface-variant'}`}>
+            <Icon size={13} /> {t(labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+      <>
       {/* Photos */}
       <section className="mb-5">
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><Camera size={13} /> {t('bd.photosHeading')}</h2>
@@ -245,8 +350,10 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           <a href={`tel:${driver.mobile}`} className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-dp-secondary-container/50 text-dp-secondary"><Phone size={15} /></a>
         )}
       </section>
+      </>
+      )}
 
-      {/* Documents */}
+      {tab === 'documents' && (
       <section className="mb-5">
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2">{t('bd.documentsHeading')}</h2>
         {documents.length === 0 ? (
@@ -264,8 +371,9 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           </div>
         )}
       </section>
+      )}
 
-      {/* Income */}
+      {tab === 'income' && (
       <section className="mb-5 grid grid-cols-2 gap-2.5">
         <div className="bg-white border border-dp-outline-variant rounded-xl p-3">
           <p className="font-sans text-[10px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant flex items-center gap-1"><Wallet size={11} /> {t('bd.walletBalanceLabel')}</p>
@@ -276,8 +384,9 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           <p className="font-sans text-[16px] font-extrabold text-dp-primary mt-1 ltr-num">{fmtPkr(income.commission_owed_pkr)}</p>
         </div>
       </section>
+      )}
 
-      {/* Trip history */}
+      {tab === 'trips' && (
       <section className="mb-5">
         <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><History size={13} /> {t('bd.tripHistoryHeading')}</h2>
         {trip_history.length === 0 ? (
@@ -292,8 +401,9 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           </div>
         )}
       </section>
+      )}
 
-      {/* Fuel + repairs */}
+      {tab === 'repairs' && (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <section>
           <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.04em] text-dp-on-surface-variant mb-2 flex items-center gap-1.5"><Fuel size={13} /> {t('bd.fuelHeading')}</h2>
@@ -316,6 +426,54 @@ export function BusDetailView({ vehicleId, canEdit, backHref, backLabel }: { veh
           )}
         </section>
       </div>
+      )}
+
+      {changingDriver && (
+        <MobilityBottomSheet title={t('bd.changeDriverBtn')} onClose={() => setChangingDriver(false)}>
+          {fleetDrivers.length === 0 ? <p className="font-sans text-[12.5px] text-dp-on-surface-variant py-3">{t('bd.noDriversToAssignHint')}</p> : (
+            <div className="flex flex-col divide-y divide-dp-outline-variant">
+              {fleetDrivers.map((d) => (
+                <button key={d.id} type="button" disabled={reassigning} onClick={() => reassignDriver(d.id)}
+                  className="w-full text-start py-2.5 font-sans text-[13.5px] text-dp-on-surface disabled:opacity-50 cursor-pointer">{d.full_name}</button>
+              ))}
+            </div>
+          )}
+        </MobilityBottomSheet>
+      )}
+
+      {sendingToRepair && (
+        <MobilityBottomSheet title={t('bd.sendToRepairBtn')} onClose={() => setSendingToRepair(false)}>
+          <div className="flex flex-col gap-2.5">
+            <input value={repairForm.issue} onChange={(e) => setRepairForm((f) => ({ ...f, issue: e.target.value }))} placeholder={t('bd.repairIssuePlaceholder')}
+              className="w-full px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px]" />
+            <input value={repairForm.workshop} onChange={(e) => setRepairForm((f) => ({ ...f, workshop: e.target.value }))} placeholder={t('bd.repairWorkshopPlaceholder')}
+              className="w-full px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px]" />
+            <input value={repairForm.estimate} onChange={(e) => setRepairForm((f) => ({ ...f, estimate: e.target.value.replace(/\D/g, '') }))} placeholder={t('bd.repairEstimatePlaceholder')} inputMode="numeric"
+              className="w-full px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] ltr-num" />
+            <input type="date" value={repairForm.dueDate} onChange={(e) => setRepairForm((f) => ({ ...f, dueDate: e.target.value }))}
+              className="w-full px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] ltr-num" />
+            <button type="button" onClick={submitRepairOrder} disabled={savingRepair || !repairForm.issue.trim()}
+              className="w-full py-2.5 rounded-lg bg-dp-secondary text-white font-sans text-[13px] font-bold disabled:opacity-50 cursor-pointer">
+              {savingRepair ? t('action.saving') : t('bd.sendToRepairBtn')}
+            </button>
+          </div>
+        </MobilityBottomSheet>
+      )}
+
+      {removingBus && (
+        <MobilityBottomSheet title={t('bd.removeBusBtn')} onClose={() => setRemovingBus(false)}>
+          <p className="font-sans text-[12.5px] text-dp-on-surface-variant mb-3">{t('bd.removeBusTypePlateHint').replace('{plate}', v.vehicle_number ?? '')}</p>
+          <input value={removePlateInput} onChange={(e) => setRemovePlateInput(e.target.value)} placeholder={v.vehicle_number ?? ''}
+            className="w-full px-3 py-2 border border-dp-outline-variant rounded-lg font-sans text-[13px] ltr-num mb-3" dir="ltr" />
+          <button type="button" onClick={confirmRemoveBus} disabled={removing || !v.vehicle_number || removePlateInput.trim() !== v.vehicle_number}
+            className="w-full py-2.5 rounded-lg bg-red-700 text-white font-sans text-[13px] font-bold disabled:opacity-40 cursor-pointer">
+            {removing ? t('action.loading') : t('bd.removeBusBtn')}
+          </button>
+        </MobilityBottomSheet>
+      )}
+
+      <ConfirmDialog open={removeRefundPrompt} title={v.vehicle_number ?? t('action.confirm')} message={t('bd.removeBusRefundHint')}
+        confirmLabel={t('bd.removeBusBtn')} onConfirm={confirmRemoveBusWithRefund} onCancel={() => setRemoveRefundPrompt(false)} />
     </div>
   )
 }
