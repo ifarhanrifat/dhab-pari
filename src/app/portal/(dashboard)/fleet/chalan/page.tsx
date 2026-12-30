@@ -149,6 +149,13 @@ export default function FleetChalanPage() {
   const [stops, setStops] = useState<StopRow[]>([])
   const [loadingChalan, setLoadingChalan] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // Part E Stage E2, D4.4: "'بس روانہ کریں' (confirm sheet listing
+  // unboarded passengers)" -- deliberately notifies the driver rather
+  // than force-starting the trip (see migration 1404's own comment --
+  // start_route_run is gated to the driver/owner, with real safety
+  // checks this session isn't bypassing for a staff caller).
+  const [showDepartConfirm, setShowDepartConfirm] = useState(false)
+  const [notifyingDepart, setNotifyingDepart] = useState(false)
   // 2.8/chalan-cancel, Dec 24 review: this desk's own two cancel
   // actions (remove an unconfirmed booking, cancel a no-show) still
   // used the browser's own confirm() with a hardcoded reason -- the
@@ -430,6 +437,24 @@ export default function FleetChalanPage() {
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:${String(s ?? 0).padStart(2, '0')}`
   }
   const deskQueue: Passenger[] = !chalan ? [] : isOriginSelected ? chalan.onboard_now : (chalan.next_stops.find((g) => g.label === selectedStop?.label)?.passengers ?? [])
+  // D4.4: the depart-confirm sheet's own list -- every real passenger
+  // across the whole trip (not just the currently-selected desk stop)
+  // who hasn't boarded and isn't already cancelled/no-show. No new
+  // query: route_departure_chalan already carries boarded_at/status
+  // per passenger in onboard_now/next_stops, loaded for this screen
+  // either way.
+  const unboardedPassengers: Passenger[] = !chalan ? [] : [chalan.onboard_now, ...chalan.next_stops.map((g) => g.passengers)]
+    .flat().filter((p) => !p.boarded_at && p.status !== 'cancelled' && p.status !== 'no_show')
+
+  const notifyDriverDepart = async () => {
+    if (!chalan) return
+    setNotifyingDepart(true)
+    const { error } = await supabase.rpc('notify_driver_boarding_closed', { p_route_id: chalan.route_id, p_direction: direction, p_unboarded_count: unboardedPassengers.length })
+    setNotifyingDepart(false)
+    setShowDepartConfirm(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('mv.driverNotifiedDepartToast'))
+  }
   const alreadyClosed = !!masterChallan?.stop_challans.find((sc) => (sc.stop_id ?? null) === (isOriginSelected ? null : selectedStopKey))
 
   const openBoardingLuggage = (p: Passenger) => { setBoardingFor(p.id); setSuitcases(0); setSmallBags(0); setHandCarry(0) }
@@ -691,12 +716,50 @@ export default function FleetChalanPage() {
             <FleetPanelHead icon={<Bus size={14} />} title={<span className="ltr-num">{chalan.vehicle_number || chalan.vehicle_type}</span>}
               description={`${chalan.vehicle_type} · ${chalan.owner_name} · ${isUrdu && chalan.origin_ur ? chalan.origin_ur : chalan.origin} → ${isUrdu && chalan.destination_ur ? chalan.destination_ur : chalan.destination}`}
               action={<FleetStatusPill tone={chalan.run_started_at ? 'green' : 'gray'}>{chalan.run_started_at ? t('mv.chalanDepartedLabel') : t('mv.chalanNotDepartedLabel')}</FleetStatusPill>} />
-            <FleetPanelBody className="p-2.5 grid grid-cols-3 gap-2">
-              <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} />
-              <FleetStat label={t('mv.unconfirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_unconfirmed_count} valueClassName="text-[#92400e]" />
-              <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[#1e293b]" />
+            <FleetPanelBody className="p-2.5 flex flex-col gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
+                <FleetStat label={t('mv.confirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_confirmed_count} />
+                <FleetStat label={t('mv.unconfirmedLabel')} icon={<Users2 size={12} />} value={chalan.total_unconfirmed_count} valueClassName="text-[#92400e]" />
+                <FleetStat label={t('mv.cashLabel')} icon={<Wallet size={12} />} value={`₨${fmt(chalan.cash_collected_pkr)}`} valueClassName="text-[#1e293b]" />
+              </div>
+              {/* D4.4: "'بس روانہ کریں'" -- hidden once the driver has
+                  already started the run (that's their own call, same
+                  as the pill above already shows). */}
+              {!chalan.run_started_at && !isAccountantBlocked && (
+                <button type="button" onClick={() => setShowDepartConfirm(true)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#166534] font-sans text-[12.5px] font-bold text-[#166534] cursor-pointer">
+                  <Bus size={13} /> {t('mv.departBusBtn')}
+                </button>
+              )}
             </FleetPanelBody>
           </FleetPanel>
+
+          {showDepartConfirm && (
+            <MobilityBottomSheet title={t('mv.departBusBtn')} onClose={() => setShowDepartConfirm(false)}>
+              <div className="flex flex-col gap-3">
+                <p className="font-sans text-[12.5px] text-[#64748b]">{t('mv.departBusConfirmHint')}</p>
+                {unboardedPassengers.length === 0 ? (
+                  <p className="font-sans text-[12px] text-[#166534] font-semibold text-center py-2 bg-[#F0FDF4] rounded-lg">{t('mv.allPassengersBoardedHint')}</p>
+                ) : (
+                  <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto">
+                    <p className="font-sans text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#b45309]">{t('mv.unboardedPassengersHeading').replace('{n}', String(unboardedPassengers.length))}</p>
+                    {unboardedPassengers.map((p) => (
+                      <div key={`${p.source}-${p.id}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[#FFFBEB] rounded-lg">
+                        <span className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{p.passenger_name}</span>
+                        <span className="font-sans text-[11px] text-[#92400e] ltr-num shrink-0">{p.seats} {t('mv.seatsSuffix')}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <button onClick={() => setShowDepartConfirm(false)} className="flex-1 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13px] font-bold cursor-pointer">{t('action.cancel')}</button>
+                  <button onClick={notifyDriverDepart} disabled={notifyingDepart} className="flex-1 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50">
+                    {notifyingDepart ? t('action.loading') : t('mv.notifyDriverDepartBtn')}
+                  </button>
+                </div>
+              </div>
+            </MobilityBottomSheet>
+          )}
 
           {/* F4: heads-up only, never a block — a single-traveller seat
               next to a different single-traveller of the opposite
