@@ -110,6 +110,13 @@ export default function FleetCashPage() {
   // fired on click anymore — each now opens a confirm sheet first.
   const [pendingHandoverConfirm, setPendingHandoverConfirm] = useState<PendingHandover | null>(null)
   const [pendingAdvanceReview, setPendingAdvanceReview] = useState<{ advance: PendingAdvance; approve: boolean; note: string | null } | null>(null)
+  // Part E Stage E10 (design checklist item 6, "no confirm()"):
+  // window.prompt() for the flag note replaced with a real sheet --
+  // same two-step pattern payment-approvals' zero-amount-reason sheet
+  // already uses, feeding into this page's own existing
+  // ActionConfirmSheet (pendingAdvanceReview) rather than a second one.
+  const [flaggingAdvance, setFlaggingAdvance] = useState<PendingAdvance | null>(null)
+  const [flagNoteInput, setFlagNoteInput] = useState('')
   const [pendingRemittanceConfirm, setPendingRemittanceConfirm] = useState<PendingRemittance | null>(null)
   const [canEditExpenses, setCanEditExpenses] = useState(false)
   const [remittanceHistory, setRemittanceHistory] = useState<RemittanceHistoryRow[]>([])
@@ -454,11 +461,7 @@ export default function FleetCashPage() {
                 </div>
                 <div className="shrink-0 flex items-center gap-1.5">
                   <button
-                    onClick={() => {
-                      const note = window.prompt(t('mv.flagAdvanceNotePrompt'))
-                      if (note === null) return
-                      setPendingAdvanceReview({ advance: a, approve: false, note: note.trim() || null })
-                    }}
+                    onClick={() => { setFlagNoteInput(''); setFlaggingAdvance(a) }}
                     disabled={reviewingAdvanceId === a.id}
                     className="px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#b91c1c] cursor-pointer disabled:opacity-50">
                     {t('mv.flagAdvanceBtn')}
@@ -766,6 +769,19 @@ export default function FleetCashPage() {
           confirmHandover(h.id)
         }}
       />
+
+      {flaggingAdvance && (
+        <MobilityBottomSheet title={t('mv.confirmFlagAdvanceTitle')} onClose={() => setFlaggingAdvance(null)}>
+          <p className="font-sans text-[12px] text-[#64748b] mb-2">{t('mv.flagAdvanceNotePrompt')}</p>
+          <textarea value={flagNoteInput} onChange={(e) => setFlagNoteInput(e.target.value)} rows={3}
+            className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-3" />
+          <button
+            onClick={() => { setPendingAdvanceReview({ advance: flaggingAdvance, approve: false, note: flagNoteInput.trim() || null }); setFlaggingAdvance(null) }}
+            className="w-full py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer">
+            {t('action.next')}
+          </button>
+        </MobilityBottomSheet>
+      )}
 
       <ActionConfirmSheet
         open={!!pendingAdvanceReview}

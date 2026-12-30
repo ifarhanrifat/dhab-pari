@@ -49,6 +49,7 @@ import { LoadingDots } from '@/components/shared/LoadingDots'
 import { BarcodeScannerModal } from '@/components/shared/BarcodeScannerModal'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import {
   FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill, FleetKpiRow,
 } from '@/components/portal/FleetPanel'
@@ -452,6 +453,13 @@ function DriveOperationsPageInner() {
   const autoOpenedRunRef = useRef<string | null>(null)
   const [catchRequests, setCatchRequests] = useState<CatchRequestRow[]>([])
   const [catchActionId, setCatchActionId] = useState<string | null>(null)
+  // Part E Stage E10 (design checklist item 6, "no confirm()"):
+  // window.prompt() for an optional decline reason (catch-request and
+  // mid-route alight-request both take one) replaced with one shared
+  // sheet -- both RPCs already treat an empty reason as NULL, so
+  // "Skip" just submits blank rather than needing its own branch.
+  const [decliningReason, setDecliningReason] = useState<{ kind: 'catch' | 'alight'; id: string } | null>(null)
+  const [declineReasonInput, setDeclineReasonInput] = useState('')
   const newCatchIdsRef = useRef<Set<string>>(new Set())
   const [nowTick, setNowTick] = useState(() => Date.now())
 
@@ -954,8 +962,8 @@ function DriveOperationsPageInner() {
     loadCatchRequests(routeId)
     reload(routeId, direction)
   }
-  const declineCatch = async (id: string) => {
-    const reason = window.prompt(t('mp.rejectReasonPrompt')) ?? ''
+  const declineCatch = (id: string) => { setDeclineReasonInput(''); setDecliningReason({ kind: 'catch', id }) }
+  const submitDeclineCatch = async (id: string, reason: string) => {
     setCatchActionId(id)
     const { error } = await supabase.rpc('decline_ride_booking_seat', { p_booking_id: id, p_reason: reason || null })
     setCatchActionId(null)
@@ -1085,10 +1093,10 @@ function DriveOperationsPageInner() {
     toast.success(t('dr.riderOffloadedToast'))
     loadOnboardRoster(routeId)
   }
-  const declineAlightRequest = async (row: OnboardRow) => {
-    const reason = window.prompt(t('mp.rejectReasonPrompt')) ?? ''
-    setOffloadActionId(row.id)
-    const { error } = await supabase.rpc('decline_mid_route_alight_request', { p_booking_id: row.id, p_reason: reason || null })
+  const declineAlightRequest = (row: OnboardRow) => { setDeclineReasonInput(''); setDecliningReason({ kind: 'alight', id: row.id }) }
+  const submitDeclineAlightRequest = async (id: string, reason: string) => {
+    setOffloadActionId(id)
+    const { error } = await supabase.rpc('decline_mid_route_alight_request', { p_booking_id: id, p_reason: reason || null })
     setOffloadActionId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('dr.alightRequestDeclinedToast'))
@@ -3505,6 +3513,23 @@ function DriveOperationsPageInner() {
     </div>
     <ConfirmDialog open={!!pendingNoShow} title={pendingNoShow?.passenger_name ?? t('action.confirm')} message={t('mv.confirmMarkNoShowHint')}
       confirmLabel={t('action.confirm')} onConfirm={confirmNoShow} onCancel={() => setPendingNoShow(null)} />
+    {decliningReason && (
+      <MobilityBottomSheet title={t('mp.rejectReasonPrompt')} onClose={() => setDecliningReason(null)}>
+        <textarea value={declineReasonInput} onChange={(e) => setDeclineReasonInput(e.target.value)} rows={3}
+          className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-3" />
+        <button
+          onClick={() => {
+            const { kind, id } = decliningReason
+            const reason = declineReasonInput.trim()
+            setDecliningReason(null)
+            if (kind === 'catch') submitDeclineCatch(id, reason)
+            else submitDeclineAlightRequest(id, reason)
+          }}
+          className="w-full py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer">
+          {t('action.next')}
+        </button>
+      </MobilityBottomSheet>
+    )}
     </>
   )
 }

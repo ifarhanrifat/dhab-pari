@@ -229,6 +229,12 @@ export default function FleetBookingsPage() {
   const [paidPassengers, setPaidPassengers] = useState<PaidPassenger[]>([{ full_name: '', gender: '', type: 'adult' }])
   const [freeChildren, setFreeChildren] = useState<FreeChild[]>([])
   const [printedTicket, setPrintedTicket] = useState<ManualTicketData | null>(null)
+  // Part E Stage E10 (design checklist item 6, "no confirm()"):
+  // window.prompt() for the email-ticket address replaced with a
+  // real sheet, same MobilityBottomSheet this file already mounts
+  // for scan results and cancel-booking.
+  const [emailingTicket, setEmailingTicket] = useState<ManualTicketData | null>(null)
+  const [emailInput, setEmailInput] = useState('')
   const ticketRef = useRef<HTMLDivElement>(null)
   // 1160-item-0: the "+ بکنگ درج کریں" panel head reads as a tappable
   // new-booking button but isn't one -- the real picker is the search
@@ -990,13 +996,15 @@ export default function FleetBookingsPage() {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
-  const emailTicket = (data: ManualTicketData) => {
-    const to = window.prompt(t('mv.enterEmailPrompt'), '')
-    if (!to) return
+  const emailTicket = (data: ManualTicketData) => { setEmailInput(''); setEmailingTicket(data) }
+  const submitEmailTicket = () => {
+    if (!emailingTicket) return
+    const to = emailInput.trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast.error(t('mv.invalidEmailError')); return }
-    const subject = encodeURIComponent(`Ticket ${data.ticketNo}`)
-    const body = encodeURIComponent(ticketText(data))
+    const subject = encodeURIComponent(`Ticket ${emailingTicket.ticketNo}`)
+    const body = encodeURIComponent(ticketText(emailingTicket))
     window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`
+    setEmailingTicket(null)
   }
 
   const openCancelDialog = async (b: FoundBooking) => {
@@ -2088,6 +2096,14 @@ export default function FleetBookingsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {emailingTicket && (
+        <MobilityBottomSheet title={t('mv.enterEmailPrompt')} onClose={() => setEmailingTicket(null)}>
+          <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} placeholder="rider@example.com"
+            className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num mb-3" dir="ltr" />
+          <button onClick={submitEmailTicket} className="w-full py-2.5 rounded-lg bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer">{t('action.next')}</button>
+        </MobilityBottomSheet>
       )}
 
       {cancelling && (
