@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Printer, BarChart3, SlidersHorizontal, Ticket } from 'lucide-react'
+import { Printer, BarChart3, SlidersHorizontal, Ticket, Download } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -148,6 +148,35 @@ export default function FleetReportsPage() {
     remittances: t('mv.remittanceHistoryHeading'), salaries: t('mv.staffSalariesHeading'),
   }
 
+  // Part E Stage E7, D7.3 (AC-3): "'ایکسل' and 'PDF' buttons" on every
+  // report. "پرنٹ کریں" already covers PDF in substance (the browser's
+  // own print dialog offers "Save as PDF"); Excel/CSV export did not
+  // exist anywhere on this page. Builds rows from whichever report's
+  // own already-loaded array is active -- no new RPC, same data the
+  // table on screen already renders.
+  const handleExportCsv = () => {
+    type Row = Record<string, string | number>
+    let rows: Row[] = []
+    if (reportType === 'pl') rows = (pl?.vehicles ?? []).map((v) => ({ vehicle: v.vehicle_number || v.vehicle_type, owner: v.owner_name, today_profit_pkr: v.today_profit_pkr, month_profit_pkr: v.month_profit_pkr, wallet_balance_pkr: v.wallet_balance_pkr }))
+    else if (reportType === 'expenses') rows = expenses.map((e) => ({ date: fmtDate(e.expense_date), owner: e.owner_name, category: e.category, note: e.note ?? '', amount_pkr: e.amount_pkr }))
+    else if (reportType === 'salaries') rows = salaries.map((s) => ({ date: fmtDate(s.paid_on), name: s.full_name, note: s.note ?? '', amount_pkr: s.amount_pkr }))
+    else if (reportType === 'commission') rows = ledgerLines.map((l) => ({ date: fmtDate(l.entry_date), owner: l.owner_name, particular: l.particular, debit: l.debit, credit: l.credit }))
+    else if (reportType === 'remittances') rows = remittances.map((r) => ({ date: fmtDate(r.created_at), counter: r.fleet_counters?.name || r.fleet_counters?.city || '', note: r.note ?? '', amount_pkr: r.amount_pkr }))
+    else if (reportType === 'bookings') rows = bookingSummary.map((b) => ({ date: fmtDate(b.travel_date), manual_count: b.manual_count, manual_amount_pkr: b.manual_amount_pkr, online_confirmed_count: b.online_confirmed_count, online_confirmed_amount_pkr: b.online_confirmed_amount_pkr, online_unconfirmed_count: b.online_unconfirmed_count, online_unconfirmed_amount_pkr: b.online_unconfirmed_amount_pkr }))
+    else if (reportType === 'occupancy') rows = occupancy.map((o) => ({ date: fmtDate(o.travel_date), route: `${o.origin} -> ${o.destination}`, total_seats: o.total_seats, booked_seats: o.booked_seats, occupancy_pct: o.occupancy_pct ?? '' }))
+    if (rows.length === 0) { toast.error(t('mv.noDataToExportHint')); return }
+    const headers = Object.keys(rows[0])
+    const esc = (v: string | number) => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
+    const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => esc(r[h])).join(','))].join('\n')
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${reportType}-${fleetName}-${today()}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const handlePrint = () => {
     if (!printRef.current) return
     const scrollers = Array.from(printRef.current.querySelectorAll<HTMLElement>('.overflow-x-auto'))
@@ -170,9 +199,14 @@ export default function FleetReportsPage() {
       {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><BarChart3 size={19} /> {t('mv.fleetReportsHeading')}</h1>
-        <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[12px] font-semibold text-[#166534] cursor-pointer">
-          <Printer size={14} /> {t('mv.printReportBtn')}
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={handleExportCsv} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[12px] font-semibold text-[#166534] cursor-pointer">
+            <Download size={14} /> {t('mv.exportExcelBtn')}
+          </button>
+          <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[12px] font-semibold text-[#166534] cursor-pointer">
+            <Printer size={14} /> {t('mv.printReportBtn')}
+          </button>
+        </div>
       </div>
 
       {/* 2026-11-18: real gap found re-reading the mockup's "Reports &
@@ -285,7 +319,13 @@ export default function FleetReportsPage() {
                   needs the red one instead, same fix as the owner
                   overview's own copy of these two stats. */}
               <FleetStat label={t('mv.todayProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_today_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_today_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
-              <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_month_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'} />
+              <FleetStat label={t('mv.monthProfitLabel')} icon="₨" value={`₨${fmt(pl?.fleet_month_profit_pkr ?? 0)}`} valueClassName={(pl?.fleet_month_profit_pkr ?? 0) >= 0 ? 'text-[#166534]' : 'text-[#b91c1c]'}
+                foot={pl && pl.vehicles.length > 0 ? (() => {
+                  const earnings = pl.vehicles.reduce((s, v) => s + v.month_earnings_pkr, 0)
+                  const exp = pl.vehicles.reduce((s, v) => s + v.month_expenses_pkr, 0)
+                  const comm = pl.vehicles.reduce((s, v) => s + v.month_commission_pkr, 0)
+                  return `₨${fmt(earnings)} - ₨${fmt(exp)} - ₨${fmt(comm)}`
+                })() : undefined} />
               {/* Fix-list, 2026-12-22: "P&L shows ₨0 while counters hold
                   ₨14,500" -- today/month profit is correctly a flow
                   metric (revenue recognized IN that period) and a
@@ -298,6 +338,18 @@ export default function FleetReportsPage() {
               <FleetStat label={t('mv.cashWithTerminalsLabel')} icon="₨" value={`₨${fmt(pl?.cash_in_counters_pkr ?? 0)}`} valueClassName={(pl?.cash_in_counters_pkr ?? 0) > 0 ? 'text-[#b45309]' : undefined} />
               <FleetStat label={t('mv.cashWithDriversLabel')} icon="₨" value={`₨${fmt(pl?.cash_with_drivers_pkr ?? 0)}`} valueClassName={(pl?.cash_with_drivers_pkr ?? 0) > 0 ? 'text-[#b45309]' : undefined} />
             </div>
+            {/* Part E Stage E7, D7.3 (AC-3): "Every total shows how
+                it's made: '₨66,900 = کاؤنٹر ₨59,900 + ڈرائیور
+                ₨7,000'." Both numbers in this breakdown were already
+                loaded above for the two stat cards -- just adding up
+                and labelling, no new data. */}
+            {((pl?.cash_in_counters_pkr ?? 0) > 0 || (pl?.cash_with_drivers_pkr ?? 0) > 0) && (
+              <p className="px-3.5 py-2 font-sans text-[11px] text-[#64748b] border-b border-[#f1f5f9] bg-[#F9F9F6]">
+                <span className="ltr-num">₨{fmt((pl?.cash_in_counters_pkr ?? 0) + (pl?.cash_with_drivers_pkr ?? 0))}</span>
+                {' = '}{t('mv.cashWithTerminalsLabel')} <span className="ltr-num">₨{fmt(pl?.cash_in_counters_pkr ?? 0)}</span>
+                {' + '}{t('mv.cashWithDriversLabel')} <span className="ltr-num">₨{fmt(pl?.cash_with_drivers_pkr ?? 0)}</span>
+              </p>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-start border-collapse">
                 <thead>
