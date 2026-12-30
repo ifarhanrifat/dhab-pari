@@ -13,15 +13,15 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import { ChevronLeft, Building2, Ticket, CalendarX2, User, Users, Bell } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { ChevronLeft, Building2, Ticket, CalendarX2, User, Users, Bell, Wallet } from 'lucide-react'
 import { FleetPanel } from '@/components/portal/FleetPanel'
 import { createClient } from '@/lib/supabase/client'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
 import { RouteLabel } from '@/components/transport/RouteLabel'
-import { formatMinutesDuration, fmtTime12 } from '@/lib/urduFormat'
+import { formatMinutesDuration, fmtTime12, formatPkr } from '@/lib/urduFormat'
 import { ROUTE_RUN_STATE_STYLE, hasDepartedToday as sharedHasDepartedToday } from '@/lib/mobility/routeRunState'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 
@@ -89,19 +89,36 @@ export default function FleetDeparturesBoardPage() {
   const [role, setRole] = useState<string | null>(null)
   // B16: '' means "all terminals" for a caller not fixed to one.
   const [counterFilter, setCounterFilter] = useState('')
+  // Part E D4.1: "Counter cash strip... + auto-refresh every 60s with
+  // 'آخری تازہ کاری: HH:MM' in the header" -- null stays null for a
+  // caller with no fixed counter (my_terminal_counter_cash_today
+  // itself returns null then; nothing to show).
+  const [counterCashToday, setCounterCashToday] = useState<number | null>(null)
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null)
 
-  useEffect(() => {
-    if (!user) return
+  const loadBoard = useCallback(() => {
     supabase.rpc('my_terminal_departures_board', { p_counter_id: counterFilter || null }).then(({ data }) => {
       setBoard(data as Board)
       setLoading(false)
+      setLastRefreshed(new Date())
     })
+    supabase.rpc('my_terminal_counter_cash_today').then(({ data }) => {
+      setCounterCashToday((data as { cash_in_hand_today_pkr?: number } | null)?.cash_in_hand_today_pkr ?? null)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counterFilter])
+
+  useEffect(() => {
+    if (!user) return
+    loadBoard()
     // S1 fix, 2026-12-24: this is terminal_staff's own landing page
     // (no page above it in their nav), so its back chevron pointing at
     // the owner-only /portal/fleet overview was a dead end for them —
     // drop it only for that role, other roles reaching this board (e.g.
     // a fleet_manager checking a specific terminal) keep the back link.
     supabase.rpc('my_fleet_landing_role').then(({ data }) => setRole(data as string | null))
+    const iv = setInterval(loadBoard, 60000)
+    return () => clearInterval(iv)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, counterFilter])
 
@@ -180,7 +197,27 @@ export default function FleetDeparturesBoardPage() {
           once this could also show every terminal at once; and an
           owner/manager/accountant (never fixed to one counter) gets an
           actual filter here instead of the old dead-end redirect. */}
-      <p className="font-sans text-[11px] text-[#64748b] -mt-2">{t(board.fixed_to_counter ? 'mv.departuresBoardHint' : 'mv.departuresBoardAllTerminalsHint')}</p>
+      <div className="flex items-center justify-between gap-2 -mt-2">
+        <p className="font-sans text-[11px] text-[#64748b]">{t(board.fixed_to_counter ? 'mv.departuresBoardHint' : 'mv.departuresBoardAllTerminalsHint')}</p>
+        {/* D4.1: "auto-refresh every 60s with 'آخری تازہ کاری: HH:MM'
+            in the header" -- lastRefreshed is set by loadBoard, which
+            now also re-runs on a 60s interval. */}
+        {lastRefreshed && (
+          <p className="font-sans text-[10px] text-[#94a3b8] shrink-0">{t('mv.lastRefreshedLabel')}: <span className="ltr-num">{fmtTime12(`${lastRefreshed.getHours()}:${lastRefreshed.getMinutes()}`, isUrdu)}</span></p>
+        )}
+      </div>
+      {/* D4.1: "Counter cash strip (one line card): 'آج کاؤنٹر پر نقدی
+          ₨34,600' + 'حوالگی' link" -- only ever meaningful for a caller
+          actually fixed to one counter (my_terminal_counter_cash_today
+          returns null for everyone else). */}
+      {board.fixed_to_counter && counterCashToday != null && (
+        <div className="flex items-center justify-between gap-2 bg-white border border-[#e5e2d0] rounded-xl px-3.5 py-2.5">
+          <span className="font-sans text-[12px] font-semibold text-[#1e293b] flex items-center gap-1.5">
+            <Wallet size={13} className="text-[#64748b]" /> {t('mv.counterCashTodayLabel')} <span className="ltr-num font-bold text-[#166534]">{formatPkr(counterCashToday)}</span>
+          </span>
+          <Link href="/portal/fleet/cash" className="shrink-0 font-sans text-[11.5px] font-bold text-[#166534]">{t('mv.remittanceLinkLabel')}</Link>
+        </div>
+      )}
       {!board.fixed_to_counter && board.counters.length > 0 && (
         <select value={counterFilter} onChange={(e) => setCounterFilter(e.target.value)}
           className="-mt-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] self-start">
@@ -317,11 +354,16 @@ export default function FleetDeparturesBoardPage() {
                           here is whichever leg is listed first and isn't
                           necessarily the still-pending one in those states. */}
                       {d.state !== 'not_run' && d.state !== 'completed_today' &&
-                       !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
+                       !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) ? (
                         <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`} onClick={(e) => e.stopPropagation()}
                           className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                           <Ticket size={12} /> {t('mv.sellBoardBtn')}
                         </Link>
+                      ) : (
+                        // D4.1: "Past the sales cutoff the sell button is
+                        // replaced by 'فروخت بند' text" -- it used to just
+                        // vanish, leaving the row's action slot empty.
+                        <span className="font-sans text-[11px] font-semibold text-[#94a3b8]">{t('mv.salesClosedLabel')}</span>
                       )}
                     </div>
                   </div>
@@ -390,11 +432,13 @@ export default function FleetDeparturesBoardPage() {
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         {d.state !== 'not_run' && d.state !== 'completed_today' &&
-                         !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) && (
+                         !((d.state === 'not_started' || d.state === 'ghost_delayed') && departed) ? (
                           <Link href={`/portal/fleet/bookings?route=${d.route_id}&vehicle=${d.vehicle_id}`} onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-bold">
                             <Ticket size={12} /> {t('mv.sellBoardBtn')}
                           </Link>
+                        ) : (
+                          <span className="font-sans text-[11px] font-semibold text-[#94a3b8]">{t('mv.salesClosedLabel')}</span>
                         )}
                       </td>
                     </tr>
