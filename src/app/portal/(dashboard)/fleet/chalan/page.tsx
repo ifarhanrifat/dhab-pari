@@ -24,16 +24,16 @@
 // real terminal-level staff scoping (a counter-assigned staff member's
 // desk locks to their own terminal; an owner/admin can pick any stop).
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Receipt, Users2, Wallet, ChevronRight, X, RotateCcw, Phone, MessageCircle, Send, Bus, MapPin,
-  CheckCircle2, UserX, LogOut, ClipboardCheck, HandCoins,
+  CheckCircle2, UserX, LogOut, ClipboardCheck, HandCoins, Printer,
 } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetStatusPill, FleetKpiRow } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
-import { normalizePakPhone } from '@/lib/receiptExport'
+import { normalizePakPhone, printNodeInPopup } from '@/lib/receiptExport'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { LoadingDots } from '@/components/shared/LoadingDots'
@@ -140,6 +140,12 @@ export default function FleetChalanPage() {
   const [direction, setDirection] = useState<Direction>('outbound')
   const [chalan, setChalan] = useState<Chalan | null>(null)
   const [masterChallan, setMasterChallan] = useState<MasterChallan | null>(null)
+  // Part E Stage E2, D4.4: "'چالان پرنٹ کریں' (A5 or 80 mm)" -- prints
+  // this panel's own on-screen content via the same printNodeInPopup
+  // popup+@media print pattern every other slip/ticket in this app
+  // already uses, rather than building a second chalan layout just
+  // for paper.
+  const masterChallanRef = useRef<HTMLDivElement>(null)
   const [stops, setStops] = useState<StopRow[]>([])
   const [loadingChalan, setLoadingChalan] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -868,8 +874,15 @@ export default function FleetChalanPage() {
           {masterChallan && (
             <FleetPanel>
               <FleetPanelHead icon={<ClipboardCheck size={14} />} title={t('mv.masterChallanHeading')}
-                description={t('mv.masterChallanHint').replace('{closed}', String(masterChallan.closed_stops)).replace('{total}', String(masterChallan.total_stops))} />
+                description={t('mv.masterChallanHint').replace('{closed}', String(masterChallan.closed_stops)).replace('{total}', String(masterChallan.total_stops))}
+                action={
+                  <button type="button" onClick={() => masterChallanRef.current && printNodeInPopup(masterChallanRef.current, t('mv.masterChallanHeading'))}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">
+                    <Printer size={12} /> {t('mv.printChalanBtn')}
+                  </button>
+                } />
               <FleetPanelBody className="flex flex-col gap-2 p-2.5">
+              <div ref={masterChallanRef} className="contents">
                 {masterChallan.stop_challans.length === 0 ? (
                   <p className="font-sans text-[12px] text-[#94a3b8] text-center py-4">{t('mv.noStopChallansYetHint')}</p>
                 ) : (
@@ -924,6 +937,10 @@ export default function FleetChalanPage() {
                     ))}
                   </div>
                 )}
+                </div>
+                {/* Printable content ends above -- the handover form/
+                    buttons below are interactive controls, not part of
+                    what "چالان پرنٹ کریں" is meant to produce on paper. */}
                 {isOwner && (
                   showHandoverForm ? (
                     <div className="flex flex-col gap-2 mt-1 pt-2 border-t border-[#f1f5f9]">
