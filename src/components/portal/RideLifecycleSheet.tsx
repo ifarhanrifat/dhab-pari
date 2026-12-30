@@ -23,10 +23,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { Loader2, AlertTriangle, Users, CheckCircle2, Ban, Maximize2, X, Home as HomeIcon } from 'lucide-react'
+import { Loader2, AlertTriangle, Users, CheckCircle2, Ban, Maximize2, X, Home as HomeIcon, Phone, MessageCircle, Car, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
+import { normalizePakPhone } from '@/lib/receiptExport'
+import { fmtTime12 } from '@/lib/urduFormat'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
@@ -44,10 +46,13 @@ interface Detail {
   booking_id: string; role: 'driver' | 'rider'; status: string; trip_offer_id: string
   origin: string; origin_ur: string | null; destination: string; destination_ur: string | null
   pickup_lat: number | null; pickup_lng: number | null; pickup_label: string | null
+  pickup_point: string | null
   dest_lat: number | null; dest_lng: number | null
   pin: string | null; has_pin: boolean
   vehicle_id: string; rider_portal_user_id: string
   total_amount_pkr: number; is_out_of_city?: boolean
+  seats: number; departure_time_estimate: string | null
+  vehicle_number: string | null; owner_name: string; owner_mobile: string | null
 }
 
 function fmt(n: number) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 }) }
@@ -296,6 +301,35 @@ export function RideLifecycleSheet({ bookingId, onClose }: { bookingId: string; 
             <div className="flex items-center justify-between bg-[#F9F9F6] rounded-xl p-3">
               <span className="font-sans text-[12.5px] text-[#64748b]">{t('mb.fareForTripLabel')}</span>
               <span className="font-sans text-[18px] font-extrabold text-[#166534] ltr-num">₨{fmt(detail.total_amount_pkr)}</span>
+            </div>
+
+            {/* Round 30/Part A item 1: "car, plate, driver name, pickup
+                time, seats, fare, call/WhatsApp" -- none of this showed
+                at all before trip_booking_lifecycle_detail (1400) and
+                this sheet both started carrying it. Driver-only phone
+                buttons, same as every other booking-lifecycle sheet in
+                this app (owner_mobile is never shown to another rider). */}
+            <div className="flex flex-col gap-1.5 bg-[#F9F9F6] border border-[#e5e2d0] rounded-xl p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-sans text-[12.5px] font-bold text-[#1e293b] flex items-center gap-1.5">
+                  <Car size={13} className="text-[#64748b]" /> {detail.vehicle_number ?? '—'} · {detail.owner_name}
+                </span>
+                {detail.role === 'rider' && detail.owner_mobile && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <a href={`tel:${detail.owner_mobile}`} className="p-1.5 rounded-full bg-white border border-[#e5e2d0] text-[#166534]"><Phone size={13} /></a>
+                    <a href={`https://wa.me/${normalizePakPhone(detail.owner_mobile)}`} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full bg-white border border-[#e5e2d0] text-[#166534]"><MessageCircle size={13} /></a>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-2 font-sans text-[11.5px] text-[#64748b]">
+                <span className="ltr-num">{detail.departure_time_estimate ? fmtTime12(detail.departure_time_estimate, isUrdu) : '—'}</span>
+                <span className="ltr-num">{t('cm.seatsLabel')} {detail.seats}</span>
+              </div>
+              {detail.pickup_point && (
+                <p className="font-sans text-[11.5px] text-[#1e293b] flex items-start gap-1.5 pt-1 border-t border-dashed border-[#e5e2d0]">
+                  <MapPin size={12} className="text-[#64748b] shrink-0 mt-0.5" /> {detail.pickup_point}
+                </p>
+              )}
             </div>
 
             {geoError && (

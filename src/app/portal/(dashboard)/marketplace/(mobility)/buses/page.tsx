@@ -26,6 +26,7 @@ import { FarePolicyCard } from '@/components/mobility/FarePolicyCard'
 import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { RouteBookingSheet } from '@/components/mobility/RouteBookingSheet'
 import { OwnReturnLegSheet } from '@/components/mobility/OwnReturnLegSheet'
+import { RideLifecycleSheet } from '@/components/portal/RideLifecycleSheet'
 import { friendlyError } from '@/lib/errors'
 import { today as pktToday, pktNowTimeHHMM } from '@/lib/dateRangePresets'
 import { formatUrduTime12, formatTime12 } from '@/lib/urduFormat'
@@ -154,6 +155,14 @@ export default function BusesPage() {
   const [bookSeats, setBookSeats] = useState(1)
   const [bookDate, setBookDate] = useState('')
   const [booking, setBooking] = useState(false)
+  // Part A item 2: a car's own pickup point, free text -- no GPS pin,
+  // the rider just tells the owner a landmark in words.
+  const [bookPickupPoint, setBookPickupPoint] = useState('')
+  // Part A item 1/2: "after booking open the floating button sheet" --
+  // same RideLifecycleSheet component the floating button itself opens
+  // (rideSheetBookingId), rendered directly here right after a car
+  // booking succeeds rather than waiting for the hub's own ~20s poll.
+  const [openedCarBookingId, setOpenedCarBookingId] = useState<string | null>(null)
   const [routes, setRoutes] = useState<RouteRow[]>([])
   const [trips, setTrips] = useState<TripRow[]>([])
   useEffect(() => {
@@ -599,10 +608,18 @@ export default function BusesPage() {
   // of -- the same in-place seat sheet a cross-tenant trip already uses
   // (confirmCrossTenantBooking already calls book_trip_offer either way)
   // now opens for BOTH, keeping the search behind it either way.
-  const openTrip = (o: TripRow, legTab?: 'departure' | 'return') => {
-    setBookingLegTab(legTab ?? null)
-    if (tripType === 'roundtrip' && legTab === 'departure') setRoundTripGroupId(crypto.randomUUID())
-    setBookSeats(legTab ? seatsWanted : 1)
+  //
+  // Part A item 2: a car has no round-trip concept at all (book_trip_
+  // offer is always a plain oneway booking, no tripGroupId linking two
+  // legs together the way a bus's ride_bookings pair does) -- this
+  // used to copy openRoute's setRoundTripGroupId call verbatim even
+  // though nothing ever read it back for a car booking, and
+  // bookingLegTab's departure->return tab flip (handleLegBooked) fired
+  // for cars too even while the rider was mid round-trip bus search.
+  // Neither applies here now.
+  const openTrip = (o: TripRow) => {
+    setBookPickupPoint('')
+    setBookSeats(1)
     setCrossTenantTarget({ kind: 'trip', row: o })
   }
 
@@ -631,19 +648,29 @@ export default function BusesPage() {
         seatNumbers = free
       }
     }
-    const { error } = crossTenantTarget.kind === 'route'
+    const { data, error } = crossTenantTarget.kind === 'route'
       ? await supabase.rpc('place_ride_booking', { p_route_id: crossTenantTarget.row.id, p_travel_date: bookDate, p_seats: bookSeats, p_method: 'pay_at_boarding', p_proof_url: null, p_seat_numbers: seatNumbers })
       // p_leg must be passed explicitly: book_trip_offer has a 2-arg
       // and a 3-arg (p_leg default 'oneway') overload, and PostgREST
       // can't resolve a 2-key call between them (PGRST203) -- this
       // was already broken for the existing cross-tenant trip flow,
       // confirmed live, not just for the car-share booking this adds.
-      : await supabase.rpc('book_trip_offer', { p_trip_offer_id: crossTenantTarget.row.id, p_seats_requested: bookSeats, p_leg: 'oneway' })
+      : await supabase.rpc('book_trip_offer', { p_trip_offer_id: crossTenantTarget.row.id, p_seats_requested: bookSeats, p_leg: 'oneway', p_pickup_point: bookPickupPoint.trim() || null })
     setBooking(false)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(t('bus.crossTenantBookedToast'))
     setCrossTenantTarget(null)
-    handleLegBooked()
+    // Part A item 2: a car booking never ran bus round-trip tab logic
+    // (handleLegBooked) -- it has no departure/return legs to flip
+    // between. Opens the same lifecycle sheet the floating button
+    // itself uses instead, with the fresh booking_id book_trip_offer
+    // just returned.
+    if (crossTenantTarget.kind === 'trip') {
+      const bookingId = (data as { booking_id?: string } | null)?.booking_id
+      if (bookingId) setOpenedCarBookingId(bookingId)
+    } else {
+      handleLegBooked()
+    }
   }
 
   if (loading) return <div className="text-center py-12"><LoadingDots /></div>
@@ -873,7 +900,7 @@ export default function BusesPage() {
     )
   }
   const renderTrip = (o: TripRow, legTab?: 'departure' | 'return', isBestChoice?: boolean) => (
-    <div key={o.id} role="button" tabIndex={0} onClick={() => openTrip(o, legTab)} className="relative rounded-2xl bg-white border border-dashed border-[#94a3b8] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer">
+    <div key={o.id} role="button" tabIndex={0} onClick={() => openTrip(o)} className="relative rounded-2xl bg-white border border-dashed border-[#94a3b8] p-3 pt-4 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer">
       {isBestChoice && bestChoiceRibbon}
       {thumbnail(o.service_logo_url, o.vehicles?.vehicle_type, o.vehicles?.id)}
       <div className="min-w-0 flex-1">
@@ -1206,7 +1233,9 @@ export default function BusesPage() {
       )}
 
       {crossTenantTarget && (
-        <MobilityBottomSheet title={crossTenantTarget.row.source_tenant_name ? t('bus.crossTenantSheetTitle') : t('bus.confirmBookingBtn')} onClose={() => setCrossTenantTarget(null)}>
+        <MobilityBottomSheet
+          title={crossTenantTarget.kind === 'trip' ? t('bus.carSeatSheetTitle') : (crossTenantTarget.row.source_tenant_name ? t('bus.crossTenantSheetTitle') : t('bus.confirmBookingBtn'))}
+          onClose={() => setCrossTenantTarget(null)}>
           <div className="flex flex-col gap-3">
             {crossTenantTarget.row.source_tenant_name && (
               <p className="font-sans text-[11.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1 self-start">
@@ -1231,8 +1260,29 @@ export default function BusesPage() {
             )}
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('bus.seatsLabel')}</label>
-              <input type="number" min={1} value={bookSeats} onChange={(e) => setBookSeats(Math.max(1, Number(e.target.value)))} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+              {crossTenantTarget.kind === 'trip' ? (
+                <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => setBookSeats((n) => Math.max(1, n - 1))}
+                    className="w-9 h-9 rounded-lg border border-[#e5e2d0] flex items-center justify-center cursor-pointer text-[#166534] disabled:opacity-40" disabled={bookSeats <= 1}>
+                    <Minus size={15} />
+                  </button>
+                  <span className="font-sans text-[16px] font-bold text-[#0f172a] ltr-num w-6 text-center">{bookSeats}</span>
+                  <button type="button" onClick={() => setBookSeats((n) => Math.min(crossTenantTarget.row.seats_available, n + 1))}
+                    className="w-9 h-9 rounded-lg border border-[#e5e2d0] flex items-center justify-center cursor-pointer text-[#166534] disabled:opacity-40" disabled={bookSeats >= crossTenantTarget.row.seats_available}>
+                    <Plus size={15} />
+                  </button>
+                </div>
+              ) : (
+                <input type="number" min={1} value={bookSeats} onChange={(e) => setBookSeats(Math.max(1, Number(e.target.value)))} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+              )}
             </div>
+            {crossTenantTarget.kind === 'trip' && (
+              <div>
+                <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('bus.pickupPointLabel')}</label>
+                <input value={bookPickupPoint} onChange={(e) => setBookPickupPoint(e.target.value)} placeholder={t('bus.pickupPointPlaceholder')}
+                  className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+              </div>
+            )}
             <p className="font-sans text-[16px] font-black text-[#14532d]">
               <span className="ltr-num">₨{fmt((crossTenantTarget.kind === 'route' ? crossTenantTarget.row.fare_per_seat_pkr ?? 0 : crossTenantTarget.row.listed_fare_per_seat_pkr) * bookSeats)}</span>
             </p>
@@ -1273,6 +1323,9 @@ export default function BusesPage() {
             date: departDate, seats: seatsWanted, farePkr: legFares.departure,
           } : null}
           onClose={() => setOwnReturnLegRouteId(null)} onBooked={handleLegBooked} />
+      )}
+      {openedCarBookingId && (
+        <RideLifecycleSheet bookingId={openedCarBookingId} onClose={() => setOpenedCarBookingId(null)} />
       )}
     </div>
   )
