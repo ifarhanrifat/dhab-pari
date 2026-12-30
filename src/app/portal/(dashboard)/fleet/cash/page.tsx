@@ -97,6 +97,7 @@ export default function FleetCashPage() {
   const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
   const [confirmingRemittanceId, setConfirmingRemittanceId] = useState<string | null>(null)
   const [vehicleCash, setVehicleCash] = useState<VehicleCash[]>([])
+  const [cashKpis, setCashKpis] = useState<{ counter_cash_pkr: number; driver_cash_pkr: number; today_collected_pkr: number; month_expenses_pkr: number } | null>(null)
   const [remitVehicleId, setRemitVehicleId] = useState<string | null>(null)
   const [remitVehicleAmount, setRemitVehicleAmount] = useState('')
   const [remittingVehicle, setRemittingVehicle] = useState(false)
@@ -134,7 +135,7 @@ export default function FleetCashPage() {
       // account trigger (harmless but noisy) 400s on every load.
       const isFullView = f.is_owner || f.role === 'accountant'
       const skip = Promise.resolve({ data: null, error: null })
-      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }, { data: advancesData }, { data: remitHistoryData }, { data: expenseHistoryData }] = await Promise.all([
+      const [{ data: cashData }, { data: vehData }, { data: chData }, { data: handoverData }, { data: pay }, { data: receiversData }, { data: remittancesData }, { data: advancesData }, { data: remitHistoryData }, { data: expenseHistoryData }, { data: kpiData }] = await Promise.all([
         supabase.rpc('fleet_counter_cash_positions', { p_fleet_id: f.fleet_id }),
         isFullView ? supabase.rpc('fleet_vehicle_cash_positions', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_collection_channels', { p_fleet_id: f.fleet_id }),
@@ -145,9 +146,11 @@ export default function FleetCashPage() {
         isFullView ? supabase.rpc('fleet_pending_driver_advances', { p_fleet_id: f.fleet_id }) : skip,
         supabase.rpc('fleet_counter_remittance_history', { p_fleet_id: f.fleet_id }),
         supabase.rpc('fleet_counter_expense_history', { p_fleet_id: f.fleet_id }),
+        isFullView ? supabase.rpc('fleet_cash_summary_kpis', { p_fleet_id: f.fleet_id }) : skip,
       ])
       setCounterCash((cashData ?? []) as CounterCash[])
       setVehicleCash((vehData ?? []) as VehicleCash[])
+      setCashKpis(kpiData as { counter_cash_pkr: number; driver_cash_pkr: number; today_collected_pkr: number; month_expenses_pkr: number } | null)
       setChannels((chData ?? null) as Channels | null)
       setPendingHandovers((handoverData ?? []) as PendingHandover[])
       setCashReceivers((receiversData ?? []) as CashReceiver[])
@@ -284,6 +287,24 @@ export default function FleetCashPage() {
           to get the same "every counter/driver" subtitle as the owner's
           fleet-wide view, which doesn't describe what they're looking at. */}
       <p className="font-sans text-[11px] text-[#64748b] -mt-1">{t(isFullView ? 'mv.panelDesc.cash' : 'mv.panelDesc.cashOwnCounter')}</p>
+
+      {/* Part E Stage E7, D7.1 (AC-1): "KPI 2x2 ... each with its
+          scope line." fleet_cash_summary_kpis (1406) sums the same
+          per-counter/per-vehicle cash-in-hand this page already lists
+          below -- this strip is a summary of it, not a second source
+          of truth. No period chip row: cash-in-hand is a running
+          balance, not something "این ہفتہ"/"اس مہینہ" can meaningfully
+          re-slice; the two numbers that ARE naturally period-scoped
+          (today's collections, this month's expenses) already carry a
+          fixed scope line instead of a togglable one. */}
+      {isFullView && cashKpis && (
+        <div className="grid grid-cols-2 gap-2">
+          <FleetStat label={t('mv.counterCashHeading')} icon={<Building2 size={12} />} value={`₨${fmt(cashKpis.counter_cash_pkr)}`} foot={t('mv.kpiScopeAllCounters')} />
+          <FleetStat label={t('mv.driverCashHeading')} icon={<Bus size={12} />} value={`₨${fmt(cashKpis.driver_cash_pkr)}`} foot={t('mv.kpiScopeAllDrivers')} />
+          <FleetStat label={t('mv.kpiTodayCollectedLabel')} icon={<HandCoins size={12} />} value={`₨${fmt(cashKpis.today_collected_pkr)}`} foot={t('mv.kpiScopeToday')} />
+          <FleetStat label={t('mv.kpiMonthExpensesLabel')} icon={<Receipt size={12} />} value={`₨${fmt(cashKpis.month_expenses_pkr)}`} foot={t('mv.kpiScopeThisMonth')} />
+        </div>
+      )}
 
       {/* Real gap named directly, 2026-11-22: a rider paying for their
           seat had nowhere to see WHERE to actually send the money, or
