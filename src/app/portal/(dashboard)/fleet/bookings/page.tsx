@@ -174,6 +174,16 @@ export default function FleetBookingsPage() {
   const [routes, setRoutes] = useState<Route[]>([])
   const [routeId, setRouteId] = useState('')
   const [pendingRouteId, setPendingRouteId] = useState<string | null>(null)
+  // Part E Stage E2, D4.2: "three-step sale sheet" -- the form below
+  // (trip -> passenger -> payment) is kept in its existing field order
+  // and existing validation (recordBooking's own checks, reused on
+  // "Next" rather than duplicated); this just gates which part of it
+  // is visible at once instead of showing all ~20 fields together.
+  // Seat count/seat-map stay grouped with Payment rather than Trip --
+  // they're one tightly-coupled row with the payment-method select in
+  // the current markup, and splitting that specific row across two
+  // steps would mean actually moving code, not just gating visibility.
+  const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1)
   const [allRoutes, setAllRoutes] = useState<SearchableRoute[]>([])
   // Round 6 live check, item 4 (Round 5 item B not fully fixed): the
   // search picker's own "departed" badge below used to mean only
@@ -469,7 +479,7 @@ export default function FleetBookingsPage() {
   useEffect(() => { if (vehicleId) loadRoutesFor(vehicleId) }, [vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectSearchResult = (r: SearchableRoute) => { setPendingRouteId(r.id); setVehicleId(r.vehicle_id) }
-  const changeRoute = () => { setVehicleId(''); setRouteId(''); setRoutes([]) }
+  const changeRoute = () => { setVehicleId(''); setRouteId(''); setRoutes([]); setBookingStep(1) }
 
   // Dec 29 third retest item 5: this never checked days_of_week at
   // all -- a route not running on bookTravelDate still showed up
@@ -880,6 +890,7 @@ export default function FleetBookingsPage() {
     setPickupMode('stop'); setPickupLat(null); setPickupLng(null); setPickupPoint('')
     setIsReturn(false); setReturnDate(''); setReturnBoardStopId(null); setReturnAmount(''); setReturnSelectedSeats([])
     setDiscountMode('pct'); setDiscountAmount(''); setReturnDiscountMode('pct'); setReturnDiscountAmount('')
+    setBookingStep(1)
     loadTakenSeats()
     if (bookTravelDate === searchDate) runSearch()
   }
@@ -1184,6 +1195,22 @@ export default function FleetBookingsPage() {
           </button>
         )}
         <FleetPanelBody>
+        {/* D4.2: three-step progress indicator -- سفر / مسافر / ادائیگی.
+            Only shown once a route is actually picked; before that the
+            route search below is the only thing on screen either way. */}
+        {routeId && (
+          <div className="flex items-center gap-1.5 mb-3">
+            {([1, 2, 3] as const).map((n) => (
+              <div key={n} className="flex-1 flex items-center gap-1.5">
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center font-sans text-[11px] font-bold shrink-0 ltr-num ${bookingStep === n ? 'bg-[#166534] text-white' : bookingStep > n ? 'bg-[#F0FDF4] text-[#166534]' : 'bg-[#F9F9F6] text-[#94a3b8]'}`}>{n}</span>
+                <span className={`font-sans text-[10.5px] font-bold ${bookingStep === n ? 'text-[#166534]' : 'text-[#94a3b8]'}`}>
+                  {t(n === 1 ? 'mv.bookingStepTripLabel' : n === 2 ? 'mv.bookingStepPassengerLabel' : 'mv.bookingStepPaymentLabel')}
+                </span>
+                {n < 3 && <div className={`flex-1 h-px ${bookingStep > n ? 'bg-[#166534]' : 'bg-[#e5e2d0]'}`} />}
+              </div>
+            ))}
+          </div>
+        )}
         {/* 2026-11-17: real complaint — "what if there's 100+ buses and
             hundreds of routes, how would we book a manual ride as per
             the demand and search of the rider?" A flat vehicle→route
@@ -1259,6 +1286,8 @@ export default function FleetBookingsPage() {
         )}
 
         {routeId && (
+          <>
+          {bookingStep === 1 && (
           <>
             <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.travelDateLabel')}</label>
             {/* 2026-11-27: real ask — "the calendar dates should be
@@ -1358,6 +1387,16 @@ export default function FleetBookingsPage() {
                 )}
               </>
             )}
+            <button type="button" onClick={() => {
+                if (pickupMode === 'map' && (pickupLat == null || pickupLng == null)) { toast.error(t('mv.pickPickupPinError')); return }
+                setBookingStep(2)
+              }} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer">
+              {t('mv.bookingStepNextBtn')}
+            </button>
+          </>
+          )}
+          {bookingStep === 2 && (
+          <>
             <div className="flex gap-2 mb-2">
               <input value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder={t('mv.passengerNamePlaceholder')}
                 className="flex-1 min-w-0 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
@@ -1381,7 +1420,22 @@ export default function FleetBookingsPage() {
             )}
             <input value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder={t('mv.emergencyContactPlaceholder')}
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
-
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setBookingStep(1)} className="flex-1 px-4 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13.5px] font-bold text-[#64748b] cursor-pointer">
+                {t('mv.bookingStepBackBtn')}
+              </button>
+              <button type="button" onClick={() => {
+                  if (!passengerName.trim()) { toast.error(t('mv.fillManualBookingErrorName')); return }
+                  if (!passengerMobile.trim()) { toast.error(t('mv.fillManualBookingErrorMobile')); return }
+                  setBookingStep(3)
+                }} className="flex-1 px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer">
+                {t('mv.bookingStepNextBtn')}
+              </button>
+            </div>
+          </>
+          )}
+          {bookingStep === 3 && (
+          <>
             {/* 2026-11-27: real reorder — Seats / Amount / Discount /
                 Payment now come before passenger-name entry, with the
                 seat picker right alongside them, so "Add passenger
@@ -1615,10 +1669,17 @@ export default function FleetBookingsPage() {
             ) : companyProfileBlocked ? (
               <p className="font-sans text-[12px] text-dp-error bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-center">{t('mv.companyProfileBlockedHint')}</p>
             ) : (
-              <button onClick={() => recordBooking()} disabled={recording} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
-                {recording ? t('action.loading') : t('mv.recordBookingBtn')}
-              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setBookingStep(2)} disabled={recording} className="flex-1 px-4 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13.5px] font-bold text-[#64748b] cursor-pointer disabled:opacity-50">
+                  {t('mv.bookingStepBackBtn')}
+                </button>
+                <button onClick={() => recordBooking()} disabled={recording} className="flex-1 px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
+                  {recording ? t('action.loading') : t('mv.recordBookingBtn')}
+                </button>
+              </div>
             )}
+          </>
+          )}
           </>
         )}
         </FleetPanelBody>
