@@ -28,7 +28,7 @@ import {
   HandCoins, Users2, Banknote, TrendingUp, MessageCircleQuestion, Radio, Navigation, Play,
   Crosshair, Send, Route as RouteIcon, Maximize2, Minimize2, MessageCircle, CalendarDays, UserCog,
   ChevronDown, ChevronUp, Siren, AlertTriangle, Phone, Home as HomeIcon, X, Menu,
-  Wrench, FileText, Info, ShieldCheck, Printer, XCircle, Circle,
+  Wrench, FileText, Info, ShieldCheck, Printer, XCircle, Circle, ScanLine,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -46,6 +46,7 @@ import { printNodeInPopup } from '@/lib/receiptExport'
 import { today as pktToday } from '@/lib/dateRangePresets'
 import { haversineKm } from '@/lib/roadRoute'
 import { LoadingDots } from '@/components/shared/LoadingDots'
+import { BarcodeScannerModal } from '@/components/shared/BarcodeScannerModal'
 import { ImageUpload } from '@/components/admin/ImageUpload'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import {
@@ -1405,6 +1406,48 @@ function DriveOperationsPageInner() {
 
   const openBoardingLuggage = (p: Passenger) => { setBoardingFor(p.id); setSuitcases(0); setSmallBags(0); setHandCarry(0) }
 
+  // Part E Stage E3, D5.3: "'سکین کریں' button at the top (same
+  // scanner as S-3)." fleet_search_bookings (true-latest: 1364)
+  // already allows any fleet_staff row, including role = 'driver'
+  // (confirmed by direct read of its own auth check) -- same RPC
+  // fleet/bookings/page.tsx's own scan-to-board flow already calls,
+  // scoped here to the driver's current route. The id+source pair it
+  // returns is the same pair route_departure_chalan's own Passenger
+  // rows carry, so a match can go straight into the existing luggage-
+  // then-board flow instead of a second, separate board path.
+  const [showScanner, setShowScanner] = useState(false)
+  const [scanLoading, setScanLoading] = useState(false)
+  const handleScan = async (code: string) => {
+    setShowScanner(false)
+    if (navigator.vibrate) navigator.vibrate(80)
+    if (!fleetId || !routeId || !chalan) return
+    setScanLoading(true)
+    const { data, error } = await supabase.rpc('fleet_search_bookings', {
+      p_fleet_id: fleetId, p_query: code, p_travel_date: null, p_status: 'all', p_route_id: routeId, p_counter_id: null, p_this_month: false,
+    })
+    setScanLoading(false)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    const rows = (data ?? []) as { id: string; source: 'manual' | 'app'; ticket_no: string | null }[]
+    const exact = rows.find((r) => r.ticket_no === code) ?? rows[0]
+    if (!exact) { toast.error(t('dr.scanNotFoundHint')); return }
+    const originMatch = chalan.onboard_now.find((p) => p.id === exact.id && p.source === exact.source)
+    if (originMatch) {
+      if (originMatch.boarded_at) { toast.error(t('dr.scanAlreadyBoardedHint')); return }
+      setSelectedStopKey('origin'); openBoardingLuggage(originMatch); return
+    }
+    for (const group of chalan.next_stops) {
+      const m = group.passengers.find((p) => p.id === exact.id && p.source === exact.source)
+      if (m) {
+        if (m.boarded_at) { toast.error(t('dr.scanAlreadyBoardedHint')); return }
+        const stop = stops.find((s) => s.label === group.label)
+        if (stop) setSelectedStopKey(stop.id)
+        openBoardingLuggage(m)
+        return
+      }
+    }
+    toast.error(t('dr.scanNotFoundHint'))
+  }
+
   const confirmBoarding = async (p: Passenger) => {
     const parts: string[] = []
     if (suitcases > 0) parts.push(`${suitcases} ${t('mv.suitcasesLabel')}`)
@@ -2732,6 +2775,12 @@ function DriveOperationsPageInner() {
               <FleetPanel>
                 <FleetPanelHead icon={<ClipboardCheck size={14} />} title={t('mv.terminalStopDeskHeading')} description={isLockedToOwnTerminal ? t('mv.yourTerminalHint') : undefined} />
                 <FleetPanelBody className="flex flex-col gap-2 p-2.5">
+                  {/* Part E Stage E3, D5.3: "'سکین کریں' button at the
+                      top (same scanner as S-3)." See handleScan's own
+                      comment above for the real RPC reuse. */}
+                  <button type="button" onClick={() => setShowScanner(true)} disabled={scanLoading} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#102a36', color: '#fff' }}>
+                    <ScanLine size={14} /> {scanLoading ? t('action.loading') : t('dr.scanTicketBtn')}
+                  </button>
                   {visibleStopOptions.length === 0 ? (
                     <p className="font-sans text-[12px] text-[#94a3b8] text-center py-4">{t('mv.noTerminalAssignedHint')}</p>
                   ) : (
@@ -3045,6 +3094,8 @@ function DriveOperationsPageInner() {
           start_route_run server-side (1184) and already alerts the
           owner/fleet staff (submit_vehicle_inspection's own
           portal_notifications insert, unchanged). */}
+      {showScanner && <BarcodeScannerModal onDetected={handleScan} onClose={() => setShowScanner(false)} />}
+
       {showVehicleCheck && (
         <div className="fixed inset-0 bg-black/60 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowVehicleCheck(false)}>
           <div className="rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[420px] max-h-[90dvh] overflow-y-auto flex flex-col" style={{ background: '#f3f1e9' }} onClick={(e) => e.stopPropagation()}>
