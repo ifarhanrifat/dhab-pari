@@ -431,7 +431,7 @@ export default function ShopDetailPage() {
                   <span className="relative font-heading text-[15px] font-bold text-white leading-[1.9]">{isUrdu && d.name_ur ? d.name_ur : d.name}</span>
                 </div>
                 <div className="p-2.5">
-                  <p className="font-sans text-[10.5px] text-[#7a736d] ltr-num">{stockedCount} / {lines.length} {t('mp.itemsSuffix')}</p>
+                  <p className="font-sans text-[10.5px] text-[#7a736d]"><bdi dir="ltr" className="ltr-num">{stockedCount} / {lines.length}</bdi> {t('mp.itemsSuffix')}</p>
                   <p className="font-sans text-[11px] text-[#7a736d] line-through ltr-num">{fmt(base)}</p>
                   <p className="font-sans text-[13.5px] font-bold ltr-num" style={{ color: ACCENT_DARK }}>{fmt(final)}</p>
                 </div>
@@ -455,7 +455,7 @@ export default function ShopDetailPage() {
                   <span className="relative font-heading text-[15px] font-bold text-white leading-[1.9]">{isUrdu && k.name_ur ? k.name_ur : k.name}</span>
                 </div>
                 <div className="p-2.5">
-                  <p className="font-sans text-[10.5px] text-[#7a736d] ltr-num">{stockedCount} / {lines.length} {t('mp.itemsSuffix')}</p>
+                  <p className="font-sans text-[10.5px] text-[#7a736d]"><bdi dir="ltr" className="ltr-num">{stockedCount} / {lines.length}</bdi> {t('mp.itemsSuffix')}</p>
                   <p className="font-sans text-[13.5px] font-bold mt-0.5" style={{ color: INK }}>{fmt(total)}</p>
                 </div>
               </button>

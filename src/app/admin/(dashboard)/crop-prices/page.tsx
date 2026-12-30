@@ -72,7 +72,7 @@ export default function AdminCropPricesPage() {
             <div className="min-w-0">
               <span className="bg-dp-surface-container-high px-2 py-0.5 rounded text-[10px] font-bold uppercase font-sans">{t(`ag.cat.${p.category}`)}</span>
               <h3 className="font-sans text-[15px] font-bold text-dp-on-surface truncate mt-1">{p.commodity}{p.commodity_ur ? ` (${p.commodity_ur})` : ''}</h3>
-              <p className="font-sans text-[13px] text-dp-on-surface-variant ltr-num">{p.price} {t(`ag.unit.${p.unit}`)}</p>
+              <p className="font-sans text-[13px] text-dp-on-surface-variant"><bdi dir="ltr" className="ltr-num">{p.price}</bdi> {t(`ag.unit.${p.unit}`)}</p>
               {p.source_note && <p className="font-sans text-[11.5px] text-dp-on-surface-variant italic mt-0.5">{p.source_note}</p>}
               <p className={`font-sans text-[11.5px] mt-0.5 ${isStale(p.updated_at) ? 'text-amber-600 font-semibold' : 'text-dp-on-surface-variant'}`}>{t('ag.lastUpdated')}: <span className="ltr-num">{p.updated_at?.slice(0, 10)}</span>{isStale(p.updated_at) ? ` — ${t('agh.staleWarning')}` : ''}</p>
             </div>

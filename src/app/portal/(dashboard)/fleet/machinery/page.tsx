@@ -272,7 +272,7 @@ export default function FleetMachineryPage() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Construction size={19} /> {t('mv.fleetMachineryHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Construction size={19} /> {t('mv.fleetMachineryHeading')}</h1>
         <button onClick={() => setShowAddMachine(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer shrink-0">
           <Plus size={13} /> {t('mv.addMachineBtn')}
         </button>
@@ -461,7 +461,7 @@ export default function FleetMachineryPage() {
                       </span>
                     )}
                   </div>
-                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2 ltr-num">{t('mv.expiresOnLabel')}: {existing.expiry_date}</p>}
+                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2">{t('mv.expiresOnLabel')}: <bdi dir="ltr" className="ltr-num">{existing.expiry_date}</bdi></p>}
                   <div className="flex gap-2 mb-2">
                     <input type="date" value={docDraftDate[docType] ?? ''} onChange={(e) => setDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
                       className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />

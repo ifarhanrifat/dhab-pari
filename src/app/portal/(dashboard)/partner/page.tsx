@@ -32,7 +32,7 @@ export default function BecomeOurPartnerPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary">{t('partner.pageTitle')}</h1>
+        <h1 className="t-title text-dp-primary">{t('partner.pageTitle')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('partner.pageSubtitle')}</p>
       </div>
 

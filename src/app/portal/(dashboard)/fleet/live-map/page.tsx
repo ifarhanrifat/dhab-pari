@@ -134,7 +134,7 @@ export default function FleetLiveMapPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Radio size={19} /> {t('mv.liveMapHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Radio size={19} /> {t('mv.liveMapHeading')}</h1>
 
       <div className="grid grid-cols-2 gap-2">
         <FleetStat label={t('mv.transmittingNowLabel')} icon={<Radio size={12} />}

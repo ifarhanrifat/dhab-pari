@@ -172,8 +172,8 @@ export default function MyCreditPage() {
             <button key={a.customer_id} onClick={() => openStatement(a)}
               className="w-full flex items-center justify-between gap-3 px-3.5 py-3 bg-white border border-dp-outline-variant rounded-lg text-start cursor-pointer hover:border-dp-secondary transition-colors">
               <MarqueeText text={isUrdu && a.shop_name_ur ? a.shop_name_ur : a.shop_name} className="font-sans text-[14px] font-semibold min-w-0 flex-1" style={{ color: INK }} />
-              <p className={`font-sans text-[15px] font-bold shrink-0 ltr-num ${a.balance > 0 ? '' : 'text-dp-on-surface-variant'}`} style={a.balance > 0 ? { color: ACCENT_DARK } : undefined}>
-                {a.balance === 0 ? t('sk.settledLabel') : fmt(a.balance)}
+              <p className={`font-sans text-[15px] font-bold shrink-0 ${a.balance > 0 ? '' : 'text-dp-on-surface-variant'}`} style={a.balance > 0 ? { color: ACCENT_DARK } : undefined}>
+                {a.balance === 0 ? t('sk.settledLabel') : <bdi dir="ltr" className="ltr-num">{fmt(a.balance)}</bdi>}
               </p>
             </button>
           ))}
@@ -271,7 +271,7 @@ export default function MyCreditPage() {
                             <p className={`font-sans text-[13px] font-bold ltr-num ${r.entry_type === 'payment' ? 'text-emerald-700' : ''}`} style={r.entry_type === 'sale' ? { color: ACCENT_DARK } : undefined}>
                               {r.entry_type === 'payment' ? '−' : '+'}{fmt(r.debit || r.credit)}
                             </p>
-                            <p className="font-sans text-[9.5px] text-dp-on-surface-variant ltr-num">{t('sk.balanceAfterLabel')} {fmt(r.running_balance)}</p>
+                            <p className="font-sans text-[9.5px] text-dp-on-surface-variant">{t('sk.balanceAfterLabel')} <bdi dir="ltr" className="ltr-num">{fmt(r.running_balance)}</bdi></p>
                           </div>
                         </button>
                         {expanded && (

@@ -47,7 +47,7 @@ export function TrustStrip({ trust }: { trust: Trust | null | undefined }) {
       <div className="flex items-center gap-1.5 mb-1.5">
         <s.Icon size={13} style={{ color: s.color }} />
         <span className="font-sans text-[12px] font-bold" style={{ color: s.color }}>{t(`tr.tier.${trust.tier}`)}</span>
-        <span className="font-sans text-[10px] font-bold ms-auto ltr-num" style={{ color: s.color }}>{t('tr.trustLabel')} {trust.score}</span>
+        <span className="font-sans text-[10px] font-bold ms-auto" style={{ color: s.color }}>{t('tr.trustLabel')} <bdi dir="ltr" className="ltr-num">{trust.score}</bdi></span>
       </div>
       <div className="flex flex-wrap gap-1">
         {trust.flags.map((f) => (

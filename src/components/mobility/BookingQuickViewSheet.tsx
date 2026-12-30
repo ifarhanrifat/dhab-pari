@@ -275,8 +275,10 @@ export function BookingQuickViewSheet({ kind, rawId, onClose, onChanged }: Props
                 <StatusBanner t={t} status={ride.status === 'announced' ? 'requested' : ride.status === 'rejected' ? 'declined' : ride.status} declineReason={ride.rejected_reason} />
                 <div className="flex items-center justify-between gap-2 bg-[#F9F9F6] rounded-xl p-3">
                   <span className="font-sans text-[12px] text-[#64748b]">{t('mb.travelDateLabel')}</span>
-                  <span className="font-sans text-[12.5px] font-semibold text-[#1e293b] ltr-num">
-                    {formatUrduDateShort(new Date(ride.travel_date))}{ride.vehicle_routes?.departure_time ? ` · ${ride.vehicle_routes.departure_time.slice(0, 5)}` : ''} · {ride.seats} {t('vp.seatsLabel')}
+                  <span className="font-sans text-[12.5px] font-semibold text-[#1e293b]">
+                    <bdi dir="ltr" className="ltr-num">
+                      {formatUrduDateShort(new Date(ride.travel_date))}{ride.vehicle_routes?.departure_time ? ` · ${ride.vehicle_routes.departure_time.slice(0, 5)}` : ''} · {ride.seats}
+                    </bdi>{' '}{t('vp.seatsLabel')}
                   </span>
                 </div>
                 <p className="font-sans text-[16px] font-extrabold text-[#166534] ltr-num">₨{fmt(ride.total_amount_pkr)}</p>

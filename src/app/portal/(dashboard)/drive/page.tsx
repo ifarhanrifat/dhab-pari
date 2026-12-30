@@ -2038,7 +2038,7 @@ function DriveOperationsPageInner() {
                         return (
                           <div className="absolute z-[5] flex items-center gap-1.5 rounded-xl px-3 py-2" style={{ top: 62, insetInlineEnd: 10, background: 'rgba(11,46,34,.88)', border: '1px solid rgba(255,255,255,.14)' }}>
                             <RouteIcon size={13} style={{ color: '#b7cdc0' }} />
-                            <p className="font-sans text-[12px] font-bold text-white ltr-num">{remainingKm != null ? `≈${remainingKm.toFixed(0)} ${t('dr.kmUnit')}` : '—'}</p>
+                            <p className="font-sans text-[12px] font-bold text-white">{remainingKm != null ? <><bdi dir="ltr" className="ltr-num">≈{remainingKm.toFixed(0)}</bdi> {t('dr.kmUnit')}</> : '—'}</p>
                           </div>
                         )
                       })()}
@@ -2186,7 +2186,7 @@ function DriveOperationsPageInner() {
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center justify-between gap-2">
                                     <p className="font-sans text-[13.5px] font-bold" style={{ color: '#14532d' }}>{t('dr.urgentRequestLabel')}</p>
-                                    <span className="shrink-0 rounded-full px-2 py-0.5 font-sans text-[10px] font-bold ltr-num" style={{ background: expired ? '#eeece3' : '#fff', color: expired ? '#7a857d' : '#166534', border: expired ? 'none' : '1px solid rgba(22,101,52,.3)' }}>
+                                    <span className="shrink-0 rounded-full px-2 py-0.5 font-sans text-[10px] font-bold" style={{ background: expired ? '#eeece3' : '#fff', color: expired ? '#7a857d' : '#166534', border: expired ? 'none' : '1px solid rgba(22,101,52,.3)' }}>
                                       {expired ? t('dr.catchRequestExpiredLabel') : t('dr.catchRequestExpiresLabel').replace('{mmss}', `${mm}:${String(ss).padStart(2, '0')}`)}
                                     </span>
                                   </div>
@@ -2196,7 +2196,7 @@ function DriveOperationsPageInner() {
                               <div className="p-3 flex flex-col gap-2">
                                 <div className="rounded-lg px-3 py-2" style={{ background: '#faf8f2', border: '1px solid #e2ded0' }}>
                                   <p className="font-sans text-[10px]" style={{ color: '#7a857d' }}>{t('dr.catchPickupLabel')}</p>
-                                  <p className="font-sans text-[13px] font-semibold ltr-num" style={{ color: '#16221c' }}>
+                                  <p className="font-sans text-[13px] font-semibold" style={{ color: '#16221c' }}>
                                     {distKm != null ? t('dr.catchPickupAheadValue').replace('{km}', distKm.toFixed(1)) : '—'}
                                     {alightStop ? ` · ${t('dr.catchRequestAlightLabel').replace('{stop}', stopDisplayLabel(alightStop, t, isUrdu))}` : ''}
                                   </p>
@@ -2270,8 +2270,8 @@ function DriveOperationsPageInner() {
                               <p className="font-sans text-[10.5px] truncate" style={{ color: '#7a857d' }}>{r.alight_request_lat != null ? t('dr.freeGpsAlightBadge') : (r.alight_label ?? '—')} · <span className="ltr-num">{r.seats}</span></p>
                             </div>
                             {r.announced_method === 'pay_at_boarding' && !r.fare_collected_at ? (
-                              <button onClick={() => markFareCollected(r.id)} disabled={collectingFareId === r.id} className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold cursor-pointer disabled:opacity-50 ltr-num" style={{ background: '#fbf2de', color: '#b8862f' }}>
-                                {collectingFareId === r.id ? t('action.loading') : `${t('dr.markFareCollectedBtn')} ₨${Math.round(r.total_amount_pkr ?? 0)}`}
+                              <button onClick={() => markFareCollected(r.id)} disabled={collectingFareId === r.id} className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#fbf2de', color: '#b8862f' }}>
+                                {collectingFareId === r.id ? t('action.loading') : <>{t('dr.markFareCollectedBtn')} <bdi dir="ltr" className="ltr-num">₨{Math.round(r.total_amount_pkr ?? 0)}</bdi></>}
                               </button>
                             ) : (
                               <span className="shrink-0 rounded-full px-2.5 py-1 font-sans text-[10.5px] font-bold" style={{ background: soon ? '#fbf2de' : '#e3f2ea', color: soon ? '#b8862f' : '#14523c' }}>{soon ? t('dr.riderStateSoon') : t('dr.riderStateOn')}</span>
@@ -2432,7 +2432,7 @@ function DriveOperationsPageInner() {
               <Menu size={16} />
             </button>
           )}
-          <h1 className="font-bold text-[20px] text-white flex items-center gap-2 truncate"><Bus size={19} /> {t('dr.appTitle')}</h1>
+          <h1 className="t-title text-white flex items-center gap-2 truncate"><Bus size={19} /> {t('dr.appTitle')}</h1>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {/* SOS as a persistent top-bar button (design brief, step 1) --
@@ -3003,7 +3003,7 @@ function DriveOperationsPageInner() {
               {payroll.overtime_hours_this_month_computed > 0 && (
                 <div className="flex items-center justify-between pt-1 border-t border-[#f1f5f9]">
                   <span className="font-sans text-[11px] text-[#64748b]">{t('dr.computedOvertimeLabel')}</span>
-                  <span className="font-sans text-[12.5px] font-bold text-[#166534] ltr-num">{`${fmt(payroll.overtime_hours_this_month_computed)} ${t('dr.hoursUnit')} · ₨${fmt(payroll.overtime_pkr_this_month_computed)}`}</span>
+                  <span className="font-sans text-[12.5px] font-bold text-[#166534]"><bdi dir="ltr" className="ltr-num">{fmt(payroll.overtime_hours_this_month_computed)}</bdi> {t('dr.hoursUnit')} · <bdi dir="ltr" className="ltr-num">₨{fmt(payroll.overtime_pkr_this_month_computed)}</bdi></span>
                 </div>
               )}
             </FleetPanelBody>
@@ -3015,7 +3015,7 @@ function DriveOperationsPageInner() {
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
                 {payroll.recent_overtime.map((o) => (
                   <div key={o.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
-                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{o.work_date}{o.hours ? ` · ${o.hours} ${t('dr.hoursUnit')}` : ''}</span>
+                    <span className="font-sans text-[12px] text-[#1e293b]"><bdi dir="ltr" className="ltr-num">{o.work_date}</bdi>{o.hours ? <> · <bdi dir="ltr" className="ltr-num">{o.hours}</bdi> {t('dr.hoursUnit')}</> : ''}</span>
                     <span className="font-sans text-[12px] font-bold text-[#166534] ltr-num">₨{fmt(Number(o.amount_pkr))}</span>
                   </div>
                 ))}
@@ -3029,7 +3029,7 @@ function DriveOperationsPageInner() {
               <div className="flex flex-col divide-y divide-[#f1f5f9]">
                 {payroll.recent_commissions.map((c) => (
                   <div key={c.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
-                    <span className="font-sans text-[12px] text-[#1e293b] ltr-num">{formatUrduDateShort(new Date(c.created_at))} · {c.seats} {t('mv.seatsSuffix')}</span>
+                    <span className="font-sans text-[12px] text-[#1e293b]"><bdi dir="ltr" className="ltr-num">{formatUrduDateShort(new Date(c.created_at))}</bdi> · <bdi dir="ltr" className="ltr-num">{c.seats}</bdi> {t('mv.seatsSuffix')}</span>
                     <span className="font-sans text-[12px] font-bold text-[#166534] ltr-num">₨{fmt(Number(c.amount_pkr))}</span>
                   </div>
                 ))}
@@ -3293,7 +3293,7 @@ function DriveOperationsPageInner() {
                     <p className="font-sans text-[13px] font-bold" style={{ color: '#16221c' }}><RouteLabel from={currentRoute ? cityFrom(currentRoute) : ''} to={currentRoute ? cityTo(currentRoute) : ''} /></p>
                     <p className="font-sans text-[10.5px]" style={{ color: '#7a857d' }}>{today()} · {currentRoute?.vehicle_number ?? '—'}</p>
                   </div>
-                  <span className="font-sans text-[11px] font-bold px-2.5 py-1 rounded-full ltr-num" style={{ background: '#e3f2ea', color: '#14523c' }}>{t('dr.manifestTotalLabel')}: {onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</span>
+                  <span className="font-sans text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: '#e3f2ea', color: '#14523c' }}>{t('dr.manifestTotalLabel')}: <bdi dir="ltr" className="ltr-num">{onboardRoster.reduce((sum, r) => sum + r.seats, 0)}</bdi></span>
                 </div>
                 {onboardRoster.map((r, i) => (
                   <div key={r.id} className="flex items-center gap-2.5 py-1.5" style={{ borderBottom: i < onboardRoster.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
@@ -3302,7 +3302,7 @@ function DriveOperationsPageInner() {
                       <p className="font-sans text-[12.5px] font-semibold truncate" style={{ color: '#16221c' }}>{r.name}{r.mobile ? <span className="ltr-num font-normal" style={{ color: '#7a857d' }}> · {r.mobile}</span> : ''}</p>
                       <p className="font-sans text-[10.5px] truncate" style={{ color: '#7a857d' }}>{t('dr.manifestAlightLabel')} {r.alight_label ?? '—'}</p>
                     </div>
-                    <span className="shrink-0 font-sans text-[12px] font-bold ltr-num" style={{ color: '#4a564e' }}>{r.seats} {t('dr.manifestSeatsLabel')}</span>
+                    <span className="shrink-0 font-sans text-[12px] font-bold" style={{ color: '#4a564e' }}><bdi dir="ltr" className="ltr-num">{r.seats}</bdi> {t('dr.manifestSeatsLabel')}</span>
                   </div>
                 ))}
               </div>

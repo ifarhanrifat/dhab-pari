@@ -91,7 +91,7 @@ export default function DriverProfilePage() {
 
   return (
     <div className="flex flex-col gap-3 max-w-xl">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
+      <h1 className="t-title text-dp-primary flex items-center gap-2">
         <IdCard size={19} /> {isUrdu && profile.full_name_ur ? profile.full_name_ur : profile.full_name}
       </h1>
 
@@ -142,13 +142,13 @@ export default function DriverProfilePage() {
             </div>
             <div className="flex items-center justify-between">
               <span className="font-sans text-[12.5px] text-[#64748b]">{t('dp.licenseExpiryLabel')}</span>
-              <span className="font-sans text-[12.5px] font-bold ltr-num" style={{ color: LICENSE_COLOR[profile.license_status] }}>
-                {profile.license_expiry ?? '—'}{profile.license_status !== 'none' ? ` · ${t('dp.licenseStatus.' + profile.license_status)}` : ''}
+              <span className="font-sans text-[12.5px] font-bold" style={{ color: LICENSE_COLOR[profile.license_status] }}>
+                <bdi dir="ltr" className="ltr-num">{profile.license_expiry ?? '—'}</bdi>{profile.license_status !== 'none' ? ` · ${t('dp.licenseStatus.' + profile.license_status)}` : ''}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-sans text-[12.5px] text-[#64748b]">{t('dp.cnicLabel')}</span>
-              <span className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{profile.cnic_number ?? t('dp.cnicOwnerOnlyHint')}</span>
+              <span className="font-sans text-[12.5px] font-bold text-[#1e293b]">{profile.cnic_number ? <bdi dir="ltr" className="ltr-num">{profile.cnic_number}</bdi> : t('dp.cnicOwnerOnlyHint')}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-sans text-[12.5px] text-[#64748b] flex items-center gap-1"><Home size={11} /> {t('dp.homeTerminalLabel')}</span>

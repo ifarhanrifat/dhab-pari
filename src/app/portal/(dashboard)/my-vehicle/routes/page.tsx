@@ -819,7 +819,7 @@ export default function MyVehicleRoutesPage() {
         </Link>
       )}
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Signpost size={19} /> {t('mp.myRoutesHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Signpost size={19} /> {t('mp.myRoutesHeading')}</h1>
         <div className="shrink-0 flex items-center gap-1.5">
           <button onClick={() => setShowTicketSearch(true)} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-[#166534] text-[#166534] font-sans text-[12.5px] font-semibold cursor-pointer">
             <TicketIcon size={14} /> {t('mv.searchBtn')}
@@ -1246,9 +1246,9 @@ export default function MyVehicleRoutesPage() {
                       {!r.is_active && ` · ${t('mp.routeClosedLabel')}`}
                     </p>
                     {(r.departure_time || r.is_two_way) && (
-                      <p className="font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">
-                        {r.departure_time && `🕒 ${r.departure_time.slice(0, 5)}`}
-                        {r.is_two_way && ` · ↩️ ${r.return_departure_time ? r.return_departure_time.slice(0, 5) : t('mv.returnRunsBadge')}`}
+                      <p className="font-sans text-[11px] text-[#64748b] mt-0.5">
+                        {r.departure_time && <bdi dir="ltr" className="ltr-num">{`🕒 ${r.departure_time.slice(0, 5)}`}</bdi>}
+                        {r.is_two_way && <>{' · ↩️ '}{r.return_departure_time ? <bdi dir="ltr" className="ltr-num">{r.return_departure_time.slice(0, 5)}</bdi> : t('mv.returnRunsBadge')}</>}
                       </p>
                     )}
                     {r.is_active && (
@@ -1440,8 +1440,8 @@ export default function MyVehicleRoutesPage() {
                   {b.status === 'cancelled' && <span className="inline-flex items-center gap-1 text-[#64748b] text-[11px] font-bold"><Ban size={11} /> {t('mp.cancelledStatus')}</span>}
                   {b.status === 'announced' && commissionMode !== 'per_order' && <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold"><Clock size={11} /> {t('mp.awaitingStatus')}</span>}
                   {b.status === 'reserved_unpaid' && (
-                    <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold ltr-num">
-                      <Clock size={11} /> {isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn}{heldUntilLabel(b) ? ` · ${t('mv.seatHeldUnpaidUntilLabel')} ${heldUntilLabel(b)}` : ''}
+                    <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold">
+                      <Clock size={11} /> {isUrdu ? statusFor('reserved_unpaid').wordUr : statusFor('reserved_unpaid').wordEn}{heldUntilLabel(b) ? <> · {t('mv.seatHeldUnpaidUntilLabel')} <bdi dir="ltr" className="ltr-num">{heldUntilLabel(b)}</bdi></> : ''}
                     </span>
                   )}
                 </div>

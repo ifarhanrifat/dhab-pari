@@ -558,7 +558,7 @@ export default function FleetStaffPage() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><UserPlus size={17} /> {t('mv.fleetStaffHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><UserPlus size={17} /> {t('mv.fleetStaffHeading')}</h1>
       </div>
 
       {!isOwner ? (
@@ -834,7 +834,7 @@ export default function FleetStaffPage() {
                       could be called, but nothing ever showed what
                       salary was currently on file for anyone. */}
                   <p className="font-sans text-[11px] text-[#64748b] mt-2 pt-2 border-t border-[#f1f5f9]">
-                    {t('mv.payPlanLabel')}: <span className="font-semibold text-[#1e293b] ltr-num">{s.current_monthly_salary_pkr != null ? `₨${fmt(s.current_monthly_salary_pkr)} ${t(PAY_FREQUENCY_SUFFIX_KEY[payrollSettings?.pay_frequency ?? 'monthly'])}` : t('mv.noSalarySetHint')}</span>
+                    {t('mv.payPlanLabel')}: <span className="font-semibold text-[#1e293b]">{s.current_monthly_salary_pkr != null ? `₨${fmt(s.current_monthly_salary_pkr)} ${t(PAY_FREQUENCY_SUFFIX_KEY[payrollSettings?.pay_frequency ?? 'monthly'])}` : t('mv.noSalarySetHint')}</span>
                   </p>
                   {/* B14, Dec 29 fix order: "four number boxes and one
                       text box per person with no labels" -- these inputs
@@ -889,7 +889,7 @@ export default function FleetStaffPage() {
                       inside this editable input's own value -- easy to
                       miss as "the current rate" rather than a stale
                       placeholder. A plain read-only line above it. */}
-                  <p className="font-sans text-[10.5px] text-[#64748b] mb-1">{t('mv.currentCommissionRateLabel')}: <span className="font-semibold text-[#1e293b] ltr-num">{s.commission_amount_pkr != null ? `₨${fmt(s.commission_amount_pkr)}` : t('mv.usingFleetDefaultHint')}</span></p>
+                  <p className="font-sans text-[10.5px] text-[#64748b] mb-1">{t('mv.currentCommissionRateLabel')}: <span className="font-semibold text-[#1e293b]">{s.commission_amount_pkr != null ? `₨${fmt(s.commission_amount_pkr)}` : t('mv.usingFleetDefaultHint')}</span></p>
                   <div className="flex gap-2">
                     <input type="number" value={commissionDraft[s.id] ?? (s.commission_amount_pkr != null ? String(s.commission_amount_pkr) : '')}
                       onChange={(e) => setCommissionDraft((d) => ({ ...d, [s.id]: e.target.value }))}
@@ -938,7 +938,7 @@ export default function FleetStaffPage() {
                           <div>
                             <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mb-1">{t('mv.setCommissionLabel')}</p>
                             {history[s.id].recent_commissions.map((c) => (
-                              <p key={c.id} className="font-sans text-[11px] text-[#1e293b] py-0.5 ltr-num">
+                              <p key={c.id} className="font-sans text-[11px] text-[#1e293b] py-0.5">
                                 {new Date(c.created_at).toLocaleDateString()} · {c.seats} {t('mv.todayLabel')} · ₨{fmt(c.amount_pkr)} {c.status === 'reversed' ? `(${t('mv.commissionReversedLabel')})` : ''}
                               </p>
                             ))}
@@ -987,16 +987,15 @@ export default function FleetStaffPage() {
                       <div key={r.id} className="border border-[#e5e2d0] rounded-lg p-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-sans text-[12px] font-bold text-[#1e293b]">{r.driver_name}</p>
-                          <span className="font-sans text-[10.5px] text-[#64748b] ltr-num">
-                            {new Date(r.shift_start).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: '2-digit', minute: '2-digit' })}
-                            {' – '}
-                            {r.shift_end ? new Date(r.shift_end).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: '2-digit', minute: '2-digit' }) : t('mv.availOnTripLabel')}
+                          <span className="font-sans text-[10.5px] text-[#64748b]">
+                            <bdi dir="ltr" className="ltr-num">{new Date(r.shift_start).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: '2-digit', minute: '2-digit' })}</bdi>
+                            {r.shift_end ? <>{' – '}<bdi dir="ltr" className="ltr-num">{new Date(r.shift_end).toLocaleTimeString(isUrdu ? 'ur-PK' : 'en-PK', { hour: '2-digit', minute: '2-digit' })}</bdi></> : <> – {t('mv.availOnTripLabel')}</>}
                           </span>
                         </div>
                         <p className="font-sans text-[10.5px] text-[#64748b] mt-0.5">{r.vehicle_number || r.vehicle_type}{r.route_label ? ` · ${r.route_label}` : ''}</p>
                         <div className="flex items-center justify-between gap-2 mt-1">
                           <div className="flex items-center gap-2">
-                            {r.rest_break_count > 0 && <span className="font-sans text-[10px] text-[#166534] ltr-num">{t('mv.restBreaksCountLabel').replace('{n}', String(r.rest_break_count))}</span>}
+                            {r.rest_break_count > 0 && <span className="font-sans text-[10px] text-[#166534]">{t('mv.restBreaksCountLabel').replace('{n}', String(r.rest_break_count))}</span>}
                             {r.handover_from_shift_id && <span className="font-sans text-[10px] text-[#b45309]">{t('mv.handedOverFromLabel')}</span>}
                           </div>
                           {/* Round 7, item A1: "can't be edited or

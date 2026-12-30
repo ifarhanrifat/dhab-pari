@@ -668,7 +668,7 @@ export default function FleetChalanPage() {
           every other fleet page already does -- every sibling page
           (vehicles/maintenance/counters/routes/staff/expenses/cash/...)
           goes straight from heading into content with nothing under it. */}
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Receipt size={19} /> {t('mv.chalanHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Receipt size={19} /> {t('mv.chalanHeading')}</h1>
 
       {/* Real bug reported live: the date input had no minimum width, so
           a long route name in the select (flex-1) squeezed it down to a
@@ -746,7 +746,7 @@ export default function FleetChalanPage() {
                     {unboardedPassengers.map((p) => (
                       <div key={`${p.source}-${p.id}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[#FFFBEB] rounded-lg">
                         <span className="font-sans text-[12px] font-semibold text-[#1e293b] truncate">{p.passenger_name}</span>
-                        <span className="font-sans text-[11px] text-[#92400e] ltr-num shrink-0">{p.seats} {t('mv.seatsSuffix')}</span>
+                        <span className="font-sans text-[11px] text-[#92400e] shrink-0"><bdi dir="ltr" className="ltr-num">{p.seats}</bdi> {t('mv.seatsSuffix')}</span>
                       </div>
                     ))}
                   </div>
@@ -972,9 +972,9 @@ export default function FleetChalanPage() {
                         <p className="font-sans text-[10.5px] text-[#64748b] mt-1">
                           {t('mv.expectedLabel')} {sc.expected_count} · {t('mv.boardedLabel')} {sc.boarded_count} · {t('mv.noShowLabel')} {sc.no_show_count}
                         </p>
-                        <p className="font-sans text-[10.5px] text-[#64748b] ltr-num">
-                          ₨{fmt(sc.cash_collected_pkr)} {t('mv.cashShortLabel')} · ₨{fmt(sc.digital_collected_pkr)} {t('mv.digitalLabel')}
-                          {sc.driver_advance_pkr > 0 ? ` · ₨${fmt(sc.driver_advance_pkr)} ${t('mv.driverAdvanceLabel')}` : ''}
+                        <p className="font-sans text-[10.5px] text-[#64748b]">
+                          <bdi dir="ltr" className="ltr-num">₨{fmt(sc.cash_collected_pkr)}</bdi> {t('mv.cashShortLabel')} · <bdi dir="ltr" className="ltr-num">₨{fmt(sc.digital_collected_pkr)}</bdi> {t('mv.digitalLabel')}
+                          {sc.driver_advance_pkr > 0 ? <> · <bdi dir="ltr" className="ltr-num">₨{fmt(sc.driver_advance_pkr)}</bdi> {t('mv.driverAdvanceLabel')}</> : ''}
                         </p>
                         {sc.note && <p className="font-sans text-[10.5px] text-[#94a3b8] italic mt-0.5">{sc.note}</p>}
                       </div>

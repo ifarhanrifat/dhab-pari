@@ -70,9 +70,9 @@ export function TerminalStopPicker({ stops, value, onChange, originLabel, onClos
                 {isTerminal && s.terminal_name && <span className="font-sans text-[10.5px] text-[#64748b] block truncate">{s.label}</span>}
               </div>
               {(arr || dep) && (
-                <span className="shrink-0 font-sans text-[10px] font-bold text-[#64748b] ltr-num text-end">
-                  {arr && <span className="block">{t('mv.stopArrivesLabel')} {arr}</span>}
-                  {dep && <span className="block">{t('mv.stopDepartsLabel')} {dep}</span>}
+                <span className="shrink-0 font-sans text-[10px] font-bold text-[#64748b] text-end">
+                  {arr && <span className="block">{t('mv.stopArrivesLabel')} <bdi dir="ltr" className="ltr-num">{arr}</bdi></span>}
+                  {dep && <span className="block">{t('mv.stopDepartsLabel')} <bdi dir="ltr" className="ltr-num">{dep}</bdi></span>}
                 </span>
               )}
             </button>

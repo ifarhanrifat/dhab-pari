@@ -158,7 +158,7 @@ export default function FleetMaintenancePage() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2 truncate"><Wrench size={19} /> {t('mv.maintenanceHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2 truncate"><Wrench size={19} /> {t('mv.maintenanceHeading')}</h1>
         {/* 2026-11-18: real gap from the button-by-button audit — the
             mockup puts "+Record cost" right on this screen's header;
             the real feature already exists (fleet/expenses), just one
@@ -318,7 +318,7 @@ export default function FleetMaintenancePage() {
                   <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate">{t(`mv.docType.${a.document_type}`)}</p>
                   <p className="font-sans text-[10.5px] text-[#64748b] truncate">{a.owner_name}{a.vehicle_number ? ` · ${a.vehicle_number}` : ''}</p>
                 </div>
-                <span className={`shrink-0 px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num ${a.status === 'expired' ? 'bg-[#FEF2F2] text-[#b91c1c]' : 'bg-[#FFFBEB] text-[#b45309]'}`}>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full font-bold text-[10px] ${a.status === 'expired' ? 'bg-[#FEF2F2] text-[#b91c1c]' : 'bg-[#FFFBEB] text-[#b45309]'}`}>
                   {a.status === 'expired' ? t('mv.expiredDaysAgoLabel').replace('{n}', String(Math.abs(a.days_remaining))) : t('mv.expiresInDaysLabel').replace('{n}', String(a.days_remaining))}
                 </span>
               </div>

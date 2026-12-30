@@ -280,7 +280,7 @@ export default function NearbyOpenTripsPage() {
           <p className="font-sans text-[13.5px] font-bold text-dp-on-surface truncate">{e.owner_name}</p>
           <p className="font-sans text-[11.5px] text-dp-on-surface-variant truncate">{e.vehicle_type} · {e.seats_available} {t('af.seatsFreeLabel')}</p>
         </div>
-        <span className="shrink-0 font-sans text-[13px] font-bold text-dp-secondary ltr-num">{e.fare_mode === 'fixed' ? fmt(e.fixed_fare_per_seat_pkr ?? 0) : t('af.rideRequestMode')}</span>
+        <span className="shrink-0 font-sans text-[13px] font-bold text-dp-secondary">{e.fare_mode === 'fixed' ? <bdi dir="ltr" className="ltr-num">{fmt(e.fixed_fare_per_seat_pkr ?? 0)}</bdi> : t('af.rideRequestMode')}</span>
       </div>
     )
   }
@@ -315,7 +315,7 @@ export default function NearbyOpenTripsPage() {
                 <div className="bg-white border border-dp-outline-variant rounded-xl p-3.5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-sans text-[14.5px] font-bold text-dp-on-surface truncate">{isUrdu && a.name_ur ? a.name_ur : a.name}</p>
-                    {a.distance_km != null && <span className="shrink-0 font-sans text-[11px] font-bold text-dp-secondary ltr-num bg-dp-secondary-container/40 px-2 py-0.5 rounded-full">{a.distance_km} {t('af.kmAway')}</span>}
+                    {a.distance_km != null && <span className="shrink-0 font-sans text-[11px] font-bold text-dp-secondary bg-dp-secondary-container/40 px-2 py-0.5 rounded-full"><bdi dir="ltr" className="ltr-num">{a.distance_km}</bdi> {t('af.kmAway')}</span>}
                   </div>
                   {a.operating_start_time && a.operating_end_time && (
                     <p dir="ltr" className={`font-sans text-[11.5px] text-dp-on-surface-variant mt-1 ${isUrdu ? 'text-right' : 'text-left'}`}>{formatTime(a.operating_start_time)} – {formatTime(a.operating_end_time)}</p>
@@ -354,7 +354,7 @@ export default function NearbyOpenTripsPage() {
                       <p className="font-sans text-[11.5px] text-dp-on-surface-variant truncate">{tr.vehicle_type}{tr.vehicle_number ? ` · ${tr.vehicle_number}` : ''}</p>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      {tr.distance_km != null && <span className="font-sans text-[11px] font-bold text-dp-secondary ltr-num bg-dp-secondary-container/40 px-2 py-0.5 rounded-full">{tr.distance_km} {t('af.kmAway')}</span>}
+                      {tr.distance_km != null && <span className="font-sans text-[11px] font-bold text-dp-secondary bg-dp-secondary-container/40 px-2 py-0.5 rounded-full"><bdi dir="ltr" className="ltr-num">{tr.distance_km}</bdi> {t('af.kmAway')}</span>}
                       <span className="inline-flex items-center gap-1 font-sans text-[10px] text-emerald-600 font-semibold"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" /> {t('af.updatedMinutesAgo').replace('{n}', String(minutesAgo(tr.updated_at)))}</span>
                     </div>
                   </div>

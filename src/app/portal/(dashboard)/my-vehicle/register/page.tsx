@@ -200,7 +200,7 @@ export default function VehicleRegisterPage() {
     return (
       <div dir={isUrdu ? 'rtl' : 'ltr'} className="max-w-lg mx-auto text-center py-10">
         <Clock size={32} className="text-amber-600 mx-auto mb-3" />
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary mb-1.5">{t('vr.pendingTitle')}</h1>
+        <h1 className="t-title text-dp-primary mb-1.5">{t('vr.pendingTitle')}</h1>
         <p className="font-sans text-[13.5px] text-[#64748b]">{t('vr.pendingBody')}</p>
       </div>
     )

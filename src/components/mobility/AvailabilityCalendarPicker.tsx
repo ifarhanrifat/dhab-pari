@@ -140,8 +140,8 @@ export function AvailabilityCalendarPicker({ routeId, value, onChange, onClose, 
                   blackout) and keeps showing its real availability,
                   exactly like any other day. */}
               {!isPast && (
-                <span className={`font-sans text-[8.5px] font-bold ltr-num ${isSelected ? 'text-white/90' : full ? 'text-[#b91c1c]' : notRunning ? 'text-[#94a3b8]' : low ? 'text-amber-700' : 'text-[#166534]'}`}>
-                  {!a ? (loading ? '···' : '') : notRunning ? t('mv.calendarNotRunningLabel') : full ? t('mv.calendarFullLabel') : a.available}
+                <span className={`font-sans text-[8.5px] font-bold ${isSelected ? 'text-white/90' : full ? 'text-[#b91c1c]' : notRunning ? 'text-[#94a3b8]' : low ? 'text-amber-700' : 'text-[#166534]'}`}>
+                  {!a ? (loading ? '···' : '') : notRunning ? t('mv.calendarNotRunningLabel') : full ? t('mv.calendarFullLabel') : <bdi dir="ltr" className="ltr-num">{a.available}</bdi>}
                 </span>
               )}
             </button>

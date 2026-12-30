@@ -424,8 +424,8 @@ export default function CustomersPage() {
                 <MarqueeText text={isUrdu && c.name_ur ? c.name_ur : c.name} className="font-sans text-[14px] font-semibold" style={{ color: INK }} />
                 {c.phone && <p className="font-sans text-[11px] text-[#7a736d] ltr-num">{c.phone}</p>}
               </div>
-              <p className={`font-sans text-[15px] font-bold shrink-0 ltr-num ${c.balance > 0 ? '' : 'text-[#7a736d]'}`} style={c.balance > 0 ? { color: ACCENT_DARK } : undefined}>
-                {c.balance === 0 ? t('sk.settledLabel') : fmt(c.balance)}
+              <p className={`font-sans text-[15px] font-bold shrink-0 ${c.balance > 0 ? '' : 'text-[#7a736d]'}`} style={c.balance > 0 ? { color: ACCENT_DARK } : undefined}>
+                {c.balance === 0 ? t('sk.settledLabel') : <bdi dir="ltr" className="ltr-num">{fmt(c.balance)}</bdi>}
               </p>
             </button>
           ))}
@@ -563,7 +563,7 @@ export default function CustomersPage() {
                             <p className={`font-sans text-[13px] font-bold ltr-num ${r.entry_type === 'payment' ? 'text-emerald-700' : ''}`} style={r.entry_type === 'sale' ? { color: ACCENT_DARK } : undefined}>
                               {r.entry_type === 'payment' ? '−' : '+'}{fmt(r.debit || r.credit)}
                             </p>
-                            <p className="font-sans text-[9.5px] text-[#7a736d] ltr-num">{t('sk.balanceAfterLabel')} {fmt(r.running_balance)}</p>
+                            <p className="font-sans text-[9.5px] text-[#7a736d]">{t('sk.balanceAfterLabel')} <bdi dir="ltr" className="ltr-num">{fmt(r.running_balance)}</bdi></p>
                           </div>
                         </button>
                         {expanded && (

@@ -83,7 +83,7 @@ export default function AdminMarketplaceOverviewPage() {
         <div className={`rounded-lg p-4 ${(overview?.wallets_negative_count ?? 0) > 0 ? 'bg-dp-secondary' : 'bg-white border border-dp-outline-variant'}`}>
           <p className={`font-sans text-[10px] font-bold uppercase tracking-[0.06em] flex items-center gap-1 ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white/75' : 'text-dp-on-surface-variant'}`}><AlertTriangle size={11} /> {t('mo.commissionDueLabel')}</p>
           <p className={`font-heading text-[24px] font-bold mt-1 ltr-num ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white' : 'text-dp-primary'}`}>{fmt(overview?.wallets_negative_total_pkr ?? 0)}</p>
-          <p className={`font-sans text-[11px] mt-0.5 ltr-num ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white/75' : 'text-dp-on-surface-variant'}`}>{overview?.wallets_negative_count ?? 0} {t('mo.walletsNegativeSuffix')}</p>
+          <p className={`font-sans text-[11px] mt-0.5 ${(overview?.wallets_negative_count ?? 0) > 0 ? 'text-white/75' : 'text-dp-on-surface-variant'}`}><bdi dir="ltr" className="ltr-num">{overview?.wallets_negative_count ?? 0}</bdi> {t('mo.walletsNegativeSuffix')}</p>
         </div>
         <div className="bg-white border border-dp-outline-variant rounded-lg p-4">
           <p className="font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-dp-on-surface-variant flex items-center gap-1"><Wallet size={11} /> {t('mo.cashMovedLabel')}</p>

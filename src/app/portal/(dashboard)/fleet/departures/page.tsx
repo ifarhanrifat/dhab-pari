@@ -130,7 +130,7 @@ export default function FleetDeparturesBoardPage() {
         {role !== 'terminal_staff' && (
           <Link href="/portal/fleet" aria-label={t('action.back')} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ms-2.5 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
         )}
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2 min-w-0">
+        <h1 className="t-title text-dp-primary flex items-center gap-2 min-w-0">
           <Building2 size={17} className="shrink-0" />
           <span className="truncate">{board?.counter_id ? (() => {
             const city = isUrdu && board.counter_city_ur ? board.counter_city_ur : board.counter_city
@@ -419,7 +419,7 @@ export default function FleetDeparturesBoardPage() {
                       <td className="px-3.5 py-2.5 font-sans text-[12px] text-[#64748b] whitespace-nowrap">
                         {timeLeft != null && timeLeft > 0 && <span className="ltr-num" dir="auto">{formatMinutesDuration(timeLeft, t)}</span>}
                         {showDelay && (
-                          <span className="ms-1.5 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold ltr-num">
+                          <span className="ms-1.5 px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">
                             {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(d.delay_minutes!, t))}
                           </span>
                         )}

@@ -244,7 +244,7 @@ export default function HourlyRentalPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Clock3 size={19} /> {t('vp.hourlyPageTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Clock3 size={19} /> {t('vp.hourlyPageTitle')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.hourlyPageSubtitle')}</p>
       </div>
 
@@ -278,9 +278,9 @@ export default function HourlyRentalPage() {
                   className="flex flex-col items-start gap-1 bg-white border border-[#e5e2d0] rounded-2xl p-3 text-start cursor-pointer hover:border-[#166534]">
                   <span className="text-[22px]">{TIER_EMOJI[tier.tier_key] ?? '🚗'}</span>
                   <span className="text-[13px] font-bold text-[#1e293b]">{t(`vp.rentalTier.${tier.tier_key}`)}</span>
-                  <span className="font-extrabold text-[15px] text-[#166534] ltr-num">{fmt(tier.hourly_rate_pkr)} <span className="font-sans text-[9.5px] font-bold text-[#64748b]">{t('mv.perHourLabel')}</span></span>
+                  <span className="font-extrabold text-[15px] text-[#166534]"><bdi dir="ltr" className="ltr-num">{fmt(tier.hourly_rate_pkr)}</bdi> <span className="font-sans text-[9.5px] font-bold text-[#64748b]">{t('mv.perHourLabel')}</span></span>
                   {hint && <span className="text-[9.5px] text-[#94a3b8] leading-tight">{hint}</span>}
-                  <span className="flex items-center gap-1 text-[10px] text-[#94a3b8] ltr-num"><Users size={10} /> {tier.vehicle_count} {t('mb.availableLabel')}</span>
+                  <span className="flex items-center gap-1 text-[10px] text-[#94a3b8]"><Users size={10} /> <bdi dir="ltr" className="ltr-num">{tier.vehicle_count}</bdi> {t('mb.availableLabel')}</span>
                 </button>
                 )
               })}
@@ -309,7 +309,7 @@ export default function HourlyRentalPage() {
                         {b.is_outstation && <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800">{t('vp.hourlyOutstationBadge')}</span>}
                       </p>
                     )}
-                    <p className="text-[11.5px] text-[#64748b] mt-0.5 ltr-num">{b.hours} {t('vp.hoursShort')} · {fmt(b.base_amount_pkr)}{t('vp.baseAmountSuffix')}</p>
+                    <p className="text-[11.5px] text-[#64748b] mt-0.5">{b.hours} {t('vp.hoursShort')} · {fmt(b.base_amount_pkr)}{t('vp.baseAmountSuffix')}</p>
                     {b.notes && <p className="text-[11.5px] text-[#64748b] mt-0.5 italic">&ldquo;{b.notes}&rdquo;</p>}
                     {(b.status === 'accepted' || b.status === 'in_progress') && (
                       <span className="flex items-center gap-3 mt-1">

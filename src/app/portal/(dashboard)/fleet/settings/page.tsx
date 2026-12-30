@@ -109,7 +109,7 @@ export default function FleetSettingsPage() {
         <Link href="/portal/fleet" aria-label={t('g.back')} className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[#334155]">
           <ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} />
         </Link>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary truncate">{t('mv.fleetSettingsHeading')}</h1>
+        <h1 className="t-title text-dp-primary truncate">{t('mv.fleetSettingsHeading')}</h1>
       </div>
 
       <FleetPanel>

@@ -972,9 +972,9 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           {vehicle.vehicle_number ? <span className="ltr-num"> · {vehicle.vehicle_number}</span> : ` · ${vehicleDisplayName(vehicle.vehicle_type, null, isUrdu ? vehicle.category_name_ur : null)}`}
         </p>
       )}
-      <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
-        {route.departure_time ? fmtHHMM(route.departure_time.slice(0, 5), isUrdu) : t('mk.noFixedTime')}
-        {route.return_departure_time && ` · ${t('mv.returnShortLabel')} ${fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}`}
+      <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">
+        {route.departure_time ? <bdi dir="ltr" className="ltr-num">{fmtHHMM(route.departure_time.slice(0, 5), isUrdu)}</bdi> : t('mk.noFixedTime')}
+        {route.return_departure_time && <> · {t('mv.returnShortLabel')} <bdi dir="ltr" className="ltr-num">{fmtHHMM(route.return_departure_time.slice(0, 5), isUrdu)}</bdi></>}
         {' · '}
         {/* Round 5 retest, item E: this join separator was hardcoded to
             the Urdu comma regardless of isUrdu -- "Sun، Tue" on the
@@ -1056,7 +1056,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   <button key={s.id} type="button" onClick={() => mapRef.current?.focusPin(i + 1)}
                     className="shrink-0 bg-white border border-dp-outline-variant rounded-xl px-2.5 py-1.5 min-w-[130px] text-start cursor-pointer">
                     <p className="font-sans text-[12px] font-semibold text-dp-on-surface truncate">{i + 1}. {isUrdu && s.label_ur ? s.label_ur : s.label}</p>
-                    <p className="font-sans text-[10.5px] text-dp-on-surface-variant ltr-num">
+                    <p className="font-sans text-[10.5px] text-dp-on-surface-variant">
                       {[etas[s.id] ? fmtEta(etas[s.id], isUrdu) : null, returnEtas[s.id] ? `${t('mv.returnShortLabel')} ${fmtEta(returnEtas[s.id], isUrdu)}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </button>
@@ -1091,7 +1091,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
             return (
             <div key={b.id} className="bg-white border border-dp-outline-variant rounded-lg p-3.5">
               <div className="flex items-center justify-between gap-3">
-                <p className="font-sans text-[13px] font-semibold text-dp-on-surface ltr-num">{new Date(`${b.travel_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {t('rw.seats').replace('{n}', String(b.seats))}</p>
+                <p className="font-sans text-[13px] font-semibold text-dp-on-surface"><bdi dir="ltr" className="ltr-num">{new Date(`${b.travel_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</bdi> · {t('rw.seats').replace('{n}', String(b.seats))}</p>
                 <p className="font-sans text-[13px] font-bold text-dp-secondary ltr-num">₨{fmt(b.total_amount_pkr)}</p>
               </div>
               {tripStatusCode && <TripStatusPill code={tripStatusCode} isUrdu={isUrdu} className="mt-1.5" />}
@@ -1172,8 +1172,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                 return (
                   <div className="flex items-center justify-between gap-2 mt-1.5 bg-dp-secondary-container/30 rounded-lg px-2.5 py-1.5">
                     <p className="font-sans text-[11.5px] text-dp-on-surface-variant truncate">{t('mv.yourStopLabel')}: <span className="font-semibold text-dp-on-surface">{label}</span></p>
-                    <button onClick={() => checkDistanceToStop(b.id, lat!, lng!)} className="shrink-0 font-sans text-[11px] font-bold text-dp-secondary cursor-pointer ltr-num">
-                      {distanceByBooking[b.id] ?? t('mv.howFarBtn')}
+                    <button onClick={() => checkDistanceToStop(b.id, lat!, lng!)} className="shrink-0 font-sans text-[11px] font-bold text-dp-secondary cursor-pointer">
+                      {distanceByBooking[b.id] ? <bdi dir="ltr" className="ltr-num">{distanceByBooking[b.id]}</bdi> : t('mv.howFarBtn')}
                     </button>
                   </div>
                 )
@@ -1315,7 +1315,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                   {depositPreview.deposit_pkr > 0 ? (
                     <>
                       <p className="font-sans text-[12.5px] font-bold text-sky-900">{t('mv.advanceDueLabel')}: <span className="ltr-num">₨{fmt(depositPreview.deposit_pkr)}</span></p>
-                      <p className="font-sans text-[10.5px] text-sky-700 ltr-num">{t('mv.advanceDaysHint').replace('{remaining}', String(depositPreview.days_remaining)).replace('{total}', String(depositPreview.days_total))}</p>
+                      <p className="font-sans text-[10.5px] text-sky-700">{t('mv.advanceDaysHint').replace('{remaining}', String(depositPreview.days_remaining)).replace('{total}', String(depositPreview.days_total))}</p>
                       <p className="font-sans text-[10.5px] font-semibold text-amber-700">{t('mv.advanceNonRefundableNote')}</p>
                     </>
                   ) : (
@@ -1351,7 +1351,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
           monthly rider already has a standing seat, not a one-off catch. */}
       {runStatus?.has_active_run && (
         <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-3.5">
-          <p className="font-sans text-[13px] font-bold text-amber-900 ltr-num">
+          <p className="font-sans text-[13px] font-bold text-amber-900">
             {t('mv.departedAgoLabel').replace('{n}', String(runStatus.minutes_since_departure ?? 0))}
             {' · '}
             {(runStatus.seats_available ?? 0) > 0
@@ -1433,7 +1433,7 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
             again here, same reasoning as hiding the map/group/history
             above. */}
         {compact ? (
-          <p className="font-sans text-[13px] font-semibold text-dp-on-surface ltr-num">{t('mp.travelDateLabel')}: {travelDate}</p>
+          <p className="font-sans text-[13px] font-semibold text-dp-on-surface">{t('mp.travelDateLabel')}: <bdi dir="ltr" className="ltr-num">{travelDate}</bdi></p>
         ) : (
           <>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('mp.travelDateLabel')}</label>

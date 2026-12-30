@@ -192,7 +192,7 @@ export default function FleetDispatchPage() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Send size={17} /> {t('mv.dispatchBoardHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Send size={17} /> {t('mv.dispatchBoardHeading')}</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -300,8 +300,8 @@ export default function FleetDispatchPage() {
       <FleetPanel>
         <FleetPanelHead title={t('mv.returnTripLinkHeading')} description={t('mv.panelDesc.returnTripLink')} />
         <FleetPanelBody>
-          <p className="font-sans text-[11.5px] text-[#1e293b] ltr-num">{t('mv.twoWayRoutesCountLabel').replace('{n}', String(twoWayCount)).replace('{m}', String(schedule.length))}</p>
-          <Link href="/portal/my-vehicle/routes" className="font-sans text-[11px] font-semibold text-[#166534] mt-2 inline-block">{t('mv.manageRouteLink')} →</Link>
+          <p className="font-sans text-[11.5px] text-[#1e293b]">{t('mv.twoWayRoutesCountLabel').replace('{n}', String(twoWayCount)).replace('{m}', String(schedule.length))}</p>
+          <Link href="/portal/my-vehicle/routes" className="t-link text-[#166534] mt-2 inline-block">{t('mv.manageRouteLink')} →</Link>
         </FleetPanelBody>
       </FleetPanel>
     </div>

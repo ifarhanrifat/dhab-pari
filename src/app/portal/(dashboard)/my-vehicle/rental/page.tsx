@@ -118,7 +118,7 @@ export default function MyRentalBookingsPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Navigation size={19} /> {t('vp.myRentalBookingsHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Navigation size={19} /> {t('vp.myRentalBookingsHeading')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.myRentalBookingsSubtitle')}</p>
       </div>
       <div><FarePolicyCard service="rental" audience="driver" defaultOpen={false} /></div>
@@ -147,9 +147,9 @@ export default function MyRentalBookingsPage() {
                   </button>
                 </span>
               </div>
-              <p className="font-sans text-[11.5px] text-[#92400e]/80 ltr-num">
-                {fmt(o.per_seat_fare_pkr)}/{t('mk.perSeat')} · {o.bookings.reduce((s, b) => s + b.seats, 0)}/{o.total_seats} {t('mk.seatsLabel')}
-                {o.status === 'pending' && ` · ${new Date(o.expected_arrival_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`}
+              <p className="font-sans text-[11.5px] text-[#92400e]/80">
+                <bdi dir="ltr" className="ltr-num">{fmt(o.per_seat_fare_pkr)}</bdi>/{t('mk.perSeat')} · <bdi dir="ltr" className="ltr-num">{o.bookings.reduce((s, b) => s + b.seats, 0)}/{o.total_seats}</bdi> {t('mk.seatsLabel')}
+                {o.status === 'pending' && <> · <bdi dir="ltr" className="ltr-num">{new Date(o.expected_arrival_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</bdi></>}
               </p>
               {o.bookings.length > 0 && (
                 <div className="flex flex-col gap-1.5 pt-1.5 border-t border-[#fde68a]">

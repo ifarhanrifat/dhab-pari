@@ -819,9 +819,9 @@ function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
             <p className="text-[10.5px] text-[#64748b]"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
             {depTime && (
               <p className="text-[10.5px] text-[#64748b] flex items-center gap-1 mt-0.5 justify-end">
-                <Clock size={10} /> {t('vp.departureLabel')} <span className="ltr-num font-semibold text-[#1e293b]">{depTime}</span>
-                {arrTime && <span className="ltr-num"> · {t('vp.arrivesLabel')} {arrTime}{arrival && arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}</span>}
-                {r.is_two_way && retTime && <span className="ltr-num"> · {t('mv.scheduleWaitLabel')} {retTime}</span>}
+                <Clock size={10} /> {t('vp.departureLabel')} <bdi dir="ltr" className="ltr-num font-semibold text-[#1e293b]">{depTime}</bdi>
+                {arrTime && <span> · {t('vp.arrivesLabel')} <bdi dir="ltr" className="ltr-num">{arrTime}{arrival && arrival.dayOffset > 0 ? ` (+${arrival.dayOffset}d)` : ''}</bdi></span>}
+                {r.is_two_way && retTime && <span> · {t('mv.scheduleWaitLabel')} <bdi dir="ltr" className="ltr-num">{retTime}</bdi></span>}
               </p>
             )}
           </div>
@@ -831,7 +831,7 @@ function RouteResultCard({ route: r, nm, t, isUrdu, travelDate }: {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ltr-num ${full ? 'bg-rose-50 text-rose-600' : r.seats_available <= 3 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${full ? 'bg-rose-50 text-rose-600' : r.seats_available <= 3 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
           <Users size={10} /> {full ? t('vp.notEnoughSeats') : t('vp.seatsLeftLabel').replace('{n}', String(r.seats_available))}
         </span>
         {/* D3.2, Dec 28 design order: trip cards had no amenities at
@@ -875,7 +875,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
         <div className="shrink-0">
           <p className="font-sans text-[18px] font-extrabold text-[#166534] ltr-num leading-none">{fmt(onewayFare)}</p>
           <p className="text-[10.5px] text-[#64748b] mt-1">{t('vp.perSeatLabel')}</p>
-          {isReturn && <p className="text-[9.5px] text-[#64748b] ltr-num mt-0.5">{t('vp.returnFareLabel')} {fmt(trip.listed_fare_per_seat_pkr)}</p>}
+          {isReturn && <p className="text-[9.5px] text-[#64748b] mt-0.5">{t('vp.returnFareLabel')} <bdi dir="ltr" className="ltr-num">{fmt(trip.listed_fare_per_seat_pkr)}</bdi></p>}
         </div>
         <div className="flex items-start gap-2 text-end">
           <div>
@@ -904,7 +904,7 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
         </div>
       </div>
 
-      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ltr-num ${trip.seats_available <= 1 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
+      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${trip.seats_available <= 1 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
         <Users size={10} /> {t('vp.seatsLeftLabel').replace('{n}', String(trip.seats_available))}
       </span>
 
@@ -914,19 +914,19 @@ function TripCard({ trip, busy, onBook, onBookReturnOnly, nm, t, isUrdu }: {
             🔄 {trip.outbound_arrived_at ? t('mv.atDestinationNote') : t('mv.returnSeatsOpenNote').replace('{n}', String(trip.return_seats_available))}
           </p>
           <button disabled={busy} onClick={() => onBookReturnOnly(trip)}
-            className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50 bg-[#166534] ltr-num">
-            {t('mv.bookReturnSeatBtn')} — {fmt(Math.round(trip.listed_fare_per_seat_pkr / 2))}
+            className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50 bg-[#166534]">
+            {t('mv.bookReturnSeatBtn')} — <bdi dir="ltr" className="ltr-num">{fmt(Math.round(trip.listed_fare_per_seat_pkr / 2))}</bdi>
           </button>
         </>
       ) : isReturn ? (
         <div className="flex items-center gap-2">
           <button disabled={!ok || busy} onClick={() => onBook(trip, 'oneway')}
-            className="flex-1 rounded-xl py-2 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50 ltr-num"
+            className="flex-1 rounded-xl py-2 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
             style={{ background: ok ? '#166534' : '#94a3b8' }}>
             {ok ? t('vp.bookOneWayBtn').replace('{price}', fmt(onewayFare)) : t('vp.notEnoughSeats')}
           </button>
           <button disabled={!ok || busy} onClick={() => onBook(trip, 'return')}
-            className="flex-1 rounded-xl py-2 text-[11px] font-bold cursor-pointer border border-[#166534] text-[#166534] disabled:opacity-50 ltr-num">
+            className="flex-1 rounded-xl py-2 text-[11px] font-bold cursor-pointer border border-[#166534] text-[#166534] disabled:opacity-50">
             {t('vp.bookReturnBtn').replace('{price}', fmt(trip.listed_fare_per_seat_pkr))}
           </button>
         </div>

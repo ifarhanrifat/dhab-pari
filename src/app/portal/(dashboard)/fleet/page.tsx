@@ -520,7 +520,7 @@ export default function FleetDashboardPage() {
           a plain "جائزہ" heading replaces it. */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2">
+          <h1 className="t-title text-dp-primary flex items-center gap-2">
             {t('mv.fleetOverviewHeading')}
           </h1>
         </div>
@@ -645,14 +645,14 @@ export default function FleetDashboardPage() {
                 <Link key={s.route_id} href={`/portal/fleet/bus/${s.vehicle_id}`} className="flex items-center gap-2.5 px-3.5 py-2.5">
                   <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#b91c1c] flex items-center justify-center shrink-0"><Bus size={16} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate ltr-num">{s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.service_code ? ` · ${s.service_code}` : ''}</p>
+                    <p className="font-sans text-[12.5px] font-bold text-[#1e293b] truncate">{s.vehicle_number ? <bdi dir="ltr" className="ltr-num">{s.vehicle_number}</bdi> : vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.service_code ? <> · <bdi dir="ltr" className="ltr-num">{s.service_code}</bdi></> : ''}</p>
                     <p className="font-sans text-[10.5px] text-[#64748b] truncate"><RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></p>
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-0.5">
-                    <span className="px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num bg-[#FEF2F2] text-[#b91c1c]">
+                    <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-[#FEF2F2] text-[#b91c1c]">
                       {s.delay_minutes != null ? t('mv.delayedRouteAlertLabel').replace('{dur}', formatMinutesDuration(s.delay_minutes, t)) : t(STATE_STYLE.waiting_at_destination.label)}
                     </span>
-                    {pctFull != null && <span className="font-sans text-[9.5px] text-[#94a3b8] ltr-num">{t('mv.pctFullLabel').replace('{n}', String(pctFull))}</span>}
+                    {pctFull != null && <span className="font-sans text-[9.5px] text-[#94a3b8]">{t('mv.pctFullLabel').replace('{n}', String(pctFull))}</span>}
                   </div>
                 </Link>
               )
@@ -702,8 +702,8 @@ export default function FleetDashboardPage() {
                 above already relies on for "does this actually go today". */}
             {schedule.filter((s) => s.is_active && s.runs_today && s.departure_time).sort((a, b) => (a.departure_time ?? '').localeCompare(b.departure_time ?? '')).slice(0, 5).map((s) => (
               <div key={s.route_id} className="flex items-center justify-between gap-2 px-3.5 py-2 font-sans text-[11.5px] text-[#64748b]">
-                <span className="ltr-num">{fmtTime(s.departure_time, isUrdu)} · <RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></span>
-                <span className="shrink-0 font-bold text-[#1e293b] ltr-num">{s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}</span>
+                <span><bdi dir="ltr" className="ltr-num">{fmtTime(s.departure_time, isUrdu)}</bdi> · <RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></span>
+                <span className="shrink-0 font-bold text-[#1e293b]">{s.vehicle_number ? <bdi dir="ltr" className="ltr-num">{s.vehicle_number}</bdi> : vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}</span>
               </div>
             ))}
           </div>
@@ -731,7 +731,7 @@ export default function FleetDashboardPage() {
                   <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate">{t(`mv.docType.${a.document_type}`)}</p>
                   <p className="font-sans text-[10.5px] text-[#64748b] truncate">{a.owner_name}{a.vehicle_number ? ` · ${a.vehicle_number}` : ''}</p>
                 </div>
-                <span className={`shrink-0 px-2 py-0.5 rounded-full font-bold text-[10px] ltr-num ${a.status === 'expired' ? 'bg-[#FEF2F2] text-[#b91c1c]' : 'bg-[#FFFBEB] text-[#b45309]'}`}>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full font-bold text-[10px] ${a.status === 'expired' ? 'bg-[#FEF2F2] text-[#b91c1c]' : 'bg-[#FFFBEB] text-[#b45309]'}`}>
                   {a.status === 'expired' ? t('mv.expiredDaysAgoLabel').replace('{n}', String(Math.abs(a.days_remaining))) : t('mv.expiresInDaysLabel').replace('{n}', String(a.days_remaining))}
                 </span>
               </div>
@@ -820,8 +820,8 @@ export default function FleetDashboardPage() {
                             in fleet/drivers, 875), not by who happens to
                             be driving it today. The driver's name stays
                             visible below, unchanged. */}
-                        <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate flex items-center gap-1.5 ltr-num">
-                          {s.vehicle_number || vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.vehicle_number && s.vehicle_type ? ` · ${vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}` : ''}
+                        <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate flex items-center gap-1.5">
+                          {s.vehicle_number ? <bdi dir="ltr" className="ltr-num">{s.vehicle_number}</bdi> : vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}{s.vehicle_number && s.vehicle_type ? ` · ${vehicleTypeDisplay(s.vehicle_type, t, isUrdu)}` : ''}
                           {s.service_code && <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[9.5px] font-bold ltr-num">{s.service_code}</span>}
                         </p>
                         <p className="font-sans text-[12.5px] text-[#64748b] mt-0.5"><RouteLabel from={nm(s.origin, s.origin_ur, isUrdu)} to={nm(s.destination, s.destination_ur, isUrdu)} /></p>
@@ -833,7 +833,7 @@ export default function FleetDashboardPage() {
                           print straight through, even past an hour -- now
                           hours+minutes like the board's own delay display. */}
                       {s.delay_minutes != null && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold ltr-num">
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[9.5px] font-bold">
                           {/* Round 5 retest, item B: same fix as departures
                               -- ghost_delayed's own delay_auto_detected is
                               the wall-clock sweep, not real GPS. */}
@@ -843,7 +843,7 @@ export default function FleetDashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#f1f5f9]">
-                    <span className="font-sans text-[11px] text-[#64748b] ltr-num">
+                    <span className="font-sans text-[11px] text-[#64748b]">
                       {/* P2, 2026-12-24: "2:00 PM → 3:00 PM" used to read
                           as one continuous trip's start/end -- these are
                           two separate legs (outbound departs, return

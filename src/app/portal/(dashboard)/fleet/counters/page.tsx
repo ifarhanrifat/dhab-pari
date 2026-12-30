@@ -196,7 +196,7 @@ export default function FleetCountersPage() {
     <div className="tr-shell flex flex-col gap-3" dir={isUrdu ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.bookingCountersHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.bookingCountersHeading')}</h1>
       </div>
 
       {isOwner && (
@@ -220,7 +220,7 @@ export default function FleetCountersPage() {
                 ) : (
                   <span className="text-[#94a3b8]">{t('mv.counterLocationNotSetHint')}</span>
                 )}
-                <span className="shrink-0 font-bold text-[#166534]">{newLat && newLng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
+                <span className="shrink-0 t-btn text-[#166534]">{newLat && newLng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
               </button>
             </FleetFormField>
             <FleetFormField label={t('mv.counterManagerLabel')} full>
@@ -310,7 +310,7 @@ export default function FleetCountersPage() {
                     <p className="font-sans text-[11px] text-[#64748b] mt-0.5">{t('mv.managedByLabel')}: {c.manager_name || '—'}</p>
                   </div>
                   {c.is_active ? (
-                    <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold ltr-num whitespace-nowrap">{c.today_bookings_count} {t('mv.todayLabel')}</span>
+                    <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#166534] font-sans text-[10.5px] font-bold whitespace-nowrap"><bdi dir="ltr" className="ltr-num">{c.today_bookings_count}</bdi> {t('mv.todayLabel')}</span>
                   ) : (
                     <span className="shrink-0 inline-block px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748b] font-sans text-[10.5px] font-bold whitespace-nowrap">{t('mv.counterInactiveLabel')}</span>
                   )}
@@ -319,8 +319,8 @@ export default function FleetCountersPage() {
                   <FleetStatusPill tone={c.cash_in_hand_pkr > 0 ? 'amber' : 'green'}>
                     {t(c.cash_in_hand_pkr > 0 ? 'mv.counterStatusCashPendingLabel' : 'mv.counterStatusActiveLabel')}
                   </FleetStatusPill>
-                  <span className="font-sans text-[11px] text-[#1e293b] font-semibold ltr-num">{t('mv.cashInHandLabel')}: ₨{fmt(c.cash_in_hand_pkr)}</span>
-                  {c.cash_office_code && <span className="font-sans text-[11px] text-[#64748b] ltr-num">· {t('mv.cashOfficeCodeLabel')}: {c.cash_office_code}</span>}
+                  <span className="font-sans text-[11px] text-[#1e293b] font-semibold">{t('mv.cashInHandLabel')}: <bdi dir="ltr" className="ltr-num">₨{fmt(c.cash_in_hand_pkr)}</bdi></span>
+                  {c.cash_office_code && <span className="font-sans text-[11px] text-[#64748b]">· {t('mv.cashOfficeCodeLabel')}: <bdi dir="ltr" className="ltr-num">{c.cash_office_code}</bdi></span>}
                 </div>
                 {(c.address || c.phone || c.opening_hours) && (
                   <p className="font-sans text-[11px] text-[#64748b] mt-1.5 truncate">
@@ -376,7 +376,7 @@ export default function FleetCountersPage() {
                 ) : (
                   <span className="text-[#94a3b8]">{t('mv.counterLocationNotSetHint')}</span>
                 )}
-                <span className="shrink-0 font-bold text-[#166534]">{editForm.lat && editForm.lng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
+                <span className="shrink-0 t-btn text-[#166534]">{editForm.lat && editForm.lng ? t('mv.changeLocationBtn') : t('mv.pickCounterLocationBtn')}</span>
               </button>
             </FleetFormField>
             <FleetFormField label={t('mv.counterManagerLabel')} full>

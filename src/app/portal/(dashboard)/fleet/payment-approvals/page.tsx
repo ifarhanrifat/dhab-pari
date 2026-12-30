@@ -219,7 +219,7 @@ export default function FleetPaymentApprovalsPage() {
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><ShieldCheck size={17} /> {t('pa.pageHeading')}</h1>
       </div>
       {/* Item 14, 2026-12-24: same pattern departures/page.tsx already
           uses — once this page carries its own bell, the shared

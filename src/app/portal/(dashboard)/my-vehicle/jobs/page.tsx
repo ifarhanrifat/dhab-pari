@@ -202,7 +202,7 @@ export default function MyVehicleJobsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary">{t('mb.navJobs')}</h1>
+      <h1 className="t-title text-dp-primary">{t('mb.navJobs')}</h1>
 
       {currentRunCount >= 2 && (
         <Link href="/portal/my-vehicle/current-run" className="flex items-center justify-between gap-2 bg-[#166534] text-white rounded-2xl px-3.5 py-3">

@@ -33,10 +33,10 @@ export function FareBandPicker({ band, value, onChange, ownerLabel }: {
       <div className="relative h-1.5 bg-dp-surface-container-high rounded-full mt-3 mb-1.5">
         <div className="absolute inset-y-0 start-0 bg-dp-secondary rounded-full" style={{ width: `${pct}%` }} />
       </div>
-      <div className="flex items-center justify-between font-sans text-[10px] text-dp-on-surface-variant ltr-num">
-        <span>{fmt(band.min)} {t('cm.minSuffix')}</span>
-        <span>{fmt(band.fair)} {t('cm.fairSuffix')}</span>
-        <span>{fmt(band.max)} {t('cm.maxSuffix')}</span>
+      <div className="flex items-center justify-between font-sans text-[10px] text-dp-on-surface-variant">
+        <span><bdi dir="ltr" className="ltr-num">{fmt(band.min)}</bdi> {t('cm.minSuffix')}</span>
+        <span><bdi dir="ltr" className="ltr-num">{fmt(band.fair)}</bdi> {t('cm.fairSuffix')}</span>
+        <span><bdi dir="ltr" className="ltr-num">{fmt(band.max)}</bdi> {t('cm.maxSuffix')}</span>
       </div>
 
       <div className="flex flex-wrap gap-1.5 mt-3">

@@ -222,12 +222,18 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               <RouteLabel from={isUrdu && route.destination_ur ? route.destination_ur : route.destination} to={isUrdu && route.origin_ur ? route.origin_ur : route.origin} />
             </h1>
             {vehicle && <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">{vehicle.owner_name} · {vehicle.vehicle_type}</p>}
-            <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1 ltr-num">
+            <p className="font-sans text-[13px] text-dp-on-surface-variant mt-1">
               {/* P27, 2026-12-24: raw "HH:MM" + a decorative clock emoji
                   -- the time now matches every other dual-locale time
                   display in the app; travelDate stays English (standing
-                  rule), untouched. */}
-              {route.return_departure_time ? (isUrdu ? formatUrduTime12(route.return_departure_time.slice(0, 5)) : formatTime12(new Date(`2000-01-01T${route.return_departure_time.slice(0, 5)}`))) : t('mk.noFixedTime')} · {travelDate}
+                  rule), untouched. Dec 30 F1: "no fixed time" is a full
+                  Urdu sentence, not a number -- only the time+date (or
+                  just the date) run is wrapped LTR, never that sentence. */}
+              {route.return_departure_time ? (
+                <bdi dir="ltr" className="ltr-num">{isUrdu ? formatUrduTime12(route.return_departure_time.slice(0, 5)) : formatTime12(new Date(`2000-01-01T${route.return_departure_time.slice(0, 5)}`))} · {travelDate}</bdi>
+              ) : (
+                <>{t('mk.noFixedTime')} · <bdi dir="ltr" className="ltr-num">{travelDate}</bdi></>
+              )}
             </p>
             <p className="font-heading text-[20px] font-bold text-dp-secondary mt-2">{fmt(fare)} <span className="font-sans font-normal text-dp-on-surface-variant text-[13px]">{t('mk.perSeat')}</span></p>
             {isGenuineReturn && !isRoundTripReturn && (
@@ -259,7 +265,7 @@ export function OwnReturnLegSheet({ routeId, travelDate, seatsWanted, isGenuineR
               </select>
 
               {available != null && (
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2 ltr-num">{t(isRoundTripReturn ? 'mv.roundTripReturnSeatsOpenNote' : isGenuineReturn ? 'mv.returnSeatsOpenNote' : 'mv.seatsOpenNote').replace('{n}', String(available))}</p>
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-2">{t(isRoundTripReturn ? 'mv.roundTripReturnSeatsOpenNote' : isGenuineReturn ? 'mv.returnSeatsOpenNote' : 'mv.seatsOpenNote').replace('{n}', String(available))}</p>
               )}
 
               {isSeatNumbered && vehicle && (

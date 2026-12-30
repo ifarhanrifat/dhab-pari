@@ -93,7 +93,7 @@ export default function MyVehicleEarningsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary">{t('mb.navEarnings')}</h1>
+      <h1 className="t-title text-dp-primary">{t('mb.navEarnings')}</h1>
 
       <div className="flex items-center gap-2 bg-white border border-[#e5e2d0] rounded-xl p-2.5 w-fit">
         <Lock size={13} className="text-[#64748b] shrink-0" />
@@ -123,8 +123,8 @@ export default function MyVehicleEarningsPage() {
           <p className="font-bold text-[34px] text-white leading-none ltr-num">
             {fmt(period === 'today' ? (summary?.today_earnings_pkr ?? 0) : (summary?.month_earnings_pkr ?? 0))}
           </p>
-          <p className="font-sans text-[12px] text-white/75 mt-1.5 ltr-num">
-            {period === 'today' ? (summary?.today_jobs_count ?? 0) : (summary?.month_jobs_count ?? 0)} {t('mv.jobsSuffix')}
+          <p className="font-sans text-[12px] text-white/75 mt-1.5">
+            <bdi dir="ltr" className="ltr-num">{period === 'today' ? (summary?.today_jobs_count ?? 0) : (summary?.month_jobs_count ?? 0)}</bdi> {t('mv.jobsSuffix')}
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export default function MyVehicleEarningsPage() {
                 <span className="shrink-0 w-8 h-8 rounded-full bg-white/15 flex items-center justify-center"><KindIcon size={15} className="text-white" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="font-sans text-[13px] font-bold text-white">{t(`mv.ledgerKind.${row.kind}`)}</p>
-                  <p className="font-sans text-[10.5px] text-white/70 ltr-num">{row.count} {t('mv.jobsSuffix')}</p>
+                  <p className="font-sans text-[10.5px] text-white/70"><bdi dir="ltr" className="ltr-num">{row.count}</bdi> {t('mv.jobsSuffix')}</p>
                 </div>
                 <p className="font-sans text-[14px] font-extrabold text-white shrink-0 ltr-num">{fmt(row.amount_pkr)}</p>
               </div>

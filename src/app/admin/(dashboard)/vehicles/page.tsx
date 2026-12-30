@@ -1057,7 +1057,7 @@ function AdminVehiclesInner() {
                   <div key={r.route_id} className="flex flex-col gap-1.5 bg-dp-surface-container rounded-lg px-3 py-2.5">
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-sans text-[13px] text-dp-on-surface"><RouteLabel from={r.origin} to={r.destination} /> · {r.owner_name}{r.is_monthly_fixed ? ` · ${t('mv.monthlyFixedBadge')}` : ''}</span>
-                      <span className="font-sans text-[11.5px] text-dp-on-surface-variant shrink-0 ltr-num">{r.departure_time?.slice(0, 5)} · {r.rider_count} {t('mk.seatsLabel')}</span>
+                      <span className="font-sans text-[11.5px] text-dp-on-surface-variant shrink-0"><bdi dir="ltr" className="ltr-num">{r.departure_time?.slice(0, 5)} · {r.rider_count}</bdi> {t('mk.seatsLabel')}</span>
                     </div>
                     {subFor === r.route_id ? (
                       <div className="flex flex-col gap-1.5">
@@ -1186,7 +1186,7 @@ function AdminVehiclesInner() {
                   return (
                     <span className={`inline-flex items-center gap-1 text-[12px] font-bold px-2 py-1 rounded-full ${style}`}>
                       <Star size={12} className="fill-current" /> {tr.rating_count > 0 ? tr.avg_stars.toFixed(1) : '—'} <span className="ltr-num opacity-70">({tr.rating_count})</span>
-                      {tr.complaints > 0 && <span className="ltr-num">· {tr.complaints} {t('mk.trustComplaintsLabel')}</span>}
+                      {tr.complaints > 0 && <span>· <bdi dir="ltr" className="ltr-num">{tr.complaints}</bdi> {t('mk.trustComplaintsLabel')}</span>}
                     </span>
                   )
                 })()}

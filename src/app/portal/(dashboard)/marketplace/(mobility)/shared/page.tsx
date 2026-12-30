@@ -229,14 +229,14 @@ export default function SharedRidePage() {
 
                       <div className="flex items-center justify-between gap-2 bg-[#F9F9F6] rounded-xl px-2.5 py-2">
                         <div className="min-w-0">
-                          <p className="text-[10.5px] font-semibold text-[#1e293b] ltr-num">{new Date(b.travel_date).toLocaleDateString('en-GB')}{depTime ? ` · ${depTime}` : ''}</p>
-                          <p className="text-[10px] text-[#64748b] ltr-num">{b.seats} {t('vp.seatsLabel')}</p>
+                          <p className="text-[10.5px] font-semibold text-[#1e293b]">{new Date(b.travel_date).toLocaleDateString('en-GB')}{depTime ? ` · ${depTime}` : ''}</p>
+                          <p className="text-[10px] text-[#64748b]">{b.seats} {t('vp.seatsLabel')}</p>
                         </div>
                         <p className="font-sans text-[15px] font-extrabold text-[#166534] ltr-num shrink-0">{fmt(b.total_amount_pkr)}</p>
                       </div>
 
                       {b.leg === 'return' && returnDepTime && (
-                        <p className="text-[10.5px] text-[#64748b] flex items-center gap-1"><Clock size={10} /> {t('cm.returnDepartureTimeLabel').replace(' (optional)', '')}: <span className="ltr-num font-semibold text-[#1e293b]">{returnDepTime}</span></p>
+                        <p className="text-[10.5px] text-[#64748b] flex items-center gap-1"><Clock size={10} /> {t('cm.returnDepartureTimeLabel').replace(' (optional)', '')}: <span className="font-semibold text-[#1e293b]">{returnDepTime}</span></p>
                       )}
                       {b.status === 'cancelled' && b.cancellation_reason && (
                         <p className="text-[10.5px] text-rose-600">{b.cancellation_reason}</p>
@@ -273,7 +273,7 @@ export default function SharedRidePage() {
                 <span className="absolute -top-3 -end-3 w-16 h-16 rounded-full bg-[#F0FDF4]" aria-hidden />
                 <span className="relative text-[22px]">🏙️</span>
                 <span className="relative text-[13.5px] font-bold text-[#1e293b] leading-tight">{nm(c.destination, c.destination_ur)}</span>
-                <span className="relative inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#166534] bg-[#F0FDF4] px-2 py-0.5 rounded-full ltr-num">
+                <span className="relative inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#166534] bg-[#F0FDF4] px-2 py-0.5 rounded-full">
                   <Car size={10} /> {t('vp.ridesCountLabel').replace('{n}', String(c.ride_count))}
                 </span>
               </button>
@@ -350,8 +350,8 @@ export default function SharedRidePage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      {isReturn && <p className="text-[10px] text-[#64748b] ltr-num">{t('vp.returnFareLabel')} <span className="font-semibold text-[#1e293b]">{fmt(trip.listed_fare_per_seat_pkr)}</span></p>}
-                      <span className={`inline-flex items-center gap-1 ms-auto text-[10px] font-bold px-2 py-0.5 rounded-full ltr-num ${trip.seats_available <= 1 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                      {isReturn && <p className="text-[10px] text-[#64748b]">{t('vp.returnFareLabel')} <span className="font-semibold text-[#1e293b]">{fmt(trip.listed_fare_per_seat_pkr)}</span></p>}
+                      <span className={`inline-flex items-center gap-1 ms-auto text-[10px] font-bold px-2 py-0.5 rounded-full ${trip.seats_available <= 1 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
                         <Users size={10} /> {t('vp.seatsLeftLabel').replace('{n}', String(trip.seats_available))}
                       </span>
                     </div>
@@ -367,25 +367,25 @@ export default function SharedRidePage() {
                           🔄 {trip.outbound_arrived_at ? t('mv.atDestinationNote') : t('mv.returnSeatsOpenNote').replace('{n}', String(trip.return_seats_available))}
                         </p>
                         <button disabled={busyId === trip.id} onClick={() => bookReturnOnly(trip)}
-                          className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50 bg-[#166534] ltr-num">
+                          className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50 bg-[#166534]">
                           {t('mv.bookReturnSeatBtn')} — {fmt(Math.round(trip.listed_fare_per_seat_pkr / 2))}
                         </button>
                       </>
                     ) : isReturn ? (
                       <div className="flex items-center gap-2">
                         <button disabled={!ok || busyId === trip.id} onClick={() => bookTrip(trip, 'oneway')}
-                          className="flex-1 rounded-xl py-2 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50 ltr-num"
+                          className="flex-1 rounded-xl py-2 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
                           style={{ background: ok ? '#166534' : '#94a3b8' }}>
                           {ok ? t('vp.bookOneWayBtn').replace('{price}', fmt(onewayFare * seats)) : t('vp.notEnoughSeats')}
                         </button>
                         <button disabled={!ok || busyId === trip.id} onClick={() => bookTrip(trip, 'return')}
-                          className="flex-1 rounded-xl py-2 text-[11px] font-bold cursor-pointer border border-[#166534] text-[#166534] disabled:opacity-50 ltr-num">
+                          className="flex-1 rounded-xl py-2 text-[11px] font-bold cursor-pointer border border-[#166534] text-[#166534] disabled:opacity-50">
                           {t('vp.bookReturnBtn').replace('{price}', fmt(trip.listed_fare_per_seat_pkr * seats))}
                         </button>
                       </div>
                     ) : (
                       <button disabled={!ok || busyId === trip.id} onClick={() => bookTrip(trip, 'oneway')}
-                        className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50 ltr-num"
+                        className="w-full rounded-xl py-2 text-[11.5px] font-bold text-white cursor-pointer disabled:opacity-50"
                         style={{ background: ok ? '#166534' : '#94a3b8' }}>
                         {ok ? t('vp.bookAtListedPriceBtn').replace('{price}', fmt(trip.listed_fare_per_seat_pkr * seats)) : t('vp.notEnoughSeats')}
                       </button>

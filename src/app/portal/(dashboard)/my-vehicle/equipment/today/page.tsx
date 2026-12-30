@@ -84,7 +84,7 @@ export default function MyEquipmentTodayPage() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] text-dp-primary">{t('vp.todayHeading')}</h1>
+        <h1 className="t-title text-dp-primary">{t('vp.todayHeading')}</h1>
         <Link href="/portal/my-vehicle/equipment" className="flex items-center gap-1.5 font-sans text-[11.5px] font-semibold text-[#166534]">
           <ListChecks size={13} /> {t('vp.viewAllBookingsLink')}
         </Link>
@@ -140,7 +140,7 @@ export default function MyEquipmentTodayPage() {
             </p>
           )}
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#f1f5f9]">
-            <span className="font-sans text-[18px] font-extrabold text-[#166534] ltr-num">₨{fmt(job.rate_pkr)}{job.requested_hours ? ` × ${job.requested_hours}${t('vp.hoursShort')}` : ''}</span>
+            <span className="font-sans text-[18px] font-extrabold text-[#166534]"><bdi dir="ltr" className="ltr-num">₨{fmt(job.rate_pkr)}{job.requested_hours ? ` × ${job.requested_hours}` : ''}</bdi>{job.requested_hours ? t('vp.hoursShort') : ''}</span>
             {job.customer_mobile && (
               <a href={`tel:${job.customer_mobile}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#166534]">
                 <Phone size={13} /> {t('vp.callBtn')}

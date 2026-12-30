@@ -1030,6 +1030,21 @@ html[lang='ur'] .font-heading {
   font-family: var(--font-urdu-ui);
 }
 
+/* Dec 30 fix order F2: letter-spacing breaks joined Urdu letters
+   apart -- tracking-* utility classes and uppercase text-transform
+   are both built for a Latin alphabet where letters stay visually
+   separate either way. Nastaliq/Nasta'liq-style Urdu letters within a
+   word are supposed to connect; adding space between them (or forcing
+   uppercase, which has no meaning for Urdu script) visibly breaks
+   that connection on every KPI label that used tracking-wide/uppercase
+   for a Latin-UI look. */
+html[lang='ur'] [class*='tracking-'] {
+  letter-spacing: normal !important;
+}
+html[lang='ur'] .uppercase {
+  text-transform: none;
+}
+
 /* Controls have fixed heights; give the descenders room rather than letting
    them be clipped by overflow. Restored to the pre-2026-09-24 Nastaliq
    value (was dialed down for Noto Sans Arabic, which doesn't drop
@@ -1085,6 +1100,45 @@ html[lang='ur'] th,
 html[lang='ur'] td {
   line-height: 1.9;
   vertical-align: middle;
+}
+
+/* Dec 30 fix order F4: one shared type scale instead of two clashing
+   tables. Root cause: inside .tr-shell, the table above (:384-413)
+   makes text BIGGER for legibility; everywhere else, the
+   text-[Npx]/body 0.85em tables shrink it back down -- so the same
+   "18px title" renders two different sizes depending which shell it
+   sits in, and raw text-[Npx] utilities keep landing in whichever
+   table happens to be active instead of a size anyone chose on
+   purpose. These are plain classes (not text-[Npx]), so NEITHER
+   per-language table can touch them -- one definition, same
+   rendered size everywhere.
+   In @layer components, not base, so Tailwind's own utility layer
+   (@layer utilities) still wins if a call site also needs a one-off
+   Tailwind override on top -- same layering convention as the
+   .status-pill family above, which this mirrors for type instead of
+   color. */
+@layer components {
+  .t-title { font-size: 18px; font-weight: 700; }
+  .t-card-title { font-size: 15px; font-weight: 700; }
+  .t-card-sub { font-size: 12px; color: #64748b; }
+  .t-label { font-size: 13px; font-weight: 600; color: #334155; }
+  .t-body { font-size: 13px; }
+  .t-help { font-size: 11.5px; color: #64748b; }
+  .t-kpi { font-size: 20px; font-weight: 800; }
+  .t-kpi-label { font-size: 12px; color: #64748b; }
+  .t-btn { font-size: 14px; font-weight: 700; }
+  .t-link { font-size: 13px; font-weight: 600; }
+  .t-nav { font-size: 11px; }
+}
+@media (min-width: 768px) {
+  .t-title { font-size: 20px; }
+  .t-kpi { font-size: 24px; }
+}
+html[lang='ur'] :is(.t-title, .t-card-title, .t-card-sub, .t-label, .t-body, .t-help, .t-kpi-label, .t-btn, .t-link, .t-nav) {
+  line-height: 1.8;
+}
+html[lang='ur'] .t-kpi {
+  line-height: 1.3;
 }
 
 /* Headings sit on their own line and can afford to breathe — 1.5 is the
@@ -1165,7 +1219,16 @@ html[lang='ur'] .font-mono {
   font-family: var(--font-geist-mono), var(--font-noto-nastaliq), ui-monospace, monospace;
   direction: ltr;
   text-align: right;
-  unicode-bidi: isolate-override;
+  /* Dec 30 fix order F1: isolate-override forced the WHOLE element
+     LTR regardless of content -- correct for a pure number/phone/plate,
+     but every call site that put .ltr-num on a whole Urdu sentence
+     (because a number was somewhere inside it) got that sentence
+     reversed too. plaintext picks direction per-element from its own
+     first strong character instead of inheriting the ltr override:
+     an Urdu-first string still resolves RTL, a digit-first string
+     still resolves LTR, with no change needed at the many call sites
+     that already only wrap a number. */
+  unicode-bidi: plaintext;
   display: inline-block;
   line-height: 1.4;
 }
@@ -1347,19 +1410,27 @@ html[lang='ur'] .text-\[48px\] { font-size: 26px !important; line-height: 1.6 !i
    class at all, so they'd been falling back to body's 1.65 (or, if
    nested inside some other component's own tighter wrapper, to whatever
    that set instead). 1.9 here, matching th/td's already-proven ratio —
-   this range is dense interface text, same category, not headings. */
-html[lang='ur'] .text-\[8px\] { font-size: 6.5px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[8\.5px\] { font-size: 7px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[9px\] { font-size: 7.5px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[9\.5px\] { font-size: 8px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[10px\] { font-size: 8.5px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[10\.5px\] { font-size: 9px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[11px\] { font-size: 9px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[11\.5px\] { font-size: 9.5px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[12px\] { font-size: 10px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[12\.5px\] { font-size: 10.5px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[13px\] { font-size: 11px !important; line-height: 1.9 !important; }
-html[lang='ur'] .text-\[13\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+   this range is dense interface text, same category, not headings.
+
+   Floor raised to 11px, Dec 30 fix order F4 change 5: the shrink
+   ratios above pushed several buckets under 11px (as low as 6.5px for
+   text-[8px]), which is below where Noto Sans Arabic or any UI face
+   stays legible on a phone -- the 2026-10-29 note just above already
+   found the SAME problem at 9px and raised it once; this clamps every
+   remaining bucket below 11px up to that floor instead of tuning each
+   one again by hand. */
+html[lang='ur'] .text-\[8px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[8\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[9px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[9\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[10px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[10\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[11px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[11\.5px\] { font-size: 11px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[12px\] { font-size: 11.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[12\.5px\] { font-size: 12px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[13px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
+html[lang='ur'] .text-\[13\.5px\] { font-size: 12.5px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[14px\] { font-size: 11.5px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[14\.5px\] { font-size: 12px !important; line-height: 1.9 !important; }
 html[lang='ur'] .text-\[15px\] { font-size: 12.5px !important; line-height: 1.9 !important; }

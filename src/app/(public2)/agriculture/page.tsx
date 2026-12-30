@@ -86,7 +86,7 @@ export default function AgriculturePage() {
                 <div key={p.id} className="p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="font-sans text-[15px] text-slate-800">{isUrdu && p.commodity_ur ? p.commodity_ur : p.commodity}</span>
-                    <span className="font-sans text-[15px] font-bold text-slate-800 ltr-num">Rs {p.price.toLocaleString()} <span className="font-normal text-slate-500 text-[13px]">/ {t(`ag.unit.${p.unit}`)}</span></span>
+                    <span className="font-sans text-[15px] font-bold text-slate-800"><bdi dir="ltr" className="ltr-num">Rs {p.price.toLocaleString()}</bdi> <span className="font-normal text-slate-500 text-[13px]">/ {t(`ag.unit.${p.unit}`)}</span></span>
                   </div>
                   {p.source_note && <p className="font-sans text-[12px] text-slate-500 italic mt-1">{p.source_note}</p>}
                 </div>

@@ -132,7 +132,7 @@ export default function MyEquipmentBookingsPage() {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Wrench size={19} /> {t('vp.myEquipmentBookingsHeading')}</h1>
+          <h1 className="t-title text-dp-primary flex items-center gap-2"><Wrench size={19} /> {t('vp.myEquipmentBookingsHeading')}</h1>
           <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.myEquipmentBookingsSubtitle')}</p>
         </div>
         {ownVehicleId && (
@@ -166,7 +166,7 @@ export default function MyEquipmentBookingsPage() {
                   <p className="font-sans text-[14px] font-semibold text-[#1e293b]">{o.rider_full_name}</p>
                   {o.rider_mobile && <a href={`tel:${o.rider_mobile}`} className="font-sans text-[11.5px] text-[#166534] font-semibold ltr-num underline">{o.rider_mobile}</a>}
                 </div>
-                <span className="flex items-center gap-1 font-sans text-[14px] font-extrabold text-[#166534] ltr-num"><Banknote size={13} /> {fmt(o.proposed_rate_pkr)}/{t('vp.hoursShort')}</span>
+                <span className="flex items-center gap-1 font-sans text-[14px] font-extrabold text-[#166534]"><Banknote size={13} /> <bdi dir="ltr" className="ltr-num">{fmt(o.proposed_rate_pkr)}</bdi>/{t('vp.hoursShort')}</span>
               </div>
               {counteringId === o.id ? (
                 <div className="mt-2 pt-2 border-t border-[#f1f5f9]">
@@ -194,7 +194,12 @@ export default function MyEquipmentBookingsPage() {
                     </>
                   )}
                   {o.status === 'countered' && (
-                    <span className="flex-1 flex items-center justify-center text-[11.5px] font-semibold text-amber-700 ltr-num">{t('vp.ownerCounteredLabel').replace('{price}', fmt(o.counter_rate_pkr ?? 0))}</span>
+                    <span className="flex-1 flex items-center justify-center text-[11.5px] font-semibold text-amber-700">
+                      {(() => {
+                        const [before, after] = t('vp.ownerCounteredLabel').split('{price}')
+                        return <>{before}<bdi dir="ltr" className="ltr-num">{fmt(o.counter_rate_pkr ?? 0)}</bdi>{after}</>
+                      })()}
+                    </span>
                   )}
                 </div>
               )}

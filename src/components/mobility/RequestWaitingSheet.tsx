@@ -364,7 +364,7 @@ export function RequestWaitingSheet({ kind, bookingId, summary, since, onClose, 
                   same ride_booking_response_minutes window
                   run_ride_booking_response_sweep auto-cancels on. */}
               {!isPerOrder && holdLabel && !live?.proofUrl && (
-                <p className="font-sans text-[12px] font-bold text-[#b45309] bg-white/60 rounded-lg px-2.5 py-2 mt-2.5 ltr-num">
+                <p className="font-sans text-[12px] font-bold text-[#b45309] bg-white/60 rounded-lg px-2.5 py-2 mt-2.5">
                   {t('rw.seatHoldCountdownNote').replace('{time}', holdLabel)}
                 </p>
               )}

@@ -453,8 +453,8 @@ export default function MobilityHomePage() {
                 <p className="font-sans text-[11.5px] text-[#92400e]">
                   <RouteLabel from={standingRequest.origin_label} to={isUrdu && standingRequest.city_name_ur ? standingRequest.city_name_ur : standingRequest.city_name} />
                 </p>
-                <p className="font-sans text-[10.5px] text-[#92400e]/70 ltr-num">
-                  {t('mb.rideHomeExpiresLabel')}: {new Date(standingRequest.expires_at).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })}
+                <p className="font-sans text-[10.5px] text-[#92400e]/70">
+                  {t('mb.rideHomeExpiresLabel')}: <bdi dir="ltr" className="ltr-num">{new Date(standingRequest.expires_at).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })}</bdi>
                 </p>
                 {standingRequest.status === 'matched' && (
                   <button onClick={() => router.push('/portal/marketplace/trips')} className="mt-1 px-3 py-1.5 rounded-lg text-[11.5px] font-bold text-white cursor-pointer bg-[#166534]">

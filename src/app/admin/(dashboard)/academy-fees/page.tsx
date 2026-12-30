@@ -500,7 +500,7 @@ function AcademyFeesInner() {
                     {isSalaryFunded && (
                       <div className="flex items-center justify-between text-[11.5px] font-sans text-dp-on-surface-variant pt-1 border-t border-dp-outline-variant">
                         <span>{t('af.salaryFundingLabel')}</span>
-                        <span className="ltr-num">{fmt(s.raised_total)}{s.monthly_operating_cost_pkr ? ` / ${fmt(s.monthly_operating_cost_pkr)} ${t('af.perMonthShort')}` : ''}</span>
+                        <span><bdi dir="ltr" className="ltr-num">{fmt(s.raised_total)}</bdi>{s.monthly_operating_cost_pkr ? <> / <bdi dir="ltr" className="ltr-num">{fmt(s.monthly_operating_cost_pkr)}</bdi> {t('af.perMonthShort')}</> : null}</span>
                       </div>
                     )}
                   </div>
@@ -650,7 +650,7 @@ function AcademyFeesInner() {
                           <span>{t('af.waivedLabel')}</span>
                         ) : c.status === 'announced' ? (
                           <>
-                            <span className="ltr-num">{t('af.paidViaPortalLabel')} {fmt(c.announced_amount_pkr ?? 0)}</span>
+                            <span>{t('af.paidViaPortalLabel')} <bdi dir="ltr" className="ltr-num">{fmt(c.announced_amount_pkr ?? 0)}</bdi></span>
                             {c.announced_proof_url && (
                               <button onClick={() => viewAnnouncedSlip(c.announced_proof_url!)} className="underline cursor-pointer">{t('af.viewSlipLink')}</button>
                             )}
@@ -816,9 +816,9 @@ function AcademyFeesInner() {
                     <input value={form.discount_reason} onChange={(e) => setForm({ ...form, discount_reason: e.target.value })} placeholder={t('af.discountReason')} className="input-field" />
                   </div>
                   {b && (
-                    <p className="font-sans text-[13px] font-semibold text-dp-primary bg-dp-secondary-container/20 rounded-lg px-3 py-2 ltr-num">
-                      {t('tp.feePreview')}: {discountPct > 0 && <span className="line-through text-dp-on-surface-variant font-normal me-1.5">{fmt(baseFee)}</span>}
-                      {fmt(previewFee)} / {t(form.fee_type === 'monthly' ? 'af.perMonth' : 'af.fullCourse')}
+                    <p className="font-sans text-[13px] font-semibold text-dp-primary bg-dp-secondary-container/20 rounded-lg px-3 py-2">
+                      {t('tp.feePreview')}: {discountPct > 0 && <bdi dir="ltr" className="ltr-num line-through text-dp-on-surface-variant font-normal me-1.5">{fmt(baseFee)}</bdi>}
+                      <bdi dir="ltr" className="ltr-num">{fmt(previewFee)}</bdi> / {t(form.fee_type === 'monthly' ? 'af.perMonth' : 'af.fullCourse')}
                     </p>
                   )}
                   <button onClick={enroll} disabled={saving} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary disabled:opacity-50">

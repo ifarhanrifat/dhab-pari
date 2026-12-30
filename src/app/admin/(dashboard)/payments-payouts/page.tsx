@@ -127,7 +127,7 @@ export default function AdminPaymentsPayoutsPage() {
             <div className="bg-[#F0FDF4] border border-[#bbf7d0] rounded-lg p-3 col-span-2 sm:col-span-1">
               <p className="font-sans text-[10px] font-bold uppercase tracking-[0.04em] text-[#166534]">{t('pp.totalCollectedLabel')}</p>
               <p className="font-sans text-[18px] font-extrabold text-[#166534] ltr-num mt-0.5">{formatPkr(totalPkr)}</p>
-              <p className="font-sans text-[10.5px] text-[#166534]/70 mt-0.5 ltr-num">{collected.length} {t('pp.ticketsSuffix')}</p>
+              <p className="font-sans text-[10.5px] text-[#166534]/70 mt-0.5"><bdi dir="ltr" className="ltr-num">{collected.length}</bdi> {t('pp.ticketsSuffix')}</p>
             </div>
             {methodEntries.map(([method, amount]) => {
               const Icon = METHOD_ICON[method] ?? CircleDollarSign
@@ -148,7 +148,7 @@ export default function AdminPaymentsPayoutsPage() {
                   <div key={f.fleet_id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-sans text-[13px] font-semibold text-dp-on-surface truncate">{f.fleet_name}</p>
-                      <p className="font-sans text-[11px] text-dp-on-surface-variant ltr-num">{f.vehicle_count} {t('pp.vehiclesSuffix')}</p>
+                      <p className="font-sans text-[11px] text-dp-on-surface-variant"><bdi dir="ltr" className="ltr-num">{f.vehicle_count}</bdi> {t('pp.vehiclesSuffix')}</p>
                     </div>
                     <div className="shrink-0 text-end">
                       <p className={`font-sans text-[13.5px] font-bold ltr-num ${f.commission_owed_pkr > 0 ? 'text-[#b91c1c]' : 'text-dp-on-surface'}`}>{formatPkr(f.commission_owed_pkr)}</p>

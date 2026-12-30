@@ -273,12 +273,12 @@ export default function MarketplaceReferencePage() {
                 </p>
                 <p className="font-sans text-[12px] text-dp-on-surface-variant ltr-num">{fmt(vc.base_fare_pkr)} base + {fmt(vc.per_km_pkr)}/km · {vc.intercity_commission_pct}% / {vc.out_of_city_commission_pct}%</p>
                 {vc.out_of_city_eligible && (
-                  <p className="font-sans text-[12px] text-amber-700 ltr-num">{t('mr.outstationRateLabel')}: {fmt(vc.out_of_city_base_fare_pkr ?? 0)} base + {fmt(vc.out_of_city_per_km_pkr ?? 0)}/km</p>
+                  <p className="font-sans text-[12px] text-amber-700">{t('mr.outstationRateLabel')}: <bdi dir="ltr" className="ltr-num">{fmt(vc.out_of_city_base_fare_pkr ?? 0)} base + {fmt(vc.out_of_city_per_km_pkr ?? 0)}/km</bdi></p>
                 )}
-                {vc.hourly_rate_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant ltr-num">{t('vr.wantsHourlyLabel')}: {fmt(vc.hourly_rate_pkr)}/hr · {fmt(vc.hourly_included_km ?? 0)}km incl.</p> : null}
-                {vc.shadi_full_day_rate_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant ltr-num">{t('vr.wantsShadiLabel')}: {fmt(vc.shadi_full_day_rate_pkr)}/day</p> : null}
-                {vc.rental_base_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant ltr-num">{t('mr.rentalRatesHeading')}: {fmt(vc.rental_base_pkr)} base + {fmt(vc.rental_per_km_pkr ?? 0)}/km + {fmt(vc.rental_wait_hour_pkr ?? 0)}/hr {t('mr.waitLabel')}</p> : null}
-                <p className="font-sans text-[11.5px] text-dp-on-surface-variant ltr-num">{t('mr.fareCardHeading')}: ±{Math.round((vc.fare_spread_pct ?? 0.25) * 100)}%{(isUrdu ? vc.example_models_hint_ur : vc.example_models_hint) ? ` · ${isUrdu ? vc.example_models_hint_ur : vc.example_models_hint}` : ''}</p>
+                {vc.hourly_rate_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('vr.wantsHourlyLabel')}: <bdi dir="ltr" className="ltr-num">{fmt(vc.hourly_rate_pkr)}/hr · {fmt(vc.hourly_included_km ?? 0)}km incl.</bdi></p> : null}
+                {vc.shadi_full_day_rate_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('vr.wantsShadiLabel')}: <bdi dir="ltr" className="ltr-num">{fmt(vc.shadi_full_day_rate_pkr)}/day</bdi></p> : null}
+                {vc.rental_base_pkr ? <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('mr.rentalRatesHeading')}: <bdi dir="ltr" className="ltr-num">{fmt(vc.rental_base_pkr)} base + {fmt(vc.rental_per_km_pkr ?? 0)}/km + {fmt(vc.rental_wait_hour_pkr ?? 0)}/hr</bdi> {t('mr.waitLabel')}</p> : null}
+                <p className="font-sans text-[11.5px] text-dp-on-surface-variant">{t('mr.fareCardHeading')}: <bdi dir="ltr" className="ltr-num">±{Math.round((vc.fare_spread_pct ?? 0.25) * 100)}%</bdi>{(isUrdu ? vc.example_models_hint_ur : vc.example_models_hint) ? ` · ${isUrdu ? vc.example_models_hint_ur : vc.example_models_hint}` : ''}</p>
               </div>
               <div className="flex items-center gap-1.5">
                 <button onClick={() => toggleActive('vehicle_categories', vc.id, vc.is_active)} className="px-2.5 py-1 rounded text-[11px] font-sans font-semibold cursor-pointer border border-dp-outline-variant text-dp-on-surface-variant hover:bg-dp-surface-container">{t('mr.deactivateBtn')}</button>

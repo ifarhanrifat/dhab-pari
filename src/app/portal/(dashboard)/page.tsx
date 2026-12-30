@@ -371,7 +371,7 @@ export default function PortalDashboardPage() {
                       {isSalaryFunded && f ? (
                         <div className="flex items-center justify-between gap-1 text-[8.5px] text-amber-100">
                           <span>{t('af.salaryFundingLabel')}</span>
-                          <span className="ltr-num font-bold">{fmt(f.raised)}{a.monthly_operating_cost_pkr ? ` / ${fmt(a.monthly_operating_cost_pkr)} ${t('af.perMonthShort')}` : ''}</span>
+                          <span className="font-bold"><bdi dir="ltr" className="ltr-num">{fmt(f.raised)}{a.monthly_operating_cost_pkr ? ` / ${fmt(a.monthly_operating_cost_pkr)}` : ''}</bdi>{a.monthly_operating_cost_pkr ? ` ${t('af.perMonthShort')}` : ''}</span>
                         </div>
                       ) : f && (
                         <div className="flex items-center justify-between gap-1 text-[8.5px] text-amber-100">

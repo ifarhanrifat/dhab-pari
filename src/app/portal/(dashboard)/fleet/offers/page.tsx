@@ -92,7 +92,7 @@ export default function FleetOffersPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Sparkles size={19} /> {t('mv.offersHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Sparkles size={19} /> {t('mv.offersHeading')}</h1>
 
       <div className="grid grid-cols-2 gap-2">
         <FleetStat label={t('mv.routesWithClassLabel')} icon={<Sparkles size={12} />} value={`${withClass.length} / ${activeRoutes.length}`} foot={t('mv.routesLabel')} />

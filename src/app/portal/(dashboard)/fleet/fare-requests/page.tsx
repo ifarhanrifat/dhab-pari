@@ -90,7 +90,7 @@ export default function FleetFareRequestsPage() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Receipt size={17} /> {t('mv.fareRequestsHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Receipt size={17} /> {t('mv.fareRequestsHeading')}</h1>
       </div>
 
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">

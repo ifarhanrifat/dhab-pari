@@ -61,7 +61,7 @@ export default function CurrentRunPage() {
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('mb.navJobs')}
       </Link>
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><ShoppingBag size={19} /> {t('cpx.myCurrentRunTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><ShoppingBag size={19} /> {t('cpx.myCurrentRunTitle')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('cpx.myCurrentRunSubtitle').replace('{n}', String(stops.length))}</p>
       </div>
 

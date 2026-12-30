@@ -95,7 +95,7 @@ export default function MyVehicleDeliveryPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Package size={19} /> {t('vp.deliverySettingsHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Package size={19} /> {t('vp.deliverySettingsHeading')}</h1>
 
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-3.5">
         {!deliveryEligible ? (
@@ -111,7 +111,7 @@ export default function MyVehicleDeliveryPage() {
         )}
         <div className="flex items-center justify-between gap-1.5 mt-3 pt-3 border-t border-[#f1f5f9]">
           <span className="font-sans text-[12.5px] text-[#64748b] shrink-0">{t('vp.perKmRateLabel')}</span>
-          <span className="font-sans text-[13px] font-bold text-[#1e293b] ltr-num">{vehicle.per_km_pkr != null ? fmt(vehicle.per_km_pkr) : t('vp.perKmRateNotSetYet')}</span>
+          <span className="font-sans text-[13px] font-bold text-[#1e293b]">{vehicle.per_km_pkr != null ? <bdi dir="ltr" className="ltr-num">{fmt(vehicle.per_km_pkr)}</bdi> : t('vp.perKmRateNotSetYet')}</span>
         </div>
         <p className="font-sans text-[11px] text-[#64748b] mt-1">{t('vp.perKmRateCommitteeNote')}</p>
 

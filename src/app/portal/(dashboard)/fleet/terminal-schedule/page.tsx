@@ -98,7 +98,7 @@ export default function FleetTerminalSchedulePage() {
       {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.terminalScheduleHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Building2 size={17} /> {t('mv.terminalScheduleHeading')}</h1>
       </div>
 
       {rows.length > 0 && (
@@ -152,8 +152,8 @@ export default function FleetTerminalSchedulePage() {
                           </FleetStatusPill>
                         )}
                       </div>
-                      <p className="font-sans text-[11px] text-[#64748b] mt-0.5 ltr-num">
-                        {r.vehicle_number || r.vehicle_type} · {r.days_of_week.length === 7 ? t('mv.everyDayLabel') : r.days_of_week.map((d) => t(`mv.dayShort.${d}`)).join(' ')}
+                      <p className="font-sans text-[11px] text-[#64748b] mt-0.5">
+                        {r.vehicle_number ? <bdi dir="ltr" className="ltr-num">{r.vehicle_number}</bdi> : r.vehicle_type} · {r.days_of_week.length === 7 ? t('mv.everyDayLabel') : r.days_of_week.map((d) => t(`mv.dayShort.${d}`)).join(' ')}
                       </p>
                     </Link>
                   )

@@ -168,13 +168,13 @@ export default function DirectoryPage() {
                   </div>
                 )}
                 {e.category === 'mosque' && (e.fajr_time || e.zuhr_time || e.asr_time || e.maghrib_time || e.isha_time || e.jumma_time) && (
-                  <div className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-0.5 font-sans text-[12px] text-slate-500 ltr-num">
-                    {e.fajr_time && <span>{t('dir.fajr')}: {fmtTime(e.fajr_time)}</span>}
-                    {e.zuhr_time && <span>{t('dir.zuhr')}: {fmtTime(e.zuhr_time)}</span>}
-                    {e.asr_time && <span>{t('dir.asr')}: {fmtTime(e.asr_time)}</span>}
-                    {e.maghrib_time && <span>{t('dir.maghrib')}: {fmtTime(e.maghrib_time)}</span>}
-                    {e.isha_time && <span>{t('dir.isha')}: {fmtTime(e.isha_time)}</span>}
-                    {e.jumma_time && <span>{t('dir.jumma')}: {fmtTime(e.jumma_time)}</span>}
+                  <div className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-0.5 font-sans text-[12px] text-slate-500">
+                    {e.fajr_time && <span>{t('dir.fajr')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.fajr_time)}</bdi></span>}
+                    {e.zuhr_time && <span>{t('dir.zuhr')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.zuhr_time)}</bdi></span>}
+                    {e.asr_time && <span>{t('dir.asr')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.asr_time)}</bdi></span>}
+                    {e.maghrib_time && <span>{t('dir.maghrib')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.maghrib_time)}</bdi></span>}
+                    {e.isha_time && <span>{t('dir.isha')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.isha_time)}</bdi></span>}
+                    {e.jumma_time && <span>{t('dir.jumma')}: <bdi dir="ltr" className="ltr-num">{fmtTime(e.jumma_time)}</bdi></span>}
                   </div>
                 )}
                 {(e.phone || e.whatsapp_number || e.location_text) && (

@@ -115,7 +115,7 @@ export default function FleetExpensesPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Fuel size={19} /> {t('mv.fleetExpensesHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Fuel size={19} /> {t('mv.fleetExpensesHeading')}</h1>
 
       {vehicles.length > 0 && (
         <FleetPanel>

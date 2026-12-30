@@ -270,10 +270,10 @@ export function BookingLifecycleSheet({ kind, bookingId, vehicleId, commissionMo
         <div className="flex items-center justify-between bg-[#F9F9F6] rounded-xl p-3">
           <div className="min-w-0">
             <p className="font-sans text-[12px] text-[#64748b]">{t('mb.fareForTripLabel')}</p>
-            <p className="font-sans text-[11.5px] text-[#64748b] ltr-num mt-0.5">
-              {kind === 'hourly' && `${row.hours}h · ${fmt(row.included_km)}km incl. · ₨${fmt(row.overage_per_km_pkr)}${t('vp.perKmBeyondShort')}`}
-              {kind === 'rental' && `${fmt(row.km)}km${row.trip_type === 'return' ? ` · ↺ ${row.wait_hours}h` : ''}`}
-              {kind === 'equipment' && `${row.requested_hours ?? '—'}h × ${fmt(row.rate_pkr)}`}
+            <p className="font-sans text-[11.5px] text-[#64748b] mt-0.5">
+              {kind === 'hourly' && <><bdi dir="ltr" className="ltr-num">{`${row.hours}h · ${fmt(row.included_km)}km incl. · ₨${fmt(row.overage_per_km_pkr)}`}</bdi>{t('vp.perKmBeyondShort')}</>}
+              {kind === 'rental' && <bdi dir="ltr" className="ltr-num">{`${fmt(row.km)}km${row.trip_type === 'return' ? ` · ↺ ${row.wait_hours}h` : ''}`}</bdi>}
+              {kind === 'equipment' && <bdi dir="ltr" className="ltr-num">{`${row.requested_hours ?? '—'}h × ${fmt(row.rate_pkr)}`}</bdi>}
             </p>
           </div>
           <span className="font-sans text-[20px] font-extrabold text-[#166534] ltr-num shrink-0">₨{fmt(amount)}</span>
@@ -381,7 +381,15 @@ export function BookingLifecycleSheet({ kind, bookingId, vehicleId, commissionMo
             {kind === 'hourly' && row.hours != null && (
               <HourlyMeter row={{ hours: row.hours, started_at: row.started_at, distance_km: row.distance_km ?? 0, included_km: row.included_km, overage_per_km_pkr: row.overage_per_km_pkr, hourly_rate_pkr: row.hourly_rate_pkr, base_amount_pkr: row.base_amount_pkr, paused_at: row.paused_at, paused_minutes: row.paused_minutes }} />
             )}
-            {advanceHeld > 0 && <p className="font-sans text-[12px] font-semibold text-[#166534] text-center ltr-num">{t('eqa.driverHeld').replace('{amount}', fmt(advanceHeld)).replace('{collect}', fmt(Math.max(0, amount - advanceHeld)))}</p>}
+            {advanceHeld > 0 && (() => {
+              const [beforeAmount, rest] = t('eqa.driverHeld').split('{amount}')
+              const [betweenAmountAndCollect, afterCollect] = rest.split('{collect}')
+              return (
+                <p className="font-sans text-[12px] font-semibold text-[#166534] text-center">
+                  {beforeAmount}<bdi dir="ltr" className="ltr-num">{fmt(advanceHeld)}</bdi>{betweenAmountAndCollect}<bdi dir="ltr" className="ltr-num">{fmt(Math.max(0, amount - advanceHeld))}</bdi>{afterCollect}
+                </p>
+              )
+            })()}
             {kind === 'hourly' && trackLocation && locError && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 flex items-start gap-2">
                 <AlertTriangle size={14} className="text-amber-700 shrink-0 mt-0.5" />
@@ -410,13 +418,21 @@ export function BookingLifecycleSheet({ kind, bookingId, vehicleId, commissionMo
               <CheckCircle2 size={26} className="text-[#166534]" />
               <p className="font-sans text-[13.5px] font-bold text-[#166534]">{statusLabel}</p>
               {kind === 'hourly' && (
-                <p className="font-sans text-[12px] text-[#64748b] ltr-num">{fmt(row.distance_km)}km {t('vp.travelledLabel')}{row.overage_km ? ` (+${fmt(row.overage_km)}km ${t('vp.overageLabel')})` : ''}</p>
+                <p className="font-sans text-[12px] text-[#64748b]"><bdi dir="ltr" className="ltr-num">{fmt(row.distance_km)}km</bdi> {t('vp.travelledLabel')}{row.overage_km ? <> (+<bdi dir="ltr" className="ltr-num">{fmt(row.overage_km)}km</bdi> {t('vp.overageLabel')})</> : ''}</p>
               )}
               {kind === 'hourly' && !!row.overtime_minutes && (
                 <p className="font-sans text-[12px] text-[#92400e]">{t('hm.overtime').replace('{min}', String(row.overtime_minutes)).replace('{amount}', fmt(row.overtime_amount_pkr ?? 0))}</p>
               )}
               {kind === 'equipment' && row.actual_hours != null && <p className="font-sans text-[12px] text-[#64748b] ltr-num">{row.actual_hours}h</p>}
-              {advanceHeld > 0 && <p className="font-sans text-[12px] font-semibold text-[#166534] ltr-num">{t('eqa.driverHeld').replace('{amount}', fmt(advanceHeld)).replace('{collect}', fmt(Math.max(0, amount - advanceHeld)))}</p>}
+              {advanceHeld > 0 && (() => {
+                const [beforeAmount, rest] = t('eqa.driverHeld').split('{amount}')
+                const [betweenAmountAndCollect, afterCollect] = rest.split('{collect}')
+                return (
+                  <p className="font-sans text-[12px] font-semibold text-[#166534]">
+                    {beforeAmount}<bdi dir="ltr" className="ltr-num">{fmt(advanceHeld)}</bdi>{betweenAmountAndCollect}<bdi dir="ltr" className="ltr-num">{fmt(Math.max(0, amount - advanceHeld))}</bdi>{afterCollect}
+                  </p>
+                )
+              })()}
             </div>
             {!row.status_confirmed && (commissionMode === 'per_order' ? (
               <button onClick={confirmPayment} disabled={busy}

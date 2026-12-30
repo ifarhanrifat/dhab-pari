@@ -458,8 +458,8 @@ export function RouteStopsEditor({ routeId, vehicleId, origin, destination, rout
 
             <div className="flex items-center justify-between rounded-lg bg-[#F9F9F6] border border-[#e5e2d0] px-2.5 py-2">
               <span className="font-sans text-[11.5px] font-bold text-[#64748b]">{t('mv.autoDistanceLabel')}</span>
-              <span className="font-sans text-[13px] font-bold text-[#1e293b] ltr-num">
-                {totalDistanceKm != null ? `${fmt(totalDistanceKm)} km` : t('mv.autoDistanceUnknown')}
+              <span className="font-sans text-[13px] font-bold text-[#1e293b]">
+                {totalDistanceKm != null ? <bdi dir="ltr" className="ltr-num">{fmt(totalDistanceKm)} km</bdi> : t('mv.autoDistanceUnknown')}
               </span>
             </div>
 
@@ -629,7 +629,7 @@ export function RouteStopsEditor({ routeId, vehicleId, origin, destination, rout
                       className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534] cursor-pointer disabled:opacity-50 text-start">
                       <Plus size={12} className="shrink-0" />
                       <span className="flex-1 min-w-0 truncate">{s.label}</span>
-                      {eta && <span className="shrink-0 text-[#64748b] ltr-num">{t('mp.approxTimePrefix')} {fmtEta(eta)}</span>}
+                      {eta && <span className="shrink-0 text-[#64748b]">{t('mp.approxTimePrefix')} <bdi dir="ltr" className="ltr-num">{fmtEta(eta)}</bdi></span>}
                     </button>
                   )
                 })}
@@ -743,7 +743,7 @@ export function RouteStopsEditor({ routeId, vehicleId, origin, destination, rout
                 <div className="flex flex-col gap-1">
                   {refundTiers.map((tier) => (
                     <div key={tier.min_hours_before_departure} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F9F9F6]">
-                      <span className="font-sans text-[11.5px] font-semibold text-[#1e293b] ltr-num">{tier.min_hours_before_departure}+ {t('mv.hoursBeforeLabel')}</span>
+                      <span className="font-sans text-[11.5px] font-semibold text-[#1e293b]"><bdi dir="ltr" className="ltr-num">{tier.min_hours_before_departure}+</bdi> {t('mv.hoursBeforeLabel')}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="font-sans text-[11.5px] font-bold text-[#1e293b] ltr-num">{tier.refund_pct}%</span>
                         <button onClick={() => removeRefundTierRow(tier.min_hours_before_departure)} className="shrink-0 p-1 text-[#b91c1c] cursor-pointer"><X size={12} /></button>

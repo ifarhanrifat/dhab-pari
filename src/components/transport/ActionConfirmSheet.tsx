@@ -47,16 +47,16 @@ export function ActionConfirmSheet({ open, title, fields, resultText, confirmLab
         className="bg-white w-full sm:max-w-[400px] rounded-t-[24px] sm:rounded-[20px] overflow-hidden shadow-2xl"
       >
         <div className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-          <h2 className="font-sans text-[16px] font-extrabold text-[#1e293b]">{title}</h2>
+          <h2 className="t-card-title text-[#1e293b]">{title}</h2>
           <div className="flex flex-col gap-2 rounded-xl bg-[#f8fafc] border border-[#f1f5f9] p-3">
             {fields.map((f) => (
               <div key={f.label} className="flex items-center justify-between gap-3">
-                <span className="font-sans text-[12px] text-[#64748b]">{f.label}</span>
-                <span className="font-sans text-[13px] font-bold text-[#1e293b] text-end ltr-num">{f.value}</span>
+                <span className="t-help">{f.label}</span>
+                <span className="t-body font-bold text-[#1e293b] text-end">{f.value}</span>
               </div>
             ))}
           </div>
-          <p className="font-sans text-[12.5px] text-[#64748b]">{resultText}</p>
+          <p className="t-body text-[#64748b]">{resultText}</p>
           <div className="flex gap-2.5">
             <button
               onClick={onCancel}

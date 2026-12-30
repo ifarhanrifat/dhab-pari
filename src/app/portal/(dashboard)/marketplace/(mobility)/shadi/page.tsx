@@ -173,7 +173,7 @@ export default function ShadiBookingPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Users2 size={19} /> {t('vp.shadiPageTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Users2 size={19} /> {t('vp.shadiPageTitle')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.shadiPageSubtitle')}</p>
       </div>
 
@@ -278,7 +278,7 @@ export default function ShadiBookingPage() {
                     <div className="min-w-0">
                       <p className="text-[14px] font-bold text-[#1e293b] flex items-center gap-1.5"><CalendarDays size={13} className="text-[#166534] shrink-0" /> {new Date(e.event_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       <p className="text-[12px] text-[#64748b] mt-0.5 truncate">{e.venue_address}</p>
-                      <p className="text-[11.5px] text-[#64748b] mt-0.5 ltr-num">{accepted}/{e.requests.length} {t('vp.acceptedOfTotalSuffix')}</p>
+                      <p className="text-[11.5px] text-[#64748b] mt-0.5">{accepted}/{e.requests.length} {t('vp.acceptedOfTotalSuffix')}</p>
                     </div>
                     <span className="shrink-0 text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: `${STATUS_COLOR[e.status]}1a`, color: STATUS_COLOR[e.status] }}>{t(`vp.shadiStatus.${e.status}`)}</span>
                   </div>

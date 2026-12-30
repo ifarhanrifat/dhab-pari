@@ -72,7 +72,7 @@ export default function ShopPartnerRequestPage() {
         <ArrowLeft size={14} className={isUrdu ? 'rotate-180' : ''} /> {t('partner.pageTitle')}
       </Link>
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Store size={19} /> {t('partner.shopTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Store size={19} /> {t('partner.shopTitle')}</h1>
       </div>
 
       {status?.status === 'pending' ? (

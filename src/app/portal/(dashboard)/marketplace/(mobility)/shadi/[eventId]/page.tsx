@@ -253,7 +253,7 @@ export default function ShadiEventDetailPage() {
               )}
               {event.status === 'confirmed' && r.status === 'accepted' && r.advance_share_pkr != null && (
                 <>
-                  <p className="text-[11.5px] text-[#64748b] mt-1.5 ltr-num">{t('vp.balanceDueLabel')}: <span className="font-bold text-[#1e293b]">{fmt(r.full_day_rate_pkr - r.advance_share_pkr)}</span></p>
+                  <p className="text-[11.5px] text-[#64748b] mt-1.5">{t('vp.balanceDueLabel')}: <span className="font-bold text-[#1e293b]">{fmt(r.full_day_rate_pkr - r.advance_share_pkr)}</span></p>
                   <div className="flex items-center justify-between mt-1">
                     <ShareBookingButton
                       title={`${isUrdu ? site.nameUrdu : site.name} ${t('mb.portalSuffix')}`}

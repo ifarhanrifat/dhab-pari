@@ -323,7 +323,7 @@ export function RideLifecycleSheet({ bookingId, onClose }: { bookingId: string; 
               </div>
               <div className="flex items-center justify-between gap-2 font-sans text-[11.5px] text-[#64748b]">
                 <span className="ltr-num">{detail.departure_time_estimate ? fmtTime12(detail.departure_time_estimate, isUrdu) : '—'}</span>
-                <span className="ltr-num">{t('cm.seatsLabel')} {detail.seats}</span>
+                <span>{t('cm.seatsLabel')} <bdi dir="ltr" className="ltr-num">{detail.seats}</bdi></span>
               </div>
               {detail.pickup_point && (
                 <p className="font-sans text-[11.5px] text-[#1e293b] flex items-start gap-1.5 pt-1 border-t border-dashed border-[#e5e2d0]">

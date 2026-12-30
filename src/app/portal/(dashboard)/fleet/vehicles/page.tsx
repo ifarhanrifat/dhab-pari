@@ -493,7 +493,7 @@ export default function FleetVehiclesPage() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Bus size={19} /> {t('mv.busManagementHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Bus size={19} /> {t('mv.busManagementHeading')}</h1>
         <div className="flex items-center gap-1.5 shrink-0">
           <Link href="/portal/fleet/offers" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#166534]">
             <Layers size={13} /> {t('mv.serviceCatalogueLink')}
@@ -559,7 +559,7 @@ export default function FleetVehiclesPage() {
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-[#F0FDF4] text-[#166534] flex items-center justify-center shrink-0"><Bus size={15} /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate ltr-num">{v.vehicle_number || (isUrdu && v.category_name_ur ? v.category_name_ur : v.vehicle_type)}</p>
+                  <p className="font-sans text-[13.5px] font-bold text-[#1e293b] truncate">{v.vehicle_number ? <bdi dir="ltr" className="ltr-num">{v.vehicle_number}</bdi> : (isUrdu && v.category_name_ur ? v.category_name_ur : v.vehicle_type)}</p>
                   <p className="font-sans text-[11.5px] text-[#64748b]">
                     {/* B12, Dec 29 fix order: "type 'Bus/Coaster' English" -- my_fleet_vehicles() (1347) now also selects category_name_ur. */}
                     {(isUrdu && v.category_name_ur ? v.category_name_ur : v.category_name) || v.vehicle_type} · {v.owner_name}
@@ -674,7 +674,7 @@ export default function FleetVehiclesPage() {
                       </span>
                     )}
                   </div>
-                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2 ltr-num">{t('mv.expiresOnLabel')}: {existing.expiry_date}</p>}
+                  {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2">{t('mv.expiresOnLabel')}: <bdi dir="ltr" className="ltr-num">{existing.expiry_date}</bdi></p>}
                   <div className="flex gap-2 mb-2">
                     <input type="date" value={docDraftDate[docType] ?? ''} onChange={(e) => setDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
                       className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
@@ -828,7 +828,7 @@ export default function FleetVehiclesPage() {
             <div className="flex flex-col gap-3">
               <div className="bg-[#f8f6ee] rounded-xl p-3">
                 <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.04em] mb-1.5">{t('mv.wizardReviewHeading')}</p>
-                <p className="font-sans text-[13px] text-[#1e293b] ltr-num">
+                <p className="font-sans text-[13px] text-[#1e293b]">
                   {busForm.vehicle_number} · {busForm.model || '—'} · {busForm.total_seats} {t('vr.totalSeatsPlaceholder')} · {t(`mv.seatLayout${busForm.seat_layout === '2+2' ? '2plus2' : busForm.seat_layout === '2+1' ? '2plus1' : 'Sleeper'}`)}
                 </p>
                 <p className="font-sans text-[11px] text-[#64748b] mt-1">

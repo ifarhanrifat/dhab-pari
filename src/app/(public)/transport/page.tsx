@@ -291,7 +291,7 @@ export default function PublicTransportSearchPage() {
                     {r.company_name && <p className="font-sans text-[11px] font-bold text-dp-secondary truncate"><bdi>{nm(r.company_name, r.company_name_ur ?? null)}</bdi>{r.service_class ? ` · ${t(`mv.serviceClass.${r.service_class}`)}` : ''}</p>}
                     <p className="font-sans text-[14px] font-bold text-dp-on-surface truncate"><RouteLabel from={nm(r.origin, r.origin_ur)} to={nm(r.destination, r.destination_ur)} /></p>
                     {catchable ? (
-                      <p className="font-sans text-[11.5px] font-bold text-amber-700 ltr-num">
+                      <p className="font-sans text-[11.5px] font-bold text-amber-700">
                         {t('bus.liveNowChip').replace('{n}', String(running?.minutes_since_departure ?? 0)).replace('{m}', String(running?.seats_available ?? 0))}
                       </p>
                     ) : (
@@ -300,8 +300,8 @@ export default function PublicTransportSearchPage() {
                       </p>
                     )}
                     {ad && !catchable && (
-                      <p className="font-sans text-[11px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5 ltr-num">
-                        <Clock size={10} /> {t('pt.arrivesLabel')} {ad.arrival} · {ad.duration}
+                      <p className="font-sans text-[11px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
+                        <Clock size={10} /> {t('pt.arrivesLabel')} <bdi dir="ltr" className="ltr-num">{ad.arrival} · {ad.duration}</bdi>
                       </p>
                     )}
                     {!catchable && (
@@ -333,8 +333,8 @@ export default function PublicTransportSearchPage() {
                   <div className="min-w-0">
                     <p className="font-sans text-[11px] font-bold text-[#7c3aed] truncate">{o.vehicle_type}{o.vehicle_number ? ` · ${o.vehicle_number}` : ''}</p>
                     <p className="font-sans text-[13px] font-bold text-dp-on-surface truncate"><bdi>{nm(o.company_name ?? '', o.company_name_ur)}</bdi></p>
-                    <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5 ltr-num">
-                      {fmtTime(o.departure_time_estimate, isUrdu) ?? '—'} · <Users size={11} /> {o.seats_available} {t('bus.seatsLeft')}
+                    <p className="font-sans text-[11.5px] text-dp-on-surface-variant flex items-center gap-1 mt-0.5">
+                      <bdi dir="ltr" className="ltr-num">{fmtTime(o.departure_time_estimate, isUrdu) ?? '—'}</bdi> · <Users size={11} /> <bdi dir="ltr" className="ltr-num">{o.seats_available}</bdi> {t('bus.seatsLeft')}
                     </p>
                   </div>
                   <div className="text-end shrink-0 flex flex-col items-end gap-1">

@@ -270,7 +270,7 @@ export default function FleetCashPage() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2 truncate"><Wallet size={19} /> {t('mv.fleetCashHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2 truncate"><Wallet size={19} /> {t('mv.fleetCashHeading')}</h1>
         {/* 2026-11-18: real gap from the button-by-button audit — the
             mockup puts "+Record expense" right on this screen's header;
             the real feature already exists (fleet/expenses), just one
@@ -563,7 +563,7 @@ export default function FleetCashPage() {
               <p className="font-sans text-[12.5px] text-[#1e293b]">{remittedReceipt.counterLabel}</p>
               <p className="font-sans text-[12px] text-[#64748b]">{t('mv.remittanceReceiverLabel')}: {remittedReceipt.receiverName}</p>
               <p className="font-sans text-[11px] text-[#94a3b8] ltr-num">{remittedReceipt.at.toLocaleString('en-GB')}</p>
-              <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num border-t border-dashed border-[#e5e2d0] pt-2 mt-1">{t('mv.receiptReferenceLabel')}: {remittedReceipt.id.slice(0, 8).toUpperCase()}</p>
+              <p className="font-sans text-[10.5px] text-[#94a3b8] border-t border-dashed border-[#e5e2d0] pt-2 mt-1">{t('mv.receiptReferenceLabel')}: <bdi dir="ltr" className="ltr-num font-mono">{remittedReceipt.id.slice(0, 8).toUpperCase()}</bdi></p>
             </div>
             <div className="flex gap-2">
               <button onClick={() => remittanceReceiptRef.current && printNodeInPopup(remittanceReceiptRef.current, t('mv.remittanceReceiptHeading'))}

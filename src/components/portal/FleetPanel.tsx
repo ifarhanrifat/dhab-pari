@@ -10,6 +10,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Search, ShieldAlert } from 'lucide-react'
+import { useLocale } from '@/lib/i18n/LocaleProvider'
 
 type Tone = 'default' | 'danger' | 'warning'
 
@@ -42,8 +43,8 @@ export function FleetPanelHead({ icon, title, description, action, tone = 'defau
       <div className="min-w-0 flex items-center gap-2">
         {icon && <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${HEAD_ICON[tone]}`}>{icon}</span>}
         <div className="min-w-0">
-          <p className={`font-sans text-[12.5px] font-bold leading-tight ${HEAD_TITLE[tone]}`}>{title}</p>
-          {description && <p className="font-sans text-[10.5px] text-[#64748b] leading-snug mt-0.5">{description}</p>}
+          <p className={`t-card-title leading-tight ${HEAD_TITLE[tone]}`}>{title}</p>
+          {description && <p className="t-card-sub leading-snug mt-0.5 truncate">{description}</p>}
         </div>
       </div>
       {action && <div className="shrink-0 flex items-center gap-1.5">{action}</div>}
@@ -61,7 +62,7 @@ export function FleetColumnLabels({ labels, className = '' }: { labels: ReactNod
   return (
     <div className={`flex items-center justify-between gap-2 px-3.5 py-1.5 bg-[#F9F9F6] border-b border-[#f1f5f9] ${className}`}>
       {labels.map((l, i) => (
-        <span key={i} className={`font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] ${i === 0 ? 'min-w-0 truncate' : 'shrink-0 text-end'}`}>{l}</span>
+        <span key={i} className={`t-help font-bold ${i === 0 ? 'min-w-0 truncate' : 'shrink-0 text-end'}`}>{l}</span>
       ))}
     </div>
   )
@@ -73,11 +74,11 @@ export function FleetStat({ label, value, icon, foot, valueClassName = 'text-[#1
 }) {
   const body = <>
     <div className="flex items-center justify-between gap-1">
-      <span className="font-sans text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#64748b] truncate">{label}</span>
+      <span className="t-kpi-label font-bold truncate">{label}</span>
       {icon && <span className="w-6 h-6 rounded-lg bg-[#F0FDF4] flex items-center justify-center text-[#166534] font-bold text-[11px] shrink-0">{icon}</span>}
     </div>
-    <p className={`font-sans text-[18px] font-extrabold mt-1.5 ltr-num ${valueClassName}`}>{value}</p>
-    {foot && <p className="font-sans text-[10px] text-[#94a3b8] mt-0.5 ltr-num">{foot}</p>}
+    <p className={`t-kpi mt-1.5 ltr-num ${valueClassName}`}>{value}</p>
+    {foot && <p className="t-help mt-0.5">{foot}</p>}
   </>
   // Round 6 live check, item 5 (dead taps): owner-overview stat cards
   // had no href at all -- this is the shared shell every one of them
@@ -95,14 +96,20 @@ export function FleetFormGrid({ children, className = '' }: { children: ReactNod
   return <div className={`grid grid-cols-2 gap-2.5 ${className}`}>{children}</div>
 }
 
-/** One stacked label + control cell inside `FleetFormGrid`; `full` spans both columns. */
-export function FleetFormField({ label, full = false, children, className = '' }: {
-  label: ReactNode; full?: boolean; children: ReactNode; className?: string
+/** One stacked label + control cell inside `FleetFormGrid`; `full` spans both columns.
+ * `optional` appends a small "optional" tag after the label instead of
+ * callers writing "(اختیاری)"/"(optional)" into the label text itself
+ * (Dec 30 fix order F4 change 2 / F5). `hint` renders one `.t-help`
+ * line under the control for help text too long for a placeholder. */
+export function FleetFormField({ label, full = false, optional = false, hint, children, className = '' }: {
+  label: ReactNode; full?: boolean; optional?: boolean; hint?: ReactNode; children: ReactNode; className?: string
 }) {
+  const { t } = useLocale()
   return (
     <div className={`min-w-0 ${full ? 'col-span-2' : ''} ${className}`}>
-      <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1">{label}</label>
+      <label className="block t-label mb-1">{label}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}</label>
       {children}
+      {hint && <p className="t-help mt-1">{hint}</p>}
     </div>
   )
 }
@@ -144,7 +151,7 @@ const PILL: Record<'green' | 'amber' | 'red' | 'blue' | 'gray', { bg: string; fg
 
 export function FleetStatusPill({ tone, children, className = '' }: { tone: keyof typeof PILL; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-sans text-[10px] font-bold whitespace-nowrap ${className}`}
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-sans text-[11px] font-bold whitespace-nowrap ${className}`}
       style={{ background: PILL[tone].bg, color: PILL[tone].fg }}>
       <i className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />{children}
     </span>

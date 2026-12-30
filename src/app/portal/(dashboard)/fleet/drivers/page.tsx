@@ -78,7 +78,7 @@ export default function FleetDriversPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><IdCard size={19} /> {t('mv.driverRosterHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><IdCard size={19} /> {t('mv.driverRosterHeading')}</h1>
 
       <FleetPanel>
         <FleetPanelHead icon={<IdCard size={14} />} title={t('mv.driverRosterHeading')} description={t('mv.panelDesc.drivers')}

@@ -76,7 +76,7 @@ export function TrackBusSheet({ bookingId, onClose }: { bookingId: string; onClo
               <p className="font-sans text-[13px] font-bold text-[#1e293b]"><bdi>{nextStop ? (isUrdu && nextStop.label_ur ? nextStop.label_ur : nextStop.label) : t('mv.finalStopReachedHint')}</bdi></p>
             </div>
             {nextStop && nextStopEta && !nextStopEta.passed && (
-              <p className="font-sans text-[15px] font-extrabold text-[#166534] ltr-num shrink-0">{nextStopEta.minutesAway} {t('mv.minAwaySuffix')}</p>
+              <p className="font-sans text-[15px] font-extrabold text-[#166534] shrink-0"><bdi dir="ltr" className="ltr-num">{nextStopEta.minutesAway}</bdi> {t('mv.minAwaySuffix')}</p>
             )}
           </div>
           {!driverPos && <p className="font-sans text-[11.5px] text-[#94a3b8] text-center">{t('mv.waitingForDriverPingHint')}</p>}

@@ -127,7 +127,7 @@ export default function ChandaPage() {
                     <div className="h-2.5 w-full bg-dp2-surface rounded-full overflow-hidden">
                       <div className="h-full bg-dp2-primary-dark transition-all duration-1000" style={{ width: `${progressPct}%` }} />
                     </div>
-                    <p className="font-sans text-[12.5px] text-slate-500 mt-1 ltr-num">{progressPct}% {t('ch.raised')}</p>
+                    <p className="font-sans text-[12.5px] text-slate-500 mt-1"><bdi dir="ltr" className="ltr-num">{progressPct}%</bdi> {t('ch.raised')}</p>
                   </div>
                 ) : (
                   <div className="flex items-center gap-4 mb-3 font-sans text-[14px]">
@@ -140,7 +140,7 @@ export default function ChandaPage() {
                     {[...confirmed, ...pending].map((p) => (
                       <div key={p.id} className="flex items-center justify-between font-sans text-[13.5px]">
                         <span className="text-slate-800">{p.giver_name}</span>
-                        <span className={`ltr-num font-semibold ${p.status === 'received' ? 'text-emerald-700' : 'text-amber-700'}`}>Rs {Number(p.amount).toLocaleString()}{p.status === 'pending' ? ` (${t('sl.pending')})` : ''}</span>
+                        <span className={`font-semibold ${p.status === 'received' ? 'text-emerald-700' : 'text-amber-700'}`}><bdi dir="ltr" className="ltr-num">Rs {Number(p.amount).toLocaleString()}</bdi>{p.status === 'pending' ? ` (${t('sl.pending')})` : ''}</span>
                       </div>
                     ))}
                   </div>

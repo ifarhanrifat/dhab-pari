@@ -261,7 +261,7 @@ export default function RentalPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Navigation size={19} /> {t('vp.rentalPageTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Navigation size={19} /> {t('vp.rentalPageTitle')}</h1>
         {/* Real ask, 2026-11-03: "how will the rider know which system
             to choose between Travel and Rental?" — a generic one-line
             subtitle read the same as Travel's own pitch. These three
@@ -362,7 +362,7 @@ export default function RentalPage() {
                   <span className="text-[13px] font-bold text-[#1e293b]">{t(`vp.rentalTier.${tier.tier_key}`)}</span>
                   <span className="font-extrabold text-[15px] text-[#166534] ltr-num">{fmt(totalFor(tier))}</span>
                   {hint && <span className="text-[9.5px] text-[#94a3b8] leading-tight">{hint}</span>}
-                  <span className="flex items-center gap-1 text-[10px] text-[#94a3b8] ltr-num"><Users size={10} /> {tier.vehicle_count} {t('mb.availableLabel')}</span>
+                  <span className="flex items-center gap-1 text-[10px] text-[#94a3b8]"><Users size={10} /> <bdi dir="ltr" className="ltr-num">{tier.vehicle_count}</bdi> {t('mb.availableLabel')}</span>
                 </button>
                 )
               })}
@@ -383,7 +383,7 @@ export default function RentalPage() {
                     </p>
                     <p className="text-[12px] text-[#64748b] mt-0.5 flex items-start gap-1"><MapPin size={11} className="shrink-0 mt-0.5 text-[#166534]" /> {b.from_address}</p>
                     <p className="text-[12px] text-[#64748b] mt-0.5 flex items-start gap-1"><MapPin size={11} className="shrink-0 mt-0.5 text-[#b91c1c]" /> {b.to_address}</p>
-                    <p className="text-[11.5px] text-[#64748b] mt-0.5 ltr-num">{fmt(b.km)}km · {b.trip_type === 'return' ? t('vp.returnTripLabel') : t('vp.oneWayLabel')} · {fmt(b.total_amount_pkr)}</p>
+                    <p className="text-[11.5px] text-[#64748b] mt-0.5">{fmt(b.km)}km · {b.trip_type === 'return' ? t('vp.returnTripLabel') : t('vp.oneWayLabel')} · {fmt(b.total_amount_pkr)}</p>
                     {b.notes && <p className="text-[11.5px] text-[#64748b] mt-0.5 italic">&ldquo;{b.notes}&rdquo;</p>}
                     {(b.status === 'accepted' || b.status === 'in_progress') && (
                       <span className="flex items-center gap-3 mt-1">

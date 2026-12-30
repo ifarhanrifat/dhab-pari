@@ -23,7 +23,7 @@ export function BeltTextField({ value, onChange }: { value: string; onChange: (v
       />
       <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1 flex items-center justify-between">
         <span>{t('y.beltTextHint')}</span>
-        <span className="shrink-0 ms-2 ltr-num">{t('y.beltTextCharsLeft').replace('{n}', String(MAX_LEN - value.length))}</span>
+        <span className="shrink-0 ms-2"><bdi dir="ltr" className="ltr-num">{MAX_LEN - value.length}</bdi> {t('y.beltTextCharsLeft').replace('{n} ', '')}</span>
       </p>
     </div>
   )

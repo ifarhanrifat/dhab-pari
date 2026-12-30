@@ -159,8 +159,8 @@ export default function GalleryPage() {
                   <h3 className="font-heading text-[14px] md:text-[16px] font-bold text-white leading-snug line-clamp-2 drop-shadow">
                     {albumTitle(album)}
                   </h3>
-                  <p className="flex items-center gap-1 text-[11px] font-sans text-white/80 mt-0.5 ltr-num">
-                    <Eye size={11} /> {album.views} {t('x.views')}
+                  <p className="flex items-center gap-1 text-[11px] font-sans text-white/80 mt-0.5">
+                    <Eye size={11} /> <bdi dir="ltr" className="ltr-num">{album.views}</bdi> {t('x.views')}
                   </p>
                 </div>
               </motion.button>

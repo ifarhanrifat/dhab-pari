@@ -525,8 +525,8 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                         {new Date(b.scheduled_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}{b.scheduled_time ? ` · ${b.scheduled_time.slice(0, 5)}` : ''}
                       </p>
                     )}
-                    <p className="text-[11.5px] text-[#64748b] mt-0.5 ltr-num">
-                      {b.kind === 'loader' ? `${b.trip_count} ${t('vp.tripsShort')} · ` : b.requested_hours != null ? `${b.requested_hours} ${t('vp.hoursShort')} · ` : ''}{fmt(b.rate_pkr)}{b.kind === 'loader' ? '' : `/${t('vp.hoursShort')}`}
+                    <p className="text-[11.5px] text-[#64748b] mt-0.5">
+                      {b.kind === 'loader' ? <><bdi dir="ltr" className="ltr-num">{b.trip_count}</bdi> {t('vp.tripsShort')} · </> : b.requested_hours != null ? <><bdi dir="ltr" className="ltr-num">{b.requested_hours}</bdi> {t('vp.hoursShort')} · </> : ''}<bdi dir="ltr" className="ltr-num">{fmt(b.rate_pkr)}</bdi>{b.kind === 'loader' ? '' : <>/{t('vp.hoursShort')}</>}
                     </p>
                     {b.notes && <p className="text-[11.5px] text-[#64748b] mt-0.5 italic">&ldquo;{b.notes}&rdquo;</p>}
                     {(b.status === 'accepted' || b.status === 'in_progress') && (
@@ -555,13 +555,13 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                   <p className="mt-2 pt-2 border-t border-[#f1f5f9] text-[12px] font-semibold text-[#92400e]">{t('eqa.checkingNote').replace('{amount}', fmt(b.advance_amount_pkr ?? 0))}</p>
                 )}
                 {(b.advance_status === 'confirmed' || b.advance_status === 'released') && (
-                  <p className="mt-2 text-[11.5px] font-semibold text-[#166534] ltr-num">{t('eqa.confirmedNote').replace('{amount}', fmt(b.advance_amount_pkr ?? 0))}</p>
+                  <p className="mt-2 text-[11.5px] font-semibold text-[#166534]">{t('eqa.confirmedNote').replace('{amount}', fmt(b.advance_amount_pkr ?? 0))}</p>
                 )}
                 {(b.advance_status === 'refund_due' || b.advance_status === 'refunded') && (
-                  <p className="mt-2 text-[11.5px] font-semibold text-[#475569] ltr-num">{t(b.advance_status === 'refunded' ? 'eqa.refundedNote' : 'eqa.refundDueNote').replace('{amount}', fmt(b.advance_amount_pkr ?? 0))}</p>
+                  <p className="mt-2 text-[11.5px] font-semibold text-[#475569]">{t(b.advance_status === 'refunded' ? 'eqa.refundedNote' : 'eqa.refundDueNote').replace('{amount}', fmt(b.advance_amount_pkr ?? 0))}</p>
                 )}
                 {!!b.travel_charge_pkr && (
-                  <p className="mt-1 text-[11.5px] text-[#64748b] ltr-num">{t('eqa.travelIncluded').replace('{km}', fmt(b.travel_km ?? 0)).replace('{amount}', fmt(b.travel_charge_pkr))}</p>
+                  <p className="mt-1 text-[11.5px] text-[#64748b]">{t('eqa.travelIncluded').replace('{km}', fmt(b.travel_km ?? 0)).replace('{amount}', fmt(b.travel_charge_pkr))}</p>
                 )}
                 {b.status === 'accepted' && b.pin && (b.advance_status == null || b.advance_status === 'none' || b.advance_status === 'confirmed') && (
                   <>
@@ -604,7 +604,7 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                   </>
                 )}
                 {b.status === 'cancelled' && !!b.cancellation_fee_pkr && (
-                  <p className="flex items-center gap-1.5 text-[11.5px] mt-2 pt-2 border-t border-[#f1f5f9] ltr-num" style={{ color: '#b45309' }}>
+                  <p className="flex items-center gap-1.5 text-[11.5px] mt-2 pt-2 border-t border-[#f1f5f9]" style={{ color: '#b45309' }}>
                     <AlertCircle size={12} /> {t('vp.lateCancellationFeeNote').replace('{amount}', fmt(b.cancellation_fee_pkr))}
                   </p>
                 )}
@@ -639,7 +639,7 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                       className="w-full flex items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-3 text-start cursor-pointer transition-colors"
                       style={{ borderColor: on ? '#166534' : '#e5e2d0', background: on ? '#f0fdf4' : '#fff' }}>
                       <span className="font-semibold text-[13.5px] text-[#1e293b]">{isUrdu ? s.name_ur : s.name_en}</span>
-                      <span className="shrink-0 font-bold text-[13px] text-[#166534] ltr-num">{fmt(s.rate_pkr)}/{t('vp.hoursShort')}</span>
+                      <span className="shrink-0 font-bold text-[13px] text-[#166534]"><bdi dir="ltr" className="ltr-num">{fmt(s.rate_pkr)}</bdi>/{t('vp.hoursShort')}</span>
                     </button>
                   )
                 })}
@@ -713,16 +713,16 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
                 </>
               )}
               {rateOffer?.status === 'pending' && (
-                <p className="font-sans text-[12.5px] text-amber-700 ltr-num">{t('vp.yourOfferPendingLabel').replace('{price}', fmt(rateOffer.proposed_rate_pkr))}</p>
+                <p className="font-sans text-[12.5px] text-amber-700">{t('vp.yourOfferPendingLabel').replace('{price}', fmt(rateOffer.proposed_rate_pkr))}</p>
               )}
               {rateOffer?.status === 'countered' && (
                 <>
-                  <p className="font-sans text-[12.5px] text-amber-700 ltr-num mb-2">{t('vp.ownerCounteredLabel').replace('{price}', fmt(rateOffer.counter_rate_pkr ?? 0))}</p>
+                  <p className="font-sans text-[12.5px] text-amber-700 mb-2">{t('vp.ownerCounteredLabel').replace('{price}', fmt(rateOffer.counter_rate_pkr ?? 0))}</p>
                   <button onClick={acceptCounter} disabled={proposing} className="w-full py-2 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{t('vp.acceptCounterBtn')}</button>
                 </>
               )}
               {rateOffer?.status === 'accepted' && (
-                <p className="font-sans text-[12.5px] text-emerald-700 ltr-num">{t('vp.offerAcceptedLabel').replace('{price}', fmt(acceptedRate ?? 0))}</p>
+                <p className="font-sans text-[12.5px] text-emerald-700">{t('vp.offerAcceptedLabel').replace('{price}', fmt(acceptedRate ?? 0))}</p>
               )}
               {rateOffer?.status === 'rejected' && (
                 <p className="font-sans text-[12.5px] text-[#b91c1c]">{t('vp.offerRejectedLabel')}</p>
@@ -786,7 +786,13 @@ export function EquipmentBookingPage({ kind: defaultKind }: { kind: Kind }) {
 
           <div className="bg-[#F9F9F6] rounded-xl p-3 mb-3">
             <div className="flex items-center justify-between text-[13px]">
-              <span className="text-[#64748b] ltr-num">{openKind === 'loader' ? `${fmt(unitRate)} × ${tripCount} ${t('vp.tripsShort')}` : `${fmt(unitRate)} × ${hours}${t('vp.hoursShort')}`}</span>
+              <span className="text-[#64748b]">
+                {openKind === 'loader' ? (
+                  <><bdi dir="ltr" className="ltr-num">{fmt(unitRate)} × {tripCount}</bdi> {t('vp.tripsShort')}</>
+                ) : (
+                  <><bdi dir="ltr" className="ltr-num">{fmt(unitRate)} × {hours}</bdi>{t('vp.hoursShort')}</>
+                )}
+              </span>
               <span className="font-bold text-[#1e293b] ltr-num">{fmt(estimatedTotal)}</span>
             </div>
             {mobilization > 0 && (

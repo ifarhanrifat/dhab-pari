@@ -338,7 +338,7 @@ export default function MyVehicleTripsPage() {
                       <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#1e293b]">
                         {fo.rider_full_name ?? '—'} {trustByFareOffer[fo.portal_user_id] && <TrustPill trust={trustByFareOffer[fo.portal_user_id]} />}
                       </span>
-                      <span className="font-sans text-[13px] font-extrabold text-[#166534] ltr-num">{fmt(fo.proposed_fare_per_seat_pkr)}<span className="text-[10px] font-semibold text-[#64748b]">/{t('mk.seatsLabel')} × {fo.seats_requested}</span></span>
+                      <span className="font-sans text-[13px] font-extrabold text-[#166534]"><bdi dir="ltr" className="ltr-num">{fmt(fo.proposed_fare_per_seat_pkr)}</bdi><span className="text-[10px] font-semibold text-[#64748b]">/{t('mk.seatsLabel')} × <bdi dir="ltr" className="ltr-num">{fo.seats_requested}</bdi></span></span>
                     </div>
                     {fo.status === 'countered' && (
                       <p className="text-[11.5px] text-amber-700 font-semibold mt-1">{t('cm.youCountered')} <span className="ltr-num">{fmt(fo.counter_fare_per_seat_pkr ?? 0)}</span></p>

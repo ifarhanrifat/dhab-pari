@@ -44,7 +44,7 @@ export default function FleetJoinPage() {
   return (
     <div className="flex flex-col gap-3 max-w-md mx-auto">
       {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
-      <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><UserCheck size={17} /> {t('mv.joinFleetHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><UserCheck size={17} /> {t('mv.joinFleetHeading')}</h1>
 
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4">
         <div className="flex gap-2">

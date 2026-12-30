@@ -776,7 +776,7 @@ function MyShopPageInner() {
             <div className="p-3" style={{ background: INK }}>
               <p className="font-sans text-[9px] font-bold uppercase tracking-[0.12em] text-white/60">{t('sk.todaySaleLabel')}</p>
               <p className="font-heading text-[20px] font-bold text-white mt-0.5 ltr-num">{fmt(dashSummary?.today_earnings_pkr ?? 0)}</p>
-              <p className="font-sans text-[10px] text-white/75 mt-0.5 ltr-num">{dashSummary?.today_bills_count ?? 0} {t('sk.billsSuffix')}</p>
+              <p className="font-sans text-[10px] text-white/75 mt-0.5"><bdi dir="ltr" className="ltr-num">{dashSummary?.today_bills_count ?? 0}</bdi> {t('sk.billsSuffix')}</p>
             </div>
             <div className="p-3" style={{ background: ACCENT }}>
               <p className="font-sans text-[9px] font-bold uppercase tracking-[0.12em] text-white/80">{t('sk.todayProfitLabel')}</p>
@@ -810,7 +810,7 @@ function MyShopPageInner() {
             <Link href="/portal/my-shop?view=catalog" className="text-start bg-white border border-[#dcd8d4] p-3 cursor-pointer" style={{ borderInlineStart: `3px solid ${INK}` }}>
               <LayoutGrid size={16} style={{ color: INK }} />
               <span className="block font-sans text-[12px] font-semibold mt-1.5" style={{ color: INK }}>{t('sk.navCatalog')}</span>
-              <span className="block font-sans text-[10px] text-[#7a736d] mt-0.5 ltr-num">{t('sk.dashCatalogSub').replace('{n}', String(new Set(products.map((p) => p.company).filter(Boolean)).size))}</span>
+              <span className="block font-sans text-[10px] text-[#7a736d] mt-0.5"><bdi dir="ltr" className="ltr-num">{new Set(products.map((p) => p.company).filter(Boolean)).size}</bdi> {t('sk.dashCatalogSub').replace('{n} ', '')}</span>
             </Link>
           </div>
 
@@ -1339,9 +1339,9 @@ function MyShopPageInner() {
                 <div className="flex items-center gap-2 flex-wrap">
                   {[3, 7, 15, 30].map((d) => (
                     <button key={d} type="button" onClick={() => setDealForm({ ...dealForm, valid_days: d })}
-                      className="px-3 py-1.5 border font-sans text-[12px] font-semibold cursor-pointer ltr-num"
+                      className="px-3 py-1.5 border font-sans text-[12px] font-semibold cursor-pointer"
                       style={dealForm.valid_days === d ? { background: ACCENT, color: '#fff', borderColor: ACCENT } : { borderColor: '#dcd8d4', color: INK }}>
-                      {d} {t('sk.daysSuffix')}
+                      <bdi dir="ltr" className="ltr-num">{d}</bdi> {t('sk.daysSuffix')}
                     </button>
                   ))}
                 </div>

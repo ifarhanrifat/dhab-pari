@@ -327,7 +327,7 @@ export default function FleetRosterPage() {
       {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><CalendarDays size={17} /> {t('mv.jobCalendarHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><CalendarDays size={17} /> {t('mv.jobCalendarHeading')}</h1>
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -390,7 +390,7 @@ export default function FleetRosterPage() {
                     <p className="font-sans text-[12px] text-[#1e293b] truncate">{name}{city ? <span className="text-[#94a3b8]"> · {city}</span> : null}</p>
                     <div className="shrink-0 flex items-center gap-1.5">
                       {snap?.currently_driving && <span className="font-sans text-[10px] text-[#b45309]">{t('mv.readinessOnDutyLabel')}</span>}
-                      {!snap?.currently_driving && !!snap && <span className="font-sans text-[10px] text-[#94a3b8] ltr-num" dir="auto">{t('mv.restHoursLeftLabel').replace('{hours}', String(snap.rest_hours_left))}</span>}
+                      {!snap?.currently_driving && !!snap && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.restHoursLeftLabel').replace('{hours}', String(snap.rest_hours_left))}</span>}
                       <span className={`px-2 py-0.5 rounded-full font-sans text-[10px] font-bold ${snap?.ready ? 'bg-[#F0FDF4] text-[#166534]' : 'bg-[#FEF2F2] text-[#b91c1c]'}`}>
                         {snap?.ready ? t('mv.readyLabel') : snap?.on_leave ? t('mv.onLeaveBadge') : t('mv.notReadyLabel')}
                       </span>
@@ -497,8 +497,8 @@ export default function FleetRosterPage() {
                 return (
                   <div key={key} className="px-3.5 py-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b] ltr-num">{fmtTime(r.departure_time, isUrdu) ?? '—'} · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
-                      <span className="shrink-0 font-sans text-[11px] text-[#64748b] ltr-num">{r.vehicle_number || r.vehicle_type}</span>
+                      <p className="font-sans text-[12.5px] font-bold text-[#1e293b]"><bdi dir="ltr" className="ltr-num">{fmtTime(r.departure_time, isUrdu) ?? '—'}</bdi> · <RouteLabel from={isUrdu && r.origin_ur ? r.origin_ur : r.origin} to={isUrdu && r.destination_ur ? r.destination_ur : r.destination} /></p>
+                      <span className="shrink-0 font-sans text-[11px] text-[#64748b]">{r.vehicle_number ? <bdi dir="ltr" className="ltr-num">{r.vehicle_number}</bdi> : r.vehicle_type}</span>
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <span className="px-2 py-0.5 rounded-full font-sans text-[10.5px] font-bold" style={{ background: style.bg, color: style.fg }}>
@@ -506,7 +506,7 @@ export default function FleetRosterPage() {
                       </span>
                       {r.driver_on_leave && <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#b91c1c] font-sans text-[10px] font-bold">{t('mv.onLeaveBadge')}</span>}
                       {r.is_override && <span className="font-sans text-[10px] text-[#94a3b8]">{t('mv.rosterOverrideBadge')}</span>}
-                      {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold ltr-num">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
+                      {r.duty_hours > LONG_DUTY_HOURS && <span className="px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#b45309] font-sans text-[10px] font-bold">{t('mv.rosterLongDutyBadge').replace('{hours}', String(r.duty_hours))}</span>}
                       {/* Round 7, item A3: a co-driver on leave is just
                           as much "needs a change" as no co-driver at all
                           or one with a rest violation -- used to show

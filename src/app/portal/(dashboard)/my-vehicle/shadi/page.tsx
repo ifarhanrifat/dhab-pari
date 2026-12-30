@@ -127,7 +127,7 @@ export default function MyShadiRequestsPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Users2 size={19} /> {t('vp.myShadiRequestsHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Users2 size={19} /> {t('vp.myShadiRequestsHeading')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.myShadiRequestsSubtitle')}</p>
       </div>
       <div><FarePolicyCard service="shadi" audience="driver" defaultOpen={false} /></div>

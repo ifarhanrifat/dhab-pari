@@ -278,9 +278,9 @@ export default function MyVehicleHomePage() {
             <span className="block font-sans text-[13px] font-bold text-[#005A36] truncate">
               <RouteLabel from={isUrdu && myActiveRoute.origin_ur ? myActiveRoute.origin_ur : myActiveRoute.origin} to={isUrdu && myActiveRoute.destination_ur ? myActiveRoute.destination_ur : myActiveRoute.destination} />
             </span>
-            <span className="block font-sans text-[10.5px] text-[#64748b] mt-0.5 ltr-num">
+            <span className="block font-sans text-[10.5px] text-[#64748b] mt-0.5">
               {myActiveRoute.is_monthly_fixed && `✅ ${t('mv.monthlyFixedBadge')} · `}
-              {myActiveRoute.departure_time ? `🕒 ${myActiveRoute.departure_time.slice(0, 5)}` : t('mk.noFixedTime')}
+              {myActiveRoute.departure_time ? <bdi dir="ltr" className="ltr-num">{`🕒 ${myActiveRoute.departure_time.slice(0, 5)}`}</bdi> : t('mk.noFixedTime')}
             </span>
           </span>
           <ChevronRight size={16} className={`shrink-0 text-[#166534] ${isUrdu ? 'rotate-180' : ''}`} />

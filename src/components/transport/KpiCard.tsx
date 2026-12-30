@@ -37,14 +37,14 @@ export function KpiCard({ label, value, icon: Icon, tone = 'default', changePct 
       style={accent ? { background: 'var(--color-tr-accent)' } : { background: '#fff', border: '1px solid var(--color-tr-border)' }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="tr-text-label" style={{ color: muted }}>{label}</span>
+        <span className="t-kpi-label" style={{ color: muted }}>{label}</span>
         {Icon && <Icon size={20} strokeWidth={2} style={{ color: muted }} />}
       </div>
       <div className="flex items-end justify-between gap-2">
-        <span className="ltr-num tabular-nums font-sans tr-text-kpi" style={{ color: TONE_COLOR[tone] }}>{value}</span>
+        <span className="ltr-num tabular-nums font-sans t-kpi" style={{ color: TONE_COLOR[tone] }}>{value}</span>
         {typeof changePct === 'number' && (
           <span
-            className="ltr-num tabular-nums tr-text-label font-semibold inline-flex items-center gap-0.5 shrink-0 mb-0.5"
+            className="ltr-num tabular-nums t-kpi-label font-semibold inline-flex items-center gap-0.5 shrink-0 mb-0.5"
             style={{ color: accent ? '#fff' : changePct >= 0 ? '#047857' : '#b91c1c' }}
           >
             {changePct >= 0 ? <ArrowUp size={14} strokeWidth={2.5} /> : <ArrowDown size={14} strokeWidth={2.5} />}

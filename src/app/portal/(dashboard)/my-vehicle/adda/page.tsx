@@ -224,7 +224,7 @@ export default function MyVehicleAddaPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Signpost size={19} /> {t('af.atTheAddaHeading')}</h1>
+      <h1 className="t-title text-dp-primary flex items-center gap-2"><Signpost size={19} /> {t('af.atTheAddaHeading')}</h1>
 
       {departedEntryId && myBookings.some((b) => b.boarded_at && !b.dropped_off_at) && (
         <div className="bg-[#166534]/10 border border-[#166534]/20 rounded-2xl p-3.5">

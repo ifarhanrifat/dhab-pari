@@ -9,6 +9,7 @@
     "lint": "eslint",
     "check:closed-by-default": "node scripts/check-closed-by-default.mjs",
     "check:urdu-wording": "node scripts/check-urdu-wording.mjs",
+    "check:ltr-num-urdu": "node scripts/check-ltr-num-urdu.mjs",
     "test:roles": "node --env-file=.env.local node_modules/.bin/playwright test",
     "postinstall": "node scripts/patch-capacitor-camera.js"
   },

@@ -198,7 +198,7 @@ export default function FleetReportsPage() {
     <div dir={isUrdu ? 'rtl' : 'ltr'} className="flex flex-col gap-3">
       {/* Item 4.7, Dec 28: dropped the tagline under this heading -- see chalan/page.tsx's note. */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><BarChart3 size={19} /> {t('mv.fleetReportsHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><BarChart3 size={19} /> {t('mv.fleetReportsHeading')}</h1>
         <div className="flex items-center gap-2">
           <button onClick={handleExportCsv} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[12px] font-semibold text-[#166534] cursor-pointer">
             <Download size={14} /> {t('mv.exportExcelBtn')}

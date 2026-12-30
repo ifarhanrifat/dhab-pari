@@ -82,7 +82,7 @@ export default function CommutePage() {
       <div className="min-w-0">
         <p className="font-sans text-[13.5px] font-semibold text-dp-on-surface truncate">{o.owner_name}</p>
         <p className="font-sans text-[12px] text-dp-on-surface-variant mt-0.5">{o.vehicle_type}{o.depart_time ? ` · ${o.depart_time.slice(0, 5)}` : ''} · <span className="ltr-num">{o.seats_free}</span> {t('vp.seatsFreeShortLabel')}</p>
-        <p className="font-sans text-[13px] font-bold text-dp-secondary mt-0.5 ltr-num">{fmt(o.fare_per_seat_pkr)} <span className="font-normal text-dp-on-surface-variant text-[11px]">{t('mk.perSeat')}</span></p>
+        <p className="font-sans text-[13px] font-bold text-dp-secondary mt-0.5"><bdi dir="ltr" className="ltr-num">{fmt(o.fare_per_seat_pkr)}</bdi> <span className="font-normal text-dp-on-surface-variant text-[11px]">{t('mk.perSeat')}</span></p>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         {o.owner_mobile && <a href={`tel:${o.owner_mobile}`} className="flex items-center justify-center w-8 h-8 rounded-full bg-dp-secondary-container/50 text-dp-secondary hover:bg-dp-secondary hover:text-white transition-colors"><Phone size={13} /></a>}

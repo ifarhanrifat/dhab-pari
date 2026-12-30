@@ -277,9 +277,9 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
         {fareGuide ? (
           <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#f1f5f9]">
             <span className="font-sans text-[12.5px] text-[#64748b]">{t('mv.yourRateLabel')}</span>
-            <span className="font-bold text-[16px] text-[#166534] ltr-num">
-              {fmt(fareGuide.hourly_rate_pkr)}/{t('mv.perHourShort')}
-              <span className="font-sans text-[11px] text-[#64748b] font-normal"> · {fmt(fareGuide.hourly_included_km_per_hour)}km/{t('mv.perHourShort')} {t('mv.includedShort')}</span>
+            <span className="font-bold text-[16px] text-[#166534]">
+              <bdi dir="ltr" className="ltr-num">{fmt(fareGuide.hourly_rate_pkr)}</bdi>/{t('mv.perHourShort')}
+              <span className="font-sans text-[11px] text-[#64748b] font-normal"> · <bdi dir="ltr" className="ltr-num">{fmt(fareGuide.hourly_included_km_per_hour)}km</bdi>/{t('mv.perHourShort')} {t('mv.includedShort')}</span>
             </span>
           </div>
         ) : (
@@ -357,7 +357,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
         {hasShadiRate ? (
           <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-[#f1f5f9]">
             <span className="font-sans text-[12.5px] text-[#64748b]">{t('mv.yourShadiRateLabel')}</span>
-            <span className="font-bold text-[16px] text-[#166534] ltr-num">{fmt(vehicle.shadi_full_day_rate_pkr!)}/{t('mv.perDayShort')}</span>
+            <span className="font-bold text-[16px] text-[#166534]"><bdi dir="ltr" className="ltr-num">{fmt(vehicle.shadi_full_day_rate_pkr!)}</bdi>/{t('mv.perDayShort')}</span>
           </div>
         ) : (
           <p className="font-sans text-[12.5px] mb-3 pb-3 border-b border-[#f1f5f9] text-[#b91c1c]">{t('mv.noShadiRateSetHint')}</p>
@@ -403,7 +403,7 @@ export function VehicleCatalogForm({ vehicleId, showHeading = true }: { vehicleI
                     </span>
                   )}
                 </div>
-                {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2 ltr-num">{t('mv.expiresOnLabel')}: {existing.expiry_date}</p>}
+                {existing && <p className="font-sans text-[11px] text-[#64748b] mb-2">{t('mv.expiresOnLabel')}: <bdi dir="ltr" className="ltr-num">{existing.expiry_date}</bdi></p>}
                 <div className="flex gap-2 mb-2">
                   <input type="date" value={docDraftDate[docType] ?? ''} onChange={(e) => setDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
                     className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />

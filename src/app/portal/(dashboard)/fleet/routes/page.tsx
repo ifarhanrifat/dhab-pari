@@ -126,7 +126,7 @@ export default function FleetRoutesPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b] shrink-0"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-          <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2 truncate"><Milestone size={17} /> {t('mv.routeLibraryHeading')}</h1>
+          <h1 className="t-title text-dp-primary flex items-center gap-2 truncate"><Milestone size={17} /> {t('mv.routeLibraryHeading')}</h1>
         </div>
         {/* 2026-11-18: real gap from the button-by-button audit — the
             mockup's "+Create route" header button had no equivalent
@@ -167,7 +167,7 @@ export default function FleetRoutesPage() {
                     {v?.vehicle_number || v?.vehicle_type || '—'} · {stopCounts[r.id] ?? 0} {t('mv.stopsCountSuffix')}
                     {r.is_two_way && ` · ${t('mv.twoWayBadgeLabel')}`}
                   </p>
-                  <p className="font-sans text-[11px] text-[#166534] font-semibold mt-0.5 ltr-num">
+                  <p className="font-sans text-[11px] text-[#166534] font-semibold mt-0.5">
                     {r.fare_mode === 'flex' ? `${t('mp.flexModeLabel')} · ₨${fmt(r.total_fare_pkr ?? 0)} ${t('mp.totalSuffix')}` : `₨${fmt(r.fare_per_seat_pkr)} ${t('mk.perSeat')}`}
                   </p>
                   <div className="flex items-center gap-3 mt-1.5">

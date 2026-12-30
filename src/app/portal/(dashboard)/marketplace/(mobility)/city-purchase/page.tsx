@@ -209,7 +209,7 @@ export default function CityPurchasePage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><ShoppingBag size={19} /> {t('vp.cityPurchasePageTitle')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><ShoppingBag size={19} /> {t('vp.cityPurchasePageTitle')}</h1>
         <p className="text-[12.5px] text-[#64748b] mt-0.5">{t('vp.cityPurchaseSubtitle')}</p>
       </div>
 

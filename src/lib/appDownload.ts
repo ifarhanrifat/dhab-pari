@@ -30,7 +30,7 @@
 // (@capacitor/app's App.getInfo().build, the Android versionCode) — the
 // only reliable "is this install out of date" signal there is, since a
 // website has no access to installed-package info from outside the app.
-export const APK_VERSION = 22
+export const APK_VERSION = 23
 export const APK_DOWNLOAD_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/attachments/app/dhab-pari-v${APK_VERSION}.apk`
 // Real bug, 2026-12-11: a device downloaded a byte-identical, correctly-
 // content-typed APK as a .zip anyway -- the Storage object had no

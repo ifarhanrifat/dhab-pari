@@ -1135,7 +1135,7 @@ export default function FleetBookingsPage() {
     // sat right underneath it, covered.
     <div className={`flex flex-col gap-3 ${!routeId ? 'pb-16 md:pb-0' : ''}`}>
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-bold text-[20px] sm:text-[22px] text-dp-primary flex items-center gap-2"><Ticket size={19} /> {t('mv.fleetBookingsHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><Ticket size={19} /> {t('mv.fleetBookingsHeading')}</h1>
         {/* Item 14, 2026-12-24: same pattern departures/page.tsx already
             uses — once this page carries its own bell, the shared
             MobilityHeader above it can drop out at lg+ instead of
@@ -1281,7 +1281,7 @@ export default function FleetBookingsPage() {
                       {departed ? (
                         <span className="shrink-0 font-sans text-[10.5px] font-bold text-[#b91c1c]">{runningByRouteId[r.id]?.has_run_today ? t('bus.departedBadge') : t('mv.scheduleGhostDelayed')}</span>
                       ) : (
-                        <span className={`shrink-0 font-sans text-[10.5px] font-bold ltr-num ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
+                        <span className={`shrink-0 font-sans text-[10.5px] font-bold ${avail != null && avail <= 0 ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
                           {avail != null ? (avail > 0 ? t(avail === 1 ? 'mv.seatsAvailLabelSingular' : 'mv.seatsAvailLabel').replace('{n}', String(avail)) : t('mp.fullyBookedError')) : ''}
                         </span>
                       )}

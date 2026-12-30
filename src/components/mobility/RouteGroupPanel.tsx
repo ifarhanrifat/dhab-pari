@@ -426,8 +426,8 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
                     <button key={s.id} type="button" onClick={() => fullscreenMapRef.current?.focusPin(i)}
                       className="shrink-0 bg-white rounded-xl shadow-lg px-3 py-2 min-w-[130px] text-start cursor-pointer">
                       <p className="font-sans text-[12px] font-bold text-[#1e293b] truncate">{isUrdu && s.label_ur ? s.label_ur : s.label}</p>
-                      <p className={`font-sans text-[11px] font-bold ltr-num ${e?.passed ? 'text-[#94a3b8]' : 'text-[#166534]'}`}>
-                        {e ? (e.passed ? t('mv.stopPassedLabel') : `${e.minutesAway} ${t('mv.minAwaySuffix')}`) : t('action.loading')}
+                      <p className={`font-sans text-[11px] font-bold ${e?.passed ? 'text-[#94a3b8]' : 'text-[#166534]'}`}>
+                        {e ? (e.passed ? t('mv.stopPassedLabel') : <><bdi dir="ltr" className="ltr-num">{e.minutesAway}</bdi> {t('mv.minAwaySuffix')}</>) : t('action.loading')}
                       </p>
                     </button>
                   )
@@ -598,8 +598,8 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
                     <span className="shrink-0 font-sans text-[12.5px] font-bold text-[#166534] ltr-num">₨{Number(r.total_amount_pkr).toLocaleString()}</span>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap font-sans text-[10.5px] text-[#64748b]">
-                    <span className="ltr-num">{t('mv.travelDateLabel')}: {new Date(r.travel_date).toLocaleDateString('en-GB')}</span>
-                    {r.ticket_no && <span className="ltr-num">· {t('mv.ticketNoLabel')} {r.ticket_no}</span>}
+                    <span>{t('mv.travelDateLabel')}: <bdi dir="ltr" className="ltr-num">{new Date(r.travel_date).toLocaleDateString('en-GB')}</bdi></span>
+                    {r.ticket_no && <span>· {t('mv.ticketNoLabel')} <bdi dir="ltr" className="ltr-num">{r.ticket_no}</bdi></span>}
                     {r.direction === 'return' && <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">{t('mv.pendingReturnLegBadge')}</span>}
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -817,8 +817,8 @@ export function RouteGroupPanel({ routeId, onClose, departureTime }: { routeId: 
                   <button key={s.id} type="button" onClick={() => mapRef.current?.focusPin(i)}
                     className="shrink-0 bg-[#F9F9F6] border border-[#e5e2d0] rounded-xl px-2.5 py-1.5 min-w-[120px] text-start cursor-pointer">
                     <p className="font-sans text-[11.5px] font-semibold text-[#1e293b] truncate">{isUrdu && s.label_ur ? s.label_ur : s.label}</p>
-                    <p className={`font-sans text-[10.5px] font-bold ltr-num ${e?.passed ? 'text-[#94a3b8]' : 'text-[#166534]'}`}>
-                      {e ? (e.passed ? t('mv.stopPassedLabel') : `${e.minutesAway} ${t('mv.minAwaySuffix')}`) : t('action.loading')}
+                    <p className={`font-sans text-[10.5px] font-bold ${e?.passed ? 'text-[#94a3b8]' : 'text-[#166534]'}`}>
+                      {e ? (e.passed ? t('mv.stopPassedLabel') : <><bdi dir="ltr" className="ltr-num">{e.minutesAway}</bdi> {t('mv.minAwaySuffix')}</>) : t('action.loading')}
                     </p>
                   </button>
                 )

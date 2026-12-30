@@ -83,7 +83,7 @@ export default function FleetInvitePage() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Link href="/portal/fleet" className="p-1 -ms-1 text-[#64748b]"><ChevronLeft size={18} className={isUrdu ? 'rotate-180' : ''} /></Link>
-        <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><UserPlus size={17} /> {t('mv.inviteDriverHeading')}</h1>
+        <h1 className="t-title text-dp-primary flex items-center gap-2"><UserPlus size={17} /> {t('mv.inviteDriverHeading')}</h1>
       </div>
 
       {isOwner && (
@@ -117,8 +117,8 @@ export default function FleetInvitePage() {
             {invites.map((i) => (
               <div key={i.id} className="flex items-center justify-between gap-2 bg-white border border-[#e5e2d0] rounded-lg px-3 py-2">
                 <span className="font-sans text-[12.5px] font-semibold text-[#1e293b] ltr-num">{i.invited_phone}</span>
-                <span className="font-sans text-[11px] font-bold ltr-num" style={{ color: i.vehicle_id ? '#166534' : i.redeemed_at ? '#b45309' : '#94a3b8' }}>
-                  {i.vehicle_id ? t('mv.inviteStatusVehicleAdded') : i.redeemed_at ? t('mv.inviteStatusRedeemed') : t('mv.inviteStatusPending') + ' · ' + fmtDate(i.expires_at)}
+                <span className="font-sans text-[11px] font-bold" style={{ color: i.vehicle_id ? '#166534' : i.redeemed_at ? '#b45309' : '#94a3b8' }}>
+                  {i.vehicle_id ? t('mv.inviteStatusVehicleAdded') : i.redeemed_at ? t('mv.inviteStatusRedeemed') : <>{t('mv.inviteStatusPending')} · <bdi dir="ltr" className="ltr-num">{fmtDate(i.expires_at)}</bdi></>}
                 </span>
               </div>
             ))}
@@ -132,7 +132,7 @@ export default function FleetInvitePage() {
           <div className="flex flex-col gap-1.5">
             {vehicles.map((v) => (
               <div key={v.id} className="bg-white border border-[#e5e2d0] rounded-lg px-3 py-2">
-                <p className="font-sans text-[12.5px] font-semibold text-[#1e293b] ltr-num">{v.vehicle_number || v.vehicle_type}</p>
+                <p className="font-sans text-[12.5px] font-semibold text-[#1e293b]">{v.vehicle_number ? <bdi dir="ltr" className="ltr-num">{v.vehicle_number}</bdi> : v.vehicle_type}</p>
                 <p className="font-sans text-[11px] text-[#64748b]">{v.vehicle_type}{v.vehicle_type && v.vehicle_number ? ' · ' : ''}{v.owner_name}</p>
               </div>
             ))}

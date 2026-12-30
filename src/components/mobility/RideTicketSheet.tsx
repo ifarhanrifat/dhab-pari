@@ -473,8 +473,8 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 (paymentConfirmed false); once approved or expired, this
                 simply stops rendering. */}
             {!info.isCancelled && !info.paymentConfirmed && info.paymentHoldExpiresAt && (
-              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
-                ⏳ {t('mv.paymentHoldCountdownLabel')}: {displayCountdown(holdCountdown(info.paymentHoldExpiresAt), t)}
+              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: <bdi dir="ltr" className="ltr-num">{displayCountdown(holdCountdown(info.paymentHoldExpiresAt), t)}</bdi>
               </p>
             )}
             {/* F3, Dec 27 fix order: before proof is even sent, this is
@@ -482,8 +482,8 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 run_ride_booking_response_sweep auto-cancels once
                 createdAt + ride_booking_response_minutes passes. */}
             {!info.isCancelled && !info.paymentConfirmed && seatHoldCountdown && (
-              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 ltr-num">
-                ⏳ {t('mv.paymentHoldCountdownLabel')}: {displayCountdown(seatHoldCountdown, t)}
+              <p className="font-sans text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
+                ⏳ {t('mv.paymentHoldCountdownLabel')}: <bdi dir="ltr" className="ltr-num">{displayCountdown(seatHoldCountdown, t)}</bdi>
               </p>
             )}
             {/* H1: the pay-at-boarding hold's own "held until" line --
@@ -553,7 +553,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 })()}
               </div>
               {(payInfo.main_help_number || site.whatsapp) && (
-                <span className="font-sans text-[11px] font-semibold text-[#166534] ltr-num shrink-0">{t('mv.helpNumberLabel')}: {payInfo.main_help_number ?? site.whatsapp}</span>
+                <span className="font-sans text-[11px] font-semibold text-[#166534] shrink-0">{t('mv.helpNumberLabel')}: <bdi dir="ltr" className="ltr-num">{payInfo.main_help_number ?? site.whatsapp}</bdi></span>
               )}
             </div>
           )}
@@ -606,7 +606,7 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
             </div>
           ) : !info.boardedAt && info.delayMinutes != null && (
             <div className="bg-[#FEF2F2] border border-[#fecaca] rounded-xl px-3 py-2.5 text-center">
-              <p className="font-sans text-[12.5px] font-bold text-[#b91c1c] ltr-num">
+              <p className="font-sans text-[12.5px] font-bold text-[#b91c1c]">
                 {t('mv.delayedBadge').replace('{dur}', formatMinutesDuration(info.delayMinutes, t))}{info.delayAutoDetected ? ` · ${t('mv.delayAutoDetectedTag')}` : ''}
               </p>
               {info.delayNote && <p className="font-sans text-[11.5px] text-[#991b1b] mt-0.5"><bdi>{info.delayNote}</bdi></p>}
@@ -664,7 +664,11 @@ export function RideTicketSheet({ info, onClose, onPaid }: { info: RideTicketInf
                 strip above), just missing from the main info grid. */}
             {info.vehicleNumber && <div><p className="text-[#64748b] text-[10.5px]">{t('mv.busLabel')}</p><p className="font-semibold ltr-num">{info.vehicleNumber}</p></div>}
             {arrival && (
-              <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold ltr-num">{arrival.time}{arrival.dayOffset > 0 ? (isUrdu ? ` +${arrival.dayOffset} دن` : ` (+${arrival.dayOffset}d)`) : ''}{info.durationMin != null ? ` · ${formatMinutesDuration(info.durationMin, t)}` : ''}</p></div>
+              <div><p className="text-[#64748b] text-[10.5px]">{t('vp.arrivesLabel')}</p><p className="font-semibold">
+                <bdi dir="ltr" className="ltr-num">{arrival.time}</bdi>
+                {arrival.dayOffset > 0 ? (isUrdu ? <> +<bdi dir="ltr" className="ltr-num">{arrival.dayOffset}</bdi> دن</> : ` (+${arrival.dayOffset}d)`) : ''}
+                {info.durationMin != null ? <> · {formatMinutesDuration(info.durationMin, t)}</> : ''}
+              </p></div>
             )}
             {/* F7, Dec 27 fix order: luggage allowance, reporting time
                 and the CNIC rule never appeared on the ticket at all. */}
