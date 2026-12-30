@@ -634,6 +634,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.noMatchingTerminalsHint': 'No matching terminals.', 'mv.manageTerminalBtn': 'Manage',
     'mv.recordRemittanceBtn': 'Record cash received', 'mv.remittanceRecordedToast': 'Recorded', 'mv.noCounterOption': 'No counter',
     'mv.remittanceReceiverLabel': 'Handed to', 'mv.pickReceiverError': 'Pick who you handed this cash to.',
+    'mv.remittanceAmountLabel': 'Amount (₨)', 'mv.remittanceNotePlaceholder': 'Note (optional)', 'mv.remittanceReceiptHeading': 'Hand-over receipt', 'mv.receiptReferenceLabel': 'Reference',
     'mv.pendingRemittancesHeading': 'Cash handovers awaiting confirmation', 'mv.confirmRemittanceBtn': 'Confirm received', 'mv.remittanceConfirmedToast': 'Confirmed.',
     // H3, overnight order Dec 28: confirm sheet before this money-moving
     // tap actually fires.
@@ -7570,6 +7571,7 @@ export const messages: Record<Locale, Record<string, string>> = {
     'mv.noMatchingTerminalsHint': 'کوئی مماثل ٹرمینل نہیں۔', 'mv.manageTerminalBtn': 'منظم کریں',
     'mv.recordRemittanceBtn': 'نقد وصولی درج کریں', 'mv.remittanceRecordedToast': 'درج ہو گیا', 'mv.noCounterOption': 'کوئی کاؤنٹر نہیں',
     'mv.remittanceReceiverLabel': 'کس کو دی', 'mv.pickReceiverError': 'کس کو یہ رقم دی، منتخب کریں۔',
+    'mv.remittanceAmountLabel': 'رقم (₨)', 'mv.remittanceNotePlaceholder': 'نوٹ (اختیاری)', 'mv.remittanceReceiptHeading': 'حوالگی کی رسید', 'mv.receiptReferenceLabel': 'حوالہ نمبر',
     'mv.pendingRemittancesHeading': 'کیش حوالگیاں جن کی تصدیق باقی ہے', 'mv.confirmRemittanceBtn': 'وصولی کی تصدیق کریں', 'mv.remittanceConfirmedToast': 'تصدیق ہو گئی۔',
     'mv.confirmReceiveRemittanceTitle': 'کیا یہ نقدی موصول ہونے کی تصدیق کریں؟', 'mv.confirmFieldFrom': 'بھیجنے والا', 'mv.confirmFieldCounter': 'ٹرمینل',
     'mv.confirmReceiveRemittanceResult': 'اس سے نقدی ٹرمینل کے بیلنس میں طے شدہ تصور ہو گی — تصدیق صرف اسی وقت کریں جب رقم واقعی آپ کے پاس موجود ہو۔',

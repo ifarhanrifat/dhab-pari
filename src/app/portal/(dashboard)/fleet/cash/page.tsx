@@ -11,13 +11,15 @@
 // Mirrors the counter section's own cards/remit-form shape exactly.
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Wallet, Bus, Building2, Receipt, Plus, HandCoins, Landmark, Bell, Printer } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetPanelBody, FleetStat, FleetFormGrid, FleetFormField, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
+import { printNodeInPopup } from '@/lib/receiptExport'
 import { formatUrduDateShort, formatPkr } from '@/lib/urduFormat'
 import { usePortalUser } from '@/hooks/usePortalUser'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -80,6 +82,18 @@ export default function FleetCashPage() {
   // confirmation step — unlike the driver-handover flow right above.
   const [cashReceivers, setCashReceivers] = useState<CashReceiver[]>([])
   const [remitReceiverId, setRemitReceiverId] = useState('')
+  // Part E Stage E2, D4.5: "'حوالگی درج کریں' sheet: amount (labelled),
+  // to whom..., note, then receipt preview with number and 'پرنٹ کریں'"
+  // -- record_counter_remittance (1162) already takes a p_note param
+  // the form never passed, and already returns the new row's id, which
+  // this receipt preview uses as its reference code (no separate
+  // receipt-numbering scheme exists for counter remittances the way
+  // the driver-handover flow's confirm step has one -- not inventing a
+  // new sequence here, just showing what's actually there, clearly
+  // labelled as a reference, not a formal voucher number).
+  const [remitNote, setRemitNote] = useState('')
+  const [remittedReceipt, setRemittedReceipt] = useState<{ id: string; amount: number; receiverName: string; counterLabel: string; at: Date } | null>(null)
+  const remittanceReceiptRef = useRef<HTMLDivElement>(null)
   const [pendingRemittances, setPendingRemittances] = useState<PendingRemittance[]>([])
   const [confirmingRemittanceId, setConfirmingRemittanceId] = useState<string | null>(null)
   const [vehicleCash, setVehicleCash] = useState<VehicleCash[]>([])
@@ -181,11 +195,17 @@ export default function FleetCashPage() {
     if (!remitCounterId || !remitAmount) return
     if (!remitReceiverId) { toast.error(t('mv.pickReceiverError')); return }
     setRemitting(true)
-    const { error } = await supabase.rpc('record_counter_remittance', { p_counter_id: remitCounterId, p_amount_pkr: Number(remitAmount), p_received_by: remitReceiverId })
+    const { data, error } = await supabase.rpc('record_counter_remittance', { p_counter_id: remitCounterId, p_amount_pkr: Number(remitAmount), p_received_by: remitReceiverId, p_note: remitNote.trim() || null })
     setRemitting(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.remittanceRecordedToast'))
-    setRemitCounterId(null); setRemitAmount(''); setRemitReceiverId('')
+    const receiver = cashReceivers.find((r) => r.portal_user_id === remitReceiverId)
+    const rc = counterCash.find((c) => c.counter_id === remitCounterId)
+    setRemittedReceipt({
+      id: data as string, amount: Number(remitAmount), receiverName: receiver?.full_name ?? '',
+      counterLabel: rc ? (isUrdu && rc.city_ur ? rc.city_ur : rc.city) : '', at: new Date(),
+    })
+    setRemitCounterId(null); setRemitAmount(''); setRemitReceiverId(''); setRemitNote('')
     load()
   }
 
@@ -480,14 +500,25 @@ export default function FleetCashPage() {
           <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.recordRemittanceBtn')} description={(() => { const rc = counterCash.find((c) => c.counter_id === remitCounterId); return rc ? (isUrdu && rc.city_ur ? rc.city_ur : rc.city) : undefined })()} />
           <FleetPanelBody>
           <div className="flex flex-col gap-2">
+            {/* D4.5: "amount (labelled), to whom..., note" -- the
+                amount box only ever had a placeholder (and the wrong
+                one, borrowed from the expense form), which disappears
+                the moment a clerk starts typing; a real label stays
+                on screen. Note field was simply missing even though
+                record_counter_remittance (1162) already takes one. */}
+            <div>
+              <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1">{t('mv.remittanceAmountLabel')}</label>
+              <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder={t('mv.remittanceAmountLabel')}
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </div>
             <select value={remitReceiverId} onChange={(e) => setRemitReceiverId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
               <option value="">{t('mv.remittanceReceiverLabel')}</option>
               {cashReceivers.map((r) => <option key={r.portal_user_id} value={r.portal_user_id}>{r.full_name} · {t(r.role === 'owner' ? 'mv.role.fleet_owner' : 'mv.role.accountant')}</option>)}
             </select>
+            <input value={remitNote} onChange={(e) => setRemitNote(e.target.value)} placeholder={t('mv.remittanceNotePlaceholder')}
+              className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             <div className="flex gap-2">
-              <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
-                className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
-              <button onClick={recordRemittance} disabled={remitting} className="shrink-0 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
+              <button onClick={recordRemittance} disabled={remitting} className="flex-1 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
                 {remitting ? t('action.loading') : t('action.save')}
               </button>
               <button onClick={() => setRemitCounterId(null)} className="shrink-0 px-3 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold cursor-pointer">{t('action.cancel')}</button>
@@ -495,6 +526,30 @@ export default function FleetCashPage() {
           </div>
           </FleetPanelBody>
         </FleetPanel>
+      )}
+
+      {/* D4.5: "receipt preview with number and 'پرنٹ کریں'" -- shown
+          right after recordRemittance succeeds. */}
+      {remittedReceipt && (
+        <MobilityBottomSheet title={t('mv.remittanceReceiptHeading')} onClose={() => setRemittedReceipt(null)}>
+          <div className="flex flex-col gap-3">
+            <div ref={remittanceReceiptRef} className="border border-dashed border-[#e5e2d0] rounded-xl p-4 flex flex-col gap-2 text-center">
+              <Receipt size={22} className="mx-auto text-[#166534]" />
+              <p className="font-sans text-[20px] font-extrabold text-[#166534] ltr-num">{formatPkr(remittedReceipt.amount)}</p>
+              <p className="font-sans text-[12.5px] text-[#1e293b]">{remittedReceipt.counterLabel}</p>
+              <p className="font-sans text-[12px] text-[#64748b]">{t('mv.remittanceReceiverLabel')}: {remittedReceipt.receiverName}</p>
+              <p className="font-sans text-[11px] text-[#94a3b8] ltr-num">{remittedReceipt.at.toLocaleString('en-GB')}</p>
+              <p className="font-sans text-[10.5px] text-[#94a3b8] ltr-num border-t border-dashed border-[#e5e2d0] pt-2 mt-1">{t('mv.receiptReferenceLabel')}: {remittedReceipt.id.slice(0, 8).toUpperCase()}</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => remittanceReceiptRef.current && printNodeInPopup(remittanceReceiptRef.current, t('mv.remittanceReceiptHeading'))}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13px] font-bold cursor-pointer">
+                <Printer size={14} /> {t('action.print')}
+              </button>
+              <button onClick={() => setRemittedReceipt(null)} className="flex-1 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13px] font-bold cursor-pointer">{t('action.close')}</button>
+            </div>
+          </div>
+        </MobilityBottomSheet>
       )}
 
       {/* S5 fix, 2026-12-24: a counter remittance now names who it was
