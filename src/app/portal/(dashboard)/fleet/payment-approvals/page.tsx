@@ -26,7 +26,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Image as ImageIcon, Bell } from 'lucide-react'
+import { ChevronLeft, ShieldCheck, Clock, Wallet, HandCoins, Bell, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyError } from '@/lib/errors'
@@ -38,6 +38,7 @@ import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
 import { ActionConfirmSheet } from '@/components/transport/ActionConfirmSheet'
+import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { RouteLabel } from '@/components/transport/RouteLabel'
 import { FleetNoAccess } from '@/components/portal/FleetPanel'
 
@@ -105,6 +106,16 @@ export default function FleetPaymentApprovalsPage() {
   // the click — this holds the pending choice until the confirm sheet's
   // own button is pressed.
   const [pendingAction, setPendingAction] = useState<{ claim: Claim; approve: boolean } | null>(null)
+  // Design order Stage 10, item 6 ("no confirm()"): the proof link used
+  // to be a bare <a target="_blank"> -- functional, but AC-2 explicitly
+  // asks for a tap-to-enlarge thumbnail, not a new-tab navigation away
+  // from the approval screen.
+  const [enlargedProofUrl, setEnlargedProofUrl] = useState<string | null>(null)
+  // Same Stage 10 rule: the zero-amount override used to fall back to a
+  // bare window.prompt() for the required reason. Real sheet instead,
+  // same shape the Late Start reason sheet (drive/page.tsx) already uses.
+  const [zeroAmountReasonFor, setZeroAmountReasonFor] = useState<Claim | null>(null)
+  const [zeroAmountReasonInput, setZeroAmountReasonInput] = useState('')
 
   const load = async () => {
     const { data: mine } = await supabase.rpc('my_managed_fleet')
@@ -173,23 +184,30 @@ export default function FleetPaymentApprovalsPage() {
       : (approve ? 'confirm_monthly_subscription' : 'reject_monthly_subscription')
     const params = claim.kind === 'ride_booking' ? { p_booking_id: claim.id } : { p_subscription_id: claim.id }
     const { error } = await supabase.rpc(fn, params)
-    // G3, Dec 27 fix order: accept_ride_booking_seat now refuses a bare
-    // approve on a ₨0 claim and asks for a reason -- same window.prompt
-    // pattern cash/page.tsx already uses for this kind of one-off
-    // override, rather than a whole new modal for a rare case.
+    // G3, Dec 27 fix order: accept_ride_booking_seat refuses a bare
+    // approve on a ₨0 claim and asks for a reason. Design order Stage
+    // 10, item 6 ("no confirm()"): opens the real reason sheet below
+    // instead of a window.prompt.
     if (error && fn === 'accept_ride_booking_seat' && /enter a reason before approving/i.test(error.message)) {
-      const reason = window.prompt(t('pa.zeroAmountReasonPrompt'))
-      if (!reason?.trim()) { setActingId(null); return }
-      const { error: retryError } = await supabase.rpc(fn, { ...params, p_reason: reason.trim() })
       setActingId(null)
-      if (retryError) { toast.error(friendlyError(retryError, undefined, isUrdu)); return }
-      toast.success(t('pa.approvedToast'))
-      load()
+      setZeroAmountReasonInput('')
+      setZeroAmountReasonFor(claim)
       return
     }
     setActingId(null)
     if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
     toast.success(approve ? t('pa.approvedToast') : t('pa.rejectedToast'))
+    load()
+  }
+
+  const submitZeroAmountReason = async () => {
+    if (!zeroAmountReasonFor || !zeroAmountReasonInput.trim()) return
+    setActingId(zeroAmountReasonFor.id)
+    const { error } = await supabase.rpc('accept_ride_booking_seat', { p_booking_id: zeroAmountReasonFor.id, p_reason: zeroAmountReasonInput.trim() })
+    setActingId(null)
+    setZeroAmountReasonFor(null)
+    if (error) { toast.error(friendlyError(error, undefined, isUrdu)); return }
+    toast.success(t('pa.approvedToast'))
     load()
   }
 
@@ -292,9 +310,9 @@ export default function FleetPaymentApprovalsPage() {
       render: (c) => (
         <div className="flex items-center gap-1.5">
           {c.proof_url && (
-            <a href={c.proof_url} target="_blank" rel="noreferrer" aria-label={t('pa.viewProofLink')} className="shrink-0 p-2 rounded-lg border" style={{ borderColor: 'var(--color-tr-border)', color: 'var(--color-tr-text-muted)' }}>
-              <ImageIcon size={14} />
-            </a>
+            <button type="button" onClick={() => setEnlargedProofUrl(c.proof_url)} aria-label={t('pa.viewProofLink')} className="shrink-0 w-9 h-9 rounded-lg border overflow-hidden cursor-pointer" style={{ borderColor: 'var(--color-tr-border)' }}>
+              <img src={c.proof_url} alt="" className="w-full h-full object-cover" />
+            </button>
           )}
           <button onClick={() => setPendingAction({ claim: c, approve: false })} disabled={actingId === c.id} className="px-2.5 min-h-[36px] rounded-lg font-sans text-[12px] font-semibold cursor-pointer disabled:opacity-50" style={{ background: '#fef2f2', color: '#b91c1c' }}>
             {t('pa.rejectBtn')}
@@ -444,6 +462,25 @@ export default function FleetPaymentApprovalsPage() {
           act(claim, approve)
         }}
       />
+
+      {enlargedProofUrl && (
+        <div className="fixed inset-0 bg-black/80 z-[110] flex items-center justify-center p-4" onClick={() => setEnlargedProofUrl(null)}>
+          <button type="button" onClick={() => setEnlargedProofUrl(null)} aria-label={t('action.close')} className="absolute top-4 end-4 w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer"><X size={18} /></button>
+          <img src={enlargedProofUrl} alt="" className="max-w-full max-h-full rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
+
+      {zeroAmountReasonFor && (
+        <MobilityBottomSheet title={t('pa.confirmApproveTitle')} onClose={() => setZeroAmountReasonFor(null)}>
+          <div className="p-3.5 flex flex-col gap-3">
+            <p className="font-sans text-[13px] text-[#64748b]">{t('pa.zeroAmountReasonPrompt')}</p>
+            <textarea value={zeroAmountReasonInput} onChange={(e) => setZeroAmountReasonInput(e.target.value)} rows={3} className="px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#F9F9F6', border: '1px solid #e2ded0' }} autoFocus />
+            <button type="button" onClick={submitZeroAmountReason} disabled={!zeroAmountReasonInput.trim() || actingId === zeroAmountReasonFor.id} className="py-2.5 rounded-xl font-sans text-[13px] font-bold text-white cursor-pointer disabled:opacity-50" style={{ background: '#166534' }}>
+              {actingId === zeroAmountReasonFor.id ? t('action.loading') : t('pa.approveBtn')}
+            </button>
+          </div>
+        </MobilityBottomSheet>
+      )}
     </div>
   )
 }
