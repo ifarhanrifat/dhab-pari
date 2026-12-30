@@ -125,6 +125,16 @@ export default function MyVehicleRoutesPage() {
   const [routeFairPerSeat, setRouteFairPerSeat] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [routes, setRoutes] = useState<Route[]>([])
+  // Part E Stage E6, D6.5: fleet/routes/page.tsx's own "manage route"
+  // link already passed ?route=<id> alongside ?vehicle=<id> -- this
+  // page read the vehicle param but never the route one, so the real
+  // RouteStopsEditor sheet (this exact component, already reachable
+  // from the driver's own self-add flow below) never actually opened
+  // for an owner following that link; they landed on the vehicle's
+  // route list and had to find and tap the route again themselves.
+  // Guarded to fire once so re-opening the sheet later (e.g. after a
+  // save triggers its own reload()) doesn't force it back open.
+  const [autoOpenedRouteParam, setAutoOpenedRouteParam] = useState(false)
   const [bookings, setBookings] = useState<Booking[]>([])
   const [ilansByRoute, setIlansByRoute] = useState<Record<string, RouteIlan>>({})
   const [actionId, setActionId] = useState<string | null>(null)
@@ -254,6 +264,12 @@ export default function MyVehicleRoutesPage() {
     ])
     setRoutes(rts ?? [])
     setBookings((b ?? []) as unknown as Booking[])
+
+    if (!autoOpenedRouteParam) {
+      setAutoOpenedRouteParam(true)
+      const routeParam = searchParams.get('route')
+      if (routeParam && (rts ?? []).some((r) => r.id === routeParam)) setStopsRouteId(routeParam)
+    }
     supabase.rpc('my_substitute_assignments_today').then(({ data }) => setCoveringToday((data ?? []) as typeof coveringToday))
 
     if (rts && rts.length > 0) {
