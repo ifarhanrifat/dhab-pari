@@ -860,11 +860,24 @@ export default function FleetChalanPage() {
             )}
           </FleetPanel>
 
+          {/* Part E Stage E2, D4.3: "Manifest tab: list by stop with a
+              check per passenger, counts at the top." This panel
+              already grouped by stop with a count badge; it only ever
+              used renderRow (transfer/cancel), not renderDeskRow's
+              mark-boarded/no-show/alight actions -- the single-stop
+              Terminal Stop Desk panel below has those, but one stop at
+              a time via its own picker, plus its own stop-closing
+              action this grouped view deliberately doesn't touch.
+              deskQueue (fed to renderDeskRow elsewhere) is just a
+              filtered slice of these same grp.passengers/chalan.
+              onboard_now arrays -- same Passenger[] shape, same action
+              handlers, so renderDeskRow works here with no data change
+              at all. */}
           {chalan.next_stops.map((grp) => (
             <FleetPanel key={grp.label}>
               <FleetPanelHead icon={<MapPin size={14} />} title={<span className="flex items-center gap-1"><ChevronRight size={12} className={isUrdu ? 'rotate-180' : ''} /> {t('mv.nextStopLabel')}: {isUrdu && grp.label_ur ? grp.label_ur : grp.label}</span>}
                 action={<span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748b] font-sans text-[10px] font-bold ltr-num">{grp.passengers.length}</span>} />
-              <div className="flex flex-col divide-y divide-[#f1f5f9]">{grp.passengers.map(renderRow)}</div>
+              <div className="flex flex-col divide-y divide-[#f1f5f9]">{grp.passengers.map(renderDeskRow)}</div>
             </FleetPanel>
           ))}
 
