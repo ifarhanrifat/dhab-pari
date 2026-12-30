@@ -8,7 +8,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Bus, Plus, Milestone, Settings2, Snowflake, Search, Layers, ShieldAlert } from 'lucide-react'
+import { Bus, Plus, Milestone, Settings2, Snowflake, Search, Layers, ShieldAlert, Zap, Wifi, Droplets } from 'lucide-react'
 import { FleetPanel, FleetPanelHead, FleetFormGrid, FleetFormField, FleetStat, FleetStatusPill, FleetNoAccess } from '@/components/portal/FleetPanel'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -20,6 +20,8 @@ import { MobilityBottomSheet } from '@/components/mobility/MobilityBottomSheet'
 import { VehicleCatalogForm } from '@/components/mobility/VehicleCatalogForm'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload'
+import { SeatPicker } from '@/components/mobility/SeatPicker'
+import { BusPhotoManager, type BusPhoto } from '@/components/fleet/BusPhotoManager'
 
 // B13, Dec 29 fix order: "no fitness certificate, route permit,
 // insurance or tracker fields with expiry dates" on the add-bus form --
@@ -29,6 +31,33 @@ import { DonationReceiptUpload } from '@/components/public/DonationReceiptUpload
 // reuse; only the DOC_TYPES list differs for a bus/coaster.
 const BUS_DOC_TYPES = ['route_permit', 'fitness_certificate', 'insurance', 'tracker_certificate'] as const
 interface DocStatus { document_type: string; expiry_date: string; file_url: string | null; status: 'valid' | 'expiring_soon' | 'expired' }
+
+// Same list as BusDetailView.tsx's own FEATURE_KEYS (D6.3) -- kept as a
+// separate local copy rather than a shared export since the two files
+// don't otherwise share state or a component boundary worth coupling.
+const FEATURE_KEYS = ['reading_light', 'cctv', 'curtains', 'blanket', 'water_bottle', 'entertainment_screen', 'music_system', 'first_aid_kit', 'meal']
+
+// D6.4 step 1's "layout cards with a small drawing" -- three tiny
+// seat-row glyphs distinguishing 2+2 / 2+1 / sleeper at a glance,
+// since the words alone (already shown as the card's label) don't
+// convey the actual seating difference to someone who hasn't seen it.
+function SeatLayoutGlyph({ layout }: { layout: '2+2' | '2+1' | 'sleeper' }) {
+  if (layout === 'sleeper') {
+    return (
+      <div className="flex gap-1">
+        {[0, 1].map((i) => <div key={i} className="w-3 h-5 rounded-sm bg-[#166534]/40" />)}
+      </div>
+    )
+  }
+  const rightCount = layout === '2+2' ? 2 : 1
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="flex gap-0.5">{[0, 1].map((i) => <div key={i} className="w-2 h-2.5 rounded-[1px] bg-[#166534]/40" />)}</div>
+      <div className="w-0.5 h-2.5 bg-[#e5e2d0]" />
+      <div className="flex gap-0.5">{Array.from({ length: rightCount }).map((_, i) => <div key={i} className="w-2 h-2.5 rounded-[1px] bg-[#166534]/40" />)}</div>
+    </div>
+  )
+}
 
 interface FleetVehicle {
   id: string; owner_name: string; vehicle_type: string; vehicle_number: string | null; portal_user_id: string
@@ -119,6 +148,25 @@ export default function FleetVehiclesPage() {
   const [showAddBus, setShowAddBus] = useState(false)
   const [busForm, setBusForm] = useState(emptyBusForm)
   const [savingBus, setSavingBus] = useState(false)
+  // D6.4, Dec 28 design order, O-4: "Add / edit bus wizard... 5 steps."
+  // Only the bus/coaster categories get the wizard -- same gate as
+  // busCategoryNeedsSeatLayout below, since the backend's own
+  // create_fleet_vehicle_direct (1310) already only requires seat_layout
+  // for those two kinds, and every other category (van/sedan/etc) has
+  // no seats/ladies-seats/documents concept worth a 5-step flow for.
+  // Steps 2-5 all need a real vehicle id first -- create_fleet_vehicle_direct
+  // already returns one (confirmed from its own RETURNS uuid signature,
+  // 1310), the frontend had just never captured it before now.
+  const [wizardStep, setWizardStep] = useState(1)
+  const [wizardVehicleId, setWizardVehicleId] = useState<string | null>(null)
+  const [wizardLadiesSeats, setWizardLadiesSeats] = useState<number[]>([])
+  const [savingWizardSeats, setSavingWizardSeats] = useState(false)
+  const [wizardAmenities, setWizardAmenities] = useState({ has_charging: false, has_wifi: false, has_toilet: false, other_features: [] as string[] })
+  const [savingWizardAmenities, setSavingWizardAmenities] = useState(false)
+  const [wizardPhotos, setWizardPhotos] = useState<BusPhoto[]>([])
+  const [wizardDocs, setWizardDocs] = useState<DocStatus[]>([])
+  const [wizardDocDraftDate, setWizardDocDraftDate] = useState<Record<string, string>>({})
+  const [savingWizardDoc, setSavingWizardDoc] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<ScheduleRow[]>([])
   const [openMaintenance, setOpenMaintenance] = useState<Set<string>>(new Set())
   const [retiredIds, setRetiredIds] = useState<Set<string>>(new Set())
@@ -236,7 +284,7 @@ export default function FleetVehiclesPage() {
     // backend's own check in create_fleet_vehicle_direct (1310).
     if (busCategoryNeedsSeatLayout && !busForm.seat_layout) { toast.error(t('mv.seatLayoutRequiredError')); return }
     setSavingBus(true)
-    const { error } = await supabase.rpc('create_fleet_vehicle_direct', {
+    const { data: newId, error } = await supabase.rpc('create_fleet_vehicle_direct', {
       p_fleet_id: fleetId, p_category_id: busForm.category_id, p_model: busForm.model || null, p_color: busForm.color || null,
       p_vehicle_number: busForm.vehicle_number || null, p_total_seats: Number(busForm.total_seats), p_has_ac: busForm.has_ac,
       p_model_year: busForm.model_year ? Number(busForm.model_year) : null, p_primary_driver_fleet_staff_id: busForm.primary_driver_fleet_staff_id || null,
@@ -245,9 +293,84 @@ export default function FleetVehiclesPage() {
     setSavingBus(false)
     if (error) { toast.error(friendlyError(error)); return }
     toast.success(t('mv.busAddedToast'))
+    // D6.4: a bus/coaster walks into the rest of the 5-step wizard
+    // (seats -> amenities -> photos -> documents) on this same vehicle
+    // id -- create_fleet_vehicle_direct already returns it (1310's own
+    // RETURNS uuid), this is the first call site to actually use it.
+    // Every other category finishes here exactly as before.
+    if (busCategoryNeedsSeatLayout && newId) {
+      setWizardVehicleId(newId as string)
+      setWizardStep(2)
+      load()
+      return
+    }
     setShowAddBus(false)
     setBusForm(emptyBusForm)
     load()
+  }
+
+  const finishBusWizard = () => {
+    setShowAddBus(false)
+    setBusForm(emptyBusForm)
+    setWizardStep(1)
+    setWizardVehicleId(null)
+    setWizardLadiesSeats([])
+    setWizardAmenities({ has_charging: false, has_wifi: false, has_toilet: false, other_features: [] })
+    setWizardPhotos([])
+    setWizardDocs([])
+    setWizardDocDraftDate({})
+    load()
+  }
+
+  const saveWizardLadiesSeats = async () => {
+    if (!wizardVehicleId) return
+    setSavingWizardSeats(true)
+    const { error } = await supabase.rpc('set_vehicle_ladies_seats', { p_vehicle_id: wizardVehicleId, p_seat_numbers: wizardLadiesSeats })
+    setSavingWizardSeats(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    setWizardStep(3)
+  }
+
+  const saveWizardAmenities = async () => {
+    if (!wizardVehicleId) return
+    setSavingWizardAmenities(true)
+    const { error } = await supabase.rpc('set_vehicle_amenities', {
+      p_vehicle_id: wizardVehicleId, p_has_ac: busForm.has_ac, p_has_charging: wizardAmenities.has_charging,
+      p_has_wifi: wizardAmenities.has_wifi, p_has_toilet: wizardAmenities.has_toilet, p_is_sleeper: busForm.seat_layout === 'sleeper',
+      // Keeps the seat_layout this bus was created with -- set_vehicle_amenities
+      // (1206) unconditionally overwrites the column, a null here would
+      // silently wipe out what step 1 just set.
+      p_seat_layout: busForm.seat_layout || null, p_other_features: wizardAmenities.other_features,
+    })
+    setSavingWizardAmenities(false)
+    if (error) { toast.error(friendlyError(error)); return }
+    setWizardStep(4)
+  }
+
+  const toggleWizardFeature = (key: string) => {
+    setWizardAmenities((f) => ({ ...f, other_features: f.other_features.includes(key) ? f.other_features.filter((k) => k !== key) : [...f.other_features, key] }))
+  }
+
+  const saveWizardDoc = async (docType: string) => {
+    if (!wizardVehicleId) return
+    const date = wizardDocDraftDate[docType]
+    if (!date) return
+    setSavingWizardDoc(docType)
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: wizardVehicleId, p_document_type: docType, p_expiry_date: date })
+    setSavingWizardDoc(null)
+    if (error) { toast.error(friendlyError(error)); return }
+    const { data } = await supabase.rpc('vehicle_document_status', { p_vehicle_id: wizardVehicleId })
+    setWizardDocs((data ?? []) as DocStatus[])
+  }
+
+  const saveWizardDocFile = async (docType: string, path: string) => {
+    if (!wizardVehicleId) return
+    const expiryDate = wizardDocDraftDate[docType] || wizardDocs.find((d) => d.document_type === docType)?.expiry_date
+    if (!expiryDate) { toast.error(t('mv.setExpiryDateFirstError')); return }
+    const { error } = await supabase.rpc('set_vehicle_document', { p_vehicle_id: wizardVehicleId, p_document_type: docType, p_expiry_date: expiryDate, p_file_url: path })
+    if (error) { toast.error(friendlyError(error)); return }
+    const { data } = await supabase.rpc('vehicle_document_status', { p_vehicle_id: wizardVehicleId })
+    setWizardDocs((data ?? []) as DocStatus[])
   }
 
   // 893: the actual fix for "there is no way staff can add the driver
@@ -567,7 +690,7 @@ export default function FleetVehiclesPage() {
         </MobilityBottomSheet>
       )}
 
-      {showAddBus && (
+      {showAddBus && (wizardStep === 1 || !wizardVehicleId) && (
         <MobilityBottomSheet title={t('mv.addBusBtn')} onClose={() => setShowAddBus(false)}>
           <FleetFormGrid>
             <FleetFormField label={t('mv.vehicleCategoryLabel')} full>
@@ -579,12 +702,23 @@ export default function FleetVehiclesPage() {
             </FleetFormField>
             {busCategoryNeedsSeatLayout && (
               <FleetFormField label={`${t('mv.seatLayoutLabel')} *`} full>
-                <select value={busForm.seat_layout} onChange={(e) => setBusForm({ ...busForm, seat_layout: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
-                  <option value="">—</option>
-                  <option value="2+2">{t('mv.seatLayout2plus2')}</option>
-                  <option value="2+1">{t('mv.seatLayout2plus1')}</option>
-                  <option value="sleeper">{t('mv.seatLayoutSleeper')}</option>
-                </select>
+                {/* D6.4 step 1: O-4's own "نشستیں" step wants layout
+                    CARDS with a drawing -- but create_fleet_vehicle_direct
+                    (1310) requires seat_layout in the SAME call that
+                    creates the vehicle row, so it can't wait for a later
+                    step the way the spec's step split implies. Shown
+                    here, in step 1, instead; step 2 below is then free
+                    to be exactly what the spec asks for it: the
+                    ladies-seat tap-picker on the now-real seat map. */}
+                <div className="grid grid-cols-3 gap-2">
+                  {([['2+2', 'mv.seatLayout2plus2'], ['2+1', 'mv.seatLayout2plus1'], ['sleeper', 'mv.seatLayoutSleeper']] as const).map(([key, labelKey]) => (
+                    <button key={key} type="button" onClick={() => setBusForm({ ...busForm, seat_layout: key })}
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border-2 p-2.5 cursor-pointer ${busForm.seat_layout === key ? 'border-[#166534] bg-[#166534]/5' : 'border-[#e5e2d0]'}`}>
+                      <SeatLayoutGlyph layout={key} />
+                      <span className="font-sans text-[10.5px] font-bold text-[#1e293b] text-center">{t(labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
               </FleetFormField>
             )}
             <FleetFormField label={t('vr.modelSearchPlaceholder')}>
@@ -626,9 +760,105 @@ export default function FleetVehiclesPage() {
               )}
             </FleetFormField>
             <button onClick={createBus} disabled={savingBus} className="col-span-2 w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
-              {savingBus ? t('action.saving') : t('action.save')}
+              {savingBus ? t('action.saving') : busCategoryNeedsSeatLayout ? t('mv.wizardNextBtn') : t('action.save')}
             </button>
           </FleetFormGrid>
+        </MobilityBottomSheet>
+      )}
+
+      {showAddBus && wizardVehicleId && wizardStep > 1 && (
+        <MobilityBottomSheet title={`${t('mv.addBusBtn')} · ${wizardStep}/5`} onClose={finishBusWizard}>
+          <div className="flex gap-1 mb-4">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className={`h-1.5 flex-1 rounded-full ${n <= wizardStep ? 'bg-[#166534]' : 'bg-[#e5e2d0]'}`} />
+            ))}
+          </div>
+
+          {wizardStep === 2 && (
+            <div className="flex flex-col gap-3">
+              <div>
+                <p className="font-sans text-[13.5px] font-bold text-[#1e293b] mb-1">{t('mv.ladiesSeatsOwnerLabel')}</p>
+                <p className="font-sans text-[11px] text-[#64748b] mb-3">{t('mv.ladiesSeatsOwnerHint')}</p>
+                <SeatPicker totalSeats={Number(busForm.total_seats)} takenSeatNumbers={[]} seatsNeeded={Number(busForm.total_seats)}
+                  selected={wizardLadiesSeats} onChange={setWizardLadiesSeats} isSleeper={busForm.seat_layout === 'sleeper'} hideSeatCountLabel />
+              </div>
+              <button onClick={saveWizardLadiesSeats} disabled={savingWizardSeats} className="w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
+                {savingWizardSeats ? t('action.saving') : t('mv.wizardNextBtn')}
+              </button>
+            </div>
+          )}
+
+          {wizardStep === 3 && (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                {([['has_charging', 'bd.chargingLabel', Zap], ['has_wifi', 'bd.wifiLabel', Wifi], ['has_toilet', 'bd.toiletLabel', Droplets]] as const).map(([key, labelKey, Icon]) => (
+                  <button key={key} type="button" onClick={() => setWizardAmenities((f) => ({ ...f, [key]: !f[key] }))}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-full border font-sans text-[12px] font-bold cursor-pointer ${wizardAmenities[key] ? 'border-[#166534] bg-[#166534]/10 text-[#166534]' : 'border-[#e5e2d0] text-[#64748b]'}`}>
+                    <Icon size={13} /> {t(labelKey)}
+                  </button>
+                ))}
+              </div>
+              <div>
+                <p className="font-sans text-[11px] font-bold text-[#64748b] mb-1.5">{t('bd.otherFeaturesHeading')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {FEATURE_KEYS.map((key) => (
+                    <button key={key} type="button" onClick={() => toggleWizardFeature(key)}
+                      className={`px-3 py-1.5 rounded-full border font-sans text-[11.5px] font-bold cursor-pointer ${wizardAmenities.other_features.includes(key) ? 'border-[#166534] bg-[#166534]/10 text-[#166534]' : 'border-[#e5e2d0] text-[#64748b]'}`}>
+                      {t('bd.feature.' + key)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button onClick={saveWizardAmenities} disabled={savingWizardAmenities} className="w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
+                {savingWizardAmenities ? t('action.saving') : t('mv.wizardNextBtn')}
+              </button>
+            </div>
+          )}
+
+          {wizardStep === 4 && (
+            <div className="flex flex-col gap-3">
+              <BusPhotoManager vehicleId={wizardVehicleId} photos={wizardPhotos} canEdit onChange={setWizardPhotos} />
+              <button onClick={() => setWizardStep(5)} className="w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer">
+                {t('mv.wizardNextBtn')}
+              </button>
+            </div>
+          )}
+
+          {wizardStep === 5 && (
+            <div className="flex flex-col gap-3">
+              <div className="bg-[#f8f6ee] rounded-xl p-3">
+                <p className="font-sans text-[11px] font-bold text-[#64748b] uppercase tracking-[0.04em] mb-1.5">{t('mv.wizardReviewHeading')}</p>
+                <p className="font-sans text-[13px] text-[#1e293b] ltr-num">
+                  {busForm.vehicle_number} · {busForm.model || '—'} · {busForm.total_seats} {t('vr.totalSeatsPlaceholder')} · {t(`mv.seatLayout${busForm.seat_layout === '2+2' ? '2plus2' : busForm.seat_layout === '2+1' ? '2plus1' : 'Sleeper'}`)}
+                </p>
+                <p className="font-sans text-[11px] text-[#64748b] mt-1">
+                  {t('mv.wizardReviewPhotosCount').replace('{n}', String(wizardPhotos.length))} · {t('mv.wizardReviewLadiesSeatsCount').replace('{n}', String(wizardLadiesSeats.length))}
+                </p>
+              </div>
+              {BUS_DOC_TYPES.map((docType) => {
+                const existing = wizardDocs.find((d) => d.document_type === docType)
+                return (
+                  <div key={docType} className="border border-[#e5e2d0] rounded-xl p-3">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-sans text-[13px] font-semibold text-[#1e293b]">{t(`mv.docType.${docType}`)}</span>
+                      {existing && <p className="font-sans text-[11px] text-[#64748b] ltr-num">{existing.expiry_date}</p>}
+                    </div>
+                    <div className="flex gap-2 mb-2">
+                      <input type="date" value={wizardDocDraftDate[docType] ?? ''} onChange={(e) => setWizardDocDraftDate((d) => ({ ...d, [docType]: e.target.value }))}
+                        className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                      <button onClick={() => saveWizardDoc(docType)} disabled={savingWizardDoc === docType} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
+                        {savingWizardDoc === docType ? t('action.loading') : t('action.save')}
+                      </button>
+                    </div>
+                    <DonationReceiptUpload bucket="vehicle_compliance_documents" label={t('mv.uploadDocumentLabel')} required={false} onUpload={(path) => saveWizardDocFile(docType, path)} />
+                  </div>
+                )
+              })}
+              <button onClick={finishBusWizard} className="w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer">
+                {t('mv.saveBusWizardBtn')}
+              </button>
+            </div>
+          )}
         </MobilityBottomSheet>
       )}
       <ConfirmDialog open={!!pendingRetire} title={pendingRetire?.vehicle_number ?? t('action.confirm')} message={t('mv.confirmRetireHint')}
