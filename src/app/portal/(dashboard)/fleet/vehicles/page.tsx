@@ -130,6 +130,12 @@ export default function FleetVehiclesPage() {
   // panel has a search box + vehicle-type filter; this page had neither.
   const [searchQuery, setSearchQuery] = useState('')
   const [kindFilter, setKindFilter] = useState('')
+  // Part E Stage E6, D6.2: spec's own filter-chip row -- سب/سڑک پر/
+  // ٹرمینل پر/مرمت میں/کاغذات ختم. Every underlying state already
+  // existed (availabilityFor/docStateFor, built for the stat row
+  // above and the pills on each card) -- this just exposes it as a
+  // filter instead of only a read-only label.
+  const [statusFilter, setStatusFilter] = useState<'all' | 'on_trip' | 'at_terminal' | 'maintenance' | 'docs_expired'>('all')
   const [pendingReassign, setPendingReassign] = useState<{ vehicle: FleetVehicle; fromDriverName: string; toDriverId: string; toDriverName: string } | null>(null)
   const [reassigning, setReassigning] = useState(false)
   const [docsVehicle, setDocsVehicle] = useState<{ vehicle_id: string; label: string } | null>(null)
@@ -344,8 +350,17 @@ export default function FleetVehiclesPage() {
   // each category its own real, specific option.
   const filteredVehicles = vehicles.filter((v) =>
     (!kindFilter || (v.category_name ?? v.vehicle_type) === kindFilter) &&
-    (!q || (v.vehicle_number ?? '').toLowerCase().includes(q) || v.owner_name.toLowerCase().includes(q) || (v.category_name ?? v.vehicle_type).toLowerCase().includes(q))
+    (!q || (v.vehicle_number ?? '').toLowerCase().includes(q) || v.owner_name.toLowerCase().includes(q) || (v.category_name ?? v.vehicle_type).toLowerCase().includes(q)) &&
+    (statusFilter === 'all'
+      || (statusFilter === 'docs_expired' ? docStateFor(v.id, docs) === 'expired' : availabilityFor(v.id, schedule, openMaintenance, retiredIds) === statusFilter))
   )
+  const STATUS_CHIPS: { key: typeof statusFilter; labelKey: string }[] = [
+    { key: 'all', labelKey: 'mv.statusFilterAll' },
+    { key: 'on_trip', labelKey: 'mv.statusFilterOnTrip' },
+    { key: 'at_terminal', labelKey: 'mv.statusFilterAtTerminal' },
+    { key: 'maintenance', labelKey: 'mv.statusFilterMaintenance' },
+    { key: 'docs_expired', labelKey: 'mv.statusFilterDocsExpired' },
+  ]
   const vehicleKinds = Array.from(new Set(vehicles.map((v) => v.category_name ?? v.vehicle_type).filter((k): k is string => !!k)))
   const vehicleKindLabel = (k: string) => {
     const v = vehicles.find((v) => (v.category_name ?? v.vehicle_type) === k)
@@ -393,6 +408,16 @@ export default function FleetVehiclesPage() {
               {vehicleKinds.map((k) => <option key={k} value={k}>{vehicleKindLabel(k)}</option>)}
             </select>
           )}
+        </div>
+      )}
+      {vehicles.length > 0 && (
+        <div className="flex gap-1.5 px-3 pb-3 pt-2 overflow-x-auto">
+          {STATUS_CHIPS.map((c) => (
+            <button key={c.key} onClick={() => setStatusFilter(c.key)}
+              className={`px-2.5 py-1 rounded-full font-sans text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${statusFilter === c.key ? 'bg-[#166534] text-white' : 'bg-[#F9F9F6] text-[#64748b] border border-[#e5e2d0]'}`}>
+              {t(c.labelKey)}
+            </button>
+          ))}
         </div>
       )}
       {vehicles.length === 0 ? (
