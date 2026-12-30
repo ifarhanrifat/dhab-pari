@@ -103,6 +103,25 @@ function fmtTime(t: string | null, isUrdu: boolean) {
 function fmtDateHeading(dateStr: string, isUrdu: boolean) {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString(isUrdu ? 'ur-PK' : 'en-PK', { weekday: 'short', day: 'numeric', month: 'short' })
 }
+// Part E Stage E6, D6.6 (O-6): spec's own line, verbatim -- "phone =
+// day chips + list of trips with driver." The list-of-trips half
+// (and the assign sheet's rest-hours line below) already existed in
+// full; this page's own date picker was a raw <input type="date">,
+// never a tappable chip row. The desktop week-grid half of O-6 is
+// deliberately NOT built here -- this exact page's own standing
+// comment (top of file) already reasoned through and rejected a grid
+// for this feature, specifically because the app is phone-portrait
+// throughout; building a desktop-only layout that contradicts that
+// would be a bigger, separate call, not a "smaller fix."
+function dayChipLabel(dateStr: string, todayStr: string, isUrdu: boolean) {
+  if (dateStr === todayStr) return isUrdu ? 'آج' : 'Today'
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString(isUrdu ? 'ur-PK' : 'en-PK', { weekday: 'short', day: 'numeric' })
+}
+function addDaysStr(dateStr: string, n: number) {
+  const d = new Date(dateStr + 'T00:00:00')
+  d.setDate(d.getDate() + n)
+  return d.toISOString().slice(0, 10)
+}
 const VIA_STYLE: Record<string, { bg: string; fg: string }> = {
   default: { bg: '#F1F5F9', fg: '#64748b' },
   same_day_substitute: { bg: '#EFF6FF', fg: '#1d4ed8' },
@@ -311,6 +330,14 @@ export default function FleetRosterPage() {
         <h1 className="font-bold text-[18px] text-dp-primary flex items-center gap-2"><CalendarDays size={17} /> {t('mv.jobCalendarHeading')}</h1>
       </div>
 
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        {Array.from({ length: 7 }, (_, i) => addDaysStr(today(), i)).map((d) => (
+          <button key={d} onClick={() => setAnchorDate(d)}
+            className={`px-2.5 py-1.5 rounded-full font-sans text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${anchorDate === d ? 'bg-[#166534] text-white' : 'bg-[#F9F9F6] text-[#64748b] border border-[#e5e2d0]'}`}>
+            {dayChipLabel(d, today(), isUrdu)}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center gap-2">
         <input type="date" value={anchorDate} onChange={(e) => setAnchorDate(e.target.value)} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
         <select value={rangeDays} onChange={(e) => setRangeDays(Number(e.target.value))} className="px-2 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[12px]">
