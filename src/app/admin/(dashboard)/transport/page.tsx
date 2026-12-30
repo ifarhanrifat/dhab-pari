@@ -45,11 +45,12 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Home, Bus, Ticket, AlertTriangle, Route, ShieldAlert, FileWarning, Wallet } from 'lucide-react'
+import { Bus, Ticket, AlertTriangle, Route, ShieldAlert, FileWarning, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { TransportShell } from '@/components/transport/TransportShell'
 import { TransportTopBar } from '@/components/transport/TransportTopBar'
+import { transportNavItems } from '@/components/transport/transportNav'
 import { KpiCard, KpiCardSkeleton } from '@/components/transport/KpiCard'
 import { NeedsAttentionPanel, type NeedsAttentionItem } from '@/components/transport/NeedsAttentionPanel'
 import { ResponsiveTable, ResponsiveTableSkeleton, type ResponsiveTableColumn } from '@/components/transport/ResponsiveTable'
@@ -194,7 +195,7 @@ export default function AdminTransportOverviewPage() {
     router.push('/admin/login')
   }
 
-  const navItems = [{ href: '/admin/transport', label: t('ato.navLabel'), icon: Home }]
+  const navItems = transportNavItems(t)
 
   if (loading || authorized === null) {
     return (
