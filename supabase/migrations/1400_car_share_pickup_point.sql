@@ -14,11 +14,23 @@
 -- and a dispatch booking could in principle have both.
 ALTER TABLE vehicle_trip_bookings ADD COLUMN IF NOT EXISTS pickup_point text;
 
--- book_trip_offer (true-latest: 816): adds p_pickup_point as a new
--- trailing optional param (safe to append via CREATE OR REPLACE --
--- same positional params, no signature drop needed), stores it on the
--- booking row. Rest of the body copied verbatim from 816's own source.
-CREATE OR REPLACE FUNCTION public.book_trip_offer(p_trip_offer_id uuid, p_seats_requested integer, p_leg character varying DEFAULT 'oneway', p_pickup_point text DEFAULT NULL)
+-- book_trip_offer (true-latest: 816): adding p_pickup_point changes
+-- the param count, so CREATE OR REPLACE alone would ADD a third
+-- overload rather than replace -- confirmed live there are already
+-- TWO: a legacy 2-arg (uuid,integer) that predates p_leg, never
+-- dropped, plus the 3-arg one 816 actually uses. buses/page.tsx's own
+-- comment on its book_trip_offer call already names the resulting
+-- ambiguity ("PostgREST can't resolve a 2-key call between them,
+-- PGRST203 -- this was already broken"). Dropping both legacy
+-- signatures here leaves exactly one, fixing that pre-existing bug
+-- as a side effect instead of adding a third candidate to it. No
+-- PUBLIC/anon grant on either (confirmed live) -- re-applying the
+-- same authenticated-only grant after the drop, per the standing
+-- "DROP+CREATE resets grants to PUBLIC" rule. Rest of the body
+-- copied verbatim from 816's own source.
+DROP FUNCTION IF EXISTS public.book_trip_offer(uuid, integer);
+DROP FUNCTION IF EXISTS public.book_trip_offer(uuid, integer, character varying);
+CREATE FUNCTION public.book_trip_offer(p_trip_offer_id uuid, p_seats_requested integer, p_leg character varying DEFAULT 'oneway', p_pickup_point text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $function$
 DECLARE
@@ -73,6 +85,8 @@ BEGIN
   RETURN jsonb_build_object('booking_id', v_booking_id, 'leg', v_leg, 'fare_per_seat', v_fare_per_seat);
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.book_trip_offer(uuid, integer, character varying, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.book_trip_offer(uuid, integer, character varying, text) TO authenticated;
 
 -- trip_booking_lifecycle_detail (true-latest: 830): adds pickup_point
 -- to the returned jsonb, alongside (not replacing) the existing GPS
