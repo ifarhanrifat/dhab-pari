@@ -114,6 +114,13 @@ export default function AdminTransportOverviewPage() {
   const [staleRoutes, setStaleRoutes] = useState<StaleRoute[]>([])
   const [docAlerts, setDocAlerts] = useState<DocAlert[]>([])
   const [runningNow, setRunningNow] = useState<RouteRun[]>([])
+  // Part E Stage E8, D8.1 (AD-1): spec's own KPI row splits فلیٹ/بسیں
+  // into two counts and adds آج کمیشن -- both missing from this row's
+  // original 5 tiles. Fleets/buses are plain counts of state already
+  // loaded (fleets.length / vehicles.filter(is_active).length);
+  // commission needed a new RPC (1408) since fleet_pl_report's own
+  // figure is gated to that fleet's owner/accountant, not an admin.
+  const [commissionToday, setCommissionToday] = useState(0)
 
   useEffect(() => {
     load()
@@ -175,6 +182,10 @@ export default function AdminTransportOverviewPage() {
       cashByFleet[f.id] = Number(row?.total_pkr ?? 0)
     })
     setFleetCash(cashByFleet)
+
+    const { data: commissionData } = await supabase.rpc('admin_platform_commission_today')
+    setCommissionToday(Number(commissionData ?? 0))
+
     setLoading(false)
   }
 
@@ -212,7 +223,6 @@ export default function AdminTransportOverviewPage() {
 
   const vehicleIdToFleetId = new Map(vehicles.map((v) => [v.id, v.fleet_id]))
   const routeIdToVehicleId = new Map(routes.map((r) => [r.id, r.vehicle_id]))
-  const activeRoutesCount = routes.filter((r) => r.is_active).length
 
   const needsAttention: NeedsAttentionItem[] = [
     ...docAlerts.map((d) => {
@@ -283,11 +293,13 @@ export default function AdminTransportOverviewPage() {
     <TransportShell navItems={navItems} roleLabel={adminRole ? prettyRole(adminRole) : ''} userName={adminName} onLogout={handleLogout} embedded>
       <TransportTopBar title={t('ato.pageHeading')} />
       <main className="p-4 md:p-6 max-w-[1100px] mx-auto space-y-6" dir={isUrdu ? 'rtl' : 'ltr'}>
-        <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <KpiCard label={t('ato.kpiRoutesFleetsLabel')} value={`${activeRoutesCount} / ${fleets.length}`} icon={Route} tone="accent" />
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <KpiCard label={t('ato.kpiFleetsLabel')} value={String(fleets.length)} icon={Route} tone="accent" />
+          <KpiCard label={t('ato.kpiBusesLabel')} value={String(vehicles.filter((v) => v.is_active).length)} icon={Bus} />
           <KpiCard label={t('ato.kpiRunningNowLabel')} value={String(runningNow.length)} icon={Bus} />
           <KpiCard label={t('ato.kpiBookingsTodayLabel')} value={String(bookings.length + manualBookings.length)} icon={Ticket} />
           <KpiCard label={t('ato.kpiCashTodayLabel')} value={`₨${fmtPkr(Object.values(fleetCash).reduce((sum, n) => sum + n, 0))}`} icon={Wallet} />
+          <KpiCard label={t('ato.kpiCommissionTodayLabel')} value={`₨${fmtPkr(commissionToday)}`} icon={Wallet} />
           <KpiCard label={t('ato.kpiOpenIssuesLabel')} value={String(staleRoutes.length + docAlerts.length)} icon={AlertTriangle} tone={staleRoutes.length + docAlerts.length > 0 ? 'warning' : 'default'} />
         </section>
 
