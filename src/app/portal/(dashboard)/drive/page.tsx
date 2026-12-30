@@ -394,6 +394,14 @@ function DriveOperationsPageInner() {
   const [inspectionRemarks, setInspectionRemarks] = useState('')
   const [lastInspection, setLastInspection] = useState<{ created_at: string; state: 'passed' | 'failed' | 'incomplete' } | null>(null)
   const [submittingInspection, setSubmittingInspection] = useState(false)
+  // Part E Stage E3 (Dec 30 order), D5.1: start_route_run (1362) has
+  // always required a passing check submitted *today* before it lets
+  // the trip start -- this used to only surface as a server error
+  // after a tap on "سفر شروع کریں". Tracked here, computed as soon as
+  // a route is picked (not lazily inside the Vehicle Check sheet, like
+  // lastInspection above), so the duty card can show "گاڑی چیک کریں"
+  // as its own step instead.
+  const [vehicleCheckPassedToday, setVehicleCheckPassedToday] = useState(false)
 
   const [showSafetyIncident, setShowSafetyIncident] = useState(false)
   // H5, overnight order Dec 28: this pre-selected "Accident" as the
@@ -481,12 +489,18 @@ function DriveOperationsPageInner() {
   // driver sees the block before tapping Start rather than only after
   // a failed attempt.
   const [needsSecondDriver, setNeedsSecondDriver] = useState(false)
+  // Part E Stage E3, D5.1: "'دوسرا ڈرائیور: نام · دستیاب' (or 'دوسرا
+  // ڈرائیور نہیں ملا · مالک کو بتا دیا گیا') before start." Display-
+  // only -- needsSecondDriver above still owns the Start button's
+  // disabled check, untouched, since it's already correct.
+  const [secondDriverStatus, setSecondDriverStatus] = useState<{ coDriverName: string | null; available: boolean } | null>(null)
+  const notifiedNoSecondDriverRef = useRef<string | null>(null)
   // Round 7, item 13: the Trip tab/Start popup already showed this
   // before tapping Start -- the real gap was Home, which listed every
   // route with no warning at all until the driver navigated in. Same
   // check, run for every route on Home instead of only the selected
   // routeId.
-  const [homeSecondDriverWarnings, setHomeSecondDriverWarnings] = useState<Record<string, boolean>>({})
+  const [homeSecondDriverWarnings, setHomeSecondDriverWarnings] = useState<Record<string, { coDriverName: string | null; available: boolean } | null>>({})
   // Retest 1.3, Dec 28: whichever direction fleet_vehicle_schedule
   // says is actually scheduled today -- null when both run (or
   // neither does, 'not_scheduled_today' already covers that). Used
@@ -981,6 +995,26 @@ function DriveOperationsPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showVehicleCheck])
 
+  // Part E Stage E3, D5.1: same pass/fail read start_route_run (1362)
+  // itself does server-side -- "found today AND every item passed" --
+  // computed as soon as a route is picked, not lazily inside the
+  // Vehicle Check sheet like the effect above, so the duty card's own
+  // button can show "گاڑی چیک کریں" before a tap ever reaches the
+  // server-side block.
+  useEffect(() => {
+    const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
+    if (!vehicleId) { setVehicleCheckPassedToday(false); return }
+    let cancelled = false
+    supabase.rpc('latest_vehicle_inspection', { p_vehicle_id: vehicleId }).then(({ data }) => {
+      if (cancelled) return
+      const d = data as { created_at: string; tyres_ok: boolean; lights_ok: boolean; brakes_ok: boolean; mirrors_ok: boolean; documents_ok: boolean } | null
+      const isToday = !!d && new Date(d.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }) === pktToday()
+      setVehicleCheckPassedToday(isToday && !!d.tyres_ok && !!d.lights_ok && !!d.brakes_ok && !!d.mirrors_ok && !!d.documents_ok)
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeId, routes, showVehicleCheck])
+
   const submitVehicleInspection = async () => {
     const vehicleId = routes.find((r) => r.id === routeId)?.vehicle_id
     if (!vehicleId) return
@@ -1213,6 +1247,52 @@ function DriveOperationsPageInner() {
     return false
   }
 
+  // Part E Stage E3, D5.1: richer status for the duty card's own
+  // display -- effective_route_co_driver (1355) already distinguishes
+  // "no co-driver found at all" (via = 'needs_cover'/'no_driver',
+  // fleet_staff_id null) from "found, but resting today" (via =
+  // 'default' + a rest violation). Calls notify_owner_no_second_driver
+  // (1405) once per route/day the first time the "not found" state is
+  // actually shown, so the owner learns about the gap instead of only
+  // the driver seeing an empty status.
+  const getSecondDriverStatus = async (rId: string) => {
+    const { data: requires } = await supabase.rpc('route_requires_second_driver', { p_route_id: rId })
+    if (!requires) return null
+    const { data: coDriver } = await supabase.rpc('effective_route_co_driver', { p_route_id: rId, p_date: pktToday() })
+    const co = (Array.isArray(coDriver) ? coDriver[0] : coDriver) as { fleet_staff_id: string | null; driver_name: string | null; via: string | null } | null
+    if (!co?.fleet_staff_id) {
+      const key = `${rId}:${pktToday()}`
+      if (notifiedNoSecondDriverRef.current !== key) {
+        notifiedNoSecondDriverRef.current = key
+        supabase.rpc('notify_owner_no_second_driver', { p_route_id: rId, p_date: pktToday() })
+      }
+      return { coDriverName: null, available: false }
+    }
+    if (co.via === 'default') {
+      const { data: violates } = await supabase.rpc('route_day_has_rest_violation', { p_route_id: rId, p_date: pktToday(), p_fleet_staff_id: co.fleet_staff_id })
+      return { coDriverName: co.driver_name, available: !violates }
+    }
+    return { coDriverName: co.driver_name, available: true }
+  }
+
+  const renderSecondDriverStatus = (status: { coDriverName: string | null; available: boolean } | null) => {
+    if (!status) return null
+    if (status.coDriverName === null) {
+      return <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('dr.secondDriverNotFoundLabel')}</p>
+    }
+    if (!status.available) {
+      return <p className="font-sans text-[11px] font-bold text-[#b45309] bg-[#FFFBEB] rounded-lg px-2.5 py-1.5 text-center">{t('dr.secondDriverRestViolationLabel').replace('{name}', status.coDriverName)}</p>
+    }
+    return <p className="font-sans text-[11px] font-bold text-[#166534] bg-[#F0FDF4] rounded-lg px-2.5 py-1.5 text-center">{t('dr.secondDriverAvailableLabel').replace('{name}', status.coDriverName)}</p>
+  }
+
+  useEffect(() => {
+    if (!routeId) { setSecondDriverStatus(null); return }
+    let cancelled = false
+    getSecondDriverStatus(routeId).then((status) => { if (!cancelled) setSecondDriverStatus(status) })
+    return () => { cancelled = true }
+  }, [routeId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!routeId) { setNeedsSecondDriver(false); return }
     let cancelled = false
@@ -1222,7 +1302,7 @@ function DriveOperationsPageInner() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all(routes.map(async (r) => [r.id, await checkNeedsSecondDriver(r.id)] as const)).then((pairs) => {
+    Promise.all(routes.map(async (r) => [r.id, await getSecondDriverStatus(r.id)] as const)).then((pairs) => {
       if (!cancelled) setHomeSecondDriverWarnings(Object.fromEntries(pairs))
     })
     return () => { cancelled = true }
@@ -2183,16 +2263,27 @@ function DriveOperationsPageInner() {
                             this shortcut stayed enabled for the same
                             route/day. Same three checks as the Trip
                             tab's own Start button below. */}
-                        {needsSecondDriver && (
-                          <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
-                        )}
-                        <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
-                          <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
-                        </button>
-                        {tooEarlyToStart && (
-                          <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
-                            {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
-                          </p>
+                        {renderSecondDriverStatus(secondDriverStatus)}
+                        {/* Part E Stage E3, D5.1: start_route_run (1362)
+                            has always required today's passing check
+                            before it lets a trip start -- this makes
+                            that an actual step in the sequence instead
+                            of a server error after a tap on Start. */}
+                        {!vehicleCheckPassedToday ? (
+                          <button onClick={() => setShowVehicleCheck(true)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer" style={{ background: '#b45309', color: '#fff' }}>
+                            <Wrench size={14} /> {t('dr.vehicleCheckBtn')}
+                          </button>
+                        ) : (
+                          <>
+                            <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)} className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-sans text-[13px] font-bold cursor-pointer disabled:opacity-50" style={{ background: '#166534', color: '#fff' }}>
+                              <Play size={14} /> {startingRoute ? t('action.loading') : t('dr.startRouteBtn')}
+                            </button>
+                            {tooEarlyToStart && (
+                              <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                                {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
+                              </p>
+                            )}
+                          </>
                         )}
                       </>
                     )}
@@ -2382,9 +2473,7 @@ function DriveOperationsPageInner() {
                           {isLive && <FleetStatusPill tone="green">{t('dr.liveSharingOnLabel')}</FleetStatusPill>}
                         </div>
                       </div>
-                      {!isLive && homeSecondDriverWarnings[r.id] && (
-                        <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
-                      )}
+                      {!isLive && renderSecondDriverStatus(homeSecondDriverWarnings[r.id] ?? null)}
                       <button type="button" onClick={() => { setRouteId(r.id); setTab('trip') }}
                         className="w-full h-[52px] shrink-0 rounded-xl flex items-center justify-center gap-2 font-sans text-[14px] font-bold text-white cursor-pointer"
                         style={{ background: startsTooEarly ? '#94a3b8' : 'linear-gradient(180deg,#1c6a4c,#0f3d2e)' }}>
@@ -2615,19 +2704,27 @@ function DriveOperationsPageInner() {
                       {t('mv.startingStakeNote').replace('{stake}', String(startStakeInfo.stake_pkr)).replace('{balance}', String(Math.round(startStakeInfo.balance_pkr)))}
                     </p>
                   )}
-                  {needsSecondDriver && (
-                    <p className="font-sans text-[11px] font-bold text-[#b91c1c] bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 text-center">{t('mv.rosterNeedsSecondDriverBadge')}</p>
-                  )}
+                  {renderSecondDriverStatus(secondDriverStatus)}
                   {/* L22, Dec 27 fix order: see tooEarlyToStart's own
                       comment above -- same fix, same caveat (outbound only). */}
-                  <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
-                    className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
-                    <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
-                  </button>
-                  {tooEarlyToStart && (
-                    <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
-                      {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
-                    </p>
+                  {/* Part E Stage E3, D5.1: same gate as the Start
+                      popup above -- see its own comment. */}
+                  {!vehicleCheckPassedToday ? (
+                    <button onClick={() => setShowVehicleCheck(true)} className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl text-white cursor-pointer" style={{ background: '#b45309' }}>
+                      <Wrench size={14} /> <span className="font-sans text-[12.5px] font-bold">{t('dr.vehicleCheckBtn')}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button onClick={() => startRoute()} disabled={startingRoute || tooEarlyToStart || needsSecondDriver || routeLateness?.state === 'not_run' || routeLateness?.state === 'not_scheduled_today' || (startStakeInfo?.applies && !startStakeInfo.can_afford)}
+                        className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#166534] text-white cursor-pointer disabled:opacity-50">
+                        <Play size={14} /> <span className="font-sans text-[12.5px] font-bold">{startingRoute ? t('action.loading') : t('dr.startRouteBtn')}</span>
+                      </button>
+                      {tooEarlyToStart && (
+                        <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
+                          {t('dr.startRouteTooEarlyHint').replace('{time}', fmtDepartureTime(minusTwoHours(routes.find((r) => r.id === routeId)?.departure_time ?? '00:00:00')))}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               )}
