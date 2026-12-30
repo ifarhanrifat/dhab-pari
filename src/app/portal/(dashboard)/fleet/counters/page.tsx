@@ -208,8 +208,8 @@ export default function FleetCountersPage() {
               <input value={newCity} onChange={(e) => setNewCity(e.target.value)} placeholder={t('mv.counterCityPlaceholder')}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterNameOptionalPlaceholder')}>
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('mv.counterNameOptionalPlaceholder')}
+            <FleetFormField label={t('mv.counterNameOptionalPlaceholder')} optional>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
             <FleetFormField label={t('mv.counterLocationLabel')} full>
@@ -246,19 +246,19 @@ export default function FleetCountersPage() {
                 no cash-office identity and no visibility into who manages
                 it or what it's actually doing today. */}
             <FleetFormField label={t('mv.cashOfficeCodeLabel')} full>
-              <input value={newCashOfficeCode} onChange={(e) => setNewCashOfficeCode(e.target.value)} placeholder={t('mv.cashOfficeCodePlaceholder')}
+              <input value={newCashOfficeCode} onChange={(e) => setNewCashOfficeCode(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterAddressPlaceholder')} full>
-              <input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} placeholder={t('mv.counterAddressPlaceholder')}
+            <FleetFormField label={t('mv.counterAddressPlaceholder')} optional full>
+              <input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} full>
-              <input value={newAddressUr} onChange={(e) => setNewAddressUr(e.target.value)} placeholder={t('mv.counterAddressUrPlaceholder')} dir="rtl"
+            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} optional full>
+              <input value={newAddressUr} onChange={(e) => setNewAddressUr(e.target.value)} placeholder="" dir="rtl"
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterPhonePlaceholder')}>
-              <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder={t('mv.counterPhonePlaceholder')}
+            <FleetFormField label={t('mv.counterPhonePlaceholder')} optional>
+              <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
             <FleetFormField label={t('mv.counterOpeningHoursPlaceholder')}>
@@ -364,7 +364,7 @@ export default function FleetCountersPage() {
               <input value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterNameOptionalPlaceholder')}>
+            <FleetFormField label={t('mv.counterNameOptionalPlaceholder')} optional>
               <input value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
@@ -397,16 +397,16 @@ export default function FleetCountersPage() {
               <input value={editForm.cash_office_code} onChange={(e) => setEditForm((f) => ({ ...f, cash_office_code: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterAddressPlaceholder')} full>
-              <input value={editForm.address} onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))} placeholder={t('mv.counterAddressPlaceholder')}
+            <FleetFormField label={t('mv.counterAddressPlaceholder')} optional full>
+              <input value={editForm.address} onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} full>
-              <input value={editForm.addressUr} onChange={(e) => setEditForm((f) => ({ ...f, addressUr: e.target.value }))} placeholder={t('mv.counterAddressUrPlaceholder')} dir="rtl"
+            <FleetFormField label={t('mv.counterAddressUrPlaceholder')} optional full>
+              <input value={editForm.addressUr} onChange={(e) => setEditForm((f) => ({ ...f, addressUr: e.target.value }))} placeholder="" dir="rtl"
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('mv.counterPhonePlaceholder')}>
-              <input value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))} placeholder={t('mv.counterPhonePlaceholder')}
+            <FleetFormField label={t('mv.counterPhonePlaceholder')} optional>
+              <input value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
             <FleetFormField label={t('mv.counterOpeningHoursPlaceholder')}>

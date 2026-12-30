@@ -157,8 +157,14 @@ export default function ParcelDeliveryPage() {
       <div className="bg-white border-2 border-[#005A36] rounded-2xl p-3.5 flex flex-col gap-2.5">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('vp.parcelDescriptionPlaceholder')} rows={3} className="dp2-input text-[13.5px] resize-none leading-relaxed" />
         <div className="grid grid-cols-2 gap-2">
-          <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder={t('vp.recipientNamePlaceholder')} className="dp2-input text-[13.5px]" />
-          <input value={recipientMobile} onChange={(e) => setRecipientMobile(e.target.value)} placeholder={t('vp.recipientMobilePlaceholder')} className="dp2-input text-[13.5px]" />
+          <div>
+            <label className="t-label block mb-1">{t('vp.recipientNamePlaceholder')}</label>
+            <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="" className="dp2-input text-[13.5px]" />
+          </div>
+          <div>
+            <label className="t-label block mb-1">{t('vp.recipientMobilePlaceholder')}</label>
+            <input value={recipientMobile} onChange={(e) => setRecipientMobile(e.target.value)} placeholder="" className="dp2-input text-[13.5px]" />
+          </div>
         </div>
 
         <button onClick={() => setShowPickupPicker(true)} className="w-full flex items-center gap-2.5 border border-[#e5e2d0] rounded-xl p-2.5 text-start cursor-pointer">

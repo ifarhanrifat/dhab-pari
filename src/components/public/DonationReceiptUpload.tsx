@@ -89,7 +89,7 @@ export function DonationReceiptUpload({ onUpload, label, bucket = 'donation_rece
   return (
     <div>
       <label dir={isUrdu ? 'rtl' : 'ltr'} className="block font-sans text-[15px] font-semibold tracking-[0.05em] text-slate-500 mb-2">
-        {resolvedLabel}{required ? ' *' : ''}
+        {resolvedLabel}{required ? ' *' : <span className="t-help ms-1">{t('action.optional')}</span>}
       </label>
 
       {preview ? (

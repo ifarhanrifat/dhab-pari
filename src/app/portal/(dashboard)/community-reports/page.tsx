@@ -196,7 +196,7 @@ export default function CommunityReportsPage() {
                     <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('w.descriptionOptional')}</label>
                     <textarea value={civic.description} onChange={(e) => setCivic({ ...civic, description: e.target.value })} rows={3} className="input-field resize-none" />
                   </div>
-                  <ImageUpload bucket="images" currentUrl={civic.photo_url} onUpload={(url) => setCivic({ ...civic, photo_url: url })} label={t('lf.photoOptional')} />
+                  <ImageUpload bucket="images" currentUrl={civic.photo_url} onUpload={(url) => setCivic({ ...civic, photo_url: url })} label={t('lf.photoOptional')} optional />
                   <div>
                     <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('lf.location')}</label>
                     <input value={civic.location_text} onChange={(e) => setCivic({ ...civic, location_text: e.target.value })} placeholder={t('cr.locationPlaceholder')} className="input-field" />

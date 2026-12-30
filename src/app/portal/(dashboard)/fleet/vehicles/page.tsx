@@ -724,7 +724,7 @@ export default function FleetVehiclesPage() {
             <FleetFormField label={t('vr.modelSearchPlaceholder')}>
               <input value={busForm.model} onChange={(e) => setBusForm({ ...busForm, model: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('vr.colorPlaceholder')}>
+            <FleetFormField label={t('vr.colorPlaceholder')} optional>
               <input value={busForm.color} onChange={(e) => setBusForm({ ...busForm, color: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
             {/* B13, Dec 29 fix order: "(اختیاری) *" -- reused vr.vehicleNumberPlaceholder (written for the driver self-registration flow, where this genuinely is optional) with a required-asterisk appended, so the label claimed optional and required in the same breath. This field became mandatory here at fix D (Dec 27); own label instead of reusing a contradictory one. */}

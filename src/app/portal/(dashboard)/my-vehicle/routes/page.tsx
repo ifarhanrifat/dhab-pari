@@ -1149,7 +1149,7 @@ export default function MyVehicleRoutesPage() {
                   </div>
                 </FleetFormField>
                 )}
-                <FleetFormField label={t('cm.returnDepartureTimeLabel')}>
+                <FleetFormField label={t('cm.returnDepartureTimeLabel')} optional>
                   <input type="time" value={form.return_departure_time} onChange={(e) => setForm((f) => ({ ...f, return_departure_time: e.target.value }))} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] w-full" />
                 </FleetFormField>
                 {/* Real bug reported live: a long route's return leg (e.g.
@@ -1544,7 +1544,7 @@ export default function MyVehicleRoutesPage() {
               <input value={manualPassengerName} onChange={(e) => setManualPassengerName(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </div>
             <div>
-              <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.passengerMobileOptionalLabel')}</label>
+              <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.passengerMobileOptionalLabel')}{' '}<span className="t-help">{t('action.optional')}</span></label>
               <input value={manualPassengerMobile} onChange={(e) => setManualPassengerMobile(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </div>
             <div className="flex items-center gap-3">
@@ -1558,7 +1558,7 @@ export default function MyVehicleRoutesPage() {
             )}
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.fareCollectedLabel')}</label>
-              <input type="number" value={manualAmount} onChange={(e) => setManualAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+              <input type="number" value={manualAmount} onChange={(e) => setManualAmount(e.target.value)} placeholder="" className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </div>
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('w.paymentMethod')}</label>
@@ -1613,7 +1613,7 @@ export default function MyVehicleRoutesPage() {
             </div>
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('mv.fareCollectedLabel')}</label>
-              <input type="number" value={luggageFare} onChange={(e) => setLuggageFare(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+              <input type="number" value={luggageFare} onChange={(e) => setLuggageFare(e.target.value)} placeholder="" className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </div>
             <div>
               <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('w.paymentMethod')}</label>
@@ -1655,7 +1655,7 @@ export default function MyVehicleRoutesPage() {
                     route form below (no existing return time to fall
                     back on yet) keeps its own picker — that's the one
                     place this control still earns its keep. */}
-                <FleetFormField label={t('cm.returnDepartureTimeLabel')}>
+                <FleetFormField label={t('cm.returnDepartureTimeLabel')} optional>
                   <input type="time" value={editSchedule.return_departure_time} onChange={(e) => setEditSchedule({ ...editSchedule, return_departure_time: e.target.value })} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] w-full" />
                 </FleetFormField>
                 <div className="flex items-end min-w-0">

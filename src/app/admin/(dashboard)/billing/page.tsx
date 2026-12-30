@@ -1534,7 +1534,7 @@ function BillingPageInner() {
                 </Field>
               </div>
 
-              <Field label={t('billing.noteOptional')}>
+              <Field label={t('billing.noteOptional')} optional>
                 <input
                   type="text" value={paymentForm.description}
                   onChange={(e) => setPaymentForm({ ...paymentForm, description: e.target.value })}
@@ -1747,7 +1747,7 @@ function BillingPageInner() {
             <Field label={t('billing.monthlyBillPrice')}>
               <input type="number" min={0} value={billingSetupForm.monthly_amount || ''} onChange={(e) => setBillingSetupForm({ ...billingSetupForm, monthly_amount: +e.target.value })} className="input-field" />
             </Field>
-            <Field label={t('billing.discountOptional')}>
+            <Field label={t('billing.discountOptional')} optional>
               <input type="number" min={0} value={billingSetupForm.discount_amount || ''} onChange={(e) => setBillingSetupForm({ ...billingSetupForm, discount_amount: +e.target.value })} placeholder="0" className="input-field" />
             </Field>
             {billingSetupForm.discount_amount > 0 && (
@@ -1755,7 +1755,7 @@ function BillingPageInner() {
                 {t('billing.netMonthly')} <span className="font-bold text-dp-on-surface">{Math.max(billingSetupForm.monthly_amount - billingSetupForm.discount_amount, 0).toLocaleString()}</span>
               </p>
             )}
-            <Field label={t('billing.descriptionOptional')}>
+            <Field label={t('billing.descriptionOptional')} optional>
               <input value={billingSetupForm.description} onChange={(e) => setBillingSetupForm({ ...billingSetupForm, description: e.target.value })} className="input-field" />
             </Field>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -1795,10 +1795,11 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, optional, children }: { label: string; optional?: boolean; children: React.ReactNode }) {
+  const { t } = useLocale()
   return (
     <div>
-      <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{label}</label>
+      <label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{label}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}</label>
       {children}
     </div>
   )

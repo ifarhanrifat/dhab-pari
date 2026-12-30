@@ -103,7 +103,7 @@ export default function PortalTalentShowcasePage() {
           </div>
           <div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ts.needs')}</label>
-            <textarea value={form.needs} onChange={(e) => setForm({ ...form, needs: e.target.value })} placeholder={t('ts.needsPlaceholder')} rows={2} className="input-field resize-none" />
+            <textarea value={form.needs} onChange={(e) => setForm({ ...form, needs: e.target.value })} placeholder="" rows={2} className="input-field resize-none" />
           </div>
           <div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ts.needsAmount')}</label>
@@ -111,7 +111,7 @@ export default function PortalTalentShowcasePage() {
           </div>
           <div>
             <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ts.aspiration')}</label>
-            <input value={form.aspiration} onChange={(e) => setForm({ ...form, aspiration: e.target.value })} placeholder={t('ts.aspirationPlaceholder')} className="input-field" />
+            <input value={form.aspiration} onChange={(e) => setForm({ ...form, aspiration: e.target.value })} placeholder="" className="input-field" />
           </div>
           <ImageUpload bucket="images" currentUrl={form.photo_url} onUpload={(url) => setForm({ ...form, photo_url: url })} label={t('ts.photo')} />
           <VideoUpload currentUrl={form.video_url} onUpload={(url) => setForm({ ...form, video_url: url })} />

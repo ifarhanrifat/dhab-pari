@@ -114,7 +114,7 @@ export default function SubmitBlogPage() {
         <div><label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('sb.contentEn')}</label><textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={6} className="input-field resize-none" /></div>
         <div><label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('sb.contentUr')}</label><textarea value={form.content_ur} onChange={(e) => setForm({ ...form, content_ur: e.target.value })} rows={6} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} /></div>
         <div>
-          <ImageUpload bucket="images" currentUrl={form.cover_image_url} onUpload={(url) => setForm({ ...form, cover_image_url: url })} label={t('sb.coverImage')} />
+          <ImageUpload bucket="images" currentUrl={form.cover_image_url} onUpload={(url) => setForm({ ...form, cover_image_url: url })} label={t('sb.coverImage')} optional />
         </div>
         <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('sb.moderationNote')}</p>
         <button disabled={saving} onClick={submit} className="w-full flex items-center justify-center gap-2 bg-dp-secondary text-white py-3 rounded-lg font-sans font-semibold active:scale-[0.98] cursor-pointer hover:bg-dp-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">

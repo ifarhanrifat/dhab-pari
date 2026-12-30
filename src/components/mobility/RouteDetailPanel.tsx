@@ -1213,7 +1213,8 @@ export function RouteDetailPanel({ routeId, initialDate, initialSeats, onBooked,
                       cancelling their own seat, but reused as-is here. */}
                   <p className="font-sans text-[11.5px] text-dp-error">{(b.status === 'confirmed' || b.seat_accepted_at) ? t('mp.confirmCancelMyConfirmedHint') : b.status === 'reserved_unpaid' ? t('mp.confirmCancelReservedUnpaidHint') : t('mp.confirmCancelAnnouncedHint')}</p>
                   <FarePolicyCard service="seat" routeId={route.id} defaultOpen />
-                  <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2} placeholder={t('mp.cancelReasonPrompt')}
+                  <label className="block font-sans text-[11px] font-semibold text-[#991b1b] mb-1">{t('mp.cancelReasonPrompt')}</label>
+                  <textarea value={cancelReasonInput} onChange={(e) => setCancelReasonInput(e.target.value)} rows={2} placeholder=""
                     className="w-full px-2.5 py-1.5 border border-dp-outline-variant rounded-lg font-sans text-[12px] bg-white" />
                   <div className="flex items-center gap-2">
                     <button onClick={() => confirmCancelMyBooking(b.id)} disabled={actionId === b.id} className="flex-1 py-2 rounded-lg bg-dp-error text-white font-sans text-[12px] font-bold cursor-pointer disabled:opacity-50">{actionId === b.id ? t('action.loading') : t('mp.confirmCancelBtn')}</button>

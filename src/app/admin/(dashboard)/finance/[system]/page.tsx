@@ -2168,6 +2168,7 @@ function TransactionsWorkspaceInner({ params }: { params: Promise<{ system: stri
                       <FileAttachment
                         key={expenseFormResetKey}
                         label={t('v.attachedFilesOptional')}
+                        optional
                         pillLabel
                         icon="upload"
                         helperText={t('v.takePhotoOrAttachFile')}

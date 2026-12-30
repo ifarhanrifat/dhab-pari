@@ -292,7 +292,7 @@ export default function CityPurchasePage() {
         <label className="block text-[12px] font-semibold text-[#64748b] mb-1">{t('vp.cityPurchaseItemPlaceholder')}</label>
         <textarea value={item} onChange={(e) => setItem(e.target.value)} placeholder={t('vp.cityPurchaseItemPlaceholder')} rows={3} className="w-full border border-[#e5e2d0] rounded-xl p-2.5 text-[13.5px] resize-none leading-relaxed mb-2" />
         <div className="mb-2">
-          <DonationReceiptUpload bucket="city_purchase_attachments" label={t('vp.itemAttachmentLabel')} onUpload={setItemAttachmentPath} />
+          <DonationReceiptUpload bucket="city_purchase_attachments" label={t('vp.itemAttachmentLabel')} required={false} onUpload={setItemAttachmentPath} />
           {itemAttachmentPath && <p className="text-[11.5px] text-[#166534] font-semibold mt-1">{t('vp.itemAttachmentAddedNote')}</p>}
         </div>
         <input type="number" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={t('vp.goodsBudgetPlaceholder')} className="w-full border border-[#e5e2d0] rounded-xl p-2.5 text-[13.5px]" />

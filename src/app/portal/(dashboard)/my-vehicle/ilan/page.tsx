@@ -169,10 +169,13 @@ export default function MyVehicleIlanPage() {
           </div>
 
           <input value={titleUr} onChange={(e) => setTitleUr(e.target.value)} placeholder={t('il.titleUrPlaceholder')} dir="rtl" className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
-          <input value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder={t('il.titleEnPlaceholder')} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+          <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('il.titleEnPlaceholder')}</label>
+          <input value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder="" className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
           <textarea value={bodyUr} onChange={(e) => setBodyUr(e.target.value)} placeholder={t('il.bodyUrPlaceholder')} dir="rtl" rows={3} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] resize-none leading-relaxed" />
-          <textarea value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} placeholder={t('il.bodyEnPlaceholder')} rows={3} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] resize-none leading-relaxed" />
-          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder={t('il.contactPlaceholder')} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+          <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('il.bodyEnPlaceholder')}</label>
+          <textarea value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} placeholder="" rows={3} className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] resize-none leading-relaxed" />
+          <label className="block font-sans text-[11.5px] font-bold text-[#64748b] mb-1">{t('il.contactPlaceholder')}</label>
+          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="" className="px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
 
           <div className="grid grid-cols-2 gap-2">
             <div>

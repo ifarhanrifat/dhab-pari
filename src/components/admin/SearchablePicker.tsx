@@ -140,6 +140,10 @@ interface SearchableFieldProps {
   // over .input-field regardless of cascade order) — every existing caller
   // omits it and keeps the exact look it has today.
   triggerClassName?: string
+  // Dec 30 fix order F5/B2: callers used to bake "(optional)" into the
+  // label string itself; this renders a small secondary tag instead so
+  // the translated label text can stay just the field's name.
+  optional?: boolean
 }
 
 // Drop-in replacement for a plain <select> — renders like .input-field, opens
@@ -147,7 +151,7 @@ interface SearchableFieldProps {
 // where a native <select> becomes unusable without search.
 export function SearchableField({
   label, value, items, onChange, placeholder, disabled,
-  pickerTitle, searchPlaceholder, extraAction, compact, variant = 'boxed', triggerClassName,
+  pickerTitle, searchPlaceholder, extraAction, compact, variant = 'boxed', triggerClassName, optional,
 }: SearchableFieldProps) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
@@ -158,7 +162,7 @@ export function SearchableField({
         <label className={variant === 'underline'
           ? 'voucher-label'
           : 'block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5'}>
-          {label}
+          {label}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}
         </label>
       )}
       <button

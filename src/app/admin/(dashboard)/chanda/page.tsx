@@ -188,15 +188,15 @@ export default function AdminChandaPage() {
               )}
               <input placeholder={t('ve.titleEn')} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input-field" />
               <input placeholder={t('ve.titleUr')} value={form.title_ur} onChange={(e) => setForm({ ...form, title_ur: e.target.value })} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <ImageUpload bucket="images" currentUrl={form.cover_image_url} onUpload={(url) => setForm({ ...form, cover_image_url: url })} label={t('ch.coverImage')} />
+              <ImageUpload bucket="images" currentUrl={form.cover_image_url} onUpload={(url) => setForm({ ...form, cover_image_url: url })} label={t('ch.coverImage')} optional />
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ch.workDescription')} *</label>
-                <textarea placeholder={t('ch.workDescription')} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className="input-field resize-none" />
+                <textarea placeholder="" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className="input-field resize-none" />
                 <p className="font-sans text-[11.5px] text-dp-on-surface-variant mt-1">{t('ch.workDescriptionHint')}</p>
               </div>
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ch.targetAmount')} *</label>
-                <input type="number" placeholder={t('ch.targetAmount')} value={form.target_amount} onChange={(e) => setForm({ ...form, target_amount: e.target.value })} className="input-field" />
+                <input type="number" placeholder="" value={form.target_amount} onChange={(e) => setForm({ ...form, target_amount: e.target.value })} className="input-field" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <select value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })} className="input-field">
@@ -206,7 +206,10 @@ export default function AdminChandaPage() {
                 </select>
                 <input placeholder={t('sl.accountNumber')} value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="input-field" />
               </div>
-              <input placeholder={t('sl.accountTitle')} value={form.account_title} onChange={(e) => setForm({ ...form, account_title: e.target.value })} className="input-field" />
+              <div>
+                <label className="t-label block mb-1">{t('sl.accountTitle')}</label>
+                <input placeholder="" value={form.account_title} onChange={(e) => setForm({ ...form, account_title: e.target.value })} className="input-field" />
+              </div>
               {form.payment_method === 'bank' && <input placeholder={t('sl.bankName')} value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="input-field" />}
               <div>
                 <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{t('ch.duration')}</label>

@@ -243,7 +243,8 @@ export default function VehicleRegisterPage() {
       <div className="bg-white border border-[#e5e2d0] rounded-2xl p-4 mb-5 flex flex-col gap-2.5">
         <input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} placeholder={t('vr.ownerNamePlaceholder')} className={inputCls} />
         <input value={form.cnic_number} onChange={(e) => setForm({ ...form, cnic_number: e.target.value })} placeholder={t('vr.cnicPlaceholder')} className={inputCls} />
-        <input value={form.father_husband_name} onChange={(e) => setForm({ ...form, father_husband_name: e.target.value })} placeholder={t('vr.fatherHusbandPlaceholder')} className={inputCls} />
+        <label className="t-label block mb-1">{t('vr.fatherHusbandPlaceholder')}</label>
+        <input value={form.father_husband_name} onChange={(e) => setForm({ ...form, father_husband_name: e.target.value })} placeholder="" className={inputCls} />
         <textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={t('vr.addressPlaceholder')} rows={3} className={`${inputCls} resize-none leading-relaxed`} />
       </div>
 
@@ -399,8 +400,14 @@ export default function VehicleRegisterPage() {
           )}
         </div>
         <div className="grid grid-cols-2 gap-2.5">
-          <input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder={t('vr.colorPlaceholder')} className={inputCls} />
-          <input value={form.vehicle_number} onChange={(e) => setForm({ ...form, vehicle_number: e.target.value })} placeholder={t('vr.vehicleNumberPlaceholder')} className={inputCls} />
+          <div>
+            <label className="t-label block mb-1">{t('vr.colorPlaceholder')} <span className="t-help">{t('action.optional')}</span></label>
+            <input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="" className={inputCls} />
+          </div>
+          <div>
+            <label className="t-label block mb-1">{t('vr.vehicleNumberPlaceholder')} <span className="t-help">{t('action.optional')}</span></label>
+            <input value={form.vehicle_number} onChange={(e) => setForm({ ...form, vehicle_number: e.target.value })} placeholder="" className={inputCls} />
+          </div>
         </div>
         {!isEquipmentCategory && (
           <input type="number" min={1} value={form.total_seats || ''} onChange={(e) => setForm({ ...form, total_seats: +e.target.value })} placeholder={t('vr.totalSeatsPlaceholder')} className={inputCls} />

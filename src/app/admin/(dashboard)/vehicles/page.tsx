@@ -1220,7 +1220,7 @@ function AdminVehiclesInner() {
                 <p className="font-sans text-[12px] text-dp-on-surface-variant mt-1">
                   {r.departure_time ? r.departure_time.slice(0, 5) : t('mk.noFixedTime')}
                   {' · '}
-                  {r.days_of_week.length === 7 ? t('mk.everyDay') : r.days_of_week.map((d) => t(DAY_KEYS[d])).join(', ')}
+                  {r.days_of_week.length === 7 ? t('mk.everyDay') : r.days_of_week.map((d) => t(DAY_KEYS[d])).join(isUrdu ? '، ' : ', ')}
                 </p>
                 {!r.is_active && <span className="inline-block mt-1.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-dp-surface-container-high text-dp-on-surface-variant">{t('mk.inactive')}</span>}
                 <div className="flex items-center gap-1 mt-2 pt-2 border-t border-dp-outline-variant/60">
@@ -1382,7 +1382,10 @@ function AdminVehiclesInner() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <input value={vehicleForm.vehicle_number} onChange={(e) => setVehicleForm({ ...vehicleForm, vehicle_number: e.target.value })} placeholder={t('mk.vehicleNumberPlaceholder')} className="input-field" />
+                <div>
+                  <label className="t-label block mb-1">{t('mk.vehicleNumberPlaceholder')}</label>
+                  <input value={vehicleForm.vehicle_number} onChange={(e) => setVehicleForm({ ...vehicleForm, vehicle_number: e.target.value })} placeholder="" className="input-field" />
+                </div>
                 {!isEquipmentCategory && (
                   <input type="number" value={vehicleForm.total_seats || ''} onChange={(e) => setVehicleForm({ ...vehicleForm, total_seats: +e.target.value })} className="input-field" placeholder={t('mk.totalSeatsLabel')} />
                 )}
@@ -1653,8 +1656,14 @@ function AdminVehiclesInner() {
                 <input value={routeForm.destination} onChange={(e) => setRouteForm({ ...routeForm, destination: e.target.value })} placeholder={t('mk.destinationPlaceholder')} className="input-field" />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <input value={routeForm.origin_ur} onChange={(e) => setRouteForm({ ...routeForm, origin_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
-                <input value={routeForm.destination_ur} onChange={(e) => setRouteForm({ ...routeForm, destination_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                <div>
+                  <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                  <input value={routeForm.origin_ur} onChange={(e) => setRouteForm({ ...routeForm, origin_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                </div>
+                <div>
+                  <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                  <input value={routeForm.destination_ur} onChange={(e) => setRouteForm({ ...routeForm, destination_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                </div>
               </div>
               <select value={routeForm.classification} onChange={(e) => setRouteForm({ ...routeForm, classification: e.target.value })} className="input-field">
                 <option value="intercity">{t('mk.intercity')}</option>
@@ -1722,7 +1731,10 @@ function AdminVehiclesInner() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <input value={addaForm.name} onChange={(e) => setAddaForm({ ...addaForm, name: e.target.value })} placeholder={t('af.addaNamePlaceholder')} className="input-field" />
-                <input value={addaForm.name_ur} onChange={(e) => setAddaForm({ ...addaForm, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                <div>
+                  <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                  <input value={addaForm.name_ur} onChange={(e) => setAddaForm({ ...addaForm, name_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                </div>
               </div>
               <select value={addaForm.pair_adda_id ?? ''} onChange={(e) => setAddaForm({ ...addaForm, pair_adda_id: e.target.value || null })} className="input-field">
                 <option value="">{t('af.noPairOption')}</option>

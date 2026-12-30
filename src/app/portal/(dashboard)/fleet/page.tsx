@@ -962,8 +962,11 @@ export default function FleetDashboardPage() {
                         <div className="flex gap-2">
                           <input type="number" min={1} value={delayMinutesInput} onChange={(e) => setDelayMinutesInput(e.target.value)}
                             placeholder={t('mv.delayMinutesPlaceholder')} className="w-24 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
-                          <input value={delayNoteInput} onChange={(e) => setDelayNoteInput(e.target.value)} placeholder={t('mv.delayNotePlaceholder')}
-                            className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
+                          <div className="flex-1">
+                            <label className="t-help block mb-0.5">{t('mv.delayNotePlaceholder')}</label>
+                            <input value={delayNoteInput} onChange={(e) => setDelayNoteInput(e.target.value)} placeholder=""
+                              className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
+                          </div>
                         </div>
                         <div className="flex gap-2">
                           <button onClick={() => saveDelay(s)} disabled={savingDelay || !delayMinutesInput} className="flex-1 py-1.5 rounded-lg bg-[#b91c1c] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
@@ -1045,7 +1048,7 @@ export default function FleetDashboardPage() {
                           </div>
                           {editIsTwoWay && (
                             <div className="flex-1">
-                              <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-0.5">{t('cm.returnDepartureTimeLabel')}</label>
+                              <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-0.5">{t('cm.returnDepartureTimeLabel')} <span className="t-help">{t('action.optional')}</span></label>
                               <input type="time" value={editReturnTime} onChange={(e) => setEditReturnTime(e.target.value)} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num bg-white" />
                             </div>
                           )}

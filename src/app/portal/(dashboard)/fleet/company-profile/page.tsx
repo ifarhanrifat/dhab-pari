@@ -218,7 +218,8 @@ export default function FleetCompanyProfilePage() {
               {profile.help_numbers.map((h) => editingId === h.id ? (
                 <div key={h.id} className="flex flex-col gap-2 py-2">
                   <input value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder={t('mv.helpNumberLabelPlaceholder')} className="input-field text-[13px]" />
-                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder={t('mv.helpNumberPhonePlaceholder')} className="input-field text-[13px] ltr-num" />
+                  <label className="t-help block mb-0.5">{t('mv.helpNumberPhonePlaceholder')}</label>
+                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="" className="input-field text-[13px] ltr-num" />
                   <div className="flex gap-2">
                     <button onClick={saveEditNumber} disabled={savingEdit} className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">
                       {savingEdit ? t('action.saving') : t('action.save')}
@@ -274,7 +275,7 @@ export default function FleetCompanyProfilePage() {
                 </div>
               </FleetFormField>
               <FleetFormField label={t('mv.helpNumberPhonePlaceholder')}>
-                <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder={t('mv.helpNumberPhonePlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+                <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="" className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
               </FleetFormField>
               <button onClick={addHelpNumber} disabled={addingNumber} className="col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
                 {addingNumber ? t('action.loading') : t('mv.addHelpNumberBtn')}

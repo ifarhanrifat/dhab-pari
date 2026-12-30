@@ -319,7 +319,7 @@ export default function AdminProjectsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div><label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('z.location')}</label><input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="input-field" /></div>
-                <div><label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('w.sector')}</label><input value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder={t('pj.sectorPlaceholder')} className="input-field" /></div>
+                <div><label className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">{t('w.sector')}</label><input value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="" className="input-field" /></div>
               </div>
               {/* Optional — an English-only Location shows as-is in Urdu mode
                   too (same fallback title_ur/description_ur already use).

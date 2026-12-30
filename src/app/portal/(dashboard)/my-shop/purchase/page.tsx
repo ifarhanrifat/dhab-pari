@@ -213,7 +213,8 @@ export default function PurchaseEntryPage() {
       <h1 className="font-heading text-[14px] font-bold mb-1 flex items-center gap-2" style={{ color: INK }}><PackagePlus size={15} /> {t('sk.purchaseEntryBtn')}</h1>
       <p className="font-sans text-[13px] text-[#7a736d] mb-5">{t('sk.purchaseEntrySubtitle')}</p>
 
-      <input value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder={t('sk.supplierPlaceholder')} className="input-field mb-4" />
+      <label className="t-label block mb-1">{t('sk.supplierPlaceholder')}</label>
+      <input value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="" className="input-field mb-4" />
 
       <button onClick={() => setShowSearch(true)} className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed font-sans text-[14px] font-semibold cursor-pointer hover:bg-[#f7f6f5] transition-all mb-4" style={{ borderColor: '#dcd8d4', color: ACCENT }}>
         <Search size={16} /> {t('sk.addItemToPurchaseBtn')}

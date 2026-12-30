@@ -256,7 +256,10 @@ export default function AdvancesPage() {
                     <button type="button" onClick={() => setQuickAddFor({ types: ['expense'], onPick: (a) => handleAccountCreated(a, (acc) => updateSettleLine(i, { account_id: acc.id })) })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer">{t('av.newAccountBtn')}</button>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="number" min={0} value={line.amount || ''} onChange={(e) => updateSettleLine(i, { amount: +e.target.value })} placeholder={t('av.amountPlaceholder')} className="input-field" />
-                      <input value={line.description} onChange={(e) => updateSettleLine(i, { description: e.target.value })} placeholder={t('av.notePlaceholder')} className="input-field" />
+                      <div>
+                        <label className="t-help block mb-0.5">{t('av.notePlaceholder')}</label>
+                        <input value={line.description} onChange={(e) => updateSettleLine(i, { description: e.target.value })} placeholder="" className="input-field" />
+                      </div>
                     </div>
                   </div>
                   {settleLines.length > 1 && (
@@ -277,7 +280,7 @@ export default function AdvancesPage() {
                 <button type="button" onClick={() => setQuickAddFor({ types: ['cash', 'bank'], onPick: (a) => handleAccountCreated(a, (acc) => setSettleFromAccount(acc.id)) })} className="text-[11px] font-sans font-semibold text-dp-secondary hover:underline cursor-pointer mt-1">{t('av.newAccountBtn')}</button>
               </div>
 
-              <FileAttachment label={t('av.attachBillLabel')} currentUrl={settleAttachment} onUpload={setSettleAttachment} />
+              <FileAttachment label={t('av.attachBillLabel')} optional currentUrl={settleAttachment} onUpload={setSettleAttachment} />
 
               <div className="bg-dp-surface-container-low rounded-lg p-4 space-y-1.5">
                 <div className="flex justify-between font-sans text-[13.5px]"><span className="text-dp-on-surface-variant">{t('z.billTotal')}</span><span className="font-semibold">{fmt(settleBillTotal)}</span></div>

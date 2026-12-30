@@ -748,7 +748,7 @@ export default function BusesPage() {
     if (!days || days.length === 0) return null
     if (days.length === 7) return <span className="flex items-center gap-1"><CalendarDays size={11} /> {t('bus.runsDaily')}</span>
     const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    return <span className="flex items-center gap-1"><CalendarDays size={11} /> {days.map((d) => t(`bus.dayShort.${short[d]}`)).join(', ')}</span>
+    return <span className="flex items-center gap-1"><CalendarDays size={11} /> {days.map((d) => t(`bus.dayShort.${short[d]}`)).join(isUrdu ? '، ' : ', ')}</span>
   }
   const renderRoute = (r: RouteRow, legTab?: 'departure' | 'return', isBestChoice?: boolean) => {
     const rowDate = legTab === 'return' ? returnDate : departDate

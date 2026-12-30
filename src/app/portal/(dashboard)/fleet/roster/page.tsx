@@ -461,7 +461,7 @@ export default function FleetRosterPage() {
               <FleetFormField label={t('mv.leaveToLabel')}>
                 <input type="date" value={leaveTo} onChange={(e) => setLeaveTo(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
               </FleetFormField>
-              <FleetFormField label={t('mv.leaveReasonLabel')} full>
+              <FleetFormField label={t('mv.leaveReasonLabel')} optional full>
                 <input value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder={t('mv.leaveReasonPlaceholder')} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
               </FleetFormField>
               <button onClick={saveLeave} disabled={savingLeave} className="col-span-2 w-full bg-[#166534] text-white rounded-xl py-2.5 font-sans font-semibold text-[13.5px] cursor-pointer disabled:opacity-50">
@@ -551,7 +551,8 @@ export default function FleetRosterPage() {
                             {drivers.filter((dr) => dr.id !== reassignDriver).sort((a, b) => (suggestOrder[a.id] ?? 3) - (suggestOrder[b.id] ?? 3)).map((dr) => <option key={dr.id} value={dr.id}>{t('mv.coDriverLabel')}: {dr.full_name}{dr.home_terminal_city ? ` (${dr.home_terminal_city})` : ''}</option>)}
                           </select>
                         )}
-                        <input value={reassignNote} onChange={(e) => setReassignNote(e.target.value)} placeholder={t('mv.rosterNotePlaceholder')} className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
+                        <label className="t-help block mb-0.5">{t('mv.rosterNotePlaceholder')}</label>
+                        <input value={reassignNote} onChange={(e) => setReassignNote(e.target.value)} placeholder="" className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
                         <div className="flex gap-2">
                           <button onClick={() => saveReassign(r)} disabled={saving} className="flex-1 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">{saving ? t('action.saving') : t('action.save')}</button>
                           {r.is_override && <button onClick={() => clearOverride(r)} disabled={saving} className="flex-1 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11.5px] font-semibold text-[#64748b] cursor-pointer disabled:opacity-50">{t('mv.rosterRevertToDefaultBtn')}</button>}

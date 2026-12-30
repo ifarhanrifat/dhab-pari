@@ -401,12 +401,14 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.sprayTimingUr')} value={diseaseForm.spray_timing_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, spray_timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.preventionEn')} value={diseaseForm.prevention} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.preventionUr')} value={diseaseForm.prevention_ur} onChange={(e) => setDiseaseForm({ ...diseaseForm, prevention_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <input placeholder={t('agh.photoUrl')} value={diseaseForm.photo_url} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
+              <label className="t-label block mb-1">{t('agh.photoUrl')}</label>
+              <input placeholder="" value={diseaseForm.photo_url} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
               {diseaseForm.photo_url && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={diseaseForm.photo_url} alt="" className="w-full h-32 object-cover rounded-lg border border-dp-outline-variant" onError={(e) => (e.currentTarget.style.display = 'none')} />
               )}
-              <input placeholder={t('agh.photoCreditLabel')} value={diseaseForm.photo_credit} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_credit: e.target.value })} className="input-field" />
+              <label className="t-label block mb-1">{t('agh.photoCreditLabel')}</label>
+              <input placeholder="" value={diseaseForm.photo_credit} onChange={(e) => setDiseaseForm({ ...diseaseForm, photo_credit: e.target.value })} className="input-field" />
               <button onClick={saveDisease} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingDisease ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>
@@ -457,12 +459,14 @@ export default function AdminAgriculturePage() {
               <textarea placeholder={t('agh.timingUr')} value={livestockForm.timing_ur} onChange={(e) => setLivestockForm({ ...livestockForm, timing_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
               <textarea placeholder={t('agh.careTipsEn')} value={livestockForm.care_tips} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips: e.target.value })} rows={2} className="input-field resize-none" />
               <textarea placeholder={t('agh.careTipsUr')} value={livestockForm.care_tips_ur} onChange={(e) => setLivestockForm({ ...livestockForm, care_tips_ur: e.target.value })} rows={2} className="input-field resize-none" style={{ fontFamily: 'var(--font-urdu-ui)', direction: 'rtl' }} />
-              <input placeholder={t('agh.photoUrl')} value={livestockForm.photo_url} onChange={(e) => setLivestockForm({ ...livestockForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
+              <label className="t-label block mb-1">{t('agh.photoUrl')}</label>
+              <input placeholder="" value={livestockForm.photo_url} onChange={(e) => setLivestockForm({ ...livestockForm, photo_url: e.target.value })} className="input-field" dir="ltr" />
               {livestockForm.photo_url && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={livestockForm.photo_url} alt="" className="w-full h-32 object-cover rounded-lg border border-dp-outline-variant" onError={(e) => (e.currentTarget.style.display = 'none')} />
               )}
-              <input placeholder={t('agh.photoCreditLabel')} value={livestockForm.photo_credit} onChange={(e) => setLivestockForm({ ...livestockForm, photo_credit: e.target.value })} className="input-field" />
+              <label className="t-label block mb-1">{t('agh.photoCreditLabel')}</label>
+              <input placeholder="" value={livestockForm.photo_credit} onChange={(e) => setLivestockForm({ ...livestockForm, photo_credit: e.target.value })} className="input-field" />
               <button onClick={saveLivestock} className="w-full bg-dp-secondary text-white py-2.5 rounded-lg font-sans text-[11px] font-semibold cursor-pointer hover:bg-dp-primary transition-all">{editingLivestock ? t('ic.updateBtn') : t('agh.addBtn')}</button>
             </div>
           </div>

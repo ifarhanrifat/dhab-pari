@@ -309,17 +309,17 @@ export default function MarketplaceReferencePage() {
 
             {tab === 'cities' && (
               <div className="space-y-2.5">
-                <Field label={t('mr.nameLabel')}><input value={cityForm.name} onChange={(e) => setCityForm({ ...cityForm, name: e.target.value })} placeholder={t('mr.namePlaceholder')} className="input-field" /></Field>
-                <Field label={t('mr.nameUrLabel')}><input value={cityForm.name_ur} onChange={(e) => setCityForm({ ...cityForm, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" dir="rtl" /></Field>
-                <Field label={t('mr.distanceKmLabel')}><input type="number" value={cityForm.distance_km || ''} onChange={(e) => setCityForm({ ...cityForm, distance_km: +e.target.value })} placeholder={t('mr.distanceKmPlaceholder')} className="input-field" /></Field>
+                <Field label={t('mr.nameLabel')}><input value={cityForm.name} onChange={(e) => setCityForm({ ...cityForm, name: e.target.value })} placeholder="" className="input-field" /></Field>
+                <Field label={t('mr.nameUrLabel')}><input value={cityForm.name_ur} onChange={(e) => setCityForm({ ...cityForm, name_ur: e.target.value })} placeholder="" className="input-field" dir="rtl" /></Field>
+                <Field label={t('mr.distanceKmLabel')}><input type="number" value={cityForm.distance_km || ''} onChange={(e) => setCityForm({ ...cityForm, distance_km: +e.target.value })} placeholder="" className="input-field" /></Field>
                 <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={cityForm.is_home_city} onChange={(e) => setCityForm({ ...cityForm, is_home_city: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[13px]">{t('mr.isHomeCityLabel')}</span></label>
               </div>
             )}
 
             {tab === 'services' && (
               <div className="space-y-2.5">
-                <Field label={t('mr.nameLabel')}><input value={serviceForm.name} onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })} placeholder={t('mr.namePlaceholder')} className="input-field" /></Field>
-                <Field label={t('mr.nameUrLabel')}><input value={serviceForm.name_ur} onChange={(e) => setServiceForm({ ...serviceForm, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" dir="rtl" /></Field>
+                <Field label={t('mr.nameLabel')}><input value={serviceForm.name} onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })} placeholder="" className="input-field" /></Field>
+                <Field label={t('mr.nameUrLabel')}><input value={serviceForm.name_ur} onChange={(e) => setServiceForm({ ...serviceForm, name_ur: e.target.value })} placeholder="" className="input-field" dir="rtl" /></Field>
                 <Field label={t('mr.categoryLabel')}>
                   <select value={serviceForm.category} onChange={(e) => setServiceForm({ ...serviceForm, category: e.target.value })} className="input-field">
                     <option value="passenger">{t('mr.passengerOption')}</option>
@@ -344,9 +344,9 @@ export default function MarketplaceReferencePage() {
 
             {tab === 'villages' && (
               <div className="space-y-2.5">
-                <Field label={t('mr.nameLabel')}><input value={villageForm.name} onChange={(e) => setVillageForm({ ...villageForm, name: e.target.value })} placeholder={t('mr.namePlaceholder')} className="input-field" /></Field>
-                <Field label={t('mr.nameUrLabel')}><input value={villageForm.name_ur} onChange={(e) => setVillageForm({ ...villageForm, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" dir="rtl" /></Field>
-                <Field label={t('mr.deliveryFeeLabel')}><input type="number" value={villageForm.delivery_fee_pkr || ''} onChange={(e) => setVillageForm({ ...villageForm, delivery_fee_pkr: +e.target.value })} placeholder={t('mr.deliveryFeePlaceholder')} className="input-field" /></Field>
+                <Field label={t('mr.nameLabel')}><input value={villageForm.name} onChange={(e) => setVillageForm({ ...villageForm, name: e.target.value })} placeholder="" className="input-field" /></Field>
+                <Field label={t('mr.nameUrLabel')}><input value={villageForm.name_ur} onChange={(e) => setVillageForm({ ...villageForm, name_ur: e.target.value })} placeholder="" className="input-field" dir="rtl" /></Field>
+                <Field label={t('mr.deliveryFeeLabel')}><input type="number" value={villageForm.delivery_fee_pkr || ''} onChange={(e) => setVillageForm({ ...villageForm, delivery_fee_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                 <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={villageForm.is_home_village} onChange={(e) => setVillageForm({ ...villageForm, is_home_village: e.target.checked })} className="accent-dp-secondary" /><span className="font-sans text-[13px]">{t('mr.isHomeVillageLabel')}</span></label>
               </div>
             )}
@@ -354,7 +354,7 @@ export default function MarketplaceReferencePage() {
             {tab === 'fareBands' && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <Field label={t('mr.basePkrLabel')}><input type="number" value={fareBandForm.base_pkr || ''} onChange={(e) => setFareBandForm({ ...fareBandForm, base_pkr: +e.target.value })} placeholder={t('mr.basePkrPlaceholder')} className="input-field" /></Field>
+                  <Field label={t('mr.basePkrLabel')}><input type="number" value={fareBandForm.base_pkr || ''} onChange={(e) => setFareBandForm({ ...fareBandForm, base_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                   <Field label={t('mr.perKmPkrLabel')}><input type="number" value={fareBandForm.per_km_pkr || ''} onChange={(e) => setFareBandForm({ ...fareBandForm, per_km_pkr: +e.target.value })} placeholder={t('mr.perKmPkrPlaceholder')} className="input-field" /></Field>
                 </div>
                 <Field label={t('mr.spreadLabel')}><input type="number" step="0.01" min="0.01" max="0.99" value={fareBandForm.spread || ''} onChange={(e) => setFareBandForm({ ...fareBandForm, spread: +e.target.value })} placeholder={t('mr.spreadPlaceholder')} className="input-field" /></Field>
@@ -364,10 +364,10 @@ export default function MarketplaceReferencePage() {
             {tab === 'vehicleCategories' && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <Field label={t('mr.nameLabel')}><input value={vehicleCategoryForm.name} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, name: e.target.value })} placeholder={t('mr.namePlaceholder')} className="input-field" /></Field>
-                  <Field label={t('mr.nameUrLabel')}><input value={vehicleCategoryForm.name_ur} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" dir="rtl" /></Field>
+                  <Field label={t('mr.nameLabel')}><input value={vehicleCategoryForm.name} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, name: e.target.value })} placeholder="" className="input-field" /></Field>
+                  <Field label={t('mr.nameUrLabel')}><input value={vehicleCategoryForm.name_ur} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, name_ur: e.target.value })} placeholder="" className="input-field" dir="rtl" /></Field>
                 </div>
-                <Field label={t('mr.emojiLabel')}><input value={vehicleCategoryForm.emoji} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, emoji: e.target.value })} placeholder={t('mr.emojiPlaceholder')} className="input-field" /></Field>
+                <Field label={t('mr.emojiLabel')}><input value={vehicleCategoryForm.emoji} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, emoji: e.target.value })} placeholder="" className="input-field" /></Field>
                 <Field label={t('mr.categoryGroupLabel')}>
                   <select value={vehicleCategoryForm.category_group} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, category_group: e.target.value as 'passenger' | 'loading' | 'machinery' })} className="input-field">
                     <option value="passenger">{t('mr.categoryGroupPassenger')}</option>
@@ -381,7 +381,7 @@ export default function MarketplaceReferencePage() {
                 </label>
                 <p className="font-sans text-[11.5px] font-semibold text-dp-on-surface-variant pt-1">{t('mr.inCityRateHeading')}</p>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <Field label={t('mr.basePkrLabel')}><input type="number" value={vehicleCategoryForm.base_fare_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, base_fare_pkr: +e.target.value })} placeholder={t('mr.basePkrPlaceholder')} className="input-field" /></Field>
+                  <Field label={t('mr.basePkrLabel')}><input type="number" value={vehicleCategoryForm.base_fare_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, base_fare_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                   <Field label={t('mr.perKmPkrLabel')}><input type="number" value={vehicleCategoryForm.per_km_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, per_km_pkr: +e.target.value })} placeholder={t('mr.perKmPkrPlaceholder')} className="input-field" /></Field>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -393,7 +393,7 @@ export default function MarketplaceReferencePage() {
                     <p className="font-sans text-[12.5px] font-semibold text-dp-on-surface">{t('mr.outstationRateLabel')}</p>
                     <p className="font-sans text-[11px] text-dp-on-surface-variant">{t('mr.outstationRateHint')}</p>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <Field label={t('mr.outstationBaseLabel')}><input type="number" value={vehicleCategoryForm.out_of_city_base_fare_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, out_of_city_base_fare_pkr: +e.target.value })} placeholder={t('mr.outstationBasePlaceholder')} className="input-field" /></Field>
+                      <Field label={t('mr.outstationBaseLabel')}><input type="number" value={vehicleCategoryForm.out_of_city_base_fare_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, out_of_city_base_fare_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                       <Field label={t('mr.outstationPerKmLabel')}><input type="number" value={vehicleCategoryForm.out_of_city_per_km_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, out_of_city_per_km_pkr: +e.target.value })} placeholder={t('mr.outstationPerKmPlaceholder')} className="input-field" /></Field>
                     </div>
                   </div>
@@ -416,12 +416,12 @@ export default function MarketplaceReferencePage() {
                     <Field label={t('mk.overageRatePlaceholder')}><input type="number" value={vehicleCategoryForm.hourly_overage_per_km_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, hourly_overage_per_km_pkr: +e.target.value })} className="input-field" /></Field>
                   </div>
                   <Field label={t('mk.shadiRatePlaceholder')}><input type="number" value={vehicleCategoryForm.shadi_full_day_rate_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, shadi_full_day_rate_pkr: +e.target.value })} className="input-field" /></Field>
-                  <Field label={t('mr.outstationBaseLabel')}><input type="number" value={vehicleCategoryForm.hourly_out_of_city_base_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, hourly_out_of_city_base_pkr: +e.target.value })} placeholder={t('mr.outstationBasePlaceholder')} className="input-field" /></Field>
+                  <Field label={t('mr.outstationBaseLabel')}><input type="number" value={vehicleCategoryForm.hourly_out_of_city_base_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, hourly_out_of_city_base_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                   <Field label={t('mr.outstationPerKmLabel')}><input type="number" value={vehicleCategoryForm.hourly_out_of_city_per_km_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, hourly_out_of_city_per_km_pkr: +e.target.value })} placeholder={t('mr.outstationPerKmPlaceholder')} className="input-field" /></Field>
                 </div>
                 <p className="font-sans text-[12.5px] font-semibold text-dp-on-surface pt-1">{t('mr.rentalRatesHeading')}</p>
                 <div className="grid grid-cols-3 gap-2.5">
-                  <Field label={t('mr.basePkrLabel')}><input type="number" value={vehicleCategoryForm.rental_base_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, rental_base_pkr: +e.target.value })} placeholder={t('mr.basePkrPlaceholder')} className="input-field" /></Field>
+                  <Field label={t('mr.basePkrLabel')}><input type="number" value={vehicleCategoryForm.rental_base_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, rental_base_pkr: +e.target.value })} placeholder="" className="input-field" /></Field>
                   <Field label={t('mr.perKmPkrLabel')}><input type="number" value={vehicleCategoryForm.rental_per_km_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, rental_per_km_pkr: +e.target.value })} placeholder={t('mr.perKmPkrPlaceholder')} className="input-field" /></Field>
                   <Field label={t('mr.rentalWaitHourLabel')}><input type="number" value={vehicleCategoryForm.rental_wait_hour_pkr || ''} onChange={(e) => setVehicleCategoryForm({ ...vehicleCategoryForm, rental_wait_hour_pkr: +e.target.value })} className="input-field" /></Field>
                 </div>

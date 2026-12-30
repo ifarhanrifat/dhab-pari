@@ -155,10 +155,19 @@ export function BrandBuilderModal({ shopId, primaryType, onClose, onSubmitted }:
                 {items.length > 1 && <button onClick={() => removeItem(r.key)} className="text-dp-on-surface-variant hover:text-dp-error cursor-pointer"><Trash2 size={14} /></button>}
               </div>
               <input value={r.name} onChange={(e) => setItemField(r.key, 'name', e.target.value)} placeholder={t('mk.productNamePlaceholder')} className="input-field" />
-              <input value={r.name_ur} onChange={(e) => setItemField(r.key, 'name_ur', e.target.value)} placeholder={t('mk.nameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              <div>
+                <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                <input value={r.name_ur} onChange={(e) => setItemField(r.key, 'name_ur', e.target.value)} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
               <div className="grid grid-cols-2 gap-2">
-                <input value={r.flavor} onChange={(e) => setItemField(r.key, 'flavor', e.target.value)} placeholder={t('sk.flavorPlaceholder')} className="input-field" />
-                <input value={r.flavor_ur} onChange={(e) => setItemField(r.key, 'flavor_ur', e.target.value)} placeholder={t('sk.flavorUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                <div>
+                  <label className="t-label block mb-1">{t('sk.flavorPlaceholder')}</label>
+                  <input value={r.flavor} onChange={(e) => setItemField(r.key, 'flavor', e.target.value)} placeholder="" className="input-field" />
+                </div>
+                <div>
+                  <label className="t-label block mb-1">{t('sk.flavorUrPlaceholder')}</label>
+                  <input value={r.flavor_ur} onChange={(e) => setItemField(r.key, 'flavor_ur', e.target.value)} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input type="number" value={r.cost_price_pkr} onChange={(e) => setItemField(r.key, 'cost_price_pkr', e.target.value)} placeholder={t('sk.costPriceLabel')} className="input-field" />

@@ -136,16 +136,16 @@ export default function FleetExpensesPage() {
               </select>
             </FleetFormField>
             <FleetFormField label={t('mv.expenseAmountPlaceholder')}>
-              <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
+              <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
-            <FleetFormField label={t('mv.expenseNotePlaceholder')} full={category !== 'fuel'}>
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('mv.expenseNotePlaceholder')}
+            <FleetFormField label={t('mv.expenseNotePlaceholder')} optional full={category !== 'fuel'}>
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
             {category === 'fuel' && (
-              <FleetFormField label={t('mv.stationNamePlaceholder')}>
-                <input value={stationName} onChange={(e) => setStationName(e.target.value)} placeholder={t('mv.stationNamePlaceholder')}
+              <FleetFormField label={t('mv.stationNamePlaceholder')} optional>
+                <input value={stationName} onChange={(e) => setStationName(e.target.value)} placeholder=""
                   className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
               </FleetFormField>
             )}
@@ -153,7 +153,7 @@ export default function FleetExpensesPage() {
               <DonationReceiptUpload bucket="vehicle_expense_receipts" label={t('mv.uploadReceiptLabel')} onUpload={setReceiptPath} required={false} />
             </div>
             {recentRuns.length > 0 && (
-              <FleetFormField label={t('mv.attributeToTripLabel')} full>
+              <FleetFormField label={t('mv.attributeToTripLabel')} optional full>
                 <select value={routeRunId} onChange={(e) => setRouteRunId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                   <option value="">—</option>
                   {recentRuns.map((r) => <option key={r.id} value={r.id}>{routeArrowText(r.vehicle_routes?.origin ?? '', r.vehicle_routes?.destination ?? '')} · {fmtDate(r.started_at)}</option>)}

@@ -870,14 +870,17 @@ export default function FleetStaffPage() {
                       <input type="number" value={overtimeDraft[s.id]?.hours ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: e.target.value, amount: '', note: m[s.id]?.note ?? '' } }))}
                         placeholder={t('mv.overtimeHoursPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px] ltr-num" />
                     ) : null}
-                    <input value={overtimeDraft[s.id]?.note ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '', note: e.target.value } }))}
-                      placeholder={t('mv.overtimeReasonPlaceholder')} className="flex-1 min-w-[120px] px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px]" />
+                    <div className="flex-1 min-w-[120px]">
+                      <label className="t-help block mb-0.5">{t('mv.overtimeReasonPlaceholder')}</label>
+                      <input value={overtimeDraft[s.id]?.note ?? ''} onChange={(e) => setOvertimeDraft((m) => ({ ...m, [s.id]: { date: m[s.id]?.date ?? '', hours: m[s.id]?.hours ?? '', amount: m[s.id]?.amount ?? '', note: e.target.value } }))}
+                        placeholder="" className="w-full px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11px]" />
+                    </div>
                     <button onClick={() => recordOvertime(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#e5e2d0] font-sans text-[11px] font-semibold text-[#166534] cursor-pointer">{t('mv.recordOvertimeBtn')}</button>
                   </div>
                   <p className="font-sans text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#94a3b8] mt-1.5 mb-1">{t('mv.recordPaymentLabel')}</p>
                   <div className="flex gap-2">
                     <input type="number" value={paymentDraft[s.id] ?? ''} onChange={(e) => setPaymentDraft((d) => ({ ...d, [s.id]: e.target.value }))}
-                      placeholder={t('mv.expenseAmountPlaceholder')} className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
+                      placeholder="" className="flex-1 px-2 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[11.5px] ltr-num" />
                     <button onClick={() => recordPayment(s.id)} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11px] font-semibold cursor-pointer">{t('mv.recordPaymentBtn')}</button>
                   </div>
                   {/* 883: real gap — commission was never tied to actual
@@ -1295,7 +1298,7 @@ export default function FleetStaffPage() {
                 {vehicles.map((v) => <option key={v.id} value={v.id}>{v.vehicle_number || v.vehicle_type}</option>)}
               </select>
             </FleetFormField>
-            <FleetFormField label={t('mv.dutyShiftRouteFieldLabel')} full>
+            <FleetFormField label={t('mv.dutyShiftRouteFieldLabel')} optional full>
               <select value={editShiftDraft.routeId} onChange={(e) => setEditShiftDraft((d) => ({ ...d, routeId: e.target.value }))}
                 disabled={!editShiftDraft.vehicleId} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
                 <option value="">{t('mv.noRouteOption')}</option>
@@ -1306,7 +1309,7 @@ export default function FleetStaffPage() {
               <input type="datetime-local" value={editShiftDraft.start} onChange={(e) => setEditShiftDraft((d) => ({ ...d, start: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
-            <FleetFormField label={t('mv.dutyShiftEndFieldLabel')}>
+            <FleetFormField label={t('mv.dutyShiftEndFieldLabel')} optional>
               <input type="datetime-local" value={editShiftDraft.end} onChange={(e) => setEditShiftDraft((d) => ({ ...d, end: e.target.value }))}
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>

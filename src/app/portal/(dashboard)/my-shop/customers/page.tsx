@@ -441,8 +441,10 @@ export default function CustomersPage() {
             </div>
             <div className="space-y-2.5">
               <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('sk.customerNamePlaceholder')} className="input-field" />
-              <input value={newNameUr} onChange={(e) => setNewNameUr(e.target.value)} placeholder={t('sk.customerNameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
-              <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder={t('sk.customerPhonePlaceholder')} className="input-field ltr-num" dir="ltr" />
+              <label className="t-label block mb-1">{t('sk.customerNameUrPlaceholder')}</label>
+              <input value={newNameUr} onChange={(e) => setNewNameUr(e.target.value)} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              <label className="t-label block mb-1">{t('sk.customerPhonePlaceholder')}</label>
+              <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="" className="input-field ltr-num" dir="ltr" />
               <button onClick={addCustomer} disabled={saving} className="w-full text-white py-3 font-sans font-semibold cursor-pointer disabled:opacity-50" style={{ background: ACCENT }}>
                 {saving ? t('action.saving') : t('g.saveChanges')}
               </button>
@@ -520,7 +522,8 @@ export default function CustomersPage() {
                   {recordingPayment ? <Loader2 size={14} className="animate-spin" /> : <Wallet size={14} />} {t('sk.recordPaymentBtn')}
                 </button>
               </div>
-              <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder={t('sk.paymentNotePlaceholder')} className="input-field mt-2 text-[12px]" />
+              <label className="t-label block mb-1 mt-2">{t('sk.paymentNotePlaceholder')}</label>
+              <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="" className="input-field text-[12px]" />
               <button onClick={generateInvoice} disabled={generatingInvoice} className="w-full mt-2 flex items-center justify-center gap-1.5 py-2.5 border font-sans text-[11px] font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: ACCENT, color: ACCENT }}>
                 {generatingInvoice ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {t('sk.generateBillBtn')}
               </button>

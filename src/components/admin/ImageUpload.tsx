@@ -11,12 +11,16 @@ interface ImageUploadProps {
   onUpload: (url: string) => void
   currentUrl?: string
   label?: string
+  // Dec 30 fix order F5/B2: callers used to bake "(optional)" into the
+  // label string itself; this renders a small secondary tag instead so
+  // the translated label text can stay just the field's name.
+  optional?: boolean
 }
 
 const MAX_SIZE = 5 * 1024 * 1024
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
-export function ImageUpload({ bucket, onUpload, currentUrl, label }: ImageUploadProps) {
+export function ImageUpload({ bucket, onUpload, currentUrl, label, optional }: ImageUploadProps) {
   const { t, isUrdu } = useLocale()
   const resolvedLabel = label ?? t('g.uploadImage')
   const [uploading, setUploading] = useState(false)
@@ -77,7 +81,7 @@ export function ImageUpload({ bucket, onUpload, currentUrl, label }: ImageUpload
   return (
     <div>
       <label dir={isUrdu ? 'rtl' : 'ltr'} className="block font-sans text-[14px] font-semibold tracking-[0.05em] text-dp-on-surface-variant mb-2">
-        {resolvedLabel}
+        {resolvedLabel}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}
       </label>
 
       {preview ? (

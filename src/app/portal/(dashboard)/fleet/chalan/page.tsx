@@ -850,7 +850,8 @@ export default function FleetChalanPage() {
                           <input type="number" min="0" value={otherCashInput} onChange={(e) => setOtherCashInput(e.target.value)} className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                         </div>
                       </div>
-                      <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                      <p className="font-sans text-[10px] text-[#64748b] mb-0.5">{t('mv.stopChallanNoteLabel')}</p>
+                      <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder="" className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                       <button onClick={() => setPendingCloseStop(true)} disabled={closing || (isOriginSelected && tooEarlyToClose)} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{closing ? t('action.loading') : t('mv.closeStopBtn')}</button>
                       {isOriginSelected && tooEarlyToClose && (
                         <p className="font-sans text-[10.5px] text-[#94a3b8] text-center">
@@ -1025,7 +1026,8 @@ export default function FleetChalanPage() {
                         <option value="">{t('mv.handoverReceivedAtLabel')}</option>
                         {counters.map((c) => <option key={c.id} value={c.id}>{c.name ? `${isUrdu && c.name_ur ? c.name_ur : c.name} · ${isUrdu && c.city_ur ? c.city_ur : c.city}` : (isUrdu && c.city_ur ? c.city_ur : c.city)}</option>)}
                       </select>
-                      <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                      <p className="font-sans text-[10px] text-[#64748b] mb-0.5">{t('mv.handoverNoteLabel')}</p>
+                      <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder="" className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                       <div className="flex gap-2">
                         <button onClick={recordHandover} disabled={recordingHandover} className="flex-1 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">{recordingHandover ? t('action.loading') : t('mv.recordHandoverBtn')}</button>
                         <button onClick={() => setShowHandoverForm(false)} className="flex-1 py-2 rounded-lg border border-[#e5e2d0] font-sans text-[12.5px] font-semibold text-[#64748b] cursor-pointer">{t('action.cancel')}</button>

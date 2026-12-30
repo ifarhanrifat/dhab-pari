@@ -593,8 +593,14 @@ export default function MyVehicleTripsPage() {
               <input value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} placeholder={t('cm.tripDestinationCityPlaceholder')} className={inputCls} />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <input value={tripForm.origin_ur} onChange={(e) => setTripForm({ ...tripForm, origin_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className={inputCls} style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
-              <input value={tripForm.destination_ur} onChange={(e) => setTripForm({ ...tripForm, destination_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className={inputCls} style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              <div>
+                <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                <input value={tripForm.origin_ur} onChange={(e) => setTripForm({ ...tripForm, origin_ur: e.target.value })} placeholder="" className={inputCls} style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
+              <div>
+                <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                <input value={tripForm.destination_ur} onChange={(e) => setTripForm({ ...tripForm, destination_ur: e.target.value })} placeholder="" className={inputCls} style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
             </div>
             <select value={tripForm.classification} onChange={(e) => setTripForm({ ...tripForm, classification: e.target.value })} className={inputCls}>
               <option value="intercity">{t('mk.intercity')}</option>
@@ -617,7 +623,7 @@ export default function MyVehicleTripsPage() {
                     ))}
                   </div>
                 </div>
-                <div><label className="block font-sans text-[12px] font-semibold text-[#64748b] mb-1">{t('cm.returnDepartureTimeLabel')}</label><input type="time" value={tripForm.return_departure_time_estimate} onChange={(e) => setTripForm({ ...tripForm, return_departure_time_estimate: e.target.value })} className={inputCls} /></div>
+                <div><label className="block font-sans text-[12px] font-semibold text-[#64748b] mb-1">{t('cm.returnDepartureTimeLabel')} <span className="t-help">{t('action.optional')}</span></label><input type="time" value={tripForm.return_departure_time_estimate} onChange={(e) => setTripForm({ ...tripForm, return_departure_time_estimate: e.target.value })} className={inputCls} /></div>
               </>
             )}
             <div className="grid grid-cols-2 gap-3">

@@ -9,12 +9,10 @@
 // "invalid" response as a wrong code, both here and server-side.
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 
 type AccountType = 'portal_user' | 'admin_user'
 
 export default function QaLoginPage() {
-  const router = useRouter()
   const [accountType, setAccountType] = useState<AccountType>('portal_user')
   const [identifier, setIdentifier] = useState('')
   const [code, setCode] = useState('')
@@ -45,7 +43,20 @@ export default function QaLoginPage() {
     const data = await res.json().catch(() => ({}))
     setBusy(false)
     if (!res.ok) { setError(data.error ?? 'That code is wrong or has expired.'); return }
-    router.push(accountType === 'admin_user' ? '/admin' : '/portal')
+    // Dec 30 fix order F6, two real bugs: (1) without this flag,
+    // /portal/(dashboard)/page.tsx's fleet-role landing redirect never
+    // fires, so a QA driver/owner login was stuck on the generic donor
+    // dashboard instead of their own page; (2) this used router.push,
+    // which only re-renders server components -- the browser Supabase
+    // client (src/lib/supabase/client.ts) is a module-level singleton
+    // that keeps the previous session cached in memory and never
+    // re-reads the cookie this login just changed server-side. Matching
+    // portal/login/page.tsx's own fix for the identical bug: set the
+    // flag, then hard-navigate so the singleton re-initializes.
+    if (accountType === 'portal_user') {
+      try { sessionStorage.setItem('dp_portal_landing_redirect_pending', '1') } catch { /* private mode, ignore */ }
+    }
+    window.location.href = accountType === 'admin_user' ? '/admin' : '/portal'
   }
 
   return (

@@ -546,7 +546,7 @@ function AcademyFeesInner() {
                           {(b.age_min != null || b.age_max != null) && <span>{t('af.agesLabel')} {b.age_min ?? 0}–{b.age_max ?? '∞'}</span>}
                           {b.capacity != null && <span>· {t('af.capacityLabel')}: {b.capacity}</span>}
                           {b.session_days && b.session_days.length > 0 && (
-                            <span>· {b.session_days.map((d) => t(DAY_KEYS[d])).join(', ')}{b.session_time ? ` @ ${b.session_time.slice(0, 5)}` : ''}</span>
+                            <span>· {b.session_days.map((d) => t(DAY_KEYS[d])).join(isUrdu ? '، ' : ', ')}{b.session_time ? ` @ ${b.session_time.slice(0, 5)}` : ''}</span>
                           )}
                           {!!b.sibling_discount_pct && <span>· {t('af.siblingDiscountLabel')}: {b.sibling_discount_pct}%</span>}
                         </p>
@@ -689,13 +689,19 @@ function AcademyFeesInner() {
             </div>
             <div className="space-y-3">
               <input value={batchForm.label} onChange={(e) => setBatchForm({ ...batchForm, label: e.target.value })} placeholder={t('af.batchLabelPlaceholder')} className="input-field" />
-              <input value={batchForm.label_ur} onChange={(e) => setBatchForm({ ...batchForm, label_ur: e.target.value })} placeholder={t('af.batchLabelUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              <div>
+                <label className="t-label block mb-1">{t('af.batchLabelUrPlaceholder')}</label>
+                <input value={batchForm.label_ur} onChange={(e) => setBatchForm({ ...batchForm, label_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
               <input value={batchForm.schedule_note} onChange={(e) => setBatchForm({ ...batchForm, schedule_note: e.target.value })} placeholder={t('af.scheduleNotePlaceholder')} className="input-field" />
               {/* Optional — same fallback as label/label_ur above: a note
                   left English-only still shows fine in Urdu mode, this is
                   only for when the venue/time itself needs to read in
                   Urdu, e.g. "Village Community Hall" → "گاؤں کا کمیونٹی ہال". */}
-              <input value={batchForm.schedule_note_ur} onChange={(e) => setBatchForm({ ...batchForm, schedule_note_ur: e.target.value })} placeholder={t('af.scheduleNoteUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              <div>
+                <label className="t-label block mb-1">{t('af.scheduleNoteUrPlaceholder')}</label>
+                <input value={batchForm.schedule_note_ur} onChange={(e) => setBatchForm({ ...batchForm, schedule_note_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
               <p className="font-sans text-[12px] text-dp-on-surface-variant">{t('pj.batchesHint')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className="block font-sans text-[12.5px] font-semibold text-dp-on-surface-variant mb-1">{t('pj.feeVillagerMonthly')}</label><input type="number" value={batchForm.fee_villager_monthly_pkr || ''} onChange={(e) => setBatchForm({ ...batchForm, fee_villager_monthly_pkr: +e.target.value })} className="input-field" placeholder="0" /></div>
@@ -796,7 +802,7 @@ function AcademyFeesInner() {
                   {!!b?.sibling_discount_pct && (
                     <div>
                       <SearchableField
-                        label={t('af.siblingOfLabel')} value={form.sibling_of}
+                        label={t('af.siblingOfLabel')} optional value={form.sibling_of}
                         onChange={(id) => {
                           const picked = siblingCandidates.find((c) => c.id === id)
                           setForm({

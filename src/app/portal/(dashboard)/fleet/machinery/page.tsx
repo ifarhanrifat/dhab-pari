@@ -508,7 +508,7 @@ export default function FleetMachineryPage() {
               </select>
             </FleetFormField>
             {selectedCategory && DEFAULT_MACHINE_IMAGES.some((d) => d.categoryKeys.includes(selectedCategory.key)) && (
-              <FleetFormField label={t('mv.chooseMachinePhotoLabel')} full>
+              <FleetFormField label={t('mv.chooseMachinePhotoLabel')} optional full>
                 <div className="grid grid-cols-3 gap-2">
                   {DEFAULT_MACHINE_IMAGES.filter((d) => d.categoryKeys.includes(selectedCategory.key)).map((d) => (
                     <button key={d.key} type="button" onClick={() => setSelectedDefaultImage(selectedDefaultImage === d.url ? null : d.url)}
@@ -526,7 +526,7 @@ export default function FleetMachineryPage() {
             <FleetFormField label={t('vr.modelSearchPlaceholder')}>
               <input value={machineForm.model} onChange={(e) => setMachineForm({ ...machineForm, model: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             </FleetFormField>
-            <FleetFormField label={t('vr.vehicleNumberPlaceholder')}>
+            <FleetFormField label={t('vr.vehicleNumberPlaceholder')} optional>
               <input value={machineForm.vehicle_number} onChange={(e) => setMachineForm({ ...machineForm, vehicle_number: e.target.value })} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </FleetFormField>
 

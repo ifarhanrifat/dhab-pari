@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { Paperclip, Camera, UploadCloud, X, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useLocale } from '@/lib/i18n/LocaleProvider'
 
 interface FileAttachmentProps {
   onUpload: (url: string) => void
@@ -18,6 +19,10 @@ interface FileAttachmentProps {
   pillLabel?: boolean
   icon?: 'paperclip' | 'camera' | 'upload'
   helperText?: string
+  // Dec 30 fix order F5/B2: callers used to bake "(optional)" into the
+  // label string itself; this renders a small secondary tag instead so
+  // the translated label text can stay just the field's name.
+  optional?: boolean
 }
 
 const MAX_SIZE = 10 * 1024 * 1024
@@ -26,7 +31,8 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 // A receipt photo or scanned document attached to a bill or purchase — unlike
 // ImageUpload (gallery/news content), this also accepts PDFs and lives in its
 // own "attachments" bucket, kept separate from public site image content.
-export function FileAttachment({ onUpload, currentUrl, label = 'Attachment', pillLabel, icon = 'paperclip', helperText }: FileAttachmentProps) {
+export function FileAttachment({ onUpload, currentUrl, label = 'Attachment', pillLabel, icon = 'paperclip', helperText, optional }: FileAttachmentProps) {
+  const { t } = useLocale()
   const [uploading, setUploading] = useState(false)
   const [fileUrl, setFileUrl] = useState<string | null>(currentUrl ?? null)
   const [fileName, setFileName] = useState<string | null>(currentUrl ? currentUrl.split('/').pop() ?? null : null)
@@ -79,11 +85,11 @@ export function FileAttachment({ onUpload, currentUrl, label = 'Attachment', pil
       {pillLabel ? (
         <div className="flex justify-center mb-2">
           <span className="inline-flex items-center gap-2 bg-dp-tertiary-container/70 text-dp-primary rounded-full px-4 py-2 font-sans text-[12px] font-bold">
-            <Paperclip size={14} /> {label}
+            <Paperclip size={14} /> {label}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}
           </span>
         </div>
       ) : (
-        <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{label}</label>
+        <label className="block font-sans text-[13px] font-semibold text-dp-on-surface-variant mb-1.5">{label}{optional && <span className="t-help ms-1">{t('action.optional')}</span>}</label>
       )}
       {fileUrl ? (
         <div className="flex items-center gap-2 px-3 py-2.5 border border-dp-outline-variant rounded-lg bg-dp-surface-container-low/40">

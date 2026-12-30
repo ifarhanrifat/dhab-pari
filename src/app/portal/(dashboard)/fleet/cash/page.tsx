@@ -532,14 +532,15 @@ export default function FleetCashPage() {
                 record_counter_remittance (1162) already takes one. */}
             <div>
               <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1">{t('mv.remittanceAmountLabel')}</label>
-              <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder={t('mv.remittanceAmountLabel')}
+              <input type="number" value={remitAmount} onChange={(e) => setRemitAmount(e.target.value)} placeholder=""
                 className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
             </div>
             <select value={remitReceiverId} onChange={(e) => setRemitReceiverId(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]">
               <option value="">{t('mv.remittanceReceiverLabel')}</option>
               {cashReceivers.map((r) => <option key={r.portal_user_id} value={r.portal_user_id}>{r.full_name} · {t(r.role === 'owner' ? 'mv.role.fleet_owner' : 'mv.role.accountant')}</option>)}
             </select>
-            <input value={remitNote} onChange={(e) => setRemitNote(e.target.value)} placeholder={t('mv.remittanceNotePlaceholder')}
+            <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1">{t('mv.remittanceNotePlaceholder')}</label>
+            <input value={remitNote} onChange={(e) => setRemitNote(e.target.value)} placeholder=""
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
             <div className="flex gap-2">
               <button onClick={recordRemittance} disabled={remitting} className="flex-1 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
@@ -658,11 +659,11 @@ export default function FleetCashPage() {
                 </select>
               </FleetFormField>
               <FleetFormField label={t('mv.expenseAmountPlaceholder')}>
-                <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
+                <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder=""
                   className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
               </FleetFormField>
-              <FleetFormField label={t('mv.expenseNotePlaceholder')} full>
-                <input value={expenseNote} onChange={(e) => setExpenseNote(e.target.value)} placeholder={t('mv.expenseNotePlaceholder')}
+              <FleetFormField label={t('mv.expenseNotePlaceholder')} optional full>
+                <input value={expenseNote} onChange={(e) => setExpenseNote(e.target.value)} placeholder=""
                   className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
               </FleetFormField>
             </FleetFormGrid>
@@ -737,9 +738,12 @@ export default function FleetCashPage() {
         <FleetPanel>
           <FleetPanelHead icon={<Wallet size={14} />} title={t('mv.recordRemittanceBtn')} description={vehicleCash.find((v) => v.vehicle_id === remitVehicleId)?.vehicle_number ?? undefined} />
           <FleetPanelBody>
-          <div className="flex gap-2">
-            <input type="number" value={remitVehicleAmount} onChange={(e) => setRemitVehicleAmount(e.target.value)} placeholder={t('mv.expenseAmountPlaceholder')}
-              className="flex-1 px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="block font-sans text-[11px] font-bold text-[#64748b] mb-1">{t('mv.expenseAmountPlaceholder')}</label>
+              <input type="number" value={remitVehicleAmount} onChange={(e) => setRemitVehicleAmount(e.target.value)} placeholder=""
+                className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
+            </div>
             <button onClick={recordVehicleRemittance} disabled={remittingVehicle} className="shrink-0 px-4 py-2 rounded-lg bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
               {remittingVehicle ? t('action.loading') : t('action.save')}
             </button>

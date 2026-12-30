@@ -2224,7 +2224,7 @@ function DriveOperationsPageInner() {
                           )
                         })}
                         {acceptedCatch.length > 0 && (
-                          <p className="font-sans text-[11px]" style={{ color: '#4a564e' }}>{t('dr.acceptedCatchHeading')}: {acceptedCatch.map((r) => r.name || t('dr.catchRequestRiderFallback')).join(', ')}</p>
+                          <p className="font-sans text-[11px]" style={{ color: '#4a564e' }}>{t('dr.acceptedCatchHeading')}: {acceptedCatch.map((r) => r.name || t('dr.catchRequestRiderFallback')).join(isUrdu ? '، ' : ', ')}</p>
                         )}
                       </div>
                     </div>
@@ -2831,7 +2831,8 @@ function DriveOperationsPageInner() {
                               <input type="number" min="0" value={otherCashInput} onChange={(e) => setOtherCashInput(e.target.value)} className="w-full px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                             </div>
                           </div>
-                          <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder={t('mv.stopChallanNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                          <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.stopChallanNoteLabel')}</label>
+                          <input value={stopNoteInput} onChange={(e) => setStopNoteInput(e.target.value)} placeholder="" className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                           {/* B22, Dec 29 fix order: closing boarding at the
                               origin stop had no time gate at all -- a
                               driver/staffer could close it (and no-show
@@ -2863,7 +2864,7 @@ function DriveOperationsPageInner() {
                     <FleetFormField label={t('mv.passengerNameLabel')} full>
                       <input value={walkupName} onChange={(e) => setWalkupName(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                     </FleetFormField>
-                    <FleetFormField label={t('mv.passengerMobileOptionalLabel')} full>
+                    <FleetFormField label={t('mv.passengerMobileOptionalLabel')} optional full>
                       <input type="tel" value={walkupMobile} onChange={(e) => setWalkupMobile(e.target.value)} className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] ltr-num" />
                     </FleetFormField>
                     {direction !== 'return' && stops.length > 0 && (
@@ -2954,7 +2955,8 @@ function DriveOperationsPageInner() {
                     <option value="">{t('mv.handoverReceivedAtLabel')}</option>
                     {routeCounters.map((c) => <option key={c.id} value={c.id}>{(() => { const nm = isUrdu && c.name_ur ? c.name_ur : c.name; const ct = isUrdu && c.city_ur ? c.city_ur : c.city; return nm ? `${nm} · ${ct}` : ct })()}</option>)}
                   </select>
-                  <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder={t('mv.handoverNoteLabel')} className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
+                  <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.handoverNoteLabel')}</label>
+                  <input value={handoverNote} onChange={(e) => setHandoverNote(e.target.value)} placeholder="" className="px-2.5 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px]" />
                   <button onClick={submitHandover} disabled={submittingHandover || !handoverCounterId || !handoverAmount} className="py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[12.5px] font-bold cursor-pointer disabled:opacity-50">
                     {submittingHandover ? t('action.loading') : t('dr.submitHandoverBtn')}
                   </button>
@@ -3193,7 +3195,8 @@ function DriveOperationsPageInner() {
                 </div>
               </div>
 
-              <textarea value={inspectionRemarks} onChange={(e) => setInspectionRemarks(e.target.value)} rows={2} placeholder={t('dr.remarksOptionalLabel')} className="px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }} />
+              <p className="font-sans text-[11px] mb-1" style={{ color: '#7a857d' }}>{t('dr.remarksOptionalLabel')}</p>
+              <textarea value={inspectionRemarks} onChange={(e) => setInspectionRemarks(e.target.value)} rows={2} placeholder="" className="px-3 py-2.5 rounded-xl font-sans text-[13px]" style={{ background: '#fff', border: '1px solid #e2ded0' }} />
 
               <button onClick={submitVehicleInspection} disabled={submittingInspection} className="py-3 rounded-xl font-sans text-[13.5px] font-bold text-white cursor-pointer disabled:opacity-50" style={{ background: '#166534' }}>
                 {submittingInspection ? t('action.loading') : t('dr.submitReportBtn')}

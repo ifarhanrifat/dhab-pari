@@ -100,7 +100,10 @@ export function SalamiAdminPanel({ eventId, onClose }: { eventId: string; onClos
                       </select>
                       <input placeholder={t('sl.accountNumber')} value={forms[side].account_number} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], account_number: e.target.value } })} className="input-field" />
                     </div>
-                    <input placeholder={t('sl.accountTitle')} value={forms[side].account_title} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], account_title: e.target.value } })} className="input-field" />
+                    <div>
+                      <label className="t-label block mb-1">{t('sl.accountTitle')}</label>
+                      <input placeholder="" value={forms[side].account_title} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], account_title: e.target.value } })} className="input-field" />
+                    </div>
                     {forms[side].payment_method === 'bank' && (
                       <input placeholder={t('sl.bankName')} value={forms[side].bank_name} onChange={(e) => setForms({ ...forms, [side]: { ...forms[side], bank_name: e.target.value } })} className="input-field" />
                     )}

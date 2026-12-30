@@ -60,7 +60,8 @@ export function ReportProblemButton({ refType, refId, kindOptions, className }: 
                   {kindOptions.map((k) => <option key={k} value={k}>{t(`dq.kind.${k}`)}</option>)}
                 </select>
               )}
-              <input type="number" value={claimedAmount} onChange={(e) => setClaimedAmount(e.target.value)} placeholder={t('dq.claimedAmountPlaceholder')} className="input-field" />
+              <label className="t-label block mb-1">{t('dq.claimedAmountPlaceholder')}</label>
+              <input type="number" value={claimedAmount} onChange={(e) => setClaimedAmount(e.target.value)} placeholder="" className="input-field" />
               <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('dq.notePlaceholder')} className="input-field" rows={3} />
             </div>
             <div className="flex gap-2 mt-4">

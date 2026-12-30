@@ -104,7 +104,8 @@ export default function FleetFareRequestsPage() {
             <input type="number" value={newFare} onChange={(e) => setNewFare(e.target.value)}
               placeholder={selectedRoute ? `${t('mv.currentFareLabel')} ₨${fmt(selectedRoute.fare_per_seat_pkr)}` : ''}
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('mv.fareRequestReasonPlaceholder')}
+            <label className="t-label block mb-1">{t('mv.fareRequestReasonPlaceholder')}</label>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder=""
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2.5" />
             <button onClick={submitRequest} disabled={submitting} className="w-full px-4 py-2.5 rounded-xl bg-[#166534] text-white font-sans text-[13.5px] font-bold cursor-pointer disabled:opacity-50">
               {submitting ? t('action.loading') : t('mv.submitFareRequestBtn')}

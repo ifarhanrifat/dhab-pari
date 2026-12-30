@@ -128,7 +128,10 @@ export function BulkPriceReview({ primaryType, selection }: BulkPriceReviewProps
                           {r.custom ? (
                             <div className="flex-1 grid grid-cols-2 gap-2">
                               <input value={r.name} onChange={(e) => selection.setField(r.key, 'name', e.target.value)} placeholder={t('mk.productNamePlaceholder')} className="input-field text-[13px] py-1.5" />
-                              <input value={r.brandName} onChange={(e) => selection.setField(r.key, 'brandName', e.target.value)} placeholder={t('sk.companyPlaceholder')} className="input-field text-[13px] py-1.5" />
+                              <div>
+                                <label className="t-help block mb-0.5">{t('sk.companyPlaceholder')}</label>
+                                <input value={r.brandName} onChange={(e) => selection.setField(r.key, 'brandName', e.target.value)} placeholder="" className="input-field text-[13px] py-1.5" />
+                              </div>
                             </div>
                           ) : (
                             <div className="min-w-0">

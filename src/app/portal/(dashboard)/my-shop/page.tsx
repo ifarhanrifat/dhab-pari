@@ -922,11 +922,23 @@ function MyShopPageInner() {
             <div className="space-y-3">
               <ImageUpload bucket="images" label={t('mk.productPhoto')} currentUrl={coverUrl} onUpload={setCoverUrl} />
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('mk.productNamePlaceholder')} className="input-field" />
-              <input value={form.name_ur} onChange={(e) => setForm({ ...form, name_ur: e.target.value })} placeholder={t('mk.nameUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
-              <input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder={t('sk.companyPlaceholder')} className="input-field" />
+              <div>
+                <label className="t-label block mb-1">{t('mk.nameUrPlaceholder')}</label>
+                <input value={form.name_ur} onChange={(e) => setForm({ ...form, name_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+              </div>
+              <div>
+                <label className="t-label block mb-1">{t('sk.companyPlaceholder')}</label>
+                <input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="" className="input-field" />
+              </div>
               <div className="grid grid-cols-2 gap-3">
-                <input value={form.flavor} onChange={(e) => setForm({ ...form, flavor: e.target.value })} placeholder={t('sk.flavorPlaceholder')} className="input-field" />
-                <input value={form.flavor_ur} onChange={(e) => setForm({ ...form, flavor_ur: e.target.value })} placeholder={t('sk.flavorUrPlaceholder')} className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                <div>
+                  <label className="t-label block mb-1">{t('sk.flavorPlaceholder')}</label>
+                  <input value={form.flavor} onChange={(e) => setForm({ ...form, flavor: e.target.value })} placeholder="" className="input-field" />
+                </div>
+                <div>
+                  <label className="t-label block mb-1">{t('sk.flavorUrPlaceholder')}</label>
+                  <input value={form.flavor_ur} onChange={(e) => setForm({ ...form, flavor_ur: e.target.value })} placeholder="" className="input-field" style={{ fontFamily: 'var(--font-urdu-ui)' }} dir="rtl" />
+                </div>
               </div>
               <div>
                 <label className="block font-sans text-[12.5px] font-semibold text-[#5b544f] mb-1">{t('cm.categoryLabel')}</label>
@@ -940,7 +952,8 @@ function MyShopPageInner() {
                     onPick={(slug) => { setForm({ ...form, category: slug }); setChangingCategory(false) }} />
                 )}
               </div>
-              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder={t('a.notesOptional')} className="input-field resize-none" />
+              <label className="t-label block mb-1">{t('a.notesOptional')}</label>
+              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="" className="input-field resize-none" />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-sans text-[12.5px] font-semibold text-[#5b544f] mb-1">{t('sk.costPriceLabel')}</label>

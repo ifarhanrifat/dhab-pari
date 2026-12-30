@@ -162,7 +162,7 @@ export default function JoinAcademyPage({ params }: { params: Promise<{ projectI
                     <p className="font-sans text-[11px] text-dp-on-surface-variant mt-1 flex flex-wrap gap-x-2">
                       {(b.age_min != null || b.age_max != null) && <span>{t('af.agesLabel')} {b.age_min ?? 0}–{b.age_max ?? '∞'}</span>}
                       {b.session_days && b.session_days.length > 0 && (
-                        <span>· {b.session_days.map((d) => t(DAY_KEYS[d])).join(', ')}{b.session_time ? ` @ ${b.session_time.slice(0, 5)}` : ''}</span>
+                        <span>· {b.session_days.map((d) => t(DAY_KEYS[d])).join(isUrdu ? '، ' : ', ')}{b.session_time ? ` @ ${b.session_time.slice(0, 5)}` : ''}</span>
                       )}
                     </p>
                     {!!b.sibling_discount_pct && (

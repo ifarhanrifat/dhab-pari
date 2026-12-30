@@ -93,7 +93,8 @@ export function RateAndReport({ refType, refId, againstPartyType, againstPartyId
               </button>
             ))}
           </div>
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('rr.commentPlaceholder')} className="w-full border border-[#e5e2d0] rounded-xl p-2.5 font-sans text-[13px]" />
+          <label className="t-label block mb-1">{t('rr.commentPlaceholder')}</label>
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="" className="w-full border border-[#e5e2d0] rounded-xl p-2.5 font-sans text-[13px]" />
           <button onClick={submitRating} disabled={submitting || stars < 1} className="px-3 py-1.5 rounded-xl text-[12.5px] font-sans font-semibold cursor-pointer bg-[#166534] text-white hover:bg-[#005A36] disabled:opacity-50">
             {submitting ? t('action.saving') : t('rr.submitRatingBtn')}
           </button>

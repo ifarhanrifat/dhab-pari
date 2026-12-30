@@ -143,7 +143,7 @@ export function SalamiSection({ eventId }: { eventId: string }) {
             <input value={message} onChange={(e) => setMessage(e.target.value)} className="input-field mb-3" />
             <label className="flex items-center gap-2 cursor-pointer mb-4"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-dp2-primary-dark" /><span className="font-sans text-[14px]">{t('sl.anonymous')}</span></label>
             <div className="mb-4">
-              <ImageUpload bucket="salami_receipts" currentUrl={receiptUrl} onUpload={setReceiptUrl} label={t('sl.receiptOptional')} />
+              <ImageUpload bucket="salami_receipts" currentUrl={receiptUrl} onUpload={setReceiptUrl} label={t('sl.receiptOptional')} optional />
               <p className="font-sans text-[12px] text-slate-500 mt-1.5">{t('sl.receiptNote')}</p>
             </div>
             <button onClick={announce} disabled={saving} className="w-full bg-dp2-primary-dark text-white py-2.5 rounded-xl font-sans font-semibold cursor-pointer hover:brightness-110 transition-all disabled:opacity-50">{saving ? t('p.saving') : t('sl.submit')}</button>

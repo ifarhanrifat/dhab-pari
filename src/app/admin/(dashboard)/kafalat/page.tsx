@@ -2013,8 +2013,11 @@ export default function KafalatPage() {
                         <div className="grid grid-cols-2 gap-2">
                           <input type="number" min={1} value={o.amount || ''} placeholder={t('pool.amount')}
                             onChange={(e) => updateOtherRow(idx, { amount: Number(e.target.value) })} className="input-field !py-1.5 text-[13.5px]" />
-                          <input value={o.paid_to} placeholder={t('kf.monthly.paidTo')}
-                            onChange={(e) => updateOtherRow(idx, { paid_to: e.target.value })} className="input-field !py-1.5 text-[13.5px]" />
+                          <div>
+                            <label className="t-help block mb-0.5">{t('kf.monthly.paidTo')}</label>
+                            <input value={o.paid_to} placeholder=""
+                              onChange={(e) => updateOtherRow(idx, { paid_to: e.target.value })} className="input-field !py-1.5 text-[13.5px]" />
+                          </div>
                           <div className="col-span-2">
                             <ImageUpload bucket="images" currentUrl={o.attachment_url || undefined}
                               onUpload={(url) => updateOtherRow(idx, { attachment_url: url })} label={t('kf.monthly.attachment')} />

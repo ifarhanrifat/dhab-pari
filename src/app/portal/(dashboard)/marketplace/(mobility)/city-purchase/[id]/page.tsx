@@ -387,7 +387,7 @@ export default function CityPurchaseDetailPage() {
             <div className="mt-3 pt-3 border-t border-[#f1f5f9] flex flex-col gap-2">
               <p className="text-[12.5px] font-semibold text-[#1e293b]">{t('vp.markPurchasedHeading')}</p>
               <input type="number" value={purchaseCostInput} onChange={(e) => setPurchaseCostInput(e.target.value)} placeholder={t('vp.actualGoodsCostPlaceholder')} className="dp2-input text-[13.5px]" />
-              <DonationReceiptUpload bucket="city_purchase_attachments" label={t('vp.attachBillLabel')} onUpload={setBillPath} />
+              <DonationReceiptUpload bucket="city_purchase_attachments" label={t('vp.attachBillLabel')} required={false} onUpload={setBillPath} />
               <button onClick={markPurchased} disabled={busy} className="w-full flex items-center justify-center gap-1.5 py-2 bg-[#166534] text-white rounded-xl text-[13px] font-semibold cursor-pointer disabled:opacity-50">{t('vp.markPurchasedBtn')}</button>
             </div>
           )}

@@ -1386,7 +1386,8 @@ export default function FleetBookingsPage() {
                     </button>
                     {pickupLat != null && (
                       <>
-                        <input value={pickupPoint} onChange={(e) => setPickupPoint(e.target.value)} placeholder={t('mv.pickupPointNotePlaceholder')}
+                        <label className="t-label block mb-1">{t('mv.pickupPointNotePlaceholder')}</label>
+                        <input value={pickupPoint} onChange={(e) => setPickupPoint(e.target.value)} placeholder=""
                           className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2" />
                         <p className="font-sans text-[10.5px] text-amber-700 bg-amber-50 rounded-lg px-2.5 py-1.5 mb-2">{t('mv.pickupApprovalNeededHint')}</p>
                       </>
@@ -1426,7 +1427,8 @@ export default function FleetBookingsPage() {
                 )}
               </div>
             )}
-            <input value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder={t('mv.emergencyContactPlaceholder')}
+            <label className="t-label block mb-1">{t('mv.emergencyContactPlaceholder')}</label>
+            <input value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder=""
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
             <div className="flex gap-2">
               <button type="button" onClick={() => setBookingStep(1)} className="flex-1 px-4 py-2.5 rounded-xl border border-[#e5e2d0] font-sans text-[13.5px] font-bold text-[#64748b] cursor-pointer">
@@ -1476,7 +1478,7 @@ export default function FleetBookingsPage() {
                 fare-specific label, with a real <label> on top of it too. */}
             <label className="block font-sans text-[10.5px] font-bold text-[#64748b] mb-1">{t('mv.fareCollectedLabel')}</label>
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={t('mv.fareCollectedLabel')}
+              placeholder=""
               className="w-full px-3 py-2 border border-[#e5e2d0] rounded-lg font-sans text-[13px] mb-2 ltr-num" />
             {fareIsOverridden && (
               <input value={fareOverrideReason} onChange={(e) => setFareOverrideReason(e.target.value)} placeholder={t('mv.fareOverrideReasonPlaceholder')}
@@ -1951,7 +1953,8 @@ export default function FleetBookingsPage() {
                   <div className="flex flex-col gap-2 mt-2">
                     <input value={correctName} onChange={(e) => setCorrectName(e.target.value)} placeholder={t('mv.passengerNamePlaceholder')}
                       className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px]" />
-                    <input value={correctMobile} onChange={(e) => setCorrectMobile(e.target.value)} placeholder={t('mv.passengerMobileOptionalPlaceholder')}
+                    <label className="t-help block mb-0.5">{t('mv.passengerMobileOptionalPlaceholder')}</label>
+                    <input value={correctMobile} onChange={(e) => setCorrectMobile(e.target.value)} placeholder=""
                       className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setShowCorrectBoardPicker(true)}
@@ -1969,9 +1972,12 @@ export default function FleetBookingsPage() {
                         </span>
                       </button>
                     </div>
-                    <div className="flex gap-2">
-                      <input type="number" value={correctAmount} onChange={(e) => setCorrectAmount(e.target.value)} placeholder={t('mv.fareCollectedLabel')}
-                        className="flex-1 px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                    <div className="flex gap-2 items-end">
+                      <div className="flex-1">
+                        <label className="t-help block mb-0.5">{t('mv.fareCollectedLabel')}</label>
+                        <input type="number" value={correctAmount} onChange={(e) => setCorrectAmount(e.target.value)} placeholder=""
+                          className="w-full px-2.5 py-1.5 border border-[#e5e2d0] rounded-lg font-sans text-[12px] ltr-num" />
+                      </div>
                       <button onClick={confirmCorrection} disabled={busyId === b.id} className="px-3 py-1.5 rounded-lg bg-[#166534] text-white font-sans text-[11.5px] font-bold cursor-pointer disabled:opacity-50">{t('action.save')}</button>
                       <button onClick={() => setCorrecting(null)} className="p-1.5 text-[#64748b] cursor-pointer"><X size={15} /></button>
                     </div>
